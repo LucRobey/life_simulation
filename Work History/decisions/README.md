@@ -1,0 +1,26 @@
+# Decisions index
+
+| # | Date | Decision | Status |
+|---|---|---|---|
+| [D-001](D-001-initial-spec.md) | 2026-11-30 | Adopt the initial spec written from the design chat | Accepted |
+| [D-002](D-002-no-food-production.md) | 2026-11-30 | No food production: wages come from outside, food is bought at a fixed price | Accepted (in MODEL.md Part A) |
+| [D-003](D-003-project-organization.md) | 2026-11-30 | `docs/` for documentation, `Work History/` for logs and decisions | Accepted |
+| [D-004](D-004-project-layout.md) | 2026-11-30 | Project layout (config, src, tests, analysis, findings, runs); NumPy/pyarrow, no pandas | Accepted |
+| [D-005](D-005-decisions-maximize-happiness.md) | 2026-11-30 | Households and workers maximize ln H; λ = shadow price of money | Accepted |
+| [D-006](D-006-valuing-stocks.md) | 2026-11-30 | Durables valued by user cost; savings by a 30-day security horizon with a floor | Accepted |
+| [D-007](D-007-v1-placeholders.md) | 2026-11-30 | v1 scope; random pairing, outside pension, money-independent births as placeholders | Accepted |
+| [D-008](D-008-mendelian-genome.md) | 2026-11-30 | Mendelian genome (copy + mutation, trait = sigmoid(gene)) replaces averaged traits | Accepted |
+| [D-009](D-009-v2-evolution-design.md) | 2026-11-30 | v2 design: evolving preferences for love and children, "perception not opinion", care fatigue | Accepted |
+| [D-010](D-010-malthusian-limit.md) | 2026-12-01 | Malthusian limit: food price ∝ (N/N_ref)^η, wages anchored to base price | Accepted |
+| [D-008](D-008-run-representation.md) | 2026-11-30 | Represent a run as inputs → observables → verdicts against pre-registered hypotheses (docs/REPORTING.md) | Proposed |
+
+## Open questions (not decided yet)
+- ~~Urgency vs. happiness~~ → decided in D-005.
+- ~~Order within a day~~ → fixed in `docs/ARCHITECTURE.md` (implementation choice).
+- ~~Households~~ → defined in MODEL.md A1 (children count fully in food needs; no double count).
+- **Neighbors:** what social network or geography defines "neighbors" (needed for love,
+  wage information, envy θ). Not built in v1.
+- **Savings and retirement:** v1 saves only for "security" over 30 days and relies on an outside
+  pension. Real planning needs the Bellman module. Should the pension stay?
+- **Calibration targets:** what should a "realistic" run look like (share of hungry people,
+  birth rate, Gini)? Φ = 2.0 is a first guess.

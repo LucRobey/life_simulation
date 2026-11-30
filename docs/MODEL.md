@@ -1,0 +1,578 @@
+# Life Sim — mathematical model
+
+Source of truth for every rule. Parameter values are in `PARAMETERS.md` and `config/default.yaml`.
+Notation: σ(x) = 1/(1+e^(−x)) is the logistic function; clip(x,a,b) clamps; ε is a small constant.
+Time step: **1 tick = 1 day**, 365 days per year. Yearly rates are divided by 365.
+
+This file has three parts:
+- **Part A — the implemented model.** What the code does today. Exact.
+- **Part C — the v2 design in progress** (evolution of character, love and children).
+- **Part B — the original full design.** Mechanisms move from B/C to A one at a time. Where
+  they disagree, A describes the code and the decisions in `Work History/`.
+
+---
+
+# Part A — implemented model (v1)
+
+v1 contains: demography (aging, Gompertz death, births), households (couples, children,
+leaving home, inheritance), hunger, fatigue, comfort, security, an **open economy**
+(decision D-002: wages come from outside, food and comfort goods are bought at fixed prices),
+effort and skill, and happiness. Not yet: education, careers, love choices (pairing is a
+random placeholder), loneliness, personality-driven envy, luck shocks, markets.
+
+## A1. People and households
+- A person has: sex, birth day, household, partner, mother, father, traits, hunger h,
+  fatigue F, skill S. **Adult** = age ≥ 18. **Worker** = 18 ≤ age < R. **Retired** = age ≥ R.
+- A **household** holds money m ≥ 0, a comfort stock K ≥ 0 and a comfort aspiration a ≥ 0,
+  shared by its n members. Every living person is in exactly one household.
+- Household decisions maximize the **sum of its members' log-happiness** (an altruistic
+  household: a parent values food for a child like food for themself).
+- **Founders** (day 0): N₀ single adults, ages uniform in [18, 40], each alone in a household
+  with the **same** money m₀. Everyone starts equal; all inequality must emerge.
+
+## A2. Genome and traits (DNA — decision D-008)
+Each person carries a **genome** g = (g_1 … g_K) of real numbers (one gene per trait for now).
+The observable **trait** is the logistic of its gene: T_k = σ(g_k) ∈ (0, 1).
+Seven traits: I intelligence, D discipline, A ambition, W warmth, P patience, C contentment,
+G engagement.
+- **Founders:** g_k ~ N(0, σ_g0²) independently (σ_g0 = 1 gives traits spread over (0,1) with
+  s.d. ≈ 0.21, close to the former Beta(2,2)).
+- **Mendelian inheritance (haploid, free recombination):** for each gene the child copies the
+  mother's or the father's value with probability ½ each — no averaging — then, with
+  probability μ, a mutation adds N(0, σ_m²):
+    g_child,k = (g_mother,k  or  g_father,k)  +  [mutation] N(0, σ_m²).
+- **Why not the average of the parents (the old rule):** averaging halves the genetic variance
+  every generation (Fisher's argument against blending inheritance), and the old term
+  (1 − ρ_T)·0.5 pulled every trait back to 0.5 whatever selection did, so evolution was
+  impossible. With copying, the variance of a gene is kept from one generation to the next
+  (up to drift and mutation), so selection has something to act on.
+- **Neutral predictions** (a gene that does not change the number of children), with N_e the
+  effective population size and G the number of generations:
+  - the mean drifts like a random walk: Var(ḡ after G generations) ≈ G · V / N_e;
+  - the variance V loses V/N_e per generation by drift and gains μσ_m² by mutation, so it
+    tends to V* = N_e · μ · σ_m² (with μ = 0.02, σ_m = 0.2, N_e ≈ 1000: V* ≈ 0.8, close to the
+    starting 1 — neutral genes keep their diversity over the runs we can afford).
+Used in v1: I (learning speed), D (effort cost), A (comfort weight, aspiration speed),
+P (patience), G (enjoyment of work). W and C are inherited but dormant (neutral test genes).
+
+Per-person need weights (before normalization): w_h (food), w_F (rest), w_c = w_c0 (0.5 + A)
+(comfort), w_s (security). Normalized: ω_k = w_k / Σ w. A household uses the mean of its
+members' normalized weights.
+
+## A3. Needs (each day)
+- **Hunger** rises first: h ← min(1, h + r_h). Then the household buys food; one **food unit**
+  (= one day of food) lowers hunger by u = r_h, and hunger cannot go below 0 (food saturates).
+- **Fatigue** (after work): F ← clip(F + f_work · k · e − r_rest · F, 0, 1), with effort e ∈ [0,1]
+  and effort cost k = k₀ (1.5 − D). Non-workers have e = 0. Steady state under constant effort:
+  **F*(e) = (f_work / r_rest) · k · e** — the fatigue level a given effort leads to.
+- **Comfort stock** wears out: K ← K (1 − δ_K) + purchases.
+- **Aspiration** (hedonic treadmill): a ← a + λ_a (K/n − a), λ_a = λ₀ (0.5 + Ā).
+
+## A4. Satisfactions and happiness
+With per-member comfort κ = K/n:
+
+| need | satisfaction s ∈ [0,1] |
+|---|---|
+| food | s_h = 1 − h (after eating) |
+| rest | s_F = 1 − F |
+| comfort | s_c = (1 + κ) / (2 + κ + a) = σ( ln((1+κ)/(1+a)) ) |
+| security | s_s = 1 − (1 − s_floor) · exp(−m / (n · m_ref)),  m_ref = N_sec · p_food(t) |
+
+- Comfort: s_c = ½ when possessions equal aspiration; more than you're used to feels good,
+  less feels bad. This is the spec's §4 formula with envy θ = 0 and c₀ = 0 (envy needs a
+  neighbor network, not built yet).
+- Security: money measured in "days of food per member". With no savings s_s = s_floor
+  (unhappy, but not as bad as starving — D-006).
+
+**Happiness** (weighted geometric mean, times the joy of work):
+  H = exp( Σ_k ω_k ln(s_k + ε) ) · (1 + j · e),  j = j₀ · G.
+
+## A5. Spending: one optimization, solved exactly (the shadow price of money)
+Each day, after income arrives, a household with money M chooses food, comfort and the money
+it keeps, m', to maximize the sum over members of ln H, subject to the budget
+  p_food · Σ_i f_i + p_comfort · c + m' = M.
+
+Every term is concave, so the optimum is where **one coin brings the same utility in every
+use**. That common value is the Lagrange multiplier λ: **the shadow price of money** (v_m in
+Part B §6.3). Given λ, each use has a closed form (from setting marginal utility = λ · price):
+
+- **Food (hunger is a stock too).** Member i's marginal utility of a food unit today is
+  ω_h · u / (1 − h_i + ε). But hunger carries over: a unit eaten today is a unit that does not
+  need to be bought tomorrow (food is only wasted below h = 0). So in a steady state the Euler
+  equation gives today's marginal utility = (1 − γ_d) · λ · p_food, and everybody in the
+  household is fed down to the same hunger level
+    h†(λ) = clip( 1 + ε − ω_h · u / ((1 − γ_d) · λ · p_food), 0, 1 ),   f_i = max(0, h_i − h†) / u.
+  Because 1 − γ_d is tiny (~10⁻⁴), h† = 0 (everyone fully fed) unless money is so short that
+  λ is enormous: **a household rations food only when it cannot afford to feed everyone**, and
+  then it spends everything on food. (Found by the tests, 2026-11-30: with food valued for one
+  day only and comfort for ~465 days, a starving person bought furniture instead of bread.)
+- **Comfort (a durable good).** With κ' = 1 + K/n and a' = 1 + a, the household objective is
+  n·ω_c·[ln κ' − ln(κ' + a')], whose derivative in K is ω_c a' / (κ'(κ' + a')) *per day*. But a unit
+  of K bought today is still there tomorrow (minus wear δ_K), so its value is the discounted
+  stream of those daily services — the economists' **user cost of durables**:
+    value of one unit = MU_c · D,   D = Σ_t (γ_d (1 − δ_K))^t = 1 / (1 − γ_d (1 − δ_K)),
+  with γ_d = γ^{1/365} the household's daily discount factor (mean over members, from trait P).
+  Setting MU_c · D = λ·p_comfort gives a quadratic:
+    κ'*(λ) = ( −a' + √(a'² + 4 D ω_c a' / (λ p_comfort)) ) / 2,   c = n · max(0, κ'* − κ').
+- **Money kept (security).** A coin kept today gives a feeling of security for a while. It is
+  valued over a horizon of T_sec days: F_s = Σ_{t<T_sec} γ_d^t = (1 − γ_d^{T_sec})/(1 − γ_d)
+  (not forever: a full Euler equation here made poor people hoard and starve — D-006).
+  The objective n·ω_s·ln(1 − (1 − s_floor) e^{−m'/(n m_ref)}) has derivative
+  ω_s / (m_ref (e^{m'/(n m_ref)} / (1 − s_floor) − 1)); setting F_s times it equal to λ:
+    m'(λ) = n · m_ref · max(0, ln( (1 − s_floor) (1 + F_s ω_s / (m_ref λ)) )).
+  Patient households (high P) keep a little more money.
+
+Why this matters (found in the first test run, 2026-11-30): with the purely myopic version
+(D = 1 and no Euler term), households valued a durable unit only for one day. They kept buying
+comfort until its *one-day* value was tiny, so λ fell to ≈ 0.0003 and money stopped mattering
+for effort. The intertemporal values put λ back on the same scale as food (≈ 0.1).
+
+Total spending + kept money is decreasing in λ, so the λ that exactly exhausts M is unique;
+it is found by bisection on ln λ (warm-started at yesterday's λ). If even λ_max cannot make
+the demands fit the budget, purchases are scaled down to M (this is when a household is broke).
+
+What should emerge: poor households have a high λ, ration food and buy no comfort; rich ones
+have a low λ, eat fully and spend a small share on food (**Engel's law**).
+
+v1 is **myopic except for stocks**: it values durables and money by their steady-state
+intertemporal value (above), but it does not plan for retirement or future hunger. Full
+planning = Bellman, later.
+
+## A6. Work: wage, effort and skill
+- **Wage** (paid by the outside economy, decision D-002), workers only:
+    w = w₀ · (1 + κ_S · S) · (0.5 + 0.5 e),   w₀ = Φ · p₀   (p₀ = base food price; wages do NOT follow
+  the current food price p_food(t), see A10).
+  **Φ = subsistence ratio**: a worker with S = 0 and full effort earns Φ days of food per day
+  (half of that at zero effort).
+- **Pension** (placeholder for family support and planned saving): retired people receive
+  π_pen · w₀ per day from outside (fixed in coins, not indexed on the food price).
+- **Skill** (per year; per day divide by 365), use it or lose it:
+    dS/dt = L · S^α · e · (1 − S) − δ_S · (1 − e) · S,   L = L₀ (0.5 + I).
+  With α = 0 and constant e, S converges to **S* = L e / (L e + δ_S (1 − e))**, whatever the start.
+  Workers start at S = S₀ at 18. Skill is frozen after retirement.
+- **Effort.** Each worker picks e from the grid {0, 0.1, …, 1} by softmax (β_e) over
+    U(e) = λ · w(e)                                  money, valued at the household's shadow price
+         + λ · ∂w/∂S · Γ · ΔS(e)                     future wages from skill gained today
+         + ln(1 + j e)                               joy of work (engaged people)
+         + ω_F · ln(1 − F*(e) + ε)                   the fatigue this effort leads to
+  where λ is the household's shadow price from yesterday, ∂w/∂S = w₀ κ_S (0.5 + 0.5e),
+  ΔS(e) = L S^α e (1 − S) − δ_S (1 − e) S (per year), and Γ = Σ_{t<T} γ^t = (1 − γ^T)/(1 − γ)
+  is the discounted number of working years left (T = R − age, γ = γ_min + (γ_max − γ_min) P).
+  The first line is why **the poor should work harder**: same wage, higher λ.
+  Effort levels with F*(e) ≥ 1 are **not sustainable** and are excluded (the fatigue process is
+  capped at 1, so without this rule extra effort beyond exhaustion would look free — a bug the
+  tests found: undisciplined workers jumped to e = 1).
+
+## A7. Mortality
+Daily death probability 1 − exp(−μ), with
+  μ = a_G · e^{b_G · age} / 365 + μ_starve · [h ≥ h_starve].
+The first term is Gompertz aging. Its survival curve S(x) = exp(−(a_G/b_G)(e^{b_G x} − 1)) is
+the analytic prediction to compare with (median ≈ 75 years for the default values).
+
+## A8. Families
+- **Pairing (placeholder for §11 love).** Each single adult aged 18–45 looks for a partner
+  with daily probability p_pair/365 and pairs with a uniformly random single adult (18–45) of
+  the other sex (no preferences yet). The two households merge: money and comfort add
+  up, aspiration is averaged, children come along. No break-ups in v1.
+- **Births.** A couple whose woman is aged 20–42 has a child with daily probability
+  (p_b/365) · s_s^ζ, where s_s is the household's security satisfaction. ζ = 0 by default
+  (births independent of money; the sign of the money effect is an experiment).
+  The child has h = 0, F = 0, inherits traits (A2) and joins the household.
+- **Leaving home.** On their 18th birthday a person leaves with no money and starts their own
+  household (K = 0, a = 0) and starts working with skill S₀.
+- **Death and inheritance.** If the household still has another adult, everything stays with
+  it (the partner inherits). If the dead person was the last adult, the estate (the
+  household's money) goes to an inheritance tax τ redistributed equally to all households, and
+  the rest is split equally among the deceased's living children. A minor child's share
+  goes with them: minors are moved to the household of their oldest living adult sibling, or
+  else to a random household with an adult (foster family). With no living child, the estate
+  leaves the world (`estate_lost`). Possessions K are split the same way (heirs' households
+  receive their share of K; with no heir they are lost). Possessions are not money, so they
+  are outside the ledger, and the inheritance tax τ applies to money only.
+
+## A10. Food price: the Malthusian limit (v2 step 2)
+The food price depends on the number of living people N (land is limited):
+  p_food(t) = p₀ · (N(t) / N_ref)^η
+η = 0 gives the old fixed price. Wages and pensions are anchored to p₀, so a bigger population
+makes everybody poorer in food. Food spending, the security scale m_ref and λ all use p_food(t).
+**Equilibrium.** Population stops growing when the net reproduction rate R₀ = 1. Without the
+limit R₀ ≈ 1.062 (Leslie, F-001/F-002), so about 1 − 1/R₀ ≈ 5.8 % more people must die before
+reproducing. Two ways this can happen (Malthus):
+- **positive check** (births independent of money, ζ = 0): hunger kills. A household with income
+  per member x (in days of food at p₀) facing price p loses about max(0, 1 − x/p) of its members
+  to starvation, until the survivors can be fed. Solving E_young[max(0, 1 − x/p*)] = 5.8 % with
+  the income distribution of the v1 world gives **p*/p₀ ≈ 1.5–1.7, N* ≈ N_ref · (p*/p₀)^{1/η}**.
+  Because p* exceeds the pension (1.2 days of food), retirees without savings should starve.
+- **preventive check** (ζ = 1: births ∝ security satisfaction): fewer births instead of more
+  deaths. R₀ = 1 needs mean s_s ≈ 0.94, i.e. savings of ~60 days of food per member, far above
+  v1 habits (~10–15 days) → the population should shrink a lot (rough guess N* ~ 100–300) to
+  become rich enough in food; no starvation.
+
+## A9. Accounting and invariants
+Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
+  Δ(total money) = wages + pensions − food − comfort − estates lost
+(inheritance and tax are transfers inside the world). Checked every day, along with:
+money ≥ 0, h, F, S, traits ∈ [0,1], couples symmetric, every living person in a living
+household, every living household non-empty, dead people in no household, children's parents
+exist, inheritance distributes 100% of an estate.
+
+---
+
+# Part C — v2 design: evolution of character, love and children (in progress)
+
+Goal (owner, 2026-11-30): behaviours such as "people pair with people of their own milieu" or
+"parents sacrifice for their children and leave an inheritance" must **emerge**, not be coded.
+Principle: **we code perception, not opinion.** People can perceive things (a candidate's
+wealth, wage, happiness, age, character); how much they *care* about each is a gene, centred on
+0 at the start. Differential reproduction then shapes the genes. Evolution rewards only
+**descendants** — not happiness, not wealth — which is itself something to study.
+
+Steps (each with its prediction checked before the next):
+1. **Genome + measuring selection** (implemented: A2 and the Price equation below).
+2. **Malthusian limit** so that success is relative and the population stays bounded.
+3. **Children as a decision** (desire δ, altruism α, care fatigue, gifts, bequests).
+4. **Two-sided love market** (preference genes β, pickiness θ) and the A/B experiment.
+
+## C1. Measuring selection: the Price equation
+For a gene z and a cohort of parents with fitness w_i (number of children reaching 18):
+  Δz̄ = Cov(w, z)/w̄  +  E(w · Δz)/w̄
+Δz̄ = mean gene of the children (each child counted once per parent) − mean gene of the parents.
+First term = **selection** (do carriers of high z have more surviving children?); second term =
+**transmission** (mutation, and the partner's gene: with random mating it is ≈ 0 on average).
+The identity is exact; the code checks it. Selection gradient (Lande–Arnold): β_z = Cov(w/w̄, z)/Var(z).
+
+## C2. Malthusian limit (step 2) — implemented, see A10.
+
+## C3. Children (step 3)
+- **Family need** in happiness: s_family = 1 − exp(−n_children / k_f), weight δ (gene).
+- **Love need** for people in a couple, weight from W (gene).
+- **Birth as a decision**: each year a fertile couple has a child with probability
+  p_max · σ( ΔH_family − λ · C_money − cost of care fatigue ), so means and current care load matter.
+- **Care fatigue**: each child younger than a_care = 13 needs c₀ ≈ 0.3 units of effort; the loads
+  add up (C = c₀ · n_<13). The household chooses how to split it between adults (t_i, Σ t_i = C);
+  fatigue becomes F* = k_i (e_i + t_i), so e_i ≤ 1/k_i − t_i: care crowds out paid work.
+  Who cares is not coded: specialization, if any, comes from comparative advantage.
+- **Altruism α** (gene): household objective Σ_adults [ln H_self + α Σ_children ln H_child];
+  gift when a child leaves home = α × the child's share of savings; bequest motive: a coin kept
+  is also worth α · π(age) · λ_heir, π(age) = probability of dying soon.
+
+## C4. Love (step 4)
+Each single meets a few candidates. Attraction of i for j:
+  A_ij = β_i,wealth z(m_j) + β_i,wage z(w_j) + β_i,happy z(H_j) + β_i,similar c_ij + β_i,young z(−age_j) + noise
+(z = standardized). A couple forms if both accept: A_ij > θ_i and A_ji > θ_j (θ = pickiness gene).
+With a universal "more is better" preference, two-sided acceptance alone produces assortative
+couples (Becker 1973); with a similarity preference, homophily does. The genes tell which.
+
+## C5. Predictions written before coding
+1. α and δ rise from a random start; lines with α ≈ 0 die out.
+2. Pickiness θ converges to an intermediate value.
+3. β_wealth becomes positive only in a world where parents' resources help their children
+   (world B, not world A), and only after α has risen.
+4. Wealth correlation within couples rises over generations; mobility falls (dynasties appear).
+5. The character with the most descendants is not the happiest.
+6. With care fatigue: births get spaced, couples are worth more than singles, and the
+   partner with the lower wage takes more of the care.
+
+---
+
+# Part B — full target model (original design; partly superseded)
+
+Note (D-002): food production, sectors, market prices and sector choice (§7.1, §7.5, §8) are
+**removed** for now: wages come from outside and prices are fixed. They may return as a
+"market" module.
+
+---
+
+## 1. State of a person
+
+| Symbol | Meaning | Range |
+|---|---|---|
+| age | age in years | ≥ 0 |
+| h | hunger (0 = full, 1 = starving) | [0,1] |
+| l | loneliness (0 = connected, 1 = very lonely) | [0,1] |
+| F | fatigue | [0,1] |
+| K | comfort stock (possessions) | ≥ 0 |
+| a | comfort aspiration (reference level) | ≥ 0 |
+| m | money (individual or household) | ≥ 0 (no debt in v1) |
+| E | education level: 0 none, 1 basic, 2 advanced | {0,1,2} |
+| q | school quality (public 0 / private 1) | {0,1} |
+| S | skill | [0,1] |
+| job | sector (food / comfort) or unemployed; career level ℓ ∈ {0..4} | |
+| partner, b | partner id and bond strength | b ∈ [0,1] |
+| health | health multiplier on mortality | > 0 |
+| traits | I, D, A, W, P, C, G (see §2) | [0,1] each |
+| family | parent ids, children ids | |
+
+---
+
+## 2. Personality traits → parameters
+
+Each trait is a number in [0,1], drawn at birth (§10). Each one plugs into exactly one place:
+
+| Trait | Symbol | Enters the model as | Formula |
+|---|---|---|---|
+| Intelligence | I | learning speed; school success | L = L₀ (0.5 + I) |
+| Discipline | D | effort cost (low D = lazy) | k = k₀ (1.5 − D) |
+| Ambition | A | aspiration adaptation speed; weight on comfort | λ_a = λ₀ (0.5 + A), w_c = w_c0 (0.5 + A) |
+| Warmth | W | weight of love need; bond growth | w_l = w_l0 (0.5 + W) |
+| Patience | P | discount factor (Bellman) | γ = γ_min + (γ_max − γ_min) P |
+| Contentment | C | strength of comparison to neighbors | θ = θ₀ (1 − C) |
+| Engagement | G | intrinsic enjoyment of work | j = j₀ G |
+
+Labels ("ambitious", "lazy", "simple and loving") are just regions of this 7-D space.
+
+---
+
+## 3. Needs dynamics (per day)
+
+- **Hunger:** h ← clip(h + r_h − food_eaten, 0, 1). Food units are measured in hunger points.
+  Food **saturates**: eating cannot push h below 0, so extra food is worthless.
+  Starvation: each day with h ≥ h_starve multiplies mortality (§9) and reduces health.
+- **Loneliness:**
+  - single: l ← l + r_l − (socialized ? s_soc : 0)
+  - in a couple: l ← l − r_bond · b · (time together)
+- **Fatigue:** F ← clip(F + k·e·f_work − r_rest·(rested ? 1 : ρ_base), 0, 1).
+  Burnout: if F > F_burn for more than T_burn days → health shock + forced rest.
+- **Comfort:** K ← K(1 − δ_K) + purchases_comfort (possessions wear out).
+- **Aspiration (hedonic treadmill):** a ← a + λ_a (K − a). Ambitious people's "enough" rises faster.
+
+---
+
+## 4. Satisfaction and happiness
+
+Satisfaction of each need, all in [0,1]:
+
+- s_food = 1 − h
+- s_love = 1 − l
+- s_rest = 1 − F
+- s_security = 1 − exp(−m / m_ref), where m_ref = cost of food for N_sec days
+- s_comfort = σ( ln((1+K)/(1+a)) − θ · ln((1+K̄_nbr)/(1+K)) + c₀ )
+  (felt comfort = comfort relative to aspiration, minus envy toward neighbors' average K̄_nbr)
+
+**Happiness** is a weighted geometric mean (one very bad need ruins it; good food cannot
+compensate loneliness):
+
+  H = exp( Σ_k w_k ln(s_k + ε) / Σ_k w_k ) · (1 + j·e_today)
+
+The last factor is the intrinsic enjoyment of work for engaged people (G high).
+Smoothed happiness (mood) H̃ ← H̃ + λ_H (H − H̃) is what other modules read.
+
+---
+
+## 5. Urgency curves (what matters *now*)
+
+Urgency u_k = how much reducing need k by one unit is worth right now.
+
+| Need | Urgency | Shape |
+|---|---|---|
+| Hunger | u_h = w_h · h² / (1 − h + ε) | negligible when mildly hungry, → ∞ near starvation |
+| Loneliness | u_l = w_l · l | grows steadily, never explodes |
+| Fatigue | u_F = w_F · F² / (1 − F + ε) | like hunger, milder weight |
+| Comfort | u_c = w_c / (1 + K) | diminishing returns, never zero |
+| Security | u_s = w_s · exp(−m / m_ref) / m_ref | high when savings are low |
+
+The Maslow-like hierarchy emerges from these shapes.
+
+---
+
+## 6. Decisions
+
+### 6.1 Discrete choices: softmax (logit / quantal response)
+For a set of actions with utilities U_a:
+
+  P(a) = exp(β U_a) / Σ_b exp(β U_b)
+
+β = rationality (β → ∞: always the best action; β = 0: random).
+Utility of an action = Σ_k u_k · (expected reduction of need k by the action) − costs.
+
+### 6.2 Daily routine
+Each day, for each adult:
+1. **Work (mandatory if employed).** Choose effort e ∈ [0,1] (§7.2).
+2. **Free time:** softmax over {rest, socialize, be with partner, extra odd jobs (if poor or unemployed), search for a job (if unemployed)}.
+3. **Spending:** allocate money coin by coin to the use with the highest marginal value per
+   coin, until no use is worth more than keeping the coin (saving):
+   - food: u_h · (hunger reduced per coin) = u_h / p_food
+   - comfort: u_c / p_comfort
+   - gift to partner / date: u_l · (bond gain per coin)
+   - saving: value of a coin tomorrow, γ_day · v_m (security motive via u_s)
+   Because food saturates and its urgency dominates when hungry, poor households spend almost
+   everything on food and rich ones a small share (**Engel's law should emerge**).
+
+### 6.3 Value of money (shadow price)
+  v_m = max over uses of (marginal utility per coin)
+This is the "borrowed" value of money: high when hungry and poor, low when everything is
+covered. It drives effort and job choices.
+
+### 6.4 Long-horizon choices: Bellman equation
+For education, savings and career decisions, people evaluate the future:
+
+  V(s) = max_a [ r(s,a) + γ · E V(s') ]
+
+v1: closed-form approximations (discounted expected income, §8).
+v2: value iteration on a discretized state grid (hunger, money, education, partner) to
+compute V exactly; plot V to visualize "how good it is to be in each situation".
+Patience γ comes from trait P. Planning horizon and γ create the **scarcity trap**: a hungry
+poor teenager's present urgency outweighs future gains from school.
+
+---
+
+## 7. Work, effort, skill and careers
+
+### 7.1 Output and income
+Two sectors: **food** and **comfort goods**. A worker's daily output:
+
+  y = A_sector · prod · (0.5 + 0.5 e)
+  prod = (1 + κ_E · cred(E,q) + κ_S · S) · m_ℓ
+
+- cred(E,q) = credential value of the diploma (higher for advanced, bonus for private school)
+- m_ℓ = career-level multiplier
+- **Meritocracy knob:** the ratio κ_S / κ_E (pay follows skill vs. pay follows diploma)
+
+Income = p_sector · y (workers sell their output at the market price, §8). Money only moves
+between people, so total money is conserved.
+
+### 7.2 Effort choice
+Daily effort maximizes:
+
+  v_m · p · ∂y/∂e · e  +  V_S · ∂S/∂e  +  j·e  −  k·e²  −  u_F·(fatigue added)
+
+Ignoring fatigue, the closed form is
+
+  e* = clip( (v_m · p · ∂y/∂e + V_S · (L(1−S) + δ_S S) + j) / (2k), 0, 1 )
+
+where V_S ≈ value of one unit of skill = discounted future income gain × v_m.
+Consequence: since v_m is larger for the poor, **the poor rationally work harder**.
+(Optionally pick e by softmax over levels {0, 0.25, 0.5, 0.75, 1} to keep it probabilistic.)
+
+### 7.3 Skill dynamics (use it or lose it)
+Per year (divide by 365 per day):
+
+  dS/dt = L · S^α · e · (1 − S) − δ_S · (1 − e) · S
+
+- first term: learning by working, faster if intelligent; S^α is the **compounding knob**
+  (α = 0: no compounding; α > 0: skill begets skill, "Matthew effect")
+- second term: skills erode when coasting
+- with α = 0 the long-run skill is S* = L e / (L e + δ_S (1 − e)), **independent of the
+  starting point**: a good school gives a head start, effort decides where you end up.
+
+### 7.4 Career levels and promotions
+Levels ℓ = 0..4, multiplier m_ℓ. Level ℓ+1 requires E ≥ req(ℓ+1). Yearly promotion chance:
+
+  P(promote) = σ( π₀ + π_S · (μ S + (1 − μ) cred) + π_e · ē − π_ℓ · ℓ )
+
+μ ∈ [0,1] = meritocracy of promotions; ē = average effort over the year.
+Demotion / firing: yearly probability rising with very low effort and low skill.
+
+### 7.5 Sector choice (occupations emerge)
+Once a year, each worker may switch sector by softmax over expected income in each sector
+(as observed among neighbors and family) minus a switching cost. Combined with prices (§8),
+this gives a self-correcting supply of farmers vs. comfort producers, and possibly
+**cobweb cycles** if people react with a lag.
+
+### 7.6 Unemployment
+Daily job search success: σ(φ₀ + φ_S S + φ_E E) per search. Job loss is a luck shock (§11).
+
+---
+
+## 8. Markets and prices
+
+For each good g (food, comfort), daily:
+
+  p_g ← p_g · exp( η_g · (D_g − Q_g) / Q_g )
+
+D = quantity people wanted to buy, Q = quantity produced (unsold food spoils; unsold comfort
+goods may be stocked). Shortage → price up → that sector pays more → more workers choose it.
+Food demand is inelastic (necessity), so food shortages cause sharp price spikes.
+
+---
+
+## 9. Life cycle
+
+- **Childhood (0 → 15):** consumes food paid by the household; no work.
+- **Education (15 → 15+years):** §10.
+- **Work life:** until retirement age R.
+- **Retirement:** no work; lives on savings and support from children (family solidarity:
+  children transfer money if a parent's s_food falls below a threshold, with probability ∝ W).
+- **Mortality (Gompertz):** daily hazard μ(age) = (a_G · e^(b_G · age) / 365) · health · starvation_mult.
+  Doctors / healthcare are out of scope for v1.
+
+---
+
+## 10. Education, birth and inheritance
+
+### 10.1 Education choice (at 15, and again at the end of basic level)
+Options E ∈ {stop, basic, advanced} and school quality q ∈ {public, private}.
+
+  NPV(E,q) = Σ_t γ^t · v_m · (Ê[wage | E] − Ê[wage | current]) − tuition(E,q) − forgone wages
+
+- Ê[wage | E] is estimated **only from people the teenager knows** (family + neighbors within
+  radius R_info): limited information, realistic mistakes.
+- **Credit constraint:** the household must be able to pay tuition now (no loans in v1).
+- **Aspiration bonus:** + ν if E ≥ parents' education.
+- Choice by softmax over options with feasible cost.
+- Success: P(pass a year) = σ((I + 0.3 q − threshold_E) / s_pass).
+- Starting skill when leaving school: S₀ = s_E + q · s_q.
+
+### 10.2 Births
+Couples with bond b > b_child, both aged 20–42, have a yearly birth probability
+  P(birth) = p_b · (0.5 + W̄) · s_security(household)
+(v1 choice; the sign of the money effect is itself an experiment).
+A child costs c_child per day.
+
+### 10.3 Trait inheritance
+For each trait: T_child = clip( ρ_T · mean(T_parents) + (1 − ρ_T) · 0.5 + N(0, σ_T²), 0, 1 ).
+ρ_T < 1 gives **regression to the mean** (Galton).
+
+### 10.4 Inheritance of wealth
+At death: partner receives everything if alive; otherwise money and possessions are split
+**equally among living children** (big families dilute fortunes). Optional knob: inheritance
+tax τ redistributed equally to everyone.
+
+---
+
+## 11. Love
+
+- **Meeting:** each "socialize" action meets n_meet random single adults (from the neighborhood).
+- **Compatibility:** c_ij = 1 − mean |T_i − T_j| over traits (people like similar people).
+- **Pairing:** mutual acceptance with probability
+  P = σ( α₀ + α_c c_ij + α_H (H̃_i + H̃_j)/2 + α_m · (gifts / attractiveness of means) )
+  Happier people are more attractive: this creates the **loneliness trap** feedback loop.
+- **Bond:** db/dt = g_b (0.5 + W̄) · (time together + gift value) − d_b · b.
+  Break-up if b < b_min.
+- **Benefits:** couples form one household: pooled money, shared food (risk pooling against
+  bad days), loneliness falls.
+- Measurable: **assortative mating** (do rich marry rich?) and its effect on inequality.
+
+---
+
+## 12. Luck (random shocks)
+
+| Shock | Rate | Effect |
+|---|---|---|
+| Illness | p_ill per year (× age factor) | cannot work n_ill days, costs c_ill, health ↓ |
+| Job loss | p_fire per year (higher if low effort/skill) | unemployed |
+| Windfall | p_wind per year | money × (1 + Pareto-distributed gain) |
+| Harvest / sector shock | daily noise on A_sector: A ← A · exp(N(0, σ_A²)) | prices move |
+
+Even among identical people, multiplicative luck alone generates inequality (econophysics).
+
+---
+
+## 13. Invariants (checked every tick)
+- Total money is conserved (except explicit inheritance tax redistribution, also conserving).
+- No negative money, food, possessions; all needs, traits, S, b ∈ [0,1].
+- Ages only increase; dead people take no actions; couples are symmetric.
+- Every child has existing parents (or is a founder); inheritance distributes 100% of the estate.
+
+---
+
+## 14. Mean-field view (for the math)
+Aggregating agents gives macro variables x = (population, food price, comfort price, mean
+skill, mean H, Gini, share in each sector, …). Expected behavior:
+dx/dt = f(x), with the agent model's stochastic deviations ~ 1/√N.
+- Derive f by hand for simple cases (e.g., sector shares + prices) and compare with simulation.
+- Estimate the Jacobian J = ∂f/∂x from simulation data (small perturbations); its graph is the
+  "who affects whom" map, its eigenvalues give stability / cycles / collapse, its eigenvectors
+  the modes that move together (e.g., "unhappiness + inequality").
+- Feedback loops: reinforcing (wealth → education → wealth; happiness → love → happiness)
+  vs. balancing (labor supply → price → wage → labor supply).

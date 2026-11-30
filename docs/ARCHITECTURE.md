@@ -1,0 +1,97 @@
+# Life Sim — code architecture (v1)
+
+How the code is organized. The math lives in `MODEL.md`; this file describes the code and
+the data it writes.
+
+## Layout
+```
+config/default.yaml        every parameter (mirrored in docs/PARAMETERS.md)
+src/lifesim/
+  config.py                load YAML config into a nested dict-like object
+  state.py                 State: struct-of-arrays for persons and households (NumPy)
+  sim.py                   World: owns state + RNG, runs systems in a fixed order each day
+  genetics.py              genes: founders, Mendelian copy + mutation, trait = sigmoid(gene)
+  ledger.py                money accounting (all money flows in/out of the world)
+  invariants.py            checks run every day (or every K days)
+  logger.py                events, yearly person snapshots, daily aggregates -> parquet
+  systems/                 one file per mechanism; each declares READS / WRITES
+  __main__.py              CLI: python -m lifesim run ...
+tests/                     unit tests, analytic prediction tests, determinism
+analysis/                  report.py (3-tab HTML: model page, one life explained, dashboard),
+                           pages/ (model_page.py, life_page.py), biography.py, stories.py,
+                           family_tree.py, compare.py (runs side by side), leslie.py (demography),
+                           evolution.py (Price equation, drift benchmark, gene trajectories)
+runs/<run_name>/           outputs of one run (not tracked in git)
+```
+
+Run from the project root (PowerShell):
+```
+$env:PYTHONPATH="src"; python -m lifesim run --config config/default.yaml --years 100 --seed 42 --out runs/demo
+python analysis/report.py runs/demo
+```
+
+Note: pandas cannot be imported on this machine (Windows application control blocks one of
+its DLLs). Code uses NumPy + pyarrow + matplotlib only.
+
+## Daily order of systems
+0. market (food price from population) → 1. needs (hunger rises, possessions wear) → 2. work (effort, wage, skill, fatigue) →
+3. pension → 4. spending (household solver: food, comfort, savings) → 5. aspiration →
+6. happiness → 7. mortality + inheritance → 8. births → 9. lifecycle (leave home at 18,
+retire at R) → 10. pairing → then ledger check, invariants, logging.
+Leaving home runs before pairing so a new adult never pairs from their parents' home
+(bug found by the invariant "partners in different households").
+
+## Output format (`runs/<run>/`)
+All tables are parquet files (read with `pyarrow.parquet.read_table(path).to_pydict()` or
+`.column(name).to_numpy()`).
+
+### `config.yaml`, `meta.json`
+Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, invariant_errors.
+
+### `daily.parquet` — one row per day
+| column | meaning |
+|---|---|
+| day, year | day index (int), year = day/365 (float) |
+| pop, n_households, n_children, n_workers, n_retired | counts of living people (children < 18, workers 18..R-1, retired ≥ R) |
+| births, deaths, deaths_starvation | events that day |
+| mean_H | mean happiness of living people |
+| mean_hunger | mean hunger after eating |
+| mean_effort, mean_skill, mean_wage | over workers |
+| mean_lambda | mean shadow price of money (households) |
+| p_food | today's food price (Malthusian limit, A10) |
+| total_money | sum of household money |
+| wages, pensions, food_spend, comfort_spend, estate_lost | money flows that day |
+| n_couples | number of couples |
+
+### `yearly.parquet` — one row per living person at the end of each year
+| column | meaning |
+|---|---|
+| year | int (end of year y) |
+| id, sex (0 = F, 1 = M), age | |
+| hh, n_hh | household id and its size |
+| partner, mother, father | ids, −1 if none |
+| money_hh, money_pc | household money, and per member |
+| K_pc, aspiration | comfort stock per member, household aspiration |
+| skill, effort_mean, H_mean, hunger_mean, wage_mean | person's yearly means (wage = daily wage) |
+| hh_income_year, hh_food_year, hh_comfort_year | household money flows over the year |
+| lambda_mean | household shadow price of money, yearly mean |
+| I, D, A, W, P, C, G | traits (= sigmoid of the genes) |
+| g_I … g_G | genes (logit scale) |
+
+### `events.parquet` — one row per event
+| column | meaning |
+|---|---|
+| day, year | when |
+| type | `birth`, `death`, `pair`, `leave_home`, `inherit`, `estate_lost`, `orphan_moved`, `retire` |
+| person, other | ids (−1 if none) |
+| value | number (see below) |
+| info | short string |
+
+- `birth`: person = child, other = mother, value = father id, info = ""
+- `death`: person, value = age, info = cause (`old_age` or `starvation`)
+- `pair`: person, other = partner
+- `leave_home`: person, value = new household id
+- `inherit`: person = heir, other = deceased, value = amount
+- `estate_lost`: person = deceased, value = amount (no heirs)
+- `orphan_moved`: person = child, value = new household id
+- `retire`: person, value = age

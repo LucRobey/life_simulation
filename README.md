@@ -1,0 +1,44 @@
+# Life Sim
+
+An agent-based simulation of ordinary lives — hunger, work, money, families, inheritance —
+where social patterns (inequality, Engel's law, dynasties) must **emerge** from simple
+mathematical rules, and are then analyzed.
+
+- Vision and research questions: [docs/CONTEXT.md](docs/CONTEXT.md)
+- The math (source of truth): [docs/MODEL.md](docs/MODEL.md) — Part A is what the code does
+- Parameters: [docs/PARAMETERS.md](docs/PARAMETERS.md), values in [config/default.yaml](config/default.yaml)
+- Code layout and log format: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- What we did and decided: [Work History/](Work%20History/README.md)
+- What we found: [findings/](findings/)
+
+## Run it (PowerShell, from this folder)
+
+```powershell
+$env:PYTHONPATH="src"; python -m lifesim run --years 150 --n0 1000 --seed 42 --out runs/demo
+```
+
+```powershell
+python analysis/report.py runs/demo
+```
+
+Then open `runs/demo/report/report.html` in a browser. Change any parameter with
+`--set section.name=value`, e.g. `--set economy.Phi=1.6`.
+
+Life story of one person, and their family tree:
+
+```powershell
+python analysis/biography.py runs/demo 1234
+```
+
+```powershell
+python analysis/family_tree.py runs/demo 1234
+```
+
+Tests:
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest -q tests
+```
+
+Note: pandas can't be imported on this machine (Windows application control blocks one of
+its DLLs), so everything uses NumPy, pyarrow and matplotlib.

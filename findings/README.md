@@ -1,0 +1,10 @@
+# Findings
+
+What the simulation taught us. One file per question or experiment:
+**prediction (written before looking) → what happened → why (the math) → what's next.**
+How we built things is in `Work History/`; this folder is about what we discovered.
+
+| # | File | Question | Status |
+|---|---|---|---|
+| F-001 | [F-001-first-runs-v1.md](F-001-first-runs-v1.md) | What does the v1 world look like, and how does scarcity Φ change it? | first results |
+| F-002 | [F-002-genome-baseline.md](F-002-genome-baseline.md) | With a Mendelian genome, is anything selected in the v1 world? (control experiment) | done: no — pure drift, as predicted |

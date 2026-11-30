@@ -1,0 +1,84 @@
+# Life Sim v1 — every parameter. Mirrored in docs/PARAMETERS.md (section "v1").
+# Rates are per day unless the name or comment says /yr.
+
+sim:
+  n0: 1000              # founders (single adults, ages uniform in [18, 40])
+  years: 150
+  seed: 42
+  invariants_every: 1   # check invariants every k days (0 = never)
+
+life:
+  adult_age: 18
+  R: 65                 # retirement age
+
+genetics:               # MODEL.md A2 (D-008): Mendelian copy + mutation, traits = sigmoid(gene)
+  sigma_founder: 1.0    # s.d. of founders' genes
+  mu: 0.02              # mutation probability per gene per birth
+  sigma_mut: 0.2        # s.d. of a mutation
+
+needs:
+  r_h: 0.25             # hunger rise per day; one food unit removes r_h
+  h_starve: 0.9         # starvation threshold (after eating)
+  f_work: 0.10          # fatigue gained per unit of k*e (steady state F* = k e)
+  r_rest: 0.10          # fatigue recovery rate
+  k0: 1.0               # base effort cost (k = k0 (1.5 - D))
+  delta_K: 0.002        # daily depreciation of possessions
+  lambda0: 0.005        # base aspiration adaptation speed
+  N_sec: 30             # scale of savings, in days of food per member
+  s_floor: 0.5          # security satisfaction with zero savings (unhappy, not starving)
+  T_sec: 30             # days over which a kept coin is valued for security
+  eps: 0.01             # floor inside logs: ln(s + eps)
+
+weights:                # need weights before normalization
+  w_h: 1.0
+  w_F: 0.5
+  w_c0: 0.4             # comfort weight = w_c0 (0.5 + A)
+  w_s: 0.4
+
+prices:
+  p_food: 1.0           # BASE food price p0 (wages and pensions are anchored to it)
+  p_comfort: 1.0
+
+malthus:                # MODEL.md A10: p_food(t) = p0 * (N / N_ref) ** eta
+  eta: 1.0              # 0 = fixed price (v1 behaviour)
+  N_ref: 1000           # population at which food costs p0
+
+economy:
+  Phi: 2.0              # subsistence ratio: base full-effort wage in days of food
+  kappa_S: 1.0          # skill premium in wage
+  pension: 0.6          # pension = pension * w0 per day
+  m0: 30.0              # founders' starting money (everyone equal)
+
+skill:
+  L0: 0.3               # /yr base learning speed (L = L0 (0.5 + I))
+  delta_S: 0.3          # /yr skill decay when coasting
+  alpha: 0.0            # compounding exponent (Matthew effect knob)
+  S0: 0.1               # skill when starting to work
+
+effort:
+  beta_e: 200.0         # softmax rationality for effort (utility is in ln H per day)
+  n_levels: 11          # effort grid {0, 0.1, ..., 1}
+  j0: 0.2               # max joy of work (j = j0 G)
+  gamma_min: 0.90       # /yr patience range (gamma = gmin + (gmax - gmin) P)
+  gamma_max: 0.995
+
+mortality:
+  a_G: 0.0001           # /yr Gompertz base hazard
+  b_G: 0.085            # /yr Gompertz slope (risk doubles every ~8 years)
+  mu_starve: 0.03       # extra daily hazard when hunger >= h_starve
+
+family:
+  p_pair: 0.3           # /yr probability a single adult (18-45) looks for a partner
+  pair_age_max: 45
+  p_b: 0.10             # /yr birth probability for a couple
+  birth_age_min: 20
+  birth_age_max: 42
+  zeta: 0.0             # births ~ s_security^zeta (0 = money doesn't matter)
+  tau: 0.0              # inheritance tax, redistributed equally to all households
+
+solver:
+  lambda_min: 1.0e-6
+  lambda_max: 100000.0
+  iters: 40             # bisection steps on the full range
+  iters_warm: 14        # steps when warm-started at yesterday's lambda (window e^±3 -> 0.15 % precision)
+  lambda_init: 0.1      # shadow price assumed by a brand-new household

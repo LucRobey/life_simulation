@@ -1,0 +1,125 @@
+# Life Sim — parameters (starting values)
+
+All values are **first guesses** to be tuned. Every one should live in a config file.
+Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
+
+# Part A — v1 parameters (implemented; the values in `config/default.yaml`)
+
+| Section | Name | Value | Meaning (MODEL.md Part A) |
+|---|---|---|---|
+| sim | n0, years, seed | 1000, 150, 42 | founders, run length, RNG seed |
+| life | adult_age, R | 18, 65 | leave home / start work; retirement |
+| genetics | σ_g0, μ, σ_m | 1.0, 0.02, 0.2 | founders' gene s.d.; mutation probability per gene per birth; mutation s.d. (A2, D-008) |
+| needs | r_h, h_starve | 0.25, 0.9 | hunger rise per day = one food unit; starvation threshold |
+| needs | f_work, r_rest, k₀ | 0.10, 0.10, 1.0 | fatigue: steady state F* = (f_work/r_rest)·k·e = k·e |
+| needs | δ_K, λ₀ | 0.002, 0.005 | possessions wear; aspiration speed |
+| needs | N_sec, s_floor, T_sec | 30, 0.5, 30 | security scale (days of food), satisfaction at zero savings, security horizon (days) |
+| needs | ε | 0.01 | floor in ln(s + ε) |
+| weights | w_h, w_F, w_c0, w_s | 1.0, 0.5, 0.4, 0.4 | need weights (comfort × (0.5 + A)) |
+| prices | p₀ = p_food, p_comfort | 1, 1 | base food price (wages and pensions anchored to it); comfort price |
+| malthus | η, N_ref | 1.0, 1000 | food price p_food(t) = p₀ (N/N_ref)^η (A10, D-010); η = 0 = fixed price |
+| economy | **Φ** | **2.0** | subsistence ratio: full-effort base wage in days of food |
+| economy | κ_S, pension, m₀ | 1.0, 0.6, 30 | skill premium; pension (× w₀); founders' money |
+| skill | L₀, δ_S, α, S₀ | 0.3, 0.3, 0, 0.1 | /yr learning, /yr decay, compounding, starting skill |
+| effort | β_e, levels, j₀ | 200, 11, 0.2 | softmax rationality (utility in ln H/day), grid, joy of work |
+| effort | γ_min, γ_max | 0.90, 0.995 | /yr patience range |
+| mortality | a_G, b_G, μ_starve | 1e-4, 0.085, 0.03 | Gompertz (/yr); extra daily hazard when starving |
+| family | p_pair, pair_age_max | 0.3 /yr, 45 | partner search |
+| family | p_b, ages, ζ | 0.15 /yr, 20–42, 0 | births; money effect exponent |
+| family | τ | 0 | inheritance tax |
+| solver | λ_min, λ_max, iters, λ_init | 1e-6, 1000, 40, 0.1 | bisection on ln λ |
+
+Calibration history (2026-11-30): Φ 2.5 → 1.6 → 2.0 (2.5 made everyone rich and money
+irrelevant); δ_S 0.05 → 0.3 (everyone reached S ≈ 1); f_work 0.08 → 0.05 → 0.10 (at 0.05
+everyone worked at e = 1). See `Work History/logs/2026-11-30.md`.
+
+# Part B — original parameter list (full target model)
+
+## World
+| Name | Value | Meaning |
+|---|---|---|
+| N0 | 2000 | initial population (adults of mixed ages + children) |
+| seed | 42 | RNG seed |
+| tick | 1 day | time step |
+| years | 200 | default run length (~6–8 generations) |
+| R_info | 20 people | how many neighbors a person "sees" for wage information |
+
+## Needs (§3–5)
+| Name | Value | Meaning |
+|---|---|---|
+| r_h | 0.25 | hunger increase per day (one food unit = 0.25) |
+| h_starve | 0.9 | starvation threshold |
+| r_l | 0.01 | loneliness increase per day when single |
+| s_soc | 0.05 | loneliness reduction from socializing |
+| r_bond | 0.03 | loneliness reduction per day with partner (× b) |
+| f_work, r_rest, ρ_base | 0.08, 0.15, 0.3 | fatigue gain / recovery |
+| F_burn, T_burn | 0.85, 30 days | burnout threshold and duration |
+| δ_K | 0.002 | daily depreciation of possessions |
+| λ₀ | 0.005 | base aspiration adaptation speed |
+| N_sec | 60 days | savings target used for security |
+| w_h, w_l0, w_F, w_c0, w_s | 1.0, 0.6, 0.5, 0.4, 0.4 | need weights (before traits) |
+| θ₀ | 0.5 | base strength of neighbor comparison |
+| λ_H | 0.05 | mood smoothing |
+| β | 10 | rationality in softmax |
+
+## Work and skill (§7)
+| Name | Value | Meaning |
+|---|---|---|
+| A_food, A_comfort | 1.0, 1.0 | sector productivity |
+| κ_E, κ_S | 0.5, 1.0 | credential vs. skill weight in productivity (meritocracy) |
+| m_ℓ | 1.0, 1.3, 1.7, 2.2, 3.0 | career-level multipliers |
+| req(ℓ) | 0, 0, 1, 1, 2 | education needed for each level |
+| L₀ | 0.3 /yr | base learning speed |
+| δ_S | 0.05 /yr | skill decay when coasting |
+| α | 0 | skill compounding exponent |
+| k₀ | 1.0 | base effort cost |
+| j₀ | 0.2 | max intrinsic enjoyment of work |
+| μ | 0.7 | meritocracy of promotions |
+| π₀, π_S, π_e, π_ℓ | −3, 3, 2, 0.5 | promotion logistic coefficients |
+| switch_cost | 0.2 | cost of changing sector |
+
+## Markets (§8)
+| Name | Value | Meaning |
+|---|---|---|
+| η_food, η_comfort | 0.1, 0.05 | price adjustment speed |
+| p_food₀, p_comfort₀ | 1.0, 1.0 | initial prices |
+
+## Life cycle and education (§9–10)
+| Name | Value | Meaning |
+|---|---|---|
+| R | 65 | retirement age |
+| a_G, b_G | 0.0001, 0.085 /yr | Gompertz mortality (risk doubles every ~8 years) |
+| tuition | basic 0.5, advanced 1.5 × daily wage-equivalent per day; private × 3 | school costs |
+| years_E | basic 3, advanced +5 | school durations |
+| s_E | 0.1, 0.3, 0.5 | starting skill by education |
+| s_q | 0.1 | private school skill bonus |
+| ν | 0.2 | aspiration bonus for matching parents' education |
+| s_pass | 0.15 | spread of pass probability |
+| p_b | 0.15 /yr | base birth probability |
+| b_child | 0.6 | bond needed for children |
+| c_child | 0.3 food units/day | cost of a child |
+| ρ_T, σ_T | 0.5, 0.15 | trait heritability and noise |
+| τ | 0 | inheritance tax (knob) |
+
+## Love (§11)
+| Name | Value | Meaning |
+|---|---|---|
+| n_meet | 3 | people met per socialize action |
+| α₀, α_c, α_H, α_m | −4, 4, 2, 0.5 | pairing logistic coefficients |
+| g_b, d_b | 0.02, 0.005 | bond growth / decay |
+| b_min | 0.2 | break-up threshold |
+
+## Luck (§12)
+| Name | Value | Meaning |
+|---|---|---|
+| p_ill | 0.05 /yr | illness probability |
+| n_ill, c_ill | 20 days, 10 | illness duration and cost |
+| p_fire | 0.03 /yr | base job-loss probability |
+| p_wind | 0.005 /yr | windfall probability |
+| σ_A | 0.02 | daily sector productivity noise |
+
+## Traits (§2)
+Drawn independently ~ Beta(2,2) for founders (bell-shaped on [0,1]).
+| Name | Value |
+|---|---|
+| γ_min, γ_max | 0.90, 0.995 (per year) |
