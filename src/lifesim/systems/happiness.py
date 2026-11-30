@@ -10,7 +10,7 @@ from .weights import need_weights, security_satisfaction
 
 def satisfactions(cfg, h, F, kappa, a, m_pc, p_food=None):
     """Each need's satisfaction in [0, 1]. kappa = K/n, m_pc = money per member."""
-    s_h = 1.0 - h
+    s_h = np.maximum(0.0, 1.0 - h)    # h > 1 is a deficit: satisfaction already 0
     s_F = 1.0 - F
     s_c = (1.0 + kappa) / (2.0 + kappa + a)
     s_s = security_satisfaction(cfg, m_pc, p_food)

@@ -60,7 +60,13 @@ Per-person need weights (before normalization): w_h (food), w_F (rest), w_c = w_
 members' normalized weights.
 
 ## A3. Needs (each day)
-- **Hunger** rises first: h ← min(1, h + r_h). Then the household buys food; one **food unit**
+- **Hunger** rises first: h ← min(h_max, h + r_h). **Hunger above 1 is an accumulated food
+  deficit** (each missing day of food adds r_h); h_max only prevents absurd values. Why
+  (found in F-003): with the old cap h ← min(1, h + r_h), a person eating 70 % of their needs
+  climbed back to exactly 1 every morning and settled at 0.82 after eating — below the
+  starvation threshold — so chronic undernourishment could last forever and hunger never
+  regulated the population. Now a persistent deficit accumulates until h ≥ h_starve after
+  eating, and the starvation hazard applies. Then the household buys food; one **food unit**
   (= one day of food) lowers hunger by u = r_h, and hunger cannot go below 0 (food saturates).
 - **Fatigue** (after work): F ← clip(F + f_work · k · e − r_rest · F, 0, 1), with effort e ∈ [0,1]
   and effort cost k = k₀ (1.5 − D). Non-workers have e = 0. Steady state under constant effort:
@@ -73,7 +79,7 @@ With per-member comfort κ = K/n:
 
 | need | satisfaction s ∈ [0,1] |
 |---|---|
-| food | s_h = 1 − h (after eating) |
+| food | s_h = max(0, 1 − h) (after eating) |
 | rest | s_F = 1 − F |
 | comfort | s_c = (1 + κ) / (2 + κ + a) = σ( ln((1+κ)/(1+a)) ) |
 | security | s_s = 1 − (1 − s_floor) · exp(−m / (n · m_ref)),  m_ref = N_sec · p_food(t) |
@@ -212,7 +218,7 @@ reproducing. Two ways this can happen (Malthus):
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
   Δ(total money) = wages + pensions − food − comfort − estates lost
 (inheritance and tax are transfers inside the world). Checked every day, along with:
-money ≥ 0, h, F, S, traits ∈ [0,1], couples symmetric, every living person in a living
+money ≥ 0, h ∈ [0, h_max], F, S, traits ∈ [0,1], couples symmetric, every living person in a living
 household, every living household non-empty, dead people in no household, children's parents
 exist, inheritance distributes 100% of an estate.
 

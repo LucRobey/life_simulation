@@ -19,6 +19,7 @@ genetics:               # MODEL.md A2 (D-008): Mendelian copy + mutation, traits
 needs:
   r_h: 0.25             # hunger rise per day; one food unit removes r_h
   h_starve: 0.9         # starvation threshold (after eating)
+  h_max: 5.0            # hunger can exceed 1: accumulated food deficit (MODEL.md A3)
   f_work: 0.10          # fatigue gained per unit of k*e (steady state F* = k e)
   r_rest: 0.10          # fatigue recovery rate
   k0: 1.0               # base effort cost (k = k0 (1.5 - D))

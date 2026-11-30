@@ -20,7 +20,9 @@ def check(w):
     bad((hh.m[hids] < -1e-9).any(), "negative money")
     bad((hh.K[hids] < -1e-9).any(), "negative comfort stock")
     bad(not np.isfinite(hh.m[hids]).all(), "non-finite money")
-    for name in ("h", "F", "S"):
+    hv = p.h[ids]
+    bad(((hv < -1e-12) | (hv > cfg.needs.h_max + 1e-12)).any(), "h outside [0, h_max]")
+    for name in ("F", "S"):
         v = getattr(p, name)[ids]
         bad(((v < -1e-12) | (v > 1 + 1e-12)).any(), f"{name} outside [0,1]")
     bad(((p.traits[ids] < 0) | (p.traits[ids] > 1)).any(), "trait outside [0,1]")

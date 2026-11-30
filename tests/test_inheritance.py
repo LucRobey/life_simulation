@@ -188,10 +188,13 @@ def test_possessions_not_taxed():
 
 
 def test_inheritance_in_a_running_world_keeps_the_ledger():
-    """Full world for 6 years with high old-age mortality and fast family formation: deaths,
-    inheritances and orphans happen, and the ledger and invariants (checked inside step) hold."""
+    """Full world with high old-age mortality and fast family formation, run year by year until
+    deaths, births and an inheritance have happened (at most 20 years); the ledger and the
+    invariants are checked inside every step."""
     cfg = make_cfg(sim__n0=100, mortality__a_G=0.004, family__p_pair=3.0, family__p_b=1.0, malthus__eta=0.0)
     w = make_world(cfg, seed=1)
-    w.run(6)
-    types = set(w.log.events["type"])
-    assert {"death", "inherit", "birth"} <= types
+    for _ in range(20):
+        w.run(1)
+        if {"death", "inherit", "birth"} <= set(w.log.events["type"]):
+            break
+    assert {"death", "inherit", "birth"} <= set(w.log.events["type"])

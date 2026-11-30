@@ -116,7 +116,7 @@ def run(w):
         M, n, hh.K[hids], hh.a[hids], om_h, om_c, om_s, g_d, p.h[ids], hix, cfg,
         lam_prev=hh.lam[hids], p_food=w.p_food)
 
-    p.h[ids] = np.clip(p.h[ids] - food_units * cfg.needs.r_h, 0.0, 1.0)
+    p.h[ids] = np.clip(p.h[ids] - food_units * cfg.needs.r_h, 0.0, cfg.needs.h_max)
     hh.K[hids] += comfort_units
     hh.m[hids] = keep
     hh.lam[hids] = lam
