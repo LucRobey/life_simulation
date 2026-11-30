@@ -8,3 +8,4 @@ How we built things is in `Work History/`; this folder is about what we discover
 |---|---|---|---|
 | F-001 | [F-001-first-runs-v1.md](F-001-first-runs-v1.md) | What does the v1 world look like, and how does scarcity Φ change it? | first results |
 | F-002 | [F-002-genome-baseline.md](F-002-genome-baseline.md) | With a Mendelian genome, is anything selected in the v1 world? (control experiment) | done: no — pure drift, as predicted |
+| F-003 | [F-003-malthus.md](F-003-malthus.md) | Does a food price rising with population regulate it? Positive vs preventive check | done: famine yes, equilibrium no (one-sided regulation + age-mismatched couples); preventive check stabilises |
