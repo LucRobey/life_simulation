@@ -12,6 +12,7 @@
 | [D-008](D-008-mendelian-genome.md) | 2026-11-30 | Mendelian genome (copy + mutation, trait = sigmoid(gene)) replaces averaged traits | Accepted |
 | [D-009](D-009-v2-evolution-design.md) | 2026-11-30 | v2 design: evolving preferences for love and children, "perception not opinion", care fatigue | Accepted |
 | [D-010](D-010-malthusian-limit.md) | 2026-12-01 | Malthusian limit: food price ∝ (N/N_ref)^η, wages anchored to base price | Accepted |
+| [D-011](D-011-git-workflow.md) | 2026-12-01 | Work through Git: small logical commits, one log entry ≈ one commit, push each task | Accepted |
 | [D-008](D-008-run-representation.md) | 2026-11-30 | Represent a run as inputs → observables → verdicts against pre-registered hypotheses (docs/REPORTING.md) | Proposed |
 
 ## Open questions (not decided yet)

@@ -7,6 +7,9 @@ Keep entries **brief**. Details belong in the docs, the code and git, not here.
 - One file per day: `logs/YYYY-MM-DD.md`. Append to today's file; create it if missing.
 - One entry per piece of work (a session, a task, an agent run): a title and 2–6 bullets.
 - Say **what** changed and **where** (files, folders). Link a decision when one was taken.
+- **An entry ≈ a commit.** Write the entry when a logical step is done and commit it *with*
+  that work; the entry title is the commit summary. Git keeps the details (diff, hash), the
+  log keeps the story. See [D-011](decisions/D-011-git-workflow.md).
 
 ```markdown
 ## Short title of the work
