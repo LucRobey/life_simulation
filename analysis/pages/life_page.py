@@ -185,7 +185,14 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
     # ---------------- figure 2: happiness decomposition (approximation from yearly means)
     n = Y["n_hh"].astype(float)
     F_ss = np.where(work, np.minimum(cfg.needs.f_work / cfg.needs.r_rest * k_eff * Y["effort_mean"], 0.999), 0.0)
-    s_h, s_F, s_c, s_s = satisfactions(cfg, Y["hunger_mean"], F_ss, Y["K_pc"], Y["aspiration"], Y["money_pc"])
+    d = r.daily
+    if "p_food" in d:      # food price of each year (Malthusian limit) for the security scale
+        yr_idx = np.floor(d["year"]).astype(int)
+        p_year = np.bincount(yr_idx, weights=d["p_food"]) / np.bincount(yr_idx)
+        p_food_y = p_year[np.clip(Y["year"].astype(int), 0, p_year.size - 1)]
+    else:
+        p_food_y = None
+    s_h, s_F, s_c, s_s = satisfactions(cfg, Y["hunger_mean"], F_ss, Y["K_pc"], Y["aspiration"], Y["money_pc"], p_food_y)
     eps = cfg.needs.eps
     contrib = {"faim": om["h"][0] * np.log(s_h + eps), "repos": om["F"][0] * np.log(s_F + eps),
                "confort": om["c"][0] * np.log(s_c + eps), "sécurité": om["s"][0] * np.log(s_s + eps)}
