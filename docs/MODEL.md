@@ -262,6 +262,50 @@ which one evolved.
 6. Early generations: fertility drops (random-ish mating with older singles), then recovers as
    β_age evolves.
 
+## A12. Children as a decision: desire, family need, care fatigue (v2 step 3a)
+**Why (F-003):** with births independent of means, nothing raised births when food was plentiful,
+so the population drifted instead of settling. Births become a decision that weighs a desire
+against money and fatigue.
+
+**Desire gene δ.** A new gene g_δ; δ = σ(g_δ) ∈ (0, 1). Founders g_δ ~ N(g_δ0, σ_g0²).
+
+**Family need** (adults only; minors have none). With n_c = number of one's living children
+(any age):
+  s_family = s_f0 + (1 − s_f0) · (1 − exp(−n_c / k_f)),   weight w_fam = w_f0 · δ.
+Diminishing: the first child brings the most. A childless adult has s_family = s_f0 (not 0: an
+unfulfilled wish, not a catastrophe). The weight joins the others in the normalization ω_k = w_k/Σw.
+
+**Care fatigue.** Every child under a_care = 13 needs c₀ units of effort per day; loads add up:
+C = c₀ · n_<13 in the household. The household splits C between its adults (t_i, Σ t_i = C):
+for a couple it tries the shares {0, 0.1, …, 1} of the load for one partner and keeps the split
+that maximizes the sum of their best effort utilities (A6, with care included below); a single
+parent carries everything. Fatigue becomes
+  F ← F + f_work · k · (e + t) − r_rest · F,   steady state F* = (f_work/r_rest) · k · (e + t),
+and effort levels with F* ≥ 1 are excluded, so **care crowds out paid work**: e ≤ r_rest/(f_work k) − t.
+Retired people can care too (they have no work to lose). Who cares is not coded: if one partner
+cares more, it is because that split costs the household less (comparative advantage).
+
+**Birth decision.** Each day a couple whose woman is aged 20–42 has a child with probability
+  (p_max / 365) · σ( ΔU / s_b ),
+  ΔU = Σ_parents ω_fam,i [ln(s_family(n_i + 1)) − ln(s_family(n_i))]            (joy of one more child)
+       − λ · p_food                                                           (one more mouth, per day)
+       + Σ_parents ω_F,i [ln(1 − F*_i(t_i + c₀/2)) − ln(1 − F*_i(t_i))]           (more care, per day)
+All terms are in ln H per day (the same units as everything the household optimizes). ΔU > 0
+means "a child now makes us better off"; s_b sets how sharply the probability reacts.
+- Dear food or a tight budget (high λ) → fewer births; cheap food → more births: the
+  **two-sided regulation** missing in F-003.
+- Young children already at home → a big care cost (the log is convex near exhaustion) →
+  **birth spacing** should emerge.
+The old rule stays available: `family.birth_mode: random` (p_b · s_s^ζ).
+
+**Predictions (before running):**
+1. The population settles to an equilibrium instead of drifting (two-sided regulation).
+2. Births are spaced: fewer short intervals (< 2 years) than the exponential distribution of the
+   old random rule.
+3. δ is selected upward (Price Z > 3): those who want children have more.
+4. In couples the partner with the lower wage takes more of the care.
+5. Parents are no longer less happy than the childless on average (the family need compensates).
+
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
   Δ(total money) = wages + pensions − food − comfort − estates lost
@@ -298,14 +342,8 @@ The identity is exact; the code checks it. Selection gradient (Lande–Arnold): 
 ## C2. Malthusian limit (step 2) — implemented, see A10.
 
 ## C3. Children (step 3)
-- **Family need** in happiness: s_family = 1 − exp(−n_children / k_f), weight δ (gene).
-- **Love need** for people in a couple, weight from W (gene).
-- **Birth as a decision**: each year a fertile couple has a child with probability
-  p_max · σ( ΔH_family − λ · C_money − cost of care fatigue ), so means and current care load matter.
-- **Care fatigue**: each child younger than a_care = 13 needs c₀ ≈ 0.3 units of effort; the loads
-  add up (C = c₀ · n_<13). The household chooses how to split it between adults (t_i, Σ t_i = C);
-  fatigue becomes F* = k_i (e_i + t_i), so e_i ≤ 1/k_i − t_i: care crowds out paid work.
-  Who cares is not coded: specialization, if any, comes from comparative advantage.
+- Desire δ, family need, birth decision and care fatigue: **implemented in A12 (step 3a).**
+- **Love need** for people in a couple, weight from W (gene) — not yet.
 - **Altruism α** (gene): household objective Σ_adults [ln H_self + α Σ_children ln H_child];
   gift when a child leaves home = α × the child's share of savings; bequest motive: a coin kept
   is also worth α · π(age) · λ_heir, π(age) = probability of dying soon.
