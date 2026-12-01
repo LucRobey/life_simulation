@@ -353,9 +353,53 @@ every member equally, as in v1 — the inheritance *law* of A8 applies in both c
 3. Intergenerational wealth persistence rises in B (parent–child wealth rank correlation > A).
 4. Within couples, wealth correlation rises above ≈ 0 in B (the beginning of homogamy).
 
+## A14. Education bought by parents (v2 step 5)
+**Why (F-005):** parents' money bought only food and comfort, which barely change a child's
+descendants, so altruism lost (Hamilton) and wealth did not matter in love. Education gives money a
+channel to the next generation: tuition → diploma and skill → wage → resources and fertility.
+
+**Levels.** E ∈ {0, 1, 2}: none; secondary (ages 15–18, T₁ = 3 years); higher (18–22, T₂ = 4 years,
+the student stays in the parents' household, does not work and is not on the love market).
+**Diploma premium** (permanent): the wage becomes
+  w = w₀ (1 + κ_S S + κ_E E) (0.5 + 0.5 e),
+and a school leaver starts work with skill S₀ + s_E E (a head start that fades as skill converges
+to S*, A6 — the diploma premium does not fade).
+
+**Tuition.** Each student costs the household c_E per day (secondary c₁, higher c₂), paid from the
+household's money before the daily spending decision; it leaves the world (ledger flow "tuition").
+**Credit constraint:** no loans — if the household cannot pay today, the student drops out (keeping
+the levels already completed).
+
+**Passing.** At the end of each school year the student passes with probability
+  σ((I − I_th) / s_pass)
+(I = intelligence); a failed year ends schooling at the last completed level.
+
+**Decision (parents).** At 15 (for E = 1) and at 18 if E = 1 was completed (for E = 2), the parents'
+household enrols the child with probability σ(ΔU_E / s_e), where, in present values (A12, A13),
+  ΔU_E = ᾱ · λ̄ · κ_E w₀ ē · A(γ̄, R − a_E)                     the child's extra wage for a working life
+       − λ · c_E · A(γ̄, T_E)                                    tuition paid by the parents
+       − [E = 2] · ᾱ · λ̄ · w_child · A(γ̄, T₂)                   the wage the child does not earn while studying
+- ᾱ, γ̄ = mean altruism and patience of the household's adults; ē = 0.5 (average effort factor
+  0.5 + 0.5e at e ≈ 0.5); a_E = age at which the child would start working (18 or 22);
+  w_child = w₀ (1 + κ_S S₀ + κ_E) ē.
+- **λ̄ = the median shadow price of money among working households today**: the child's future
+  extra income is valued at a typical adult's λ, while the tuition costs the parents their **own** λ.
+  A rich household (low λ) finds tuition cheap; a poor one (high λ) finds it dear: wealth matters,
+  without any rule saying "the rich educate their children". Only altruistic parents (α > 0) gain
+  from the child's future at all.
+
+**Predictions (before running; world with education vs F-005 world B without):**
+1. Children of richer households (lower λ) are educated more; some intelligent children of poor
+   households are not ("wasted talent").
+2. Wealth persistence parent → child rises (rank correlation above the 0.02–0.06 of F-005).
+3. α is no longer selected against (Z > −1), possibly upward: education is a gift that buys descendants.
+4. β_wage and/or β_wealth rise compared with F-005 (a partner's resources now pay off for children).
+5. Couples become correlated in wealth/education (homogamy above F-005's ≈ 0.05).
+6. A Mincer-like return: each level raises wages by about κ_E / (1 + κ_S S̄) ≈ 15–20 %.
+
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
-  Δ(total money) = wages + pensions − food − comfort − estates lost
+  Δ(total money) = wages + pensions − food − comfort − tuition − estates lost
 (inheritance and tax are transfers inside the world). Checked every day, along with:
 money ≥ 0, h ∈ [0, h_max], F, S, traits ∈ [0,1], couples symmetric, every living person in a living
 household, every living household non-empty, dead people in no household, children's parents
