@@ -10,6 +10,11 @@ import numpy as np
 
 TRAITS = "IDAWPCG"  # intelligence, discipline, ambition, warmth, patience, contentment, engagement
 T = {name: i for i, name in enumerate(TRAITS)}
+# Preference genes of the love market (MODEL.md A11): weights on what one perceives in a candidate,
+# and the pickiness threshold theta. Used raw (no sigmoid).
+LOVE_GENES = ("b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta")
+GENES = tuple(TRAITS) + LOVE_GENES      # genome layout: the 7 trait genes first, then love genes
+GI = {name: i for i, name in enumerate(GENES)}
 
 PERSON_FIELDS = {
     # name: (dtype, fill value, extra shape)
@@ -21,7 +26,7 @@ PERSON_FIELDS = {
     "partner": (np.int64, -1, ()),
     "mother": (np.int64, -1, ()),
     "father": (np.int64, -1, ()),
-    "genome": (np.float64, 0.0, (len(TRAITS),)),   # genes (logit scale); traits = sigmoid(genome)
+    "genome": (np.float64, 0.0, (len(GENES),)),    # genes; traits = sigmoid(trait genes)
     "traits": (np.float64, 0.5, (len(TRAITS),)),
     "h": (np.float64, 0.0, ()),         # hunger
     "F": (np.float64, 0.0, ()),         # fatigue

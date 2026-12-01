@@ -15,6 +15,8 @@ genetics:               # MODEL.md A2 (D-008): Mendelian copy + mutation, traits
   sigma_founder: 1.0    # s.d. of founders' genes
   mu: 0.02              # mutation probability per gene per birth
   sigma_mut: 0.2        # s.d. of a mutation
+  sigma_pref: 0.5       # s.d. of founders' preference genes (love market, A11); mean 0
+  theta0: 0.0           # founders' mean pickiness
 
 needs:
   r_h: 0.25             # hunger rise per day; one food unit removes r_h
@@ -69,13 +71,20 @@ mortality:
   mu_starve: 0.03       # extra daily hazard when hunger >= h_starve
 
 family:
-  p_pair: 0.3           # /yr probability a single adult (18-45) looks for a partner
-  pair_age_max: 45
+  p_pair: 0.3           # /yr (love.mode = random only) probability a single adult (18-45) looks
+  pair_age_max: 45      # (love.mode = random only)
   p_b: 0.10             # /yr birth probability for a couple
   birth_age_min: 20
   birth_age_max: 42
   zeta: 0.0             # births ~ s_security^zeta (0 = money doesn't matter)
   tau: 0.0              # inheritance tax, redistributed equally to all households
+
+love:                   # MODEL.md A11: the love market
+  mode: market          # market = preference genes + mutual acceptance; random = old placeholder
+  p_search: 1.0         # /yr: how often a single adult goes looking
+  n_meet: 5             # candidates met per search
+  age_min: 18           # adults only; NO upper age limit by default (preferences must emerge)
+  age_max: 200
 
 solver:
   lambda_min: 1.0e-6

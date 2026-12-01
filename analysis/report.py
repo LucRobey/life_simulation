@@ -596,7 +596,7 @@ def fig_traits(ctx: Ctx):
 
 # ---------------------------------------------------------------------------- evolution
 def fig_evolution(ctx: Ctx):
-    from evolution import GENES, NAMES, generations, genomes
+    from evolution import NAMES, generations, genes_in
     if "g_I" not in ctx.run.yearly:
         raise Skip("pas de génome dans cette simulation (version antérieure à l'ADN)")
     rows, G_, births = generations(ctx.run)
@@ -604,6 +604,7 @@ def fig_evolution(ctx: Ctx):
         raise Skip("moins de deux générations complètes : lancez une simulation plus longue")
     x = np.array([0.5 * (r["from"] + r["to"]) for r in rows])
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+    GENES = genes_in(ctx.run)
     for g in GENES:
         axes[0].plot(x, [r[g]["mean"] for r in rows], marker="o", lw=1.6, label=f"{g} {NAMES[g]}")
         axes[1].plot(x, [r[g]["z"] for r in rows], marker="o", lw=1.2)

@@ -12,7 +12,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from .state import TRAITS
+from .state import GENES, TRAITS
 
 
 class Logger:
@@ -20,6 +20,7 @@ class Logger:
         self.events = {k: [] for k in ("day", "type", "person", "other", "value", "info")}
         self.daily = {}
         self.yearly = {}
+        self.pairs = {}        # one row per couple formed: who, and what each perceived of the other
 
     # ---- events
     def event(self, day, type_, person, other, value, info):
@@ -30,6 +31,11 @@ class Logger:
         e["other"].append(int(other))
         e["value"].append(float(value))
         e["info"].append(info)
+
+    # ---- couples formed (for assortative mating)
+    def pair(self, row: dict):
+        for k, v in row.items():
+            self.pairs.setdefault(k, []).append(v)
 
     # ---- daily aggregates
     def daily_row(self, w):
@@ -105,7 +111,8 @@ class Logger:
         }
         for i, t in enumerate(TRAITS):
             cols[t] = p.traits[ids, i]
-            cols["g_" + t] = p.genome[ids, i]
+        for i, gname in enumerate(GENES):
+            cols["g_" + gname] = p.genome[ids, i]
         for k, v in cols.items():
             self.yearly.setdefault(k, []).append(np.asarray(v))
         for name in ("acc_e", "acc_H", "acc_h", "acc_w", "acc_days", "acc_workdays"):
@@ -121,6 +128,8 @@ class Logger:
         ev["year"] = [d / 365.0 for d in ev["day"]]
         pq.write_table(pa.table(ev), out / "events.parquet")
         pq.write_table(pa.table({k: np.asarray(v) for k, v in self.daily.items()}), out / "daily.parquet")
+        if self.pairs:
+            pq.write_table(pa.table({k: np.asarray(v) for k, v in self.pairs.items()}), out / "pairs.parquet")
         if self.yearly:
             pq.write_table(pa.table({k: np.concatenate(v) for k, v in self.yearly.items()}),
                            out / "yearly.parquet")

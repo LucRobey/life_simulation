@@ -36,7 +36,7 @@ def run(w):
     p.father[kids] = fathers
     p.hh[kids] = p.hh[mothers]
     p.genome[kids] = genetics.inherit(w.rng, cfg, p.genome[mothers], p.genome[fathers])
-    p.traits[kids] = genetics.sigmoid(p.genome[kids])
+    p.traits[kids] = genetics.traits_of(p.genome[kids])
     for k, mo, fa in zip(kids, mothers, fathers):
         w.event("birth", k, mo, float(fa), "")
     w.today["births"] += int(kids.size)

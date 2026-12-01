@@ -14,6 +14,7 @@
 | [D-010](D-010-malthusian-limit.md) | 2026-12-01 | Malthusian limit: food price ∝ (N/N_ref)^η, wages anchored to base price | Accepted |
 | [D-011](D-011-git-workflow.md) | 2026-12-01 | Work through Git: small logical commits, one log entry ≈ one commit, push each task | Accepted |
 | [D-008](D-008-run-representation.md) | 2026-11-30 | Represent a run as inputs → observables → verdicts against pre-registered hypotheses (docs/REPORTING.md) | Proposed |
+| [D-012](D-012-love-market.md) | 2026-12-01 | Love market: 7 preference genes, relative perception, two-sided acceptance, no age limit | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

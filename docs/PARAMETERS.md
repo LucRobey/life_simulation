@@ -10,6 +10,9 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | sim | n0, years, seed | 1000, 150, 42 | founders, run length, RNG seed |
 | life | adult_age, R | 18, 65 | leave home / start work; retirement |
 | genetics | σ_g0, μ, σ_m | 1.0, 0.02, 0.2 | founders' gene s.d.; mutation probability per gene per birth; mutation s.d. (A2, D-008) |
+| genetics | σ_pref, θ₀ | 0.5, 0 | founders' preference genes ~ N(0, σ_pref²); mean pickiness (A11) |
+| love | mode, p_search, n_meet | market, 1.0 /yr, 5 | love market (A11) or `random` placeholder; searches per year; candidates per search |
+| love | age_min, age_max | 18, 200 | who is in the market: adults, **no upper age limit** (age preference must emerge) |
 | needs | r_h, h_starve, h_max | 0.25, 0.9, 5 | hunger rise per day = one food unit; starvation threshold; hunger cap (h > 1 = food deficit) |
 | needs | f_work, r_rest, k₀ | 0.10, 0.10, 1.0 | fatigue: steady state F* = (f_work/r_rest)·k·e = k·e |
 | needs | δ_K, λ₀ | 0.002, 0.005 | possessions wear; aspiration speed |

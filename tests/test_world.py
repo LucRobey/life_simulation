@@ -56,7 +56,7 @@ def test_founders_start_equal():
     ages = w.age(ids)
     assert ages.min() >= 18 and ages.max() <= 40
     assert (p.partner[ids] == -1).all() and (p.S[ids] == cfg.skill.S0).all()
-    g = p.genome[ids]                                             # genes ~ N(0, sigma_founder^2)
+    g = p.genome[ids, :7]                                         # trait genes ~ N(0, sigma_founder^2)
     np.testing.assert_allclose(g.mean(), 0.0, atol=0.03)
     np.testing.assert_allclose(g.var(), cfg.genetics.sigma_founder ** 2, atol=0.06)
     np.testing.assert_allclose(p.traits[ids], 1 / (1 + np.exp(-g)))   # trait = sigmoid(gene)

@@ -7,13 +7,28 @@ Pure functions: they take the RNG and arrays, and return arrays.
 """
 import numpy as np
 
+from .state import GENES, GI, TRAITS
+
 
 def sigmoid(g):
     return 1.0 / (1.0 + np.exp(-g))
 
 
-def founder_genomes(rng, cfg, n: int, k: int) -> np.ndarray:
-    return rng.normal(0.0, cfg.genetics.sigma_founder, size=(n, k))
+def founder_genomes(rng, cfg, n: int) -> np.ndarray:
+    """Founders: trait genes ~ N(0, sigma_founder^2); preference genes ~ N(0, sigma_pref^2);
+    pickiness theta ~ N(theta0, sigma_pref^2) (MODEL.md A2, A11)."""
+    gc = cfg.genetics
+    g = np.empty((n, len(GENES)))
+    nt = len(TRAITS)
+    g[:, :nt] = rng.normal(0.0, gc.sigma_founder, size=(n, nt))
+    g[:, nt:] = rng.normal(0.0, gc.sigma_pref, size=(n, len(GENES) - nt))
+    g[:, GI["theta"]] += gc.theta0
+    return g
+
+
+def traits_of(genome: np.ndarray) -> np.ndarray:
+    """Observable traits = sigmoid of the trait genes."""
+    return sigmoid(genome[:, :len(TRAITS)])
 
 
 def inherit(rng, cfg, g_mother: np.ndarray, g_father: np.ndarray) -> np.ndarray:

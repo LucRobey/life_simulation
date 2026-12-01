@@ -76,7 +76,12 @@ Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, i
 | hh_income_year, hh_food_year, hh_comfort_year | household money flows over the year |
 | lambda_mean | household shadow price of money, yearly mean |
 | I, D, A, W, P, C, G | traits (= sigmoid of the genes) |
-| g_I … g_G | genes (logit scale) |
+| g_I … g_G | trait genes (logit scale) |
+| g_b_age, g_b_gap, g_b_wealth, g_b_wage, g_b_happy, g_b_similar, g_theta | preference genes of the love market (A11) |
+
+### `pairs.parquet` — one row per couple formed
+day, a (searcher), b (partner), sex_a, age_a, age_b, wage_a, wage_b, money_a, money_b (money per
+member of their households), H_a, H_b, similarity (1 − mean |trait difference|). For assortative mating.
 
 ### `events.parquet` — one row per event
 | column | meaning |

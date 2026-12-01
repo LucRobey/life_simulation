@@ -29,9 +29,20 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-GENES = list("IDAWPCG")
+TRAIT_GENES = list("IDAWPCG")
+LOVE_GENES = ["b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta"]
+GENES = TRAIT_GENES + LOVE_GENES          # trimmed to what a run actually logged (genes_in)
 NAMES = {"I": "intelligence", "D": "discipline", "A": "ambition", "W": "chaleur", "P": "patience",
-         "C": "contentement", "G": "goût du travail"}
+         "C": "contentement", "G": "goût du travail",
+         "b_age": "attirance pour l'âge (+ = plus âgé)", "b_gap": "attirance pour l'écart d'âge",
+         "b_wealth": "attirance pour la richesse", "b_wage": "attirance pour le salaire",
+         "b_happy": "attirance pour le bonheur", "b_similar": "attirance pour la ressemblance",
+         "theta": "exigence (seuil)"}
+
+
+def genes_in(run: Run) -> list[str]:
+    """Genes present in this run's logs (older runs only have the 7 trait genes)."""
+    return [g for g in GENES if "g_" + g in run.yearly]
 
 
 def price(z: np.ndarray, w: np.ndarray, z_kids_mean: np.ndarray) -> dict:
@@ -50,7 +61,7 @@ def price(z: np.ndarray, w: np.ndarray, z_kids_mean: np.ndarray) -> dict:
 def genomes(run: Run) -> dict[int, np.ndarray]:
     """First observed genome of each person (from the yearly snapshots)."""
     y = run.yearly
-    cols = [y["g_" + g] for g in GENES]
+    cols = [y["g_" + g] for g in genes_in(run)]
     out = {}
     for row, pid in enumerate(y["id"].tolist()):
         if pid not in out:
@@ -98,7 +109,7 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0):
         ec, vc = w.mean() / 2, w.mean() / 4 + w.var() / 4
         Ne = len(cohort) * ec ** 2 / max(vc, 1e-9)   # Var(Δz̄) = V·Var(c)/(N·E[c]²) = V/N_e
         res = {"from": t0, "to": t0 + gen_years, "n": len(cohort), "wbar": w.mean(), "var_w": w.var(), "Ne": Ne}
-        for j, g in enumerate(GENES):
+        for j, g in enumerate(genes_in(run)):
             pr = price(Z[:, j], w, zk[:, j])
             V = Z[:, j].var()
             sd_drift = np.sqrt(V / Ne)
@@ -111,7 +122,8 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0):
     return rows, G, births
 
 
-def plot(run_path, G, births, rows, out):
+def plot(run_path, G, births, rows, out, genes=None):
+    genes = genes or TRAIT_GENES
     ids = np.array(list(G.keys()))
     by = np.array([births.get(i, np.nan) for i in ids])
     Z = np.array([G[i] for i in ids])
@@ -119,8 +131,12 @@ def plot(run_path, G, births, rows, out):
     by, Z = by[ok], Z[ok]
     bins = np.arange(np.floor(by.min() / 10) * 10, by.max() + 10, 10)
     mid = 0.5 * (bins[:-1] + bins[1:])
-    fig, axes = plt.subplots(2, 4, figsize=(15, 6.5), sharex=True)
-    for ax, (j, g) in zip(axes.ravel(), enumerate(GENES)):
+    ncol = 4
+    nrow = int(np.ceil((len(genes) + 1) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(15, 3.25 * nrow), sharex=True)
+    for ax in axes.ravel()[len(genes):]:
+        ax.axis("off")
+    for ax, (j, g) in zip(axes.ravel(), enumerate(genes)):
         m, se, v = [], [], []
         for a, b in zip(bins[:-1], bins[1:]):
             s = (by >= a) & (by < b)
@@ -139,15 +155,16 @@ def plot(run_path, G, births, rows, out):
         ax2.plot(mid, v, color="#d9822b", lw=1.2, ls="--", label="variance")
         ax2.set_ylim(0, 2)
         ax.axhline(0, color="#bbb", lw=0.8)
-        ax.set_ylim(-0.6, 0.6)
-        ax.set_title(f"{g} — {NAMES[g]}", loc="left", fontsize=10, fontweight="bold")
+        lim = max(0.6, float(np.nanmax(np.abs(m) + 2 * se)) * 1.1 if np.isfinite(m).any() else 0.6)
+        ax.set_ylim(-lim, lim)
+        ax.set_title(f"{g} — {NAMES[g]}", loc="left", fontsize=9, fontweight="bold")
         ax.spines["top"].set_visible(False)
-    ax = axes.ravel()[-1]
+    ax = axes.ravel()[len(genes)]
     ax.axis("off")
     ax.text(0, 0.85, "Gène moyen par décennie de naissance\n(bande = ±2 erreurs standard)", fontsize=10)
     ax.text(0, 0.55, "violet : moyenne (axe gauche)\norange pointillé : variance (axe droit)", fontsize=9)
     ax.text(0, 0.25, "Sans sélection, la moyenne erre au hasard\n(dérive) et la variance reste ≈ stable.", fontsize=9)
-    for a in axes[1]:
+    for a in axes[-1]:
         a.set_xlabel("année de naissance")
     fig.suptitle("Évolution du génome", x=0.01, ha="left", fontweight="bold")
     fig.tight_layout()
@@ -167,14 +184,14 @@ def main():
         print(f"\nGeneration born {res['from']:.0f}–{res['to']:.0f}: n = {res['n']}, mean surviving children w̄ = {res['wbar']:.2f}, "
               f"Var(w) = {res['var_w']:.2f}, N_e ≈ {res['Ne']:.0f}")
         print("  gene  mean    V     selection  transmission  total Δz̄   drift s.d.  z(sel)  gradient   (z = selection / its s.e.)")
-        for g in GENES:
+        for g in genes_in(r):
             x = res[g]
             flag = "  <-- selected" if abs(x["z"]) > 3 else ""
-            print(f"  {g}   {x['mean']:+.3f}  {x['V']:.3f}   {x['selection']:+.4f}    {x['transmission']:+.4f}     {x['total']:+.4f}"
+            print(f"  {g:9s} {x['mean']:+.3f}  {x['V']:.3f}   {x['selection']:+.4f}    {x['transmission']:+.4f}     {x['total']:+.4f}"
                   f"     {x['sd_drift']:.4f}   {x['z']:+5.1f}   {x['gradient']:+.3f}{flag}")
     out = Path(a.run) / "report"
     out.mkdir(parents=True, exist_ok=True)
-    plot(a.run, G, births, rows, out / "evolution.png")
+    plot(a.run, G, births, rows, out / "evolution.png", genes_in(r))
     print(f"\nwrote {out / 'evolution.png'}")
 
 

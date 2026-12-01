@@ -67,8 +67,12 @@ class World:
         p.sex[ids] = (self.rng.random(n0) < 0.5).astype(np.int8)
         ages = self.rng.uniform(cfg.life.adult_age, 40.0, n0)
         p.birth_day[ids] = -np.round(ages * 365).astype(np.int64)
-        p.genome[ids] = genetics.founder_genomes(self.rng, cfg, n0, p.genome.shape[1])
-        p.traits[ids] = genetics.sigmoid(p.genome[ids])
+        p.genome[ids] = genetics.founder_genomes(self.rng, cfg, n0)
+        p.traits[ids] = genetics.traits_of(p.genome[ids])
+        # how similar random founders are: the scale on which "character similarity" is perceived
+        a, b = self.rng.integers(0, n0, size=(2, 5000))
+        c = 1.0 - np.abs(p.traits[ids[a]] - p.traits[ids[b]]).mean(axis=1)
+        self.sim_mu, self.sim_sd = float(c.mean()), float(c.std())
         p.S[ids] = cfg.skill.S0
         hids = H.new_households(self.st, n0, m=cfg.economy.m0, lam=cfg.solver.lambda_init)
         p.hh[ids] = hids
