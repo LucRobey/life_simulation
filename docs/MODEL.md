@@ -176,10 +176,11 @@ The first term is Gompertz aging. Its survival curve S(x) = exp(−(a_G/b_G)(e^{
 the analytic prediction to compare with (median ≈ 75 years for the default values).
 
 ## A8. Families
-- **Pairing (placeholder for §11 love).** Each single adult aged 18–45 looks for a partner
-  with daily probability p_pair/365 and pairs with a uniformly random single adult (18–45) of
-  the other sex (no preferences yet). The two households merge: money and comfort add
-  up, aspiration is averaged, children come along. No break-ups in v1.
+- **Pairing** follows the love market of A11 (`love.mode: market`). The old placeholder
+  (`love.mode: random`): each single adult aged 18–45 looks for a partner with daily
+  probability p_pair/365 and pairs with a uniformly random single adult (18–45) of the other sex.
+  Either way the two households merge: money and comfort add up, aspiration is averaged,
+  children come along. No break-ups yet.
 - **Births.** A couple whose woman is aged 20–42 has a child with daily probability
   (p_b/365) · s_s^ζ, where s_s is the household's security satisfaction. ζ = 0 by default
   (births independent of money; the sign of the money effect is an experiment).
@@ -213,6 +214,53 @@ reproducing. Two ways this can happen (Malthus):
   deaths. R₀ = 1 needs mean s_s ≈ 0.94, i.e. savings of ~60 days of food per member, far above
   v1 habits (~10–15 days) → the population should shrink a lot (rough guess N* ~ 100–300) to
   become rich enough in food; no starvation.
+
+## A11. The love market (v2 step 4) — "perception, not opinion"
+**Why it replaces random pairing (F-003):** random lifelong pairing let a 20-year-old man pair
+for life with a woman past 42 and wasted fertility. We do *not* add an age rule: we give people
+the ability to perceive candidates and let the weights they put on each feature be genes.
+
+**Preference genes** (added to the genome, inherited like the others, used raw — no sigmoid):
+β_age, β_gap, β_wealth, β_wage, β_happy, β_similar and the pickiness θ. Founders:
+β ~ N(0, σ_pref²), θ ~ N(θ₀, σ_pref²): **at the start nobody cares about anything on average.**
+
+**Meeting.** Every single adult (18 or older, no upper age limit) searches with daily probability
+p_search/365. A searcher meets n_meet random single adults of the other sex.
+
+**Attraction** of i for candidate j:
+  A_ij = β_i,age · z(age_j) + β_i,gap · |age_i − age_j|/10 + β_i,wealth · z(ln(1 + m_j))
+       + β_i,wage · z(w_j) + β_i,happy · z(H_j) + β_i,similar · z(c_ij) + ε_ij,   ε_ij ~ N(0, 1)
+- z(·) = standardized among today's single adults (perception is relative: "richer than the
+  other singles"); m_j = money per member of j's household, w_j = today's wage (0 if not working).
+- c_ij = 1 − mean_k |T_i,k − T_j,k| (character similarity), standardized with the mean and s.d.
+  of c among random pairs of founders.
+- ε_ij = "chemistry": the part of attraction no gene controls. It sets the scale: a β of 1 means
+  one standard deviation of that feature matters as much as one s.d. of chemistry.
+
+**Mutual acceptance.** i accepts j if A_ij > θ_i; a couple forms only if A_ij > θ_i **and**
+A_ji > θ_j. Among the candidates who accept and are accepted, the searcher takes the one with
+the highest A_ij. Pickiness trades off: high θ = better partners but long or endless search.
+
+**Two-sided acceptance sorts couples (Becker 1973).** If everybody prefers "more X" (β_X > 0),
+high-X people accept and are accepted by high-X people, while low-X people are only accepted
+by low-X people: couples become positively assorted on X even without any taste for similarity.
+A taste for similarity (β_similar > 0) would also assort, by a different route; the genes tell
+which one evolved.
+
+**Predictions (before running; MODEL.md C5 completed):**
+1. **β_age becomes strongly negative** (prefer younger partners): a man paired with a woman past
+   42 has no more children, so attraction to young partners has a large fitness advantage. Births
+   depend only on the woman's age, so selection acts mainly through men; because genes are shared
+   by both sexes, women's preference moves too (a correlated response).
+2. Couples become **similar in age** as a by-product (young people accept each other), even if
+   β_gap stays near 0.
+3. **θ settles at an intermediate value** (too picky = no partner, not picky = poor partner).
+4. **β_wealth and β_wage stay weak** in this world: parents' money barely helps children (they
+   leave home with nothing, inheritance comes at ~50) except during famines. So wealth-assortative
+   mating should be weak — that comes later with altruism (step 3), as an A/B test.
+5. β_happy and β_similar: neutral, drift.
+6. Early generations: fertility drops (random-ish mating with older singles), then recovers as
+   β_age evolves.
 
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
@@ -262,12 +310,7 @@ The identity is exact; the code checks it. Selection gradient (Lande–Arnold): 
   gift when a child leaves home = α × the child's share of savings; bequest motive: a coin kept
   is also worth α · π(age) · λ_heir, π(age) = probability of dying soon.
 
-## C4. Love (step 4)
-Each single meets a few candidates. Attraction of i for j:
-  A_ij = β_i,wealth z(m_j) + β_i,wage z(w_j) + β_i,happy z(H_j) + β_i,similar c_ij + β_i,young z(−age_j) + noise
-(z = standardized). A couple forms if both accept: A_ij > θ_i and A_ji > θ_j (θ = pickiness gene).
-With a universal "more is better" preference, two-sided acceptance alone produces assortative
-couples (Becker 1973); with a similarity preference, homophily does. The genes tell which.
+## C4. Love (step 4) — implemented, see A11.
 
 ## C5. Predictions written before coding
 1. α and δ rise from a random start; lines with α ≈ 0 die out.
