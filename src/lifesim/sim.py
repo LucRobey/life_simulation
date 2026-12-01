@@ -14,7 +14,7 @@ from .state import State
 from .systems import (aspiration, births, care, happiness, lifecycle, market, mortality,
                       needs, pairing, pension, spending, work)
 
-VERSION = "v1.4-family"
+VERSION = "v1.5-altruism"
 
 # The daily order (docs/ARCHITECTURE.md). Each entry: (name, system module).
 SYSTEMS = [

@@ -24,7 +24,13 @@ def founder_genomes(rng, cfg, n: int) -> np.ndarray:
     g[:, nt:] = rng.normal(0.0, gc.sigma_pref, size=(n, len(GENES) - nt))
     g[:, GI["theta"]] += gc.theta0
     g[:, GI["d_child"]] = rng.normal(gc.g0_delta, gc.sigma_founder, size=n)   # desire (A12)
+    g[:, GI["altruism"]] = rng.normal(gc.g0_alpha, gc.sigma_founder, size=n)  # altruism (A13)
     return g
+
+
+def altruism(genome: np.ndarray) -> np.ndarray:
+    """Altruism alpha = sigmoid(gene): how much one's children count (MODEL.md A13)."""
+    return sigmoid(genome[:, GI["altruism"]])
 
 
 def desire(genome: np.ndarray) -> np.ndarray:

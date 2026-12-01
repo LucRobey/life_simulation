@@ -234,7 +234,9 @@ p_search/365. A searcher meets n_meet random single adults of the other sex.
   A_ij = β_i,age · z(age_j) + β_i,gap · |age_i − age_j|/10 + β_i,wealth · z(ln(1 + m_j))
        + β_i,wage · z(w_j) + β_i,happy · z(H_j) + β_i,similar · z(c_ij) + ε_ij,   ε_ij ~ N(0, 1)
 - z(·) = standardized among today's single adults (perception is relative: "richer than the
-  other singles"); m_j = money per member of j's household, w_j = today's wage (0 if not working).
+  other singles"); m_j = **wealth** per member of j's household = (money + p_comfort · K) / n —
+  money plus possessions (changed in step 3b: possessions are where most wealth lives; the first
+  F-004 runs perceived money only); w_j = today's wage (0 if not working).
 - c_ij = 1 − mean_k |T_i,k − T_j,k| (character similarity), standardized with the mean and s.d.
   of c among random pairs of founders.
 - ε_ij = "chemistry": the part of attraction no gene controls. It sets the scale: a β of 1 means
@@ -324,15 +326,17 @@ The old rule stays available: `family.birth_mode: random` (p_b · s_s^ζ).
 ## A13. Altruism: sacrifice, gifts, bequests (v2 step 3b)
 **Altruism gene α.** A new gene g_α; α = σ(g_α) ∈ (0, 1). Founders g_α ~ N(g_α0, σ_g0²). It sets how
 much a parent's children count in the parent's decisions, through three channels
-(`altruism.mode: on`; with `off` the three channels are switched off and the household weighs
+(`altruism.enabled: true`; with `false` the three channels are switched off and the household weighs
 every member equally, as in v1 — the inheritance *law* of A8 applies in both cases):
 1. **Sacrifice.** The household maximizes Σ_members m_i ln H_i with m_i = 1 for adults and
    m_i = ᾱ for minors (ᾱ = mean α of the household's adults). Food: member i is fed down to
    h†_i = clip(1 + ε − m_i ω_h u / ((1 − γ_d) λ p_food)) — with low α, children are the first to go
    hungry when money is short. Shared comfort and security are valued with the weighted head
    count Σ m_i instead of n.
-2. **Gift when leaving home.** A child turning 18 receives ᾱ_parents × (household money / n) — α
-   times their per-member share of the family savings — instead of leaving with nothing.
+2. **Gift when leaving home.** A child turning 18 receives ᾱ_parents × (household money / n) and
+   ᾱ_parents × (household possessions K / n) — α times their per-member share of the family's
+   money and goods — instead of leaving with nothing. (Money alone was tiny — ≈ 1 coin — because
+   households save little; their wealth is mostly possessions.)
 3. **Bequest motive.** A coin kept by a household with living children has, with probability π,
    its value passed to the heirs: π = probability that all the household's adults die within the
    year (Gompertz). Its value becomes security + ᾱ π λ, so the Euler condition gives
@@ -341,10 +345,10 @@ every member equally, as in v1 — the inheritance *law* of A8 applies in both c
    The closer to death, the more a kept coin is a coin for one's children: old parents save more.
 
 **Predictions (before running):**
-1. α is selected upward (Z > 3) in world B (`on`): gifts and bequests help one's descendants.
+1. α is selected upward (Z > 3) in world B (enabled): gifts and bequests help one's descendants.
 2. **Partner wealth starts to pay off**: with gifts, a child of a richer couple starts adult life
    with money. Prediction: β_wealth is no longer selected against (Z ≥ −1) in world B, while it
-   stays negative in world A (`off`) as in F-004 — and young singles are no longer the poorest, so
+   stays negative in world A (disabled) as in F-004 — and young singles are no longer the poorest, so
    the age–wealth correlation among singles drops.
 3. Intergenerational wealth persistence rises in B (parent–child wealth rank correlation > A).
 4. Within couples, wealth correlation rises above ≈ 0 in B (the beginning of homogamy).

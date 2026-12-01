@@ -3,6 +3,7 @@
 Market: every single adult searches with daily probability p_search/365 and meets n_meet random
 singles of the other sex. Attraction of i for j:
   A_ij = b_age z(age_j) + b_gap |age_i - age_j|/10 + b_wealth z(ln(1+m_j)) + b_wage z(w_j)
+  (m_j = wealth per member = (money + p_comfort K) / n)
          + b_happy z(H_j) + b_similar z(c_ij) + eps_ij,    eps_ij ~ N(0, 1)
 with the b's and the pickiness theta taken from i's genes. A couple forms if A_ij > theta_i and
 A_ji > theta_j; the searcher takes the accepted candidate it likes most.
@@ -66,7 +67,7 @@ def _form_couple(w, a, b, age, money_pc, sim):
     w.log.pair({"day": w.day, "a": int(a), "b": int(b), "sex_a": int(p.sex[a]),
                 "age_a": float(age[0]), "age_b": float(age[1]),
                 "wage_a": float(p.wage[a]), "wage_b": float(p.wage[b]),
-                "money_a": float(money_pc[0]), "money_b": float(money_pc[1]),
+                "wealth_a": float(money_pc[0]), "wealth_b": float(money_pc[1]),
                 "H_a": float(p.H[a]), "H_b": float(p.H[b]), "similarity": float(sim)})
 
 
@@ -87,8 +88,8 @@ def run(w):
     n_hh = np.bincount(p.hh[ids], minlength=hh.n).astype(float)
     age = np.zeros(p.n)
     age[single] = w.age(single)
-    money_pc = np.zeros(p.n)
-    money_pc[single] = hh.m[p.hh[single]] / n_hh[p.hh[single]]
+    money_pc = np.zeros(p.n)          # wealth per member: money + possessions (A11)
+    money_pc[single] = (hh.m[p.hh[single]] + cfg.prices.p_comfort * hh.K[p.hh[single]]) / n_hh[p.hh[single]]
     raw = np.column_stack([age[single], np.log1p(money_pc[single]), p.wage[single], p.H[single]])
     zfeat = np.zeros((p.n, 4))
     for k in range(4):
@@ -128,6 +129,6 @@ def run_random(w):
             continue
         b = int(w.rng.choice(pool))
         ages = w.age(np.array([a, b]))
-        mpc = hh.m[p.hh[[a, b]]] / n_hh[p.hh[[a, b]]]
+        mpc = (hh.m[p.hh[[a, b]]] + cfg.prices.p_comfort * hh.K[p.hh[[a, b]]]) / n_hh[p.hh[[a, b]]]
         sim = 1.0 - np.abs(p.traits[a] - p.traits[b]).mean()
         _form_couple(w, a, b, ages, mpc, sim)

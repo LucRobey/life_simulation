@@ -18,6 +18,7 @@ genetics:               # MODEL.md A2 (D-008): Mendelian copy + mutation, traits
   sigma_pref: 0.5       # s.d. of founders' preference genes (love market, A11); mean 0
   theta0: 0.0           # founders' mean pickiness
   g0_delta: 0.0         # founders' mean desire gene (delta = sigmoid(gene)), A12
+  g0_alpha: 0.0         # founders' mean altruism gene (alpha = sigmoid(gene)), A13
 
 needs:
   r_h: 0.25             # hunger rise per day; one food unit removes r_h
@@ -87,6 +88,9 @@ family:
   life_horizon: 75      # years over which parents expect to enjoy a child (present value, A12)
   k_f: 2.0              # children scale of the family need (diminishing joy)
   tau: 0.0              # inheritance tax, redistributed equally to all households
+
+altruism:               # MODEL.md A13
+  enabled: true         # true: sacrifice + gifts + bequest motive driven by alpha; false: none (v1)
 
 care:                   # MODEL.md A12: child care fatigue
   c0: 0.3               # effort units of care per child under a_care, per day

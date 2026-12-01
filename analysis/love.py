@@ -28,6 +28,7 @@ def corr(a, b):
 def couples_table(path, window):
     t = {k: np.asarray(v) for k, v in pq.read_table(Path(path) / "pairs.parquet").to_pydict().items()}
     yr = t["day"] / 365.0
+    wa, wb = ("wealth_a", "wealth_b") if "wealth_a" in t else ("money_a", "money_b")   # older runs: money only
     age_w = np.where(t["sex_a"] == 0, t["age_a"], t["age_b"])
     age_m = np.where(t["sex_a"] == 0, t["age_b"], t["age_a"])
     rows = []
@@ -41,7 +42,7 @@ def couples_table(path, window):
                      "woman_past_42": float((age_w[k] > 42).mean()),
                      "man_minus_woman": float((age_m[k] - age_w[k]).mean()),
                      "corr_wage": corr(t["wage_a"][k], t["wage_b"][k]),
-                     "corr_wealth": corr(np.log1p(t["money_a"][k]), np.log1p(t["money_b"][k])),
+                     "corr_wealth": corr(np.log1p(t[wa][k]), np.log1p(t[wb][k])),
                      "corr_H": corr(t["H_a"][k], t["H_b"][k]),
                      "similarity": float(t["similarity"][k].mean())})
     return rows

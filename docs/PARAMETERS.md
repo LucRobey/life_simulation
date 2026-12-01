@@ -14,6 +14,8 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | family | birth_mode, p_max, s_b | decision, 0.5 /yr, 1.0 | births decided (A12); max yearly birth probability; utility scale (ln H/day × years) |
 | family | w_f0, s_f0, k_f, life_horizon | 2.0, 0.3, 2, 75 | family need weight (× δ); satisfaction without children; children scale; years of joy (present value) |
 | care | c₀, a_care | 0.3, 13 | care effort per child under a_care per day; age of autonomy |
+| altruism | enabled | true | sacrifice + gifts (money and possessions) + bequest motive driven by α (A13); false = world A |
+| genetics | g_α0 | 0 | founders' mean altruism gene (α = σ(gene)) |
 | genetics | g_δ0 | 0 | founders' mean desire gene (δ = σ(gene)) |
 | love | mode, p_search, n_meet | market, 1.0 /yr, 5 | love market (A11) or `random` placeholder; searches per year; candidates per search |
 | love | age_min, age_max | 18, 200 | who is in the market: adults, **no upper age limit** (age preference must emerge) |

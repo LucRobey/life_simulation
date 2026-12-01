@@ -13,8 +13,8 @@ T = {name: i for i, name in enumerate(TRAITS)}
 # Preference genes of the love market (MODEL.md A11): weights on what one perceives in a candidate,
 # and the pickiness threshold theta. Used raw (no sigmoid).
 LOVE_GENES = ("b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta")
-# Family genes (MODEL.md A12): desire for children delta = sigmoid(gene).
-FAMILY_GENES = ("d_child",)
+# Family genes: desire for children delta (A12) and altruism alpha (A13), both = sigmoid(gene).
+FAMILY_GENES = ("d_child", "altruism")
 GENES = tuple(TRAITS) + LOVE_GENES + FAMILY_GENES   # genome layout: traits, love genes, family genes
 GI = {name: i for i, name in enumerate(GENES)}
 
