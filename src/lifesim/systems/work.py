@@ -1,40 +1,14 @@
 """Work: effort choice, wage, skill, fatigue (MODEL.md A3, A6).
 
-READS: p.traits, p.S, p.F, p.birth_day, p.hh, hh.lam
+READS: p.traits, p.genome (desire), p.S, p.F, p.care, p.birth_day, p.hh, hh.lam
 WRITES: p.e, p.wage, p.S, p.F, hh.m, hh.acc_income, ledger(wages)
 """
 import numpy as np
 
+from .. import genetics
 from ..state import T
+from .labor import effort_utilities  # noqa: F401  (shared formula, re-exported for tests)
 from .weights import need_weights
-
-
-def effort_utilities(cfg, lam, S, traits, age, e_grid):
-    """U[i, j] = utility of effort e_grid[j] for worker i (MODEL.md A6). Pure function."""
-    ec, sc = cfg.effort, cfg.skill
-    w0 = cfg.economy.Phi * cfg.prices.p_food
-    kS = cfg.economy.kappa_S
-    E = e_grid[None, :]
-    S_ = S[:, None]
-    lam_ = lam[:, None]
-    k = cfg.needs.k0 * (1.5 - traits[:, T["D"]])[:, None]
-    j = ec.j0 * traits[:, T["G"]][:, None]
-    L = sc.L0 * (0.5 + traits[:, T["I"]])[:, None]
-    gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * traits[:, T["P"]]
-    years_left = np.maximum(cfg.life.R - age, 0.0)
-    Gamma = ((1.0 - gamma ** years_left) / (1.0 - gamma))[:, None]
-    omega_F = need_weights(cfg, traits)["F"][:, None]
-
-    wage = w0 * (1.0 + kS * S_) * (0.5 + 0.5 * E)
-    dw_dS = w0 * kS * (0.5 + 0.5 * E)
-    dS = L * S_ ** sc.alpha * E * (1.0 - S_) - sc.delta_S * (1.0 - E) * S_   # per year
-    F_star = cfg.needs.f_work / cfg.needs.r_rest * k * E
-    sustainable = F_star < 1.0
-    U = (lam_ * wage
-         + lam_ * dw_dS * Gamma * dS
-         + np.log1p(j * E)
-         + omega_F * np.log(np.where(sustainable, 1.0 - F_star, 1.0) + cfg.needs.eps))
-    return np.where(sustainable, U, -np.inf)    # efforts leading to exhaustion are excluded
 
 
 def softmax_choice(rng, U, beta):
@@ -58,7 +32,10 @@ def run(w):
         e_grid = np.linspace(0.0, 1.0, cfg.effort.n_levels)
         lam = hh.lam[p.hh[workers]]
         S = p.S[workers]
-        U = effort_utilities(cfg, lam, S, p.traits[workers], w.age(workers), e_grid)
+        om_F = need_weights(cfg, p.traits[workers], genetics.desire(p.genome[workers]),
+                            np.ones(workers.size, bool))["F"]
+        U = effort_utilities(cfg, lam, S, p.traits[workers], w.age(workers), e_grid,
+                             care=p.care[workers], omega_F=om_F)
         e = e_grid[softmax_choice(w.rng, U, cfg.effort.beta_e)]
 
         w0 = cfg.economy.Phi * cfg.prices.p_food
@@ -75,6 +52,7 @@ def run(w):
         hh.acc_income[: hh.n] += income
         w.ledger.flow("wages", wage.sum())
 
-    # fatigue for everyone (non-workers have e = 0 and just recover)
+    # fatigue for everyone: paid effort + child care (A3, A12); others just recover
     k = cfg.needs.k0 * (1.5 - p.traits[ids, T["D"]])
-    p.F[ids] = np.clip(p.F[ids] + cfg.needs.f_work * k * p.e[ids] - cfg.needs.r_rest * p.F[ids], 0.0, 1.0)
+    load = p.e[ids] + p.care[ids]
+    p.F[ids] = np.clip(p.F[ids] + cfg.needs.f_work * k * load - cfg.needs.r_rest * p.F[ids], 0.0, 1.0)

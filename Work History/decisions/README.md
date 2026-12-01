@@ -15,6 +15,7 @@
 | [D-011](D-011-git-workflow.md) | 2026-12-01 | Work through Git: small logical commits, one log entry ≈ one commit, push each task | Accepted |
 | [D-008](D-008-run-representation.md) | 2026-11-30 | Represent a run as inputs → observables → verdicts against pre-registered hypotheses (docs/REPORTING.md) | Proposed |
 | [D-012](D-012-love-market.md) | 2026-12-01 | Love market: 7 preference genes, relative perception, two-sided acceptance, no age limit | Accepted |
+| [D-013](D-013-indexed-pension.md) | 2026-12-01 | Pension indexed on the food price (1.2 days of food), so old-age starvation does not set the population | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

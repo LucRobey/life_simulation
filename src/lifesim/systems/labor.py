@@ -1,0 +1,82 @@
+"""Shared pure formulas for paid work and care (MODEL.md A6, A12). No state is read or written.
+
+effort_utilities is used by the work system (choose effort) and the care system (split the care
+load between partners), so the formula lives in one place.
+"""
+import numpy as np
+
+from ..state import T
+from .weights import need_weights
+
+
+def fatigue_star(cfg, k, e, care):
+    """Steady-state fatigue F* = (f_work / r_rest) * k * (e + care) (A3, A12)."""
+    return cfg.needs.f_work / cfg.needs.r_rest * k * (e + care)
+
+
+def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None):
+    """U[..., j] = utility of effort e_grid[j] (A6), given a care load (A12).
+
+    lam, S, age: (n,). care: None, (n,) or (n, m) for m candidate care loads -> result (n, [m,] E).
+    Effort levels whose steady fatigue reaches 1 are excluded (-inf); e = 0 is always allowed
+    (care is not optional), with its fatigue capped just below exhaustion.
+    """
+    ec, sc = cfg.effort, cfg.skill
+    w0 = cfg.economy.Phi * cfg.prices.p_food
+    kS = cfg.economy.kappa_S
+    care = np.zeros(len(lam)) if care is None else np.asarray(care, float)
+    extra = care.ndim - 1                       # 0 for (n,), 1 for (n, m)
+
+    def col(x):                                 # (n,) -> broadcastable to (n, [m,] E)
+        return np.asarray(x, float).reshape((-1,) + (1,) * (extra + 1))
+
+    E = e_grid.reshape((1,) * (extra + 1) + (-1,))
+    t = care[..., None]
+    S_, lam_ = col(S), col(lam)
+    k = col(cfg.needs.k0 * (1.5 - traits[:, T["D"]]))
+    j = col(ec.j0 * traits[:, T["G"]])
+    L = col(sc.L0 * (0.5 + traits[:, T["I"]]))
+    gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * traits[:, T["P"]]
+    years_left = np.maximum(cfg.life.R - np.asarray(age, float), 0.0)
+    Gamma = col((1.0 - gamma ** years_left) / (1.0 - gamma))
+    om_F = col(need_weights(cfg, traits)["F"] if omega_F is None else omega_F)
+
+    wage = w0 * (1.0 + kS * S_) * (0.5 + 0.5 * E)
+    dw_dS = w0 * kS * (0.5 + 0.5 * E)
+    dS = L * S_ ** sc.alpha * E * (1.0 - S_) - sc.delta_S * (1.0 - E) * S_   # per year
+    F_star = fatigue_star(cfg, k, E, t)
+    sustainable = F_star < 1.0
+    F_used = np.minimum(F_star, 0.99)
+    U = (lam_ * wage
+         + lam_ * dw_dS * Gamma * dS
+         + np.log1p(j * E)
+         + om_F * np.log(1.0 - F_used + cfg.needs.eps))
+    allowed = sustainable | (E == 0.0)
+    return np.where(allowed, U, -np.inf)
+
+
+def rest_utility(cfg, traits, care, omega_F=None):
+    """Utility of a non-worker carrying a care load: only the fatigue term (A12)."""
+    k = cfg.needs.k0 * (1.5 - traits[:, T["D"]])
+    care = np.asarray(care, float)
+    if care.ndim == 2:
+        k = k[:, None]
+    om_F = need_weights(cfg, traits)["F"] if omega_F is None else omega_F
+    om_F = om_F[:, None] if care.ndim == 2 else om_F
+    F = np.minimum(fatigue_star(cfg, k, 0.0, care), 0.99)
+    return om_F * np.log(1.0 - F + cfg.needs.eps)
+
+
+def best_utility(cfg, lam, S, traits, age, delta, care, working):
+    """Best utility of each adult for each candidate care load (care: (n,) or (n, m)): the max over
+    effort for workers, the rest utility for the retired (A12). Used to split care and to price
+    the care cost of a birth."""
+    om_F = need_weights(cfg, traits, delta, np.ones(len(lam), bool))["F"]
+    care = np.asarray(care, float)
+    out = rest_utility(cfg, traits, care, om_F)
+    if working.any():
+        e_grid = np.linspace(0.0, 1.0, cfg.effort.n_levels)
+        U = effort_utilities(cfg, lam[working], S[working], traits[working], age[working], e_grid,
+                             care=care[working], omega_F=om_F[working])
+        out[working] = U.max(axis=-1)
+    return out

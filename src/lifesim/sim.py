@@ -11,15 +11,16 @@ from . import invariants
 from .ledger import Ledger
 from .logger import Logger
 from .state import State
-from .systems import (aspiration, births, happiness, lifecycle, market, mortality, needs,
-                      pairing, pension, spending, work)
+from .systems import (aspiration, births, care, happiness, lifecycle, market, mortality,
+                      needs, pairing, pension, spending, work)
 
-VERSION = "v1.2-malthus"
+VERSION = "v1.4-family"
 
 # The daily order (docs/ARCHITECTURE.md). Each entry: (name, system module).
 SYSTEMS = [
     ("market", market),         # today's food price from the population (Malthusian limit)
     ("needs", needs),
+    ("care", care),             # child-care load and its split between partners (A12)
     ("work", work),
     ("pension", pension),
     ("spending", spending),

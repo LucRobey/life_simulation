@@ -17,6 +17,7 @@ genetics:               # MODEL.md A2 (D-008): Mendelian copy + mutation, traits
   sigma_mut: 0.2        # s.d. of a mutation
   sigma_pref: 0.5       # s.d. of founders' preference genes (love market, A11); mean 0
   theta0: 0.0           # founders' mean pickiness
+  g0_delta: 0.0         # founders' mean desire gene (delta = sigmoid(gene)), A12
 
 needs:
   r_h: 0.25             # hunger rise per day; one food unit removes r_h
@@ -49,7 +50,8 @@ malthus:                # MODEL.md A10: p_food(t) = p0 * (N / N_ref) ** eta
 economy:
   Phi: 2.0              # subsistence ratio: base full-effort wage in days of food
   kappa_S: 1.0          # skill premium in wage
-  pension: 0.6          # pension = pension * w0 per day
+  pension: 0.6          # pension = pension * Phi * price per day (1.2 days of food)
+  pension_indexed: true # true: indexed on today's food price (D-013); false: fixed in coins
   m0: 30.0              # founders' starting money (everyone equal)
 
 skill:
@@ -76,8 +78,19 @@ family:
   p_b: 0.10             # /yr birth probability for a couple
   birth_age_min: 20
   birth_age_max: 42
-  zeta: 0.0             # births ~ s_security^zeta (0 = money doesn't matter)
+  zeta: 0.0             # (birth_mode random) births ~ s_security^zeta
+  birth_mode: decision  # decision (A12: desire vs money and care) | random (old p_b rule)
+  p_max: 0.5            # /yr: birth probability of a couple that clearly wants a child
+  s_b: 1.0              # utility scale of the birth decision (ln H per day x years)
+  w_f0: 2.0             # weight of the family need = w_f0 * delta (adults)
+  s_f0: 0.3             # family satisfaction without children
+  life_horizon: 75      # years over which parents expect to enjoy a child (present value, A12)
+  k_f: 2.0              # children scale of the family need (diminishing joy)
   tau: 0.0              # inheritance tax, redistributed equally to all households
+
+care:                   # MODEL.md A12: child care fatigue
+  c0: 0.3               # effort units of care per child under a_care, per day
+  a_care: 13            # age until which a child needs care
 
 love:                   # MODEL.md A11: the love market
   mode: market          # market = preference genes + mutual acceptance; random = old placeholder

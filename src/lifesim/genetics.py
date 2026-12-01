@@ -23,7 +23,13 @@ def founder_genomes(rng, cfg, n: int) -> np.ndarray:
     g[:, :nt] = rng.normal(0.0, gc.sigma_founder, size=(n, nt))
     g[:, nt:] = rng.normal(0.0, gc.sigma_pref, size=(n, len(GENES) - nt))
     g[:, GI["theta"]] += gc.theta0
+    g[:, GI["d_child"]] = rng.normal(gc.g0_delta, gc.sigma_founder, size=n)   # desire (A12)
     return g
+
+
+def desire(genome: np.ndarray) -> np.ndarray:
+    """Desire for children delta = sigmoid(gene) (MODEL.md A12)."""
+    return sigmoid(genome[:, GI["d_child"]])
 
 
 def traits_of(genome: np.ndarray) -> np.ndarray:

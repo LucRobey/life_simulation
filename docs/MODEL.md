@@ -151,7 +151,10 @@ planning = Bellman, later.
   **Φ = subsistence ratio**: a worker with S = 0 and full effort earns Φ days of food per day
   (half of that at zero effort).
 - **Pension** (placeholder for family support and planned saving): retired people receive
-  π_pen · w₀ per day from outside (fixed in coins, not indexed on the food price).
+  π_pen · Φ · p_food(t) per day from outside — **indexed on the food price** (D-013), so it is
+  always worth π_pen·Φ = 1.2 days of food. (Unindexed — `economy.pension_indexed: false`, the
+  rule until D-013 — retirees starved as soon as the price passed 1.2, and old-age starvation,
+  not births, set the population size: F-003 and the first step-3a runs.)
 - **Skill** (per year; per day divide by 365), use it or lose it:
     dS/dt = L · S^α · e · (1 − S) − δ_S · (1 − e) · S,   L = L₀ (0.5 + I).
   With α = 0 and constant e, S converges to **S* = L e / (L e + δ_S (1 − e))**, whatever the start.
@@ -287,11 +290,23 @@ cares more, it is because that split costs the household less (comparative advan
 
 **Birth decision.** Each day a couple whose woman is aged 20–42 has a child with probability
   (p_max / 365) · σ( ΔU / s_b ),
-  ΔU = Σ_parents ω_fam,i [ln(s_family(n_i + 1)) − ln(s_family(n_i))]            (joy of one more child)
-       − λ · p_food                                                           (one more mouth, per day)
-       + Σ_parents ω_F,i [ln(1 − F*_i(t_i + c₀/2)) − ln(1 − F*_i(t_i))]           (more care, per day)
-All terms are in ln H per day (the same units as everything the household optimizes). ΔU > 0
-means "a child now makes us better off"; s_b sets how sharply the probability reacts.
+  ΔU = Σ_parents A(γ_i, L − age_i) · ω_fam,i [ln s_family(n_i + 1) − ln s_family(n_i)]   (joy, for life)
+       − A(γ̄, 18) · λ · p_food                                                      (one more mouth, 18 years)
+       + Σ_parents A(γ_i, 13) · [U*_i(t_i + c₀/2) − U*_i(t_i)]                              (more care, 13 years)
+with A(γ, T) = (1 − γ^T)/(1 − γ) the discounted number of years (γ = yearly patience of the parent,
+trait P; L = life_horizon). **A child is a durable good** (like possessions, D-006): the joy lasts
+the parents' whole life while the care lasts 13 years and the food 18, so the decision compares
+present values, not daily flows. (A version comparing daily flows undervalued children: with the
+joy counted for one day against one day of care, second children almost never came.)
+where U*_i(t) = max over effort of parent i's effort utility (A6) with care load t (for a retired
+parent: the fatigue term only). Each parent **re-optimizes their effort** after the birth, so the
+care cost is the loss of their best utility — lower paid effort (lost wage × λ) plus the extra
+fatigue — not the fatigue they would suffer if they kept working as hard. (A first version kept
+effort fixed: parents working at e ≈ 0.8 then looked close to exhaustion, the care cost exploded
+and second children almost never came — TFR ≈ 1.4.)
+Daily terms are in ln H per day (the units of everything the household optimizes), so ΔU is in
+"ln H per day × years". ΔU > 0 means "a child now makes us better off"; s_b sets how sharply the
+probability reacts. Patient parents (high P) weigh the long joy more.
 - Dear food or a tight budget (high λ) → fewer births; cheap food → more births: the
   **two-sided regulation** missing in F-003.
 - Young children already at home → a big care cost (the log is convex near exhaustion) →

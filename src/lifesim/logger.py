@@ -12,6 +12,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
+from . import households as Hh
 from .state import GENES, TRAITS
 
 
@@ -108,6 +109,8 @@ class Logger:
             "hh_food_year": hh.acc_food[hid],
             "hh_comfort_year": hh.acc_comfort[hid],
             "lambda_mean": hh.acc_lam[hid] / hdays,
+            "care_mean": p.acc_care[ids] / days,
+            "n_children": Hh.living_children(st)[ids],
         }
         for i, t in enumerate(TRAITS):
             cols[t] = p.traits[ids, i]
@@ -115,7 +118,7 @@ class Logger:
             cols["g_" + gname] = p.genome[ids, i]
         for k, v in cols.items():
             self.yearly.setdefault(k, []).append(np.asarray(v))
-        for name in ("acc_e", "acc_H", "acc_h", "acc_w", "acc_days", "acc_workdays"):
+        for name in ("acc_e", "acc_H", "acc_h", "acc_w", "acc_days", "acc_workdays", "acc_care"):
             getattr(p, name)[: p.n] = 0.0
         for name in ("acc_income", "acc_food", "acc_comfort", "acc_lam", "acc_days"):
             getattr(hh, name)[: hh.n] = 0.0

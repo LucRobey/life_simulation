@@ -84,8 +84,9 @@ def test_founders_preference_genes():
     rng = np.random.default_rng(2)
     g = genetics.founder_genomes(rng, cfg, 20_000)
     nt = 7
+    love = slice(nt, GI["theta"] + 1)                     # the 7 love genes (betas + theta)
     np.testing.assert_allclose(g[:, nt:GI["theta"]].mean(axis=0), 0.0, atol=0.02)
-    np.testing.assert_allclose(g[:, nt:].std(axis=0), cfg.genetics.sigma_pref, rtol=0.03)
+    np.testing.assert_allclose(g[:, love].std(axis=0), cfg.genetics.sigma_pref, rtol=0.03)
     assert abs(g[:, GI["theta"]].mean() - cfg.genetics.theta0) < 0.02
 
 

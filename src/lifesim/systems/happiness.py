@@ -1,11 +1,14 @@
 """Happiness = weighted geometric mean of satisfactions x joy of work (MODEL.md A4).
 
-READS: p.h, p.F, p.e, p.traits, hh.m, hh.K, hh.a    WRITES: p.H, yearly accumulators
+READS: p.h, p.F, p.e, p.care, p.traits, p.genome (desire), parents, hh.m, hh.K, hh.a
+WRITES: p.H, yearly accumulators
 """
 import numpy as np
 
+from .. import genetics
+from .. import households as Hh
 from ..state import T
-from .weights import need_weights, security_satisfaction
+from .weights import family_satisfaction, need_weights, security_satisfaction
 
 
 def satisfactions(cfg, h, F, kappa, a, m_pc, p_food=None):
@@ -17,11 +20,14 @@ def satisfactions(cfg, h, F, kappa, a, m_pc, p_food=None):
     return s_h, s_F, s_c, s_s
 
 
-def happiness(cfg, traits, e, s_h, s_F, s_c, s_s):
-    om = need_weights(cfg, traits)
+def happiness(cfg, traits, e, s_h, s_F, s_c, s_s, delta=None, adult=None, s_fam=None):
+    """H (A4); with delta/adult/s_fam the family need of adults is included (A12)."""
+    om = need_weights(cfg, traits, delta, adult)
     eps = cfg.needs.eps
     lnH = (om["h"] * np.log(s_h + eps) + om["F"] * np.log(s_F + eps)
            + om["c"] * np.log(s_c + eps) + om["s"] * np.log(s_s + eps))
+    if s_fam is not None:
+        lnH = lnH + om["fam"] * np.log(s_fam + eps)
     j = cfg.effort.j0 * traits[:, T["G"]]
     return np.exp(lnH) * (1.0 + j * e)
 
@@ -32,9 +38,12 @@ def run(w):
     hid = p.hh[ids]
     n = np.bincount(hid, minlength=hh.n).astype(float)[hid]
     s = satisfactions(cfg, p.h[ids], p.F[ids], hh.K[hid] / n, hh.a[hid], hh.m[hid] / n, w.p_food)
-    p.H[ids] = happiness(cfg, p.traits[ids], p.e[ids], *s)
-
     age = w.age(ids)
+    adult = age >= cfg.life.adult_age
+    s_fam = family_satisfaction(cfg, Hh.living_children(w.st)[ids])
+    p.H[ids] = happiness(cfg, p.traits[ids], p.e[ids], *s, delta=genetics.desire(p.genome[ids]),
+                         adult=adult, s_fam=s_fam)
+
     working = (age >= cfg.life.adult_age) & (age < cfg.life.R)
     p.acc_H[ids] += p.H[ids]
     p.acc_h[ids] += p.h[ids]
@@ -42,3 +51,4 @@ def run(w):
     p.acc_e[ids] += p.e[ids]
     p.acc_w[ids] += p.wage[ids]
     p.acc_workdays[ids] += working
+    p.acc_care[ids] += p.care[ids]

@@ -1,12 +1,59 @@
-"""Births (MODEL.md A8); genes come from genetics.inherit (A2).
+"""Births (MODEL.md A8, A12); genes come from genetics.inherit (A2).
 
-READS: p.partner, p.sex, p.birth_day, p.traits, p.hh, hh.m
+birth_mode = decision (A12): a fertile couple has a child with daily probability
+  (p_max / 365) * sigmoid(dU / s_b),
+  dU = sum_parents A(gamma, L - age) w_fam [ln s_fam(n+1) - ln s_fam(n)]   joy, for life
+       - A(gamma, 18) lambda p_food                                        one more mouth, 18 years
+       + sum_parents A(gamma, 13) [U*(t + c0/2) - U*(t)]                   care: best utility lost, 13 years
+  with A(gamma, T) = (1 - gamma^T)/(1 - gamma): a child is a durable good (present values).
+birth_mode = random: the old rule p_b * s_security^zeta.
+
+READS: p.partner, p.sex, p.birth_day, p.traits, p.genome, p.S, p.care, p.hh, hh.m, hh.lam
 WRITES: new persons (genome, traits, parents, household), events
 """
 import numpy as np
 
 from .. import genetics
-from .weights import security_satisfaction
+from .. import households as Hh
+from ..state import T
+from .labor import best_utility
+from .weights import family_satisfaction, need_weights, security_satisfaction
+
+
+def annuity(gamma, years):
+    """A(gamma, T) = (1 - gamma^T) / (1 - gamma): discounted number of years (A12)."""
+    years = np.maximum(np.asarray(years, float), 0.0)
+    return (1.0 - gamma ** years) / (1.0 - gamma)
+
+
+def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care):
+    """dU of one more child for couples, in present value (A12). Per-parent arrays have a leading
+    axis of 2 (row 0 = mother, row 1 = father); lam has shape (n,). Joy lasts the parents' life,
+    food 18 years, care 13 years; each parent re-optimizes effort, so the care cost is the loss of
+    their best utility U*(t + c0/2) - U*(t). Pure function."""
+    eps = cfg.needs.eps
+    ec, fc = cfg.effort, cfg.family
+    n = lam.size
+    dU = np.zeros(n)
+    gammas = []
+    for r in range(2):
+        gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * traits[r][:, T["P"]]
+        gammas.append(gamma)
+        om = need_weights(cfg, traits[r], delta[r], np.ones(n, bool))
+        joy = om["fam"] * (np.log(family_satisfaction(cfg, n_children[r] + 1) + eps)
+                           - np.log(family_satisfaction(cfg, n_children[r]) + eps))
+        loads = np.column_stack([care[r], care[r] + cfg.care.c0 / 2.0])
+        U = best_utility(cfg, lam, S[r], traits[r], age[r], delta[r], loads, age[r] < cfg.life.R)
+        dU += annuity(gamma, fc.life_horizon - age[r]) * joy
+        dU += annuity(gamma, cfg.care.a_care) * (U[:, 1] - U[:, 0])
+    dU -= annuity(0.5 * (gammas[0] + gammas[1]), cfg.life.adult_age) * lam * p_food
+    return dU
+
+
+def birth_probability(cfg, dU):
+    """Daily probability of a birth given dU (A12)."""
+    fc = cfg.family
+    return fc.p_max / 365.0 / (1.0 + np.exp(np.clip(-dU / fc.s_b, -50.0, 50.0)))
 
 
 def run(w):
@@ -18,12 +65,21 @@ def run(w):
                 & (age >= fc.birth_age_min) & (age <= fc.birth_age_max)]
     if women.size == 0:
         return
-    prob = fc.p_b / 365.0
-    if fc.zeta != 0:
-        hid = p.hh[women]
-        n = np.bincount(p.hh[ids], minlength=hh.n).astype(float)[hid]
-        s_s = security_satisfaction(cfg, hh.m[hid] / n, w.p_food)
-        prob = prob * s_s ** fc.zeta
+    if fc.birth_mode == "decision":
+        men = p.partner[women]
+        par = np.vstack([women, men])
+        n_c = Hh.living_children(w.st)
+        dU = birth_utility(cfg, hh.lam[p.hh[women]], w.p_food, n_c[par],
+                           genetics.desire(p.genome[par.ravel()]).reshape(par.shape),
+                           p.traits[par], p.S[par], w.age(par.ravel()).reshape(par.shape), p.care[par])
+        prob = birth_probability(cfg, dU)
+    else:
+        prob = fc.p_b / 365.0
+        if fc.zeta != 0:
+            hid = p.hh[women]
+            n = np.bincount(p.hh[ids], minlength=hh.n).astype(float)[hid]
+            s_s = security_satisfaction(cfg, hh.m[hid] / n, w.p_food)
+            prob = prob * s_s ** fc.zeta
     mothers = women[w.rng.random(women.size) < prob]
     if mothers.size == 0:
         return

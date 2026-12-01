@@ -11,6 +11,10 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | life | adult_age, R | 18, 65 | leave home / start work; retirement |
 | genetics | σ_g0, μ, σ_m | 1.0, 0.02, 0.2 | founders' gene s.d.; mutation probability per gene per birth; mutation s.d. (A2, D-008) |
 | genetics | σ_pref, θ₀ | 0.5, 0 | founders' preference genes ~ N(0, σ_pref²); mean pickiness (A11) |
+| family | birth_mode, p_max, s_b | decision, 0.5 /yr, 1.0 | births decided (A12); max yearly birth probability; utility scale (ln H/day × years) |
+| family | w_f0, s_f0, k_f, life_horizon | 2.0, 0.3, 2, 75 | family need weight (× δ); satisfaction without children; children scale; years of joy (present value) |
+| care | c₀, a_care | 0.3, 13 | care effort per child under a_care per day; age of autonomy |
+| genetics | g_δ0 | 0 | founders' mean desire gene (δ = σ(gene)) |
 | love | mode, p_search, n_meet | market, 1.0 /yr, 5 | love market (A11) or `random` placeholder; searches per year; candidates per search |
 | love | age_min, age_max | 18, 200 | who is in the market: adults, **no upper age limit** (age preference must emerge) |
 | needs | r_h, h_starve, h_max | 0.25, 0.9, 5 | hunger rise per day = one food unit; starvation threshold; hunger cap (h > 1 = food deficit) |
@@ -22,7 +26,7 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | prices | p₀ = p_food, p_comfort | 1, 1 | base food price (wages and pensions anchored to it); comfort price |
 | malthus | η, N_ref | 1.0, 1000 | food price p_food(t) = p₀ (N/N_ref)^η (A10, D-010); η = 0 = fixed price |
 | economy | **Φ** | **2.0** | subsistence ratio: full-effort base wage in days of food |
-| economy | κ_S, pension, m₀ | 1.0, 0.6, 30 | skill premium; pension (× w₀); founders' money |
+| economy | κ_S, pension, pension_indexed, m₀ | 1.0, 0.6, true, 30 | skill premium; pension = 0.6 × Φ × food price (1.2 days of food, indexed: D-013); founders' money |
 | skill | L₀, δ_S, α, S₀ | 0.3, 0.3, 0, 0.1 | /yr learning, /yr decay, compounding, starting skill |
 | effort | β_e, levels, j₀ | 200, 11, 0.2 | softmax rationality (utility in ln H/day), grid, joy of work |
 | effort | γ_min, γ_max | 0.90, 0.995 | /yr patience range |

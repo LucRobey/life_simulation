@@ -5,6 +5,7 @@ WRITES: hh.m, hh.K, hh.lam, p.h, hh.acc_food, hh.acc_comfort, hh.acc_lam, ledger
 """
 import numpy as np
 
+from .. import genetics
 from ..state import T
 from .weights import need_weights
 
@@ -103,7 +104,8 @@ def run(w):
     hix = pos[p.hh[ids]]
     n = np.bincount(hix, minlength=hids.size).astype(float)
 
-    om = need_weights(cfg, p.traits[ids])
+    om = need_weights(cfg, p.traits[ids], genetics.desire(p.genome[ids]),
+                      w.age(ids) >= cfg.life.adult_age)
     om_h = np.bincount(hix, weights=om["h"], minlength=hids.size) / n
     om_c = np.bincount(hix, weights=om["c"], minlength=hids.size) / n
     om_s = np.bincount(hix, weights=om["s"], minlength=hids.size) / n

@@ -13,7 +13,9 @@ T = {name: i for i, name in enumerate(TRAITS)}
 # Preference genes of the love market (MODEL.md A11): weights on what one perceives in a candidate,
 # and the pickiness threshold theta. Used raw (no sigmoid).
 LOVE_GENES = ("b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta")
-GENES = tuple(TRAITS) + LOVE_GENES      # genome layout: the 7 trait genes first, then love genes
+# Family genes (MODEL.md A12): desire for children delta = sigmoid(gene).
+FAMILY_GENES = ("d_child",)
+GENES = tuple(TRAITS) + LOVE_GENES + FAMILY_GENES   # genome layout: traits, love genes, family genes
 GI = {name: i for i, name in enumerate(GENES)}
 
 PERSON_FIELDS = {
@@ -34,6 +36,7 @@ PERSON_FIELDS = {
     "e": (np.float64, 0.0, ()),         # today's effort
     "H": (np.float64, 0.0, ()),         # today's happiness
     "wage": (np.float64, 0.0, ()),      # today's wage
+    "care": (np.float64, 0.0, ()),      # today's child-care load (effort units, A12)
     # yearly accumulators (reset at each yearly snapshot)
     "acc_e": (np.float64, 0.0, ()),
     "acc_H": (np.float64, 0.0, ()),
@@ -41,6 +44,7 @@ PERSON_FIELDS = {
     "acc_w": (np.float64, 0.0, ()),
     "acc_days": (np.float64, 0.0, ()),
     "acc_workdays": (np.float64, 0.0, ()),
+    "acc_care": (np.float64, 0.0, ()),
 }
 
 HOUSEHOLD_FIELDS = {

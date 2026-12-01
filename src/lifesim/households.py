@@ -35,3 +35,14 @@ def merge(st, into, other):
     hh.K[into] += hh.K[other]
     hh.m[other] = 0.0
     dissolve(st, other)
+
+
+def living_children(st) -> np.ndarray:
+    """Number of living children of every person (array over all person rows)."""
+    p = st.p
+    ids = st.alive_ids()
+    cnt = np.zeros(p.n)
+    for parent in (p.mother[ids], p.father[ids]):
+        parent = parent[parent >= 0]
+        cnt += np.bincount(parent, minlength=p.n)[: p.n]
+    return cnt
