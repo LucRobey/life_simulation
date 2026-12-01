@@ -31,13 +31,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 TRAIT_GENES = list("IDAWPCG")
 LOVE_GENES = ["b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta"]
-GENES = TRAIT_GENES + LOVE_GENES          # trimmed to what a run actually logged (genes_in)
+FAMILY_GENES = ["d_child", "altruism"]
+GENES = TRAIT_GENES + LOVE_GENES + FAMILY_GENES   # trimmed to what a run actually logged (genes_in)
 NAMES = {"I": "intelligence", "D": "discipline", "A": "ambition", "W": "chaleur", "P": "patience",
          "C": "contentement", "G": "goût du travail",
          "b_age": "attirance pour l'âge (+ = plus âgé)", "b_gap": "attirance pour l'écart d'âge",
          "b_wealth": "attirance pour la richesse", "b_wage": "attirance pour le salaire",
          "b_happy": "attirance pour le bonheur", "b_similar": "attirance pour la ressemblance",
-         "theta": "exigence (seuil)"}
+         "theta": "exigence (seuil)", "d_child": "désir d'enfant δ", "altruism": "altruisme α"}
 
 
 def genes_in(run: Run) -> list[str]:
