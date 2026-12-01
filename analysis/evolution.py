@@ -82,8 +82,14 @@ def reached_adult(run: Run) -> set[int]:
     return adults
 
 
-def generations(run: Run, gen_years: float = 30, burn: float = 0):
+def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | None = None):
+    """Price decomposition per generation. sex = 0 (women) or 1 (men) restricts the parents."""
     G = genomes(run)
+    if sex is not None:
+        y = run.yearly
+        keep = set(y["id"][y["sex"] == sex].tolist())
+        G_all = G
+        G = {k: v for k, v in G_all.items() if k in keep}
     adults = reached_adult(run)
     births = run.birth_year
     kids = run.children
@@ -101,10 +107,11 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0):
         w = np.zeros(len(cohort))
         zk = np.zeros_like(Z)
         for i, p in enumerate(cohort):
-            ks = [k for k in kids.get(p, []) if k in adults and k in G]
+            Gk = G_all if sex is not None else G
+            ks = [k for k in kids.get(p, []) if k in adults and k in Gk]
             w[i] = len(ks)
             if ks:
-                zk[i] = np.mean([G[k] for k in ks], axis=0)
+                zk[i] = np.mean([Gk[k] for k in ks], axis=0)
         # gene copies transmitted: c_i | w_i ~ Binomial(w_i, 1/2) -> E[c] = E[w]/2, Var[c] = E[w]/4 + Var(w)/4
         ec, vc = w.mean() / 2, w.mean() / 4 + w.var() / 4
         Ne = len(cohort) * ec ** 2 / max(vc, 1e-9)   # Var(Δz̄) = V·Var(c)/(N·E[c]²) = V/N_e
