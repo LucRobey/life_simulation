@@ -321,6 +321,34 @@ The old rule stays available: `family.birth_mode: random` (p_b · s_s^ζ).
 4. In couples the partner with the lower wage takes more of the care.
 5. Parents are no longer less happy than the childless on average (the family need compensates).
 
+## A13. Altruism: sacrifice, gifts, bequests (v2 step 3b)
+**Altruism gene α.** A new gene g_α; α = σ(g_α) ∈ (0, 1). Founders g_α ~ N(g_α0, σ_g0²). It sets how
+much a parent's children count in the parent's decisions, through three channels
+(`altruism.mode: on`; with `off` the three channels are switched off and the household weighs
+every member equally, as in v1 — the inheritance *law* of A8 applies in both cases):
+1. **Sacrifice.** The household maximizes Σ_members m_i ln H_i with m_i = 1 for adults and
+   m_i = ᾱ for minors (ᾱ = mean α of the household's adults). Food: member i is fed down to
+   h†_i = clip(1 + ε − m_i ω_h u / ((1 − γ_d) λ p_food)) — with low α, children are the first to go
+   hungry when money is short. Shared comfort and security are valued with the weighted head
+   count Σ m_i instead of n.
+2. **Gift when leaving home.** A child turning 18 receives ᾱ_parents × (household money / n) — α
+   times their per-member share of the family savings — instead of leaving with nothing.
+3. **Bequest motive.** A coin kept by a household with living children has, with probability π,
+   its value passed to the heirs: π = probability that all the household's adults die within the
+   year (Gompertz). Its value becomes security + ᾱ π λ, so the Euler condition gives
+   F_s · MU_s = λ (1 − ᾱ π) and the money kept is
+   m' = n m_ref max(0, ln((1 − s_floor)(1 + F_s ω_s / (m_ref λ (1 − ᾱ π))))).
+   The closer to death, the more a kept coin is a coin for one's children: old parents save more.
+
+**Predictions (before running):**
+1. α is selected upward (Z > 3) in world B (`on`): gifts and bequests help one's descendants.
+2. **Partner wealth starts to pay off**: with gifts, a child of a richer couple starts adult life
+   with money. Prediction: β_wealth is no longer selected against (Z ≥ −1) in world B, while it
+   stays negative in world A (`off`) as in F-004 — and young singles are no longer the poorest, so
+   the age–wealth correlation among singles drops.
+3. Intergenerational wealth persistence rises in B (parent–child wealth rank correlation > A).
+4. Within couples, wealth correlation rises above ≈ 0 in B (the beginning of homogamy).
+
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
   Δ(total money) = wages + pensions − food − comfort − estates lost
@@ -359,9 +387,7 @@ The identity is exact; the code checks it. Selection gradient (Lande–Arnold): 
 ## C3. Children (step 3)
 - Desire δ, family need, birth decision and care fatigue: **implemented in A12 (step 3a).**
 - **Love need** for people in a couple, weight from W (gene) — not yet.
-- **Altruism α** (gene): household objective Σ_adults [ln H_self + α Σ_children ln H_child];
-  gift when a child leaves home = α × the child's share of savings; bequest motive: a coin kept
-  is also worth α · π(age) · λ_heir, π(age) = probability of dying soon.
+- **Altruism α**: **implemented in A13 (step 3b).**
 
 ## C4. Love (step 4) — implemented, see A11.
 
