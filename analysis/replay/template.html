@@ -248,9 +248,9 @@ function draw(now) {
     ctx.fillStyle = rgb(QGROUND[q]); ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.fill();
     const o = cur.qs[q], tx = x0 + w / 2;
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#2b2620";
-    ctx.font = "700 19px system-ui"; ctx.fillText(QNAMES[q], tx, 28);
-    ctx.font = "12px system-ui"; ctx.fillStyle = "#6b6156"; ctx.fillText(QSUB[q], tx, 45);
-    ctx.font = "13px system-ui"; ctx.fillStyle = "#2b2620";
+    ctx.font = "700 23px system-ui"; ctx.fillText(QNAMES[q], tx, 28);
+    ctx.font = "14px system-ui"; ctx.fillStyle = "#6b6156"; ctx.fillText(QSUB[q], tx, 47);
+    ctx.font = "15px system-ui"; ctx.fillStyle = "#2b2620";
     ctx.fillText(`👥 ${o.people} hab. · 🏠 ${o.hh} · 👶 ${o.kids}`, tx, 68);
     ctx.fillText(`😊 bonheur ${fmt(o.H)} · 🍞 faim ${fmt(o.hunger)}`, tx, 88);
     ctx.fillText(`💰 ${fmt(o.mmin, 1)} – ${fmt(o.mmax, 1)} par tête`, tx, 108);
@@ -403,17 +403,21 @@ window.addEventListener("keydown", e => {
 });
 
 // ------------------------------------------------------------------ loop
-function frame(now) {
-  const dt = Math.min(0.1, (now - lastReal) / 1000); lastReal = now;
+// Driven by requestAnimationFrame, with a timer as backup: some embedded or hidden views
+// never fire animation frames, and the replay must still advance there.
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.5, (now - lastReal) / 1000); lastReal = now;
   if (playing && t < YN) {
     t = Math.min(YN, t + dt / +UI.speed.value);
     while (evPtr < DATA.events.length && evT(DATA.events[evPtr]) <= t) fire(DATA.events[evPtr++], now);
   }
   draw(now);
-  requestAnimationFrame(frame);
 }
+function rafLoop() { frame(); requestAnimationFrame(rafLoop); }
+setInterval(() => { if (performance.now() - lastReal > 100) frame(); }, 40);
 fit(); legend(); seek(Y0);
-requestAnimationFrame(frame);
+requestAnimationFrame(rafLoop);
 </script>
 </body>
 </html>
