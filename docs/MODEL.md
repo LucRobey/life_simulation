@@ -27,8 +27,30 @@ random placeholder), loneliness, personality-driven envy, luck shocks, markets.
   shared by its n members. Every living person is in exactly one household.
 - Household decisions maximize the **sum of its members' log-happiness** (an altruistic
   household: a parent values food for a child like food for themself).
-- **Founders** (day 0): N₀ single adults, ages uniform in [18, 40], each alone in a household
-  with the **same** money m₀. Everyone starts equal; all inequality must emerge.
+- **Founders** (day 0), `founders.mode: stable` (default since D-014). Everyone starts **equal in
+  money, possessions, skill and education**; all inequality must emerge. But the founders already
+  form a population with a realistic **age structure and families**, so that there is no founding
+  baby boom and no echo waves (F-001: waves of period ≈ 32 years from founders all aged 18–40).
+  1. **Ages from the stationary population** (Lotka): the density of age a is
+       c(a) ∝ S(a) = exp(−(a_G/b_G)(e^{b_G a} − 1)),   0 ≤ a < a_max,
+     the Gompertz survival curve (A7). This is the dominant eigenvector of the Leslie matrix of a
+     population that neither grows nor shrinks: starting on it, the oscillating modes (the complex
+     eigenvalues that make echoes) start at zero. With the default mortality: 0–14 y 20 %, 15–17 y 4 %,
+     18–29 y 16 %, 30–44 y 20 %, 45–64 y 24 %, 65+ 15 %; mean age 38.
+  2. **Couples.** Each woman aged couple_age_min–couple_age_max is in a couple with probability
+     couple_share; her partner is the single man of that age range whose age is closest to hers plus
+     a gap drawn from N(gap_mean, gap_sd²). A couple shares one household.
+  3. **Children** (under 18) are attached to a couple whose woman was 20–42 when the child was born
+     (at most max_kids children per couple, chosen at random among eligible couples); failing that,
+     to a single adult 20–50 years older; failing that, to any household with an adult 18+ years older.
+     Their mother/father links point to these founders and **their genes are inherited from them**
+     (A2), so founding families resemble each other like real ones.
+  4. Money: m₀ per adult (a household holds m₀ × its adults); no possessions; skill S₀ for every
+     adult; nobody educated or in school; all adults' genes ~ founders' distribution (A2, A11–A13).
+  These are **initial conditions only**: from day 1 every behaviour follows the rules. The old start
+  (`founders.mode: young`: N₀ single adults aged 18–40, each alone with m₀) stays available.
+  **Predictions:** births per year flat from the start (no boom, no 32-year echo beyond chance); pair
+  formation steady; a much shorter burn-in; long-run results (F-004–F-006) unchanged.
 
 ## A2. Genome and traits (DNA — decision D-008)
 Each person carries a **genome** g = (g_1 … g_K) of real numbers (one gene per trait for now).
