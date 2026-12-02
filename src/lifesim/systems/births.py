@@ -26,7 +26,7 @@ def annuity(gamma, years):
     return (1.0 - gamma ** years) / (1.0 - gamma)
 
 
-def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care):
+def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care, edu=None):
     """dU of one more child for couples, in present value (A12). Per-parent arrays have a leading
     axis of 2 (row 0 = mother, row 1 = father); lam has shape (n,). Joy lasts the parents' life,
     food 18 years, care 13 years; each parent re-optimizes effort, so the care cost is the loss of
@@ -43,7 +43,8 @@ def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care):
         joy = om["fam"] * (np.log(family_satisfaction(cfg, n_children[r] + 1) + eps)
                            - np.log(family_satisfaction(cfg, n_children[r]) + eps))
         loads = np.column_stack([care[r], care[r] + cfg.care.c0 / 2.0])
-        U = best_utility(cfg, lam, S[r], traits[r], age[r], delta[r], loads, age[r] < cfg.life.R)
+        U = best_utility(cfg, lam, S[r], traits[r], age[r], delta[r], loads, age[r] < cfg.life.R,
+                         None if edu is None else edu[r])
         dU += annuity(gamma, fc.life_horizon - age[r]) * joy
         dU += annuity(gamma, cfg.care.a_care) * (U[:, 1] - U[:, 0])
     dU -= annuity(0.5 * (gammas[0] + gammas[1]), cfg.life.adult_age) * lam * p_food
@@ -71,7 +72,8 @@ def run(w):
         n_c = Hh.living_children(w.st)
         dU = birth_utility(cfg, hh.lam[p.hh[women]], w.p_food, n_c[par],
                            genetics.desire(p.genome[par.ravel()]).reshape(par.shape),
-                           p.traits[par], p.S[par], w.age(par.ravel()).reshape(par.shape), p.care[par])
+                           p.traits[par], p.S[par], w.age(par.ravel()).reshape(par.shape), p.care[par],
+                           p.edu[par])
         prob = birth_probability(cfg, dU)
     else:
         prob = fc.p_b / 365.0
@@ -91,6 +93,7 @@ def run(w):
     p.mother[kids] = mothers
     p.father[kids] = fathers
     p.hh[kids] = p.hh[mothers]
+    p.home[kids] = True
     p.genome[kids] = genetics.inherit(w.rng, cfg, p.genome[mothers], p.genome[fathers])
     p.traits[kids] = genetics.traits_of(p.genome[kids])
     for k, mo, fa in zip(kids, mothers, fathers):

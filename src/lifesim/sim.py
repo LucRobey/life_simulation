@@ -11,10 +11,10 @@ from . import invariants
 from .ledger import Ledger
 from .logger import Logger
 from .state import State
-from .systems import (aspiration, births, care, happiness, lifecycle, market, mortality,
-                      needs, pairing, pension, spending, work)
+from .systems import (aspiration, births, care, education, happiness, lifecycle, market,
+                      mortality, needs, pairing, pension, spending, work)
 
-VERSION = "v1.5-altruism"
+VERSION = "v1.6-education"
 
 # The daily order (docs/ARCHITECTURE.md). Each entry: (name, system module).
 SYSTEMS = [
@@ -23,6 +23,7 @@ SYSTEMS = [
     ("care", care),             # child-care load and its split between partners (A12)
     ("work", work),
     ("pension", pension),
+    ("education", education),   # school years, enrolment decisions, tuition (A14)
     ("spending", spending),
     ("aspiration", aspiration),
     ("happiness", happiness),

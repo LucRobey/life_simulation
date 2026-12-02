@@ -70,6 +70,7 @@ class Logger:
             "pensions": L["pensions"],
             "food_spend": -L["food"],
             "comfort_spend": -L["comfort"],
+            "tuition": -L["tuition"],
             "estate_lost": -L["estate_lost"],
             "n_couples": int((p.partner[ids] >= 0).sum() // 2),
         }
@@ -111,6 +112,8 @@ class Logger:
             "lambda_mean": hh.acc_lam[hid] / hdays,
             "care_mean": p.acc_care[ids] / days,
             "n_children": Hh.living_children(st)[ids],
+            "edu": p.edu[ids].astype(np.int64),
+            "school": p.school[ids].astype(np.int64),
         }
         for i, t in enumerate(TRAITS):
             cols[t] = p.traits[ids, i]

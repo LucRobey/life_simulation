@@ -60,7 +60,7 @@ Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, i
 | mean_lambda | mean shadow price of money (households) |
 | p_food | today's food price (Malthusian limit, A10) |
 | total_money | sum of household money |
-| wages, pensions, food_spend, comfort_spend, estate_lost | money flows that day |
+| wages, pensions, food_spend, comfort_spend, tuition, estate_lost | money flows that day |
 | n_couples | number of couples |
 
 ### `yearly.parquet` — one row per living person at the end of each year
@@ -77,6 +77,7 @@ Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, i
 | lambda_mean | household shadow price of money, yearly mean |
 | I, D, A, W, P, C, G | traits (= sigmoid of the genes) |
 | g_I … g_G | trait genes (logit scale) |
+| care_mean, n_children, edu, school | yearly mean care load; living children; completed education level; level being studied (0 = none) |
 | g_b_age, g_b_gap, g_b_wealth, g_b_wage, g_b_happy, g_b_similar, g_theta | preference genes of the love market (A11) |
 
 ### `pairs.parquet` — one row per couple formed
@@ -100,3 +101,5 @@ possessions) per member of their households; `money_a/b` = money only in runs be
 - `estate_lost`: person = deceased, value = amount (no heirs)
 - `orphan_moved`: person = child, value = new household id
 - `retire`: person, value = age
+- `gift`: person = leaver, value = money given, info = goods given
+- `school_start`, `school_done`, `school_fail`, `school_dropout`: person, value = level

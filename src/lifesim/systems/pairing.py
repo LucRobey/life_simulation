@@ -78,7 +78,8 @@ def run(w):
     lc = cfg.love
     ids = w.alive
     age_all = w.age(ids)
-    single = ids[(p.partner[ids] < 0) & (age_all >= lc.age_min) & (age_all <= lc.age_max)]
+    single = ids[(p.partner[ids] < 0) & (age_all >= lc.age_min) & (age_all <= lc.age_max)
+                 & ~p.home[ids]]                                   # students living at home: not yet
     if single.size < 2:
         return
     seekers = single[w.rng.random(single.size) < lc.p_search / 365.0]
@@ -116,7 +117,8 @@ def run_random(w):
     fc = cfg.family
     ids = w.alive
     age_all = w.age(ids)
-    single = ids[(p.partner[ids] < 0) & (age_all >= cfg.life.adult_age) & (age_all <= fc.pair_age_max)]
+    single = ids[(p.partner[ids] < 0) & (age_all >= cfg.life.adult_age) & (age_all <= fc.pair_age_max)
+                 & ~p.home[ids]]
     seekers = single[w.rng.random(single.size) < fc.p_pair / 365.0]
     if seekers.size == 0:
         return

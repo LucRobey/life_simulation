@@ -15,6 +15,9 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | family | w_f0, s_f0, k_f, life_horizon | 2.0, 0.3, 2, 75 | family need weight (× δ); satisfaction without children; children scale; years of joy (present value) |
 | care | c₀, a_care | 0.3, 13 | care effort per child under a_care per day; age of autonomy |
 | altruism | enabled | true | sacrifice + gifts (money and possessions) + bequest motive driven by α (A13); false = world A |
+| education | enabled, κ_E, s_E | true, 0.3, 0.15 | education (A14); diploma premium per level in the wage; head start in skill per level |
+| education | c₁, c₂, T₁, T₂, ages | 0.3, 0.8 (× p₀/day), 3, 4 y, 15 and 18 | tuition per day; durations; decision ages |
+| education | I_th, s_pass, s_e, ē | 0.2, 0.1, 0.5, 0.75 | pass probability σ((I − I_th)/s_pass); decision scale; effort factor used to value a diploma |
 | genetics | g_α0 | 0 | founders' mean altruism gene (α = σ(gene)) |
 | genetics | g_δ0 | 0 | founders' mean desire gene (δ = σ(gene)) |
 | love | mode, p_search, n_meet | market, 1.0 /yr, 5 | love market (A11) or `random` placeholder; searches per year; candidates per search |

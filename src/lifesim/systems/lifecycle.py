@@ -15,7 +15,8 @@ def run(w):
     p, cfg = w.st.p, w.cfg
     ids = w.alive
     days_old = w.day - p.birth_day[ids]
-    leavers = ids[days_old == cfg.life.adult_age * 365]
+    # leave home on the 18th birthday, or later when studies end (A14)
+    leavers = ids[p.home[ids] & (days_old >= cfg.life.adult_age * 365) & (p.school[ids] == 0)]
     if leavers.size:
         old = p.hh[leavers].copy()
         new = H.new_households(w.st, leavers.size, m=0.0, lam=cfg.solver.lambda_init)
@@ -35,7 +36,8 @@ def run(w):
         w.st.hh.m[new] += gifts
         w.st.hh.K[new] += goods
         p.hh[leavers] = new
-        p.S[leavers] = cfg.skill.S0
+        p.S[leavers] = cfg.skill.S0 + cfg.education.s_E * p.edu[leavers]   # head start (A14)
+        p.home[leavers] = False
         for person, hid, old_hid, g, k in zip(leavers, new, old, gifts, goods):
             w.event("leave_home", person, -1, float(hid), "")
             if g > 0 or k > 0:

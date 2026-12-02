@@ -24,7 +24,7 @@ def run(w):
     p, hh, cfg = w.st.p, w.st.hh, w.cfg
     ids = w.alive
     age = w.age(ids)
-    workers = ids[(age >= cfg.life.adult_age) & (age < cfg.life.R)]
+    workers = ids[(age >= cfg.life.adult_age) & (age < cfg.life.R) & (p.school[ids] == 0)]   # students do not work
     p.e[ids] = 0.0
     p.wage[ids] = 0.0
 
@@ -35,11 +35,11 @@ def run(w):
         om_F = need_weights(cfg, p.traits[workers], genetics.desire(p.genome[workers]),
                             np.ones(workers.size, bool))["F"]
         U = effort_utilities(cfg, lam, S, p.traits[workers], w.age(workers), e_grid,
-                             care=p.care[workers], omega_F=om_F)
+                             care=p.care[workers], omega_F=om_F, edu=p.edu[workers])
         e = e_grid[softmax_choice(w.rng, U, cfg.effort.beta_e)]
 
         w0 = cfg.economy.Phi * cfg.prices.p_food
-        wage = w0 * (1.0 + cfg.economy.kappa_S * S) * (0.5 + 0.5 * e)
+        wage = w0 * (1.0 + cfg.economy.kappa_S * S + cfg.education.kappa_E * p.edu[workers]) * (0.5 + 0.5 * e)
         sc = cfg.skill
         L = sc.L0 * (0.5 + p.traits[workers, T["I"]])
         dS = L * S ** sc.alpha * e * (1.0 - S) - sc.delta_S * (1.0 - e) * S

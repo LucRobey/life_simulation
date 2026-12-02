@@ -5,7 +5,7 @@ Every money flow that enters or leaves the world is recorded. Each day:
 """
 import numpy as np
 
-FLOWS = ("wages", "pensions", "food", "comfort", "estate_lost")
+FLOWS = ("wages", "pensions", "food", "comfort", "tuition", "estate_lost")
 
 
 class LedgerError(AssertionError):

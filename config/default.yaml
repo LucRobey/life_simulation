@@ -89,6 +89,21 @@ family:
   k_f: 2.0              # children scale of the family need (diminishing joy)
   tau: 0.0              # inheritance tax, redistributed equally to all households
 
+education:              # MODEL.md A14
+  enabled: true
+  kappa_E: 0.3          # diploma premium per level in the wage (1 + kS S + kE E)
+  s_E: 0.15             # head start in skill per level when leaving school
+  c1: 0.3               # tuition per day, secondary (x base food price)
+  c2: 0.8               # tuition per day, higher
+  age1: 15              # secondary starts (decision)
+  age2: 18              # higher starts (decision)
+  T1: 3                 # years of secondary
+  T2: 4                 # years of higher education
+  I_th: 0.2             # pass probability sigmoid((I - I_th) / s_pass) per year
+  s_pass: 0.1
+  s_e: 0.5              # utility scale of the enrolment decision (ln H per day x years)
+  e_bar: 0.75           # average effort factor (0.5 + 0.5 e) used to value a diploma
+
 altruism:               # MODEL.md A13
   enabled: true         # true: sacrifice + gifts + bequest motive driven by alpha; false: none (v1)
 

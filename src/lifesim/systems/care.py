@@ -13,7 +13,7 @@ from .. import genetics
 from .labor import best_utility
 
 
-def split_for_couples(cfg, C, lam, S, traits, age, delta):
+def split_for_couples(cfg, C, lam, S, traits, age, delta, edu=None):
     """Best care split for couples. All arrays have two rows per couple stacked: first partners
     then second partners (length 2n). Returns (t_first, t_second)."""
     n = C.size
@@ -22,7 +22,7 @@ def split_for_couples(cfg, C, lam, S, traits, age, delta):
     t2 = C[:, None] - t1
     t = np.concatenate([t1, t2])
     working = age < cfg.life.R
-    U = best_utility(cfg, lam, S, traits, age, delta, t, working)
+    U = best_utility(cfg, lam, S, traits, age, delta, t, working, edu)
     best = (U[:n] + U[n:]).argmax(axis=1)
     rows = np.arange(n)
     return t1[rows, best], t2[rows, best]
@@ -57,6 +57,6 @@ def run(w):
     both = np.concatenate([first, second])
     t_first, t_second = split_for_couples(
         cfg, load[p.hh[first]], hh.lam[p.hh[both]], p.S[both], p.traits[both], w.age(both),
-        genetics.desire(p.genome[both]))
+        genetics.desire(p.genome[both]), p.edu[both])
     p.care[first] = t_first
     p.care[second] = t_second

@@ -37,6 +37,10 @@ PERSON_FIELDS = {
     "H": (np.float64, 0.0, ()),         # today's happiness
     "wage": (np.float64, 0.0, ()),      # today's wage
     "care": (np.float64, 0.0, ()),      # today's child-care load (effort units, A12)
+    "home": (bool, False, ()),          # still living in the parents' household (A14)
+    "edu": (np.int8, 0, ()),            # completed education level 0/1/2 (A14)
+    "school": (np.int8, 0, ()),         # level being studied now (0 = not a student)
+    "school_day": (np.int64, 0, ()),    # day the current school level started
     # yearly accumulators (reset at each yearly snapshot)
     "acc_e": (np.float64, 0.0, ()),
     "acc_H": (np.float64, 0.0, ()),

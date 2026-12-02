@@ -14,7 +14,7 @@ def fatigue_star(cfg, k, e, care):
     return cfg.needs.f_work / cfg.needs.r_rest * k * (e + care)
 
 
-def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None):
+def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, edu=None):
     """U[..., j] = utility of effort e_grid[j] (A6), given a care load (A12).
 
     lam, S, age: (n,). care: None, (n,) or (n, m) for m candidate care loads -> result (n, [m,] E).
@@ -41,7 +41,9 @@ def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None):
     Gamma = col((1.0 - gamma ** years_left) / (1.0 - gamma))
     om_F = col(need_weights(cfg, traits)["F"] if omega_F is None else omega_F)
 
-    wage = w0 * (1.0 + kS * S_) * (0.5 + 0.5 * E)
+    ed_ = col(np.zeros(len(lam)) if edu is None else edu)
+    kE = cfg.education.kappa_E
+    wage = w0 * (1.0 + kS * S_ + kE * ed_) * (0.5 + 0.5 * E)    # diploma premium (A14)
     dw_dS = w0 * kS * (0.5 + 0.5 * E)
     dS = L * S_ ** sc.alpha * E * (1.0 - S_) - sc.delta_S * (1.0 - E) * S_   # per year
     F_star = fatigue_star(cfg, k, E, t)
@@ -67,7 +69,7 @@ def rest_utility(cfg, traits, care, omega_F=None):
     return om_F * np.log(1.0 - F + cfg.needs.eps)
 
 
-def best_utility(cfg, lam, S, traits, age, delta, care, working):
+def best_utility(cfg, lam, S, traits, age, delta, care, working, edu=None):
     """Best utility of each adult for each candidate care load (care: (n,) or (n, m)): the max over
     effort for workers, the rest utility for the retired (A12). Used to split care and to price
     the care cost of a birth."""
@@ -77,6 +79,7 @@ def best_utility(cfg, lam, S, traits, age, delta, care, working):
     if working.any():
         e_grid = np.linspace(0.0, 1.0, cfg.effort.n_levels)
         U = effort_utilities(cfg, lam[working], S[working], traits[working], age[working], e_grid,
-                             care=care[working], omega_F=om_F[working])
+                             care=care[working], omega_F=om_F[working],
+                             edu=None if edu is None else np.asarray(edu)[working])
         out[working] = U.max(axis=-1)
     return out

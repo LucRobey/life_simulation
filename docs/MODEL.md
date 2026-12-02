@@ -379,7 +379,7 @@ household enrols the child with probability σ(ΔU_E / s_e), where, in present v
   ΔU_E = ᾱ · λ̄ · κ_E w₀ ē · A(γ̄, R − a_E)                     the child's extra wage for a working life
        − λ · c_E · A(γ̄, T_E)                                    tuition paid by the parents
        − [E = 2] · ᾱ · λ̄ · w_child · A(γ̄, T₂)                   the wage the child does not earn while studying
-- ᾱ, γ̄ = mean altruism and patience of the household's adults; ē = 0.5 (average effort factor
+- ᾱ, γ̄ = mean altruism and patience of the household's adults; ē = 0.75 (the effort factor
   0.5 + 0.5e at e ≈ 0.5); a_E = age at which the child would start working (18 or 22);
   w_child = w₀ (1 + κ_S S₀ + κ_E) ē.
 - **λ̄ = the median shadow price of money among working households today**: the child's future

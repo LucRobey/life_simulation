@@ -84,9 +84,10 @@ def test_long_run_completes_with_population(long_run):
 
 
 def test_daily_log_satisfies_money_identity(long_run):
-    """Delta total money = wages + pensions - food - comfort - estates lost, every day."""
+    """Delta total money = wages + pensions - food - comfort - tuition - estates lost, every day."""
     d = {k: np.asarray(v) for k, v in long_run.log.daily.items()}
-    flows = d["wages"] + d["pensions"] - d["food_spend"] - d["comfort_spend"] - d["estate_lost"]
+    flows = (d["wages"] + d["pensions"] - d["food_spend"] - d["comfort_spend"] - d["tuition"]
+             - d["estate_lost"])
     dm = np.diff(d["total_money"])
     np.testing.assert_allclose(dm, flows[1:], atol=1e-6 * (1 + d["total_money"].max()))
 
@@ -100,9 +101,14 @@ def test_demography_emerges(long_run):
     assert leaves["day"].size > 0
     ids = w.st.alive_ids()
     assert ((p.partner[ids] >= 0).sum() // 2) > 10
-    # leavers really are 18 and have their own household at the moment they leave
+    # leavers are 18 on the day they leave, or older if they were in higher education (A14)
     lp = leaves["person"]
-    np.testing.assert_array_equal(leaves["day"] - p.birth_day[lp], 18 * 365)
+    age_days = leaves["day"] - p.birth_day[lp]
+    assert (age_days >= 18 * 365).all()
+    late = set(lp[age_days > 18 * 365].tolist())
+    higher = ev_of(w, "school_start")
+    students = set(higher["person"][higher["value"] == 2].tolist())
+    assert late <= students
 
 
 def test_every_child_has_valid_parents(long_run):
