@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Sim: Pixel Garden vs Wooden World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Two styles, three pages. Same data, same logic, same page structure: only the skin changes.
+   All data here is invented, except The Machine's equations and defaults (MODEL.md A7, A10). */
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;transition:background .4s,color .4s}
+button{font:inherit;cursor:pointer}
+.app{max-width:1400px;margin:0 auto;padding:18px 22px 40px}
+.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo canvas{width:34px;height:34px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.spacer{flex:1}
+.switch{display:flex;gap:0}
+.world-chip{font-size:13px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:1000px){.main{grid-template-columns:1fr}}
+.stage{position:relative;width:100%;aspect-ratio:16/10;cursor:crosshair}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#over{pointer-events:none}
+.panel{padding:18px 18px 20px}
+.panel h2{margin-bottom:6px}
+.panel h3{margin:16px 0 8px}
+.panel p{margin-bottom:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stat{padding:8px 10px}
+.stat b{display:block;font-size:20px}
+.runs{list-style:none;margin-top:8px}
+.runs li{display:flex;align-items:center;gap:8px;padding:7px 8px;margin-bottom:6px;font-size:14px}
+.runs li span{flex:1}
+.mini{font-size:12px;padding:3px 8px}
+.eq{padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.5}
+.slider{margin:12px 0}
+.slider label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.slider input{width:100%}
+.readout{padding:10px 12px;margin-top:12px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:12.5px;padding:4px 9px}
+#tip{position:fixed;pointer-events:none;z-index:9;padding:9px 12px;font-size:13px;display:none;max-width:240px}
+.legend{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px}
+.legend i{display:inline-block;width:16px;height:10px}
+.note{font-size:12.5px;opacity:.75;margin-top:14px}
+svg.map{width:100%;height:auto;display:block;margin:6px 0}
+svg.map g.node{cursor:pointer}
+.hint{font-size:13px;margin-top:10px;opacity:.85}
+
+/* ===================== PIXEL GARDEN ===================== */
+body.pixel{background:#efe6cc;color:#3b2f2f;font:15px/1.5 Nunito,sans-serif}
+.pixel .logo b{font:600 22px "Pixelify Sans";letter-spacing:.02em}
+.pixel .logo canvas{image-rendering:pixelated}
+.pixel .tab,.pixel .switch button{font:13px Silkscreen,monospace;background:#fff6e0;color:#3b2f2f;border:3px solid #3b2f2f;padding:6px 12px;box-shadow:3px 3px 0 #c9b48a}
+.pixel .tab.on{background:#f2b84b}
+.pixel .tab:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #c9b48a}
+.pixel .switch button{box-shadow:none;border-right-width:0}
+.pixel .switch button:last-child{border-right-width:3px}
+.pixel .switch button.on{background:#3b2f2f;color:#fff6e0}
+.pixel .world-chip{font:12px Silkscreen;background:#9ccc72;border:3px solid #3b2f2f;padding:5px 10px}
+.pixel .stage{border:4px solid #3b2f2f;box-shadow:6px 6px 0 #c9b48a;background:#9ccc72}
+.pixel #base{image-rendering:pixelated}
+.pixel .panel{background:#fff6e0;border:4px solid #3b2f2f;box-shadow:6px 6px 0 #c9b48a}
+.pixel .panel h2{font:600 26px/1.1 "Pixelify Sans"}
+.pixel .panel h3{font:12px Silkscreen;color:#b84f3c}
+.pixel .stat{background:#f6ebcd;border:2px solid #3b2f2f}
+.pixel .stat b{font:600 20px "Pixelify Sans"}
+.pixel .stat small{font:11px Silkscreen}
+.pixel .runs li{background:#f6ebcd;border:2px solid #3b2f2f}
+.pixel .mini{font:10px Silkscreen;background:#fff6e0;border:2px solid #3b2f2f;box-shadow:2px 2px 0 #c9b48a}
+.pixel .mini.del{background:#f4b0a0}
+.pixel .eq{background:#3b2f2f;color:#fbe7c0;font-family:"Pixelify Sans"}
+.pixel .readout{background:#f6ebcd;border:2px dashed #3b2f2f}
+.pixel .chip{font:10.5px Silkscreen;border:2px solid #3b2f2f;background:#fff6e0}
+.pixel .chip.on{background:#f2b84b}
+.pixel #tip{background:#fff6e0;border:3px solid #3b2f2f;box-shadow:4px 4px 0 #c9b48a;font-family:Nunito}
+.pixel #tip b{font:600 16px "Pixelify Sans"}
+.pixel input[type=range]{-webkit-appearance:none;appearance:none;height:8px;background:#c9b48a;border:2px solid #3b2f2f}
+.pixel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:20px;background:#f2b84b;border:3px solid #3b2f2f;border-radius:0}
+.pixel svg.map .box{fill:#f6ebcd;stroke:#3b2f2f;stroke-width:2}
+.pixel svg.map .node.on .box{fill:#f2b84b}
+.pixel svg.map .node.off text{opacity:.45}
+.pixel svg.map text{font:9px Silkscreen;fill:#3b2f2f}
+.pixel svg.map .edge{stroke:#3b2f2f;stroke-width:2;stroke-dasharray:4 3;fill:none}
+
+/* ===================== WOODEN WORLD ===================== */
+body.toy{background:linear-gradient(180deg,#fbf3e6,#f3e2c8) fixed;color:#4a3b31;font:15px/1.5 Fredoka,sans-serif}
+.toy .logo b{font:600 24px Fredoka;color:#e0796b}
+.toy .tab,.toy .switch button{font:500 15px Fredoka;background:#fffdf8;color:#7a5f4e;border:0;border-radius:99px;padding:8px 18px;box-shadow:0 4px 0 #e7d3b8;transition:transform .15s}
+.toy .tab:hover{transform:translateY(-2px)}
+.toy .tab.on{background:#e0796b;color:#fff;box-shadow:0 4px 0 #b85d50}
+.toy .switch{background:#fffdf8;border-radius:99px;padding:4px;box-shadow:0 4px 0 #e7d3b8}
+.toy .switch button{box-shadow:none;padding:6px 14px}
+.toy .switch button.on{background:#8ab4f8;color:#fff}
+.toy .world-chip{background:#fffdf8;border-radius:99px;padding:6px 14px;box-shadow:0 3px 0 #e7d3b8}
+.toy .stage{border-radius:30px;overflow:hidden;box-shadow:0 30px 60px -24px #a0785577,0 6px 0 #e7d3b8}
+.toy .panel{background:#fffdf8;border-radius:26px;box-shadow:0 6px 0 #e7d3b8,0 24px 40px -24px #a0785566}
+.toy .panel h2{font:600 26px/1.1 Fredoka;color:#4a3b31}
+.toy .panel h3{font:600 13px Fredoka;letter-spacing:.08em;text-transform:uppercase;color:#c69a7e}
+.toy .stat{background:#fbf3e6;border-radius:16px}
+.toy .stat b{font-weight:600}
+.toy .stat small{color:#a8826a}
+.toy .runs li{background:#fbf3e6;border-radius:14px}
+.toy .mini{background:#fff;border:0;border-radius:99px;box-shadow:0 2px 0 #e7d3b8;color:#7a5f4e}
+.toy .mini.del{background:#fde2dc;color:#b85d50}
+.toy .eq{background:#fbf3e6;border-radius:14px;font-family:Fredoka;color:#6a4f3e}
+.toy .readout{background:#eef6ff;border-radius:14px}
+.toy .chip{background:#fbf3e6;border-radius:99px;border:0}
+.toy .chip.on{background:#e0796b;color:#fff}
+.toy #tip{background:#fffdf8;border-radius:16px;box-shadow:0 5px 0 #e7d3b8,0 12px 30px -10px #0003}
+.toy #tip b{font-weight:600;font-size:16px;color:#e0796b}
+.toy input[type=range]{-webkit-appearance:none;appearance:none;height:10px;border-radius:99px;background:#ead9bd}
+.toy input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6d7b0,#c79a6b);box-shadow:0 3px 0 #a5765a}
+.toy svg.map .box{fill:#fbf3e6;stroke:none}
+.toy svg.map .node.on .box{fill:#e0796b}
+.toy svg.map .node.on text{fill:#fff}
+.toy svg.map .node.off text{opacity:.5}
+.toy svg.map text{font:500 10px Fredoka;fill:#7a5f4e}
+.toy svg.map .edge{stroke:#d9c3a5;stroke-width:2.5;fill:none;stroke-linecap:round}
+</style>
+</head>
+<body class="pixel">
+<div class="app">
+  <header class="top">
+    <div class="logo"><canvas id="logo" width="12" height="12"></canvas><b>Life Sim</b></div>
+    <nav class="tabs">
+      <button class="tab" data-page="library">Library</button>
+      <button class="tab" data-page="machine">The Machine</button>
+      <button class="tab" data-page="saga">The Saga</button>
+    </nav>
+    <div class="spacer"></div>
+    <span class="world-chip" id="chip">world: η = 1 · default</span>
+    <div class="switch">
+      <button data-style="pixel">Pixel Garden</button>
+      <button data-style="toy">Wooden World</button>
+    </div>
+  </header>
+  <div class="main">
+    <div>
+      <div class="stage" id="stage"><canvas id="base"></canvas><canvas id="over"></canvas></div>
+      <p class="hint" id="hint"></p>
+    </div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const $=id=>document.getElementById(id);
+function shade(hex,k){const n=parseInt(hex.slice(1),16);return`rgb(${Math.min(255,(n>>16)*k)|0},${Math.min(255,(n>>8&255)*k)|0},${Math.min(255,(n&255)*k)|0})`}
+function mix(h1,h2,t){const a=parseInt(h1.slice(1),16),b=parseInt(h2.slice(1),16);const f=(s)=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t);return`rgb(${f(16)},${f(8)},${f(0)})`}
+
+/* ================= state ================= */
+const LW=320,LH=200;               // logical coordinates shared by both styles
+const st={page:'library',style:'pixel',f:0,mouse:null,hoverWorld:null,selWorld:2,
+  notion:'mortality',P:{a:1e-4,b:.085,p0:1,eta:1,Nref:1000},age:0,hoverPerson:null,pinPerson:null,year:null};
+
+/* ================= invented catalog ================= */
+const EXPS=[
+  {name:'The price of bread',knob:'η · malthus.eta',worlds:[['0',1180,.24,.71,.38],['0.5',820,.29,.66,.41],['1 · default',610,.33,.62,.44],['2',390,.41,.55,.49]]},
+  {name:'Children as a choice',knob:'τ · family.tau',worlds:[['0.1',940,.31,.64,.42],['0.3',700,.34,.61,.45],['0.6',450,.37,.58,.47]]},
+  {name:'School bought by parents',knob:'c₁ · education.c1',worlds:[['0',560,.30,.60,.40],['0.5',640,.36,.63,.52],['1',720,.43,.65,.61]]}];
+const WORLDS=[];
+(function(){
+  const r=rng(31);const SH=['#e86a6a','#5b9bd5','#f2b84b','#9b7ad8','#4fb7a0','#f28fb5'];const HA=['#5a3a2a','#e0b050','#2f2a3a','#b5562f'];
+  EXPS.forEach((e,ei)=>e.worlds.forEach((w,wi)=>{
+    const[val,pop,gini,H,l2]=w;
+    const n=clamp(Math.round(pop/160),2,7),k=2*gini/(1-gini);
+    let sh=[];for(let i=1;i<=n;i++)sh.push(Math.pow(i/n,k));const m=sh.reduce((a,b)=>a+b)/n;sh=sh.map(s=>s/m).sort(()=>r()-.5);
+    const houses=sh.map((s,i)=>({u:.12+(i%4)*.25,v:i<4?.2:.42,size:s>1.6?2:s>.55?1:0}));
+    const flowers=[];for(let i=0;i<Math.round((H-.5)*70);i++)flowers.push({u:.06+r()*.88,v:.55+r()*.4,c:['#ffd75e','#ff8fb5','#ffffff'][i%3]});
+    const vill=[];for(let i=0;i<clamp(Math.round(pop/70),4,16);i++)vill.push({u:.1+r()*.8,v:.6+r()*.3,du:(r()-.5)*.004,dv:(r()-.5)*.002,shirt:SH[Math.floor(r()*6)],hair:HA[Math.floor(r()*4)],sex:r()<.5?0:1,ph:r()*9});
+    const runs=[];const ns=3+Math.floor(r()*4);for(let s=0;s<ns;s++){const yrs=r()<.7?150:600;runs.push({seed:[1,2,3,7,11,42,99][s],years:yrs,mb:yrs===150?27:118,date:`2026-${11+Math.floor(r()*2)}-${String(1+Math.floor(r()*28)).padStart(2,'0')}`,typical:s===1})}
+    WORLDS.push({ei,wi,val,pop,gini,H,l2,houses,flowers,vill,runs,label:`${e.knob.split(' ')[0]} = ${val}`});
+  }));
+})();
+
+/* ================= invented family (The Saga) ================= */
+const FAM=(function(){
+  const r=rng(8),P=[];let id=0;const Y1=180;
+  const MN=['Aldo','Bram','Cyril','Dario','Emil','Felix','Gaspard','Hugo','Ivo','Jonas','Karel','Leon','Milo','Nils','Otto','Pavel','Remi','Silas','Teo','Vito'];
+  const FN=['Ada','Bea','Clara','Dora','Elsa','Fleur','Greta','Hana','Iris','Juna','Kira','Lena','Mira','Nora','Olga','Pia','Rosa','Sofi','Tess','Vera'];
+  const SUR=['Moreau','Okafor','Lind','Costa','Brandt','Ivanova','Sato','Novak','Duval','Haas','Mendes','Kerr'];
+  const pick=a=>a[Math.floor(r()*a.length)];
+  const gomp=()=>{if(r()<.05)return r()*5;return Math.log(1+(.085/1e-4)*(-Math.log(r())))/.085};
+  function make(o){const p=Object.assign({id:id++,kids:[],rank:{}},o);p.died=p.born+Math.max(o.minAge||0,gomp());P.push(p);return p}
+  function live(p){
+    let v=p.parent?(p.parent.rank[Math.ceil(p.born)]??p.parent.last):p.start;let target=clamp(v+(r()-.5)*.7,.05,.95);
+    const leave=p.born+18+r()*5;
+    for(let y=Math.ceil(Math.max(p.born,0));y<=Math.floor(Math.min(p.died,Y1));y++){
+      if(p.parent&&y<leave&&p.parent.rank[y]!=null)v=p.parent.rank[y];
+      else{v+=(target-v)*.07+(r()-.5)*.045;if(r()<.025)target=clamp(target+(r()-.5)*.6,.05,.95)}
+      p.rank[y]=clamp(v,.03,.97);p.last=p.rank[y];
+    }
+    const ys=Object.keys(p.rank).map(Number);p.y0=Math.min(...ys);p.y1=Math.max(...ys);
+    let s=0;for(const y of ys)s+=p.rank[y];p.mean=s/ys.length;
+    p.H=clamp(.42+.3*r()+.35*(p.mean-.5),.15,.95);
+    const mAge=21+r()*11;
+    if(p.died-p.born>mAge&&r()<.85&&p.born+mAge<Y1){p.marry=p.born+mAge;p.partner=(p.sex?pick(MN):pick(FN))+' '+pick(SUR)}
+    if(p.marry&&p.gen<5){
+      const k=[1,2,2,3,3,4][Math.floor(r()*6)];let t=p.marry+1+r()*2;
+      for(let i=0;i<k&&P.length<44;i++){
+        if(t>Y1-3||t>p.died+(p.sex?0:.7)||(p.sex===1&&t-p.born>41))break;
+        const sex=r()<.5?0:1;
+        const c=make({name:sex?pick(FN):pick(MN),sex,born:t,gen:p.gen+1,parent:p,sur:p.sex===0?p.sur:p.partner.split(' ')[1]});
+        p.kids.push(c);t+=2+r()*4;
+      }
+      for(const c of p.kids)live(c);
+    }
+  }
+  const root=make({name:'Aldo',sex:0,born:-27,gen:0,start:.24,sur:'Varga',minAge:58});
+  live(root);root.partner='Mira Lind';root.marry=Math.max(root.marry||0,-2);
+  return P;
+})();
+const lineage=p=>{const s=new Set([p.id]);let q=p.parent;while(q){s.add(q.id);q=q.parent}const d=[p];while(d.length){const c=d.pop();for(const k of c.kids){s.add(k.id);d.push(k)}}return s};
+const classWord=v=>v<.2?'the poorest fifth':v<.4?'a modest household':v<.6?'the middle':v<.8?'a comfortable household':'the richest fifth';
+
+/* ================= canvases ================= */
+const base=$('base'),over=$('over'),bx=base.getContext('2d'),ox=over.getContext('2d');
+let T;   // text context in logical coordinates
+function setStyle(s){
+  st.style=s;document.body.className=s;
+  if(s==='pixel'){base.width=LW;base.height=LH;over.width=LW*4;over.height=LH*4;bx.setTransform(1,0,0,1,0,0);ox.setTransform(4,0,0,4,0,0);T=ox}
+  else{base.width=LW*3;base.height=LH*3;over.width=1;over.height=1;bx.setTransform(3,0,0,3,0,0);T=bx}
+  bx.imageSmoothingEnabled=s!=='pixel';
+  document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('on',b.dataset.style===s));
+  drawLogo();panelKey='';
+}
+function font(px,kind){return st.style==='pixel'?(kind==='title'?`600 ${px}px "Pixelify Sans"`:`${px*.82}px Silkscreen`):`${kind==='title'?600:500} ${px}px Fredoka`}
+function text(s,x,y,px,col,align,kind){T.font=font(px,kind);T.fillStyle=col;T.textAlign=align||'left';T.fillText(s,x,y);T.textAlign='left'}
+function drawLogo(){const c=$('logo'),x=c.getContext('2d');x.clearRect(0,0,12,12);
+  if(st.style==='pixel'){c.width=12;c.height=12;const g=['....aa......','...akka.....','....kk......','...ssss.....','..s.ss.s....','....ss......','...l..l.....'];
+    const cols={a:'#5a3a2a',k:'#f5c9a0',s:'#e86a6a',l:'#5a4a6e'};x.fillStyle='#9ccc72';x.fillRect(0,0,12,12);g.forEach((r,j)=>[...r].forEach((ch,i)=>{if(cols[ch]){x.fillStyle=cols[ch];x.fillRect(i+3,j+3,1,1)}}))}
+  else{c.width=68;c.height=68;x.fillStyle='#e0796b';x.beginPath();x.moveTo(22,60);x.lineTo(28,28);x.lineTo(40,28);x.lineTo(46,60);x.closePath();x.fill();x.fillStyle='#f6d7b0';x.beginPath();x.arc(34,18,11,0,7);x.fill()}}
+
+/* ================= pixel primitives ================= */
+const PX={grass:'#9ccc72',grass2:'#93c46a',grass3:'#a8d47e',path:'#e6cf9a',path2:'#d9bf86',water:'#7cc6d8',water2:'#a5dbe7',tree:'#5a9a56',tree2:'#74b465',trunk:'#8a5a3c',roof:'#d9654b',roof2:'#b84f3c',wall:'#fbeccd',wall2:'#e8d3a8',door:'#7a4a32',win:'#7cc6d8',fence:'#a8774e',ink:'#3b2f2f',skin:'#f5c9a0',legs:'#5a4a6e',paper:'#fff6e0',gold:'#ffd75e'};
+function spr(rows,X,Y,map){for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){const c=map[rows[j][i]];if(!c)continue;bx.fillStyle=c;bx.fillRect(X+i,Y+j,1,1)}}
+const PERSON={m:[[' a ',' k ','sss',' s ','l l'],[' a ',' k ','sss',' s ',' l ']],f:[[' a ','aka','sss','sss','l l'],[' a ','aka','sss','sss',' l ']],c:[[' k ','sss','l l'],[' k ','sss',' l ']]};
+function pxPerson(x,y,o){const fr=o.walk?((st.f>>3)&1):0;const rows=o.child?PERSON.c[fr]:PERSON[o.sex?'f':'m'][fr];const h=rows.length;
+  spr(rows,Math.round(x)-1,Math.round(y)-h+(o.jump?-((st.f>>2)&1):0),{a:o.old?'#e8e4dc':o.hair||'#5a3a2a',k:PX.skin,s:o.shirt||'#e86a6a',l:PX.legs})}
+const HOUSE=[[' rr ','rrrr','RRRR','wqdw'],['  rrr  ',' rrrrr ','RRRRRRR',' wwwww ',' wqwdw ',' wwwdw '],['   rrr   ','  rrrrr  ',' rrrrrrr ','RRRRRRRRR',' wwwwwww ',' wqwwwqw ',' wwwdwww ',' wwwdwww ']];
+function pxHouse(x,y,size){const r=HOUSE[size];spr(r,Math.round(x-r[0].length/2),Math.round(y-r.length),{r:PX.roof,R:PX.roof2,w:PX.wall,q:PX.win,d:PX.door})}
+function pxTree(x,y){spr(['  gg  ',' gGgg ','gGgggg','gggggg',' gggg ','  tt  ','  tt  '],x-3,y-7,{g:PX.tree,G:PX.tree2,t:PX.trunk})}
+function pxLine(x0,y0,x1,y1,c,th){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);bx.fillStyle=c;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(;;){bx.fillRect(x0,y0,1,th||1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function pxPanel(x,y,w,h){bx.fillStyle='#c9b48a';bx.fillRect(x+2,y+2,w,h);bx.fillStyle=PX.ink;bx.fillRect(x-1,y-1,w+2,h+2);bx.fillStyle=PX.paper;bx.fillRect(x,y,w,h)}
+const pxGround=(function(){const c=document.createElement('canvas');c.width=LW;c.height=LH;const x=c.getContext('2d');const r=rng(4);
+  x.fillStyle=PX.grass;x.fillRect(0,0,LW,LH);for(let i=0;i<900;i++){x.fillStyle=r()<.5?PX.grass2:PX.grass3;x.fillRect(Math.floor(r()*LW),Math.floor(r()*LH),1,1)}
+  for(let i=0;i<70;i++){const X=Math.floor(r()*LW),Y=Math.floor(r()*LH);x.fillStyle=PX.grass2;x.fillRect(X,Y,1,2);x.fillRect(X+2,Y+1,1,1)}return c})();
+
+/* ================= toy primitives ================= */
+const TOY={peg:['#f28b82','#fbbc6a','#8ab4f8','#c58af9','#81c995','#f6aea9'],grass:'#b5dc8f',sand:'#f3dfae',earth:'#c9a37c',sea:'#9fd3e0'};
+function tEll(x,y,rx,ry,c){bx.fillStyle=c;bx.beginPath();bx.ellipse(x,y,rx,ry,0,0,7);bx.fill()}
+function tPeg(x,y,o){const k=(o.child?.62:1)*(o.k||1),col=o.shirt||'#f28b82',lift=o.jump?Math.abs(Math.sin(st.f*.2+(o.ph||0)))*1.6:0;
+  tEll(x+.3,y,1.8*k,.8*k,'rgba(60,40,20,.2)');y-=lift;
+  const bw=o.sex?1.6*k:1.2*k,tw=1*k,bh=3.8*k;
+  bx.fillStyle=col;bx.beginPath();bx.moveTo(x-bw,y);bx.lineTo(x-tw,y-bh);bx.lineTo(x+tw,y-bh);bx.lineTo(x+bw,y);bx.closePath();bx.fill();
+  bx.fillStyle=shade(col,.82);bx.beginPath();bx.moveTo(x+.15,y);bx.lineTo(x+.15,y-bh);bx.lineTo(x+tw,y-bh);bx.lineTo(x+bw,y);bx.closePath();bx.fill();
+  tEll(x,y-bh-1.3*k,1.4*k,1.4*k,o.old?'#ece5da':'#f6d7b0');tEll(x-.45*k,y-bh-1.8*k,.45*k,.45*k,'rgba(255,255,255,.6)')}
+function tHouse(x,y,size){const w=[2.2,3,3.8][size],h=[2.2,3,3.6][size];
+  const poly=(pts,c)=>{bx.fillStyle=c;bx.beginPath();bx.moveTo(...pts[0]);for(const p of pts.slice(1))bx.lineTo(...p);bx.closePath();bx.fill()};
+  tEll(x+1,y-.6,w*1.4,w*.6,'rgba(80,60,40,.15)');
+  const fB=[x,y],lB=[x-w,y-w/2],rB=[x+w,y-w/2],fT=[x,y-h],lT=[x-w,y-w/2-h],rT=[x+w,y-w/2-h],ap=[x,y-w/2-h-w*.9];
+  poly([lB,fB,fT,lT],'#fff4e0');poly([fB,rB,rT,fT],'#ead9bd');poly([lT,fT,ap],'#e0796b');poly([fT,rT,ap],'#c6604f');
+  bx.fillStyle='#a5765a';bx.fillRect(x-w*.6,y-w*.5-h*.15,w*.3,h*.5)}
+function tTree(x,y,k){k=k||1;tEll(x+.8,y,2.6*k,1.1*k,'rgba(60,80,40,.16)');bx.fillStyle='#a77b55';bx.fillRect(x-.5,y-3*k,1,3*k);tEll(x,y-4.6*k,2.4*k,2.4*k,'#5fa86a');tEll(x-.6,y-5.2*k,1.4*k,1.4*k,'#78bf7c')}
+function tCard(x,y,w,h,r,c,sh){bx.fillStyle=sh||'#e7d3b8';bx.beginPath();bx.roundRect(x,y+1.4,w,h,r);bx.fill();bx.fillStyle=c||'#fffdf8';bx.beginPath();bx.roundRect(x,y,w,h,r);bx.fill()}
+
+/* ================= LIBRARY ================= */
+function libLayout(){ // returns shape per world in logical coords
+  return WORLDS.map(w=>{
+    if(st.style==='pixel'){const x0=10+w.ei*104,x=x0+(w.wi%2)*50,y=40+Math.floor(w.wi/2)*64;return{x,y,w:44,h:48}}
+    const cx0=[58,160,262][w.ei],off=[[-24,-26],[22,-2],[-20,38],[26,62]][w.wi];
+    return{cx:cx0+off[0],cy:96+off[1],r:15+w.pop/90}});
+}
+let LAY=null;
+function hitWorld(m){if(!m||!LAY)return null;for(let i=0;i<LAY.length;i++){const L=LAY[i];
+  if(st.style==='pixel'){if(m.x>=L.x&&m.x<=L.x+L.w&&m.y>=L.y&&m.y<=L.y+L.h)return i}
+  else{const dx=(m.x-L.cx)/L.r,dy=(m.y-L.cy)/(L.r*.55);if(dx*dx+dy*dy<1.15)return i}}return null}
+function stepVillagers(){for(const w of WORLDS)for(const v of w.vill){v.u+=v.du;v.v+=v.dv;if(v.u<.08||v.u>.92)v.du*=-1;if(v.v<.56||v.v>.92)v.dv*=-1;if(Math.random()<.01){v.du=(Math.random()-.5)*.004;v.dv=(Math.random()-.5)*.002}}}
+function drawLibPixel(){
+  bx.drawImage(pxGround,0,0);
+  // rivers between regions, path at the bottom
+  for(const rx of[106,210]){for(let y=0;y<LH;y++){const c=rx+Math.round(Math.sin(y/14)*3);bx.fillStyle=PX.water;bx.fillRect(c-3,y,7,1);if((y+st.f/6|0)%9===0){bx.fillStyle=PX.water2;bx.fillRect(c-1,y,2,1)}}}
+  bx.fillStyle=PX.path;bx.fillRect(0,178,LW,8);bx.fillStyle=PX.path2;for(let x=0;x<LW;x+=5)bx.fillRect(x,180+(x%3),1,1);
+  for(const rx of[106,210]){const c=rx+Math.round(Math.sin(178/14)*3);bx.fillStyle=PX.fence;bx.fillRect(c-5,176,11,12);bx.fillStyle='#c9905c';for(let i=0;i<11;i+=2)bx.fillRect(c-5+i,177,1,10)}
+  for(const[tx,ty]of[[14,30],[95,150],[118,40],[198,160],[230,150],[300,40],[310,170],[150,166],[60,168],[260,166],[20,160]])pxTree(tx,ty);
+  EXPS.forEach((e,i)=>{const x0=10+i*104;pxPanel(x0+6,8,82,14);bx.fillStyle=PX.fence;bx.fillRect(x0+46,22,3,8)});
+  WORLDS.forEach((w,i)=>{const L=LAY[i];const hov=st.hoverWorld===i,sel=st.selWorld===i;
+    bx.fillStyle=PX.grass3;bx.fillRect(L.x,L.y,L.w,L.h);
+    bx.fillStyle=PX.fence;for(let x=L.x;x<=L.x+L.w;x+=3){bx.fillRect(x,L.y,1,2);bx.fillRect(x,L.y+L.h-1,1,2)}for(let y=L.y;y<=L.y+L.h;y+=3){bx.fillRect(L.x,y,1,1);bx.fillRect(L.x+L.w,y,1,1)}
+    bx.fillRect(L.x,L.y+1,L.w+1,1);bx.fillRect(L.x,L.y+L.h,L.w+1,1);
+    for(const fl of w.flowers){bx.fillStyle=fl.c;bx.fillRect(Math.round(L.x+fl.u*L.w),Math.round(L.y+fl.v*L.h),1,1)}
+    for(const h of w.houses)pxHouse(L.x+h.u*L.w+4,L.y+h.v*L.h+8,h.size);
+    for(const v of w.vill)pxPerson(L.x+v.u*L.w,L.y+v.v*L.h+3,{sex:v.sex,shirt:v.shirt,hair:v.hair,walk:true,jump:hov});
+    pxPanel(L.x+L.w/2-15,L.y+L.h+3,30,7);
+    if(hov||sel){const c=sel?'#ffffff':PX.gold;bx.fillStyle=c;const per=2*(L.w+L.h)+8;for(let k=0;k<per;k+=1){if(((k+(st.f>>2))%4)>=2&&!sel)continue;let x,y;
+      const W2=L.w+4,H2=L.h+4;if(k<W2){x=L.x-2+k;y=L.y-2}else if(k<W2+H2){x=L.x+L.w+2;y=L.y-2+k-W2}else if(k<2*W2+H2){x=L.x+L.w+2-(k-W2-H2);y=L.y+L.h+2}else{x=L.x-2;y=L.y+L.h+2-(k-2*W2-H2)}bx.fillRect(x,y,1,1)}}
+    if(sel){spr(['f','fFF','fFFF','fFF','f','f','f'],L.x+L.w-6,L.y-8,{f:PX.ink,F:'#e86a6a'})}
+  });
+  ox.clearRect(0,0,LW,LH);
+  EXPS.forEach((e,i)=>text(e.name,10+i*104+47,17.6,5.2,PX.ink,'center','title'));
+  WORLDS.forEach((w,i)=>{const L=LAY[i];text(w.label.replace(' · default',''),L.x+L.w/2,L.y+L.h+8.6,3.4,PX.ink,'center')});
+  text('the road to new worlds →',318,195,3.4,'#7a5a3a','right');
+}
+function drawLibToy(){
+  const g=bx.createLinearGradient(0,0,0,LH);g.addColorStop(0,'#cdeef3');g.addColorStop(1,'#a3d6e2');bx.fillStyle=g;bx.fillRect(0,0,LW,LH);
+  bx.strokeStyle='rgba(255,255,255,.55)';bx.lineWidth=.5;bx.lineCap='round';
+  for(let j=0;j<14;j++)for(let i=0;i<9;i++){const x=(i*38+j*17+st.f*.05)%(LW+20)-10,y=8+j*14+Math.sin(i+j)*3;bx.beginPath();bx.arc(x,y,3,Math.PI*1.15,Math.PI*1.85);bx.stroke()}
+  EXPS.forEach((e,i)=>{const x=[58,160,262][i];tCard(x-38,6,76,12,6,'#fffdf8');text(e.name,x,14,5,'#7a5f4e','center','title')});
+  const order=WORLDS.map((w,i)=>i).sort((a,b)=>LAY[a].cy-LAY[b].cy);
+  for(const i of order){const w=WORLDS[i],L=LAY[i],hov=st.hoverWorld===i,sel=st.selWorld===i;
+    const lift=hov?5:sel?3:0,bob=Math.sin(st.f*.03+i)*.8,cx=L.cx,cy=L.cy+bob-lift,r=L.r,ry=r*.55,side=6;
+    tEll(L.cx+2,L.cy+side+5,r*1.02,ry*1.02,`rgba(40,90,110,${.16+lift*.015})`);
+    bx.fillStyle='#b08b68';bx.fillRect(cx-r,cy,2*r,side);tEll(cx,cy+side,r,ry,'#b08b68');
+    bx.fillStyle=TOY.sand;bx.fillRect(cx-r,cy,2*r,side*.55);tEll(cx,cy+side*.55,r,ry,TOY.sand);
+    tEll(cx,cy,r,ry,TOY.sand);tEll(cx,cy-.4,r*.86,ry*.84,TOY.grass);tEll(cx-r*.2,cy-ry*.25,r*.4,ry*.3,'rgba(255,255,255,.18)');
+    if(sel||hov){bx.strokeStyle=sel?'#ffffff':'#ffe7a0';bx.lineWidth=.9;bx.setLineDash(sel?[]:[2,1.5]);bx.beginPath();bx.ellipse(cx,cy,r+2.5,ry+2,0,0,7);bx.stroke();bx.setLineDash([])}
+    const items=[];
+    w.houses.forEach(h=>items.push([cy+(h.v-.5)*ry*1.4,()=>tHouse(cx+(h.u-.5)*r*1.4,cy+(h.v-.5)*ry*1.4,h.size)]));
+    for(let t=0;t<Math.round(w.H*6);t++){const a=t*2.4+i,rr=.72;items.push([cy+Math.sin(a)*ry*rr,()=>tTree(cx+Math.cos(a)*r*rr,cy+Math.sin(a)*ry*rr,.7)])}
+    w.vill.forEach(v=>items.push([cy+(v.v-.5)*ry*1.3,()=>tPeg(cx+(v.u-.5)*r*1.3,cy+(v.v-.5)*ry*1.3,{sex:v.sex,shirt:TOY.peg[w.vill.indexOf(v)%6],jump:hov,ph:v.ph,k:.85})]));
+    items.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]());
+    if(sel){bx.fillStyle='#a5765a';bx.fillRect(cx+r*.55,cy-ry-10,.6,10);bx.fillStyle='#e0796b';bx.beginPath();bx.moveTo(cx+r*.55+.6,cy-ry-10);bx.lineTo(cx+r*.55+6,cy-ry-8);bx.lineTo(cx+r*.55+.6,cy-ry-6);bx.fill()}
+    tCard(cx-12,L.cy+side+ry+2,24,7,3.5,'#fffdf8');text(w.label.replace(' · default',''),cx,L.cy+side+ry+7.2,4,'#7a5f4e','center');
+  }
+}
+
+/* ================= MACHINE ================= */
+const NOTIONS={
+  mortality:{title:'Mortality',sec:'MODEL.md A7',eq:'S(x) = exp(−(a_G / b_G)(e^{b_G·x} − 1))',eq2:'μ = a_G · e^{b_G · age} / 365 + μ_starve · [h ≥ h_starve]',
+    text:'Daily death probability 1 − exp(−μ). The first term is Gompertz aging: the risk doubles every ln2 / b_G ≈ 8 years. S(x) is the share of a cohort still alive at age x; its median is about 75 years with the default values.',
+    sliders:[['a','a_G','base hazard /yr',5e-5,2e-4,1e-4,1e-6],['b','b_G','slope /yr',.0425,.17,.085,.0005]],xMax:110,xLab:'age',yLab:'still alive'},
+  food:{title:'Food price',sec:'MODEL.md A10',eq:'p_food = p₀ · (N / N_ref)^η',eq2:'a full-effort day of work buys Φ · p₀ / p_food days of food (Φ = 2)',
+    text:'The food price depends on the number of living people N, because land is limited. η = 0 gives the old fixed price. Wages are anchored to p₀, so a bigger population makes everybody poorer in food.',
+    sliders:[['p0','p₀','base price',.5,2,1,.05],['eta','η','scarcity',0,2,1,.05],['Nref','N_ref','reference pop.',500,2000,1000,50]],xMax:3000,xLab:'living people N',yLab:'food price'}};
+const surv=(x,P)=>Math.exp(-(P.a/P.b)*(Math.exp(P.b*x)-1));
+const deathAge=(u,P)=>Math.log(1+(P.b/P.a)*(-Math.log(u)))/P.b;
+const price=(N,P)=>P.p0*Math.pow(Math.max(N,1)/P.Nref,P.eta);
+const MG={x0:34,x1:306,y0:20,y1:112};   // chart box in logical coords
+function mx(v){return MG.x0+v/NOTIONS[st.notion].xMax*(MG.x1-MG.x0)}
+function chartHover(){const m=st.mouse;if(!m||m.x<MG.x0||m.x>MG.x1||m.y>196)return null;return(m.x-MG.x0)/(MG.x1-MG.x0)*NOTIONS[st.notion].xMax}
+const CROWD=40;const SHIRTS=['#e86a6a','#5b9bd5','#f2b84b','#9b7ad8','#4fb7a0','#f28fb5'];
+function drawMachine(){
+  const pix=st.style==='pixel',N=NOTIONS[st.notion],P=st.P,hv=chartHover();
+  if(pix){bx.drawImage(pxGround,0,0);pxPanel(MG.x0-22,MG.y0-12,MG.x1-MG.x0+34,MG.y1-MG.y0+26);ox.clearRect(0,0,LW,LH)}
+  else{const g=bx.createLinearGradient(0,0,0,LH);g.addColorStop(0,'#fbf3e6');g.addColorStop(1,'#f0dcc0');bx.fillStyle=g;bx.fillRect(0,0,LW,LH);tCard(MG.x0-24,MG.y0-13,MG.x1-MG.x0+36,MG.y1-MG.y0+28,8)}
+  const yMax=st.notion==='mortality'?1:4,Y=v=>MG.y1-clamp(v/yMax,0,1)*(MG.y1-MG.y0);
+  const f=x=>st.notion==='mortality'?surv(x,P):price(x,P);
+  const ink=pix?PX.ink:'#a8826a';
+  for(let k=0;k<=4;k++){const yy=MG.y0+k*(MG.y1-MG.y0)/4;if(pix){bx.fillStyle='#e8d9b5';for(let x=MG.x0;x<MG.x1;x+=3)bx.fillRect(x,Math.round(yy),1,1)}else{bx.strokeStyle='#f1e4cf';bx.lineWidth=.4;bx.beginPath();bx.moveTo(MG.x0,yy);bx.lineTo(MG.x1,yy);bx.stroke()}
+    text(st.notion==='mortality'?`${100-k*25}%`:(yMax*(1-k/4)).toFixed(1),MG.x0-3,yy+1.5,3.6,ink,'right')}
+  const pts=[];for(let i=0;i<=120;i++){const x=i/120*N.xMax;pts.push([mx(x),Y(f(x))])}
+  if(pix){bx.fillStyle='#fbe1b8';for(const[x,y]of pts)bx.fillRect(Math.round(x),Math.round(y),3,Math.max(0,MG.y1-Math.round(y)));
+    for(let i=1;i<pts.length;i++)pxLine(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],'#d9654b',2);
+    bx.fillStyle=PX.ink;bx.fillRect(MG.x0,MG.y1+1,MG.x1-MG.x0,1);bx.fillRect(MG.x0-1,MG.y0,1,MG.y1-MG.y0+2)}
+  else{bx.beginPath();bx.moveTo(MG.x0,MG.y1);for(const p of pts)bx.lineTo(...p);bx.lineTo(MG.x1,MG.y1);bx.closePath();bx.fillStyle='#fde3d0';bx.fill();
+    bx.lineJoin='round';bx.lineCap='round';bx.strokeStyle='rgba(160,90,70,.18)';bx.lineWidth=2.4;bx.beginPath();pts.forEach((p,i)=>i?bx.lineTo(p[0],p[1]+1):bx.moveTo(p[0],p[1]+1));bx.stroke();
+    bx.strokeStyle='#e0796b';bx.lineWidth=1.6;bx.beginPath();pts.forEach((p,i)=>i?bx.lineTo(...p):bx.moveTo(...p));bx.stroke()}
+  for(let k=0;k<=5;k++){const v=k/5*N.xMax;text(String(Math.round(v)),mx(v),MG.y1+6,3.6,ink,'center')}
+  text(N.xLab,MG.x1,MG.y1+11.5,3.6,ink,'right');text(N.yLab,MG.x0-20,MG.y0-5,3.8,ink,'left','title');
+  if(st.notion==='mortality'){
+    const xm=deathAge(.5,P);const X=mx(xm);
+    if(pix){bx.fillStyle='#b84f3c';for(let y=Y(.5);y<MG.y1;y+=2)bx.fillRect(Math.round(X),Math.round(y),1,1)}else{bx.strokeStyle='#c6604f';bx.lineWidth=.4;bx.setLineDash([1.2,1.2]);bx.beginPath();bx.moveTo(X,Y(.5));bx.lineTo(X,MG.y1);bx.stroke();bx.setLineDash([])}
+    text(`median ${xm.toFixed(0)} y`,X+2,Y(.5)-2,3.6,pix?'#b84f3c':'#c6604f','left');
+    // the crowd: 40 people walk through life together; each dies at the age where S(x) = its quantile
+    if(hv!=null)st.age=hv;else{st.age+=.18;if(st.age>118)st.age=0}
+    const A=Math.min(st.age,110),GX=mx(A),gy=150,bins={};
+    if(pix){bx.fillStyle=PX.path;bx.fillRect(MG.x0-4,gy+2,MG.x1-MG.x0+8,5);bx.fillStyle=PX.path2;for(let x=MG.x0;x<MG.x1;x+=6)bx.fillRect(x,gy+4,2,1)}
+    else{tCard(MG.x0-4,gy+1,MG.x1-MG.x0+8,6,3,'#ead9bd','#d9c3a5')}
+    for(let i=0;i<CROWD;i++){const d=deathAge((i+.5)/CROWD,P);
+      if(d<=A){const b=Math.floor(d/5),n=bins[b]=(bins[b]||0)+1,X=mx(b*5+2.5),Yg=196-n*(pix?5:4.6);
+        if(pix)spr([' k ','kkk',' k ',' k '],Math.round(X)-1,Math.round(Yg),{k:'#9a9aa6'});else{bx.fillStyle='#c9c3b8';bx.beginPath();bx.roundRect(X-1.6,Yg,3.2,3.8,[1.6,1.6,0,0]);bx.fill();bx.fillStyle='#b3ac9f';bx.fillRect(X-1.6,Yg+3.2,3.2,.6)}}
+      else{const jx=((i*37)%27)-13,jy=((i*17)%4)*3.2,o={sex:i%2,shirt:SHIRTS[i%6],child:A<14,old:A>62,walk:hv==null,hair:['#5a3a2a','#e0b050','#2f2a3a'][i%3]};
+        if(pix)pxPerson(GX+jx,gy+jy-4,o);else tPeg(GX+jx,gy+jy-3,Object.assign(o,{shirt:TOY.peg[i%6],k:.9}))}}
+    const alive=surv(A,P);
+    text(`age ${A.toFixed(0)} · ${Math.round(alive*CROWD)} of ${CROWD} still walking`,MG.x0-4,gy-14,4,ink,'left','title');
+    text('graves pile up where deaths are most likely: the shape of the curve, made of people',MG.x1,198,3.2,ink,'right');
+    if(hv!=null){const yv=Y(alive);if(pix){bx.fillStyle=PX.ink;for(let y=MG.y0;y<MG.y1;y+=2)bx.fillRect(Math.round(GX),y,1,1);bx.fillStyle='#fff6e0';bx.fillRect(Math.round(GX)-2,Math.round(yv)-2,5,5);bx.fillStyle='#d9654b';bx.fillRect(Math.round(GX)-1,Math.round(yv)-1,3,3)}
+      else{bx.strokeStyle='#7a5f4e';bx.lineWidth=.35;bx.beginPath();bx.moveTo(GX,MG.y0);bx.lineTo(GX,MG.y1);bx.stroke();tEll(GX,yv,2.2,2.2,'#fff');tEll(GX,yv,1.4,1.4,'#e0796b')}}
+    updReadout(`<b>At ${A.toFixed(0)}:</b> ${(alive*100).toFixed(0)} % of a cohort is still alive, and the yearly risk of dying is ${((1-Math.exp(-P.a*Math.exp(P.b*A)))*100).toFixed(2)} %.`);
+  }else{
+    const Nn=hv!=null?hv:1500+1300*Math.sin(st.f*.006),p=price(Nn,P),X=mx(Nn),yv=Y(p),days=2*P.p0/p;
+    if(pix){bx.fillStyle=PX.ink;for(let y=MG.y0;y<MG.y1;y+=2)bx.fillRect(Math.round(X),y,1,1);bx.fillStyle='#d9654b';bx.fillRect(Math.round(X)-1,Math.round(yv)-1,3,3)}
+    else{bx.strokeStyle='#7a5f4e';bx.lineWidth=.35;bx.beginPath();bx.moveTo(X,MG.y0);bx.lineTo(X,MG.y1);bx.stroke();tEll(X,yv,1.8,1.8,'#e0796b')}
+    // market: a stall, a crowd that grows with N, each person holding the food one day of work buys
+    const sx=262,sy=186;
+    if(pix){spr(['rwrwrwrwrwrwrwrwrwrwrw','rwrwrwrwrwrwrwrwrwrwrw','rwrwrwrwrwrwrwrwrwrwrw'],sx-11,sy-30,{r:'#d9654b',w:'#fff6e0'});bx.fillStyle=PX.fence;bx.fillRect(sx-10,sy-27,1,24);bx.fillRect(sx+9,sy-27,1,24);bx.fillStyle='#c9905c';bx.fillRect(sx-11,sy-12,22,9);
+      for(let i=0;i<6;i++)spr(['bb','BB'],sx-9+i*3,sy-14,{b:'#e3a45a',B:'#c47f3a'})}
+    else{tCard(sx-13,sy-15,26,13,2,'#c9a37c','#a5765a');bx.fillStyle='#a5765a';bx.fillRect(sx-12,sy-31,1,17);bx.fillRect(sx+11,sy-31,1,17);
+      for(let i=0;i<6;i++){bx.fillStyle=i%2?'#fff4e0':'#e0796b';bx.beginPath();bx.moveTo(sx-13+i*4.33,sy-32);bx.lineTo(sx-13+(i+1)*4.33,sy-32);bx.lineTo(sx-13+(i+.5)*4.33,sy-27);bx.fill()}
+      for(let i=0;i<5;i++)tEll(sx-9+i*4.5,sy-15.5,1.8,1.1,'#e3a45a')}
+    text(`${p.toFixed(2)} / loaf`,sx,sy-35,4.4,ink,'center','title');
+    const n=clamp(Math.round(Nn/110),1,26);
+    for(let i=0;i<n;i++){const X2=sx-24-(i%13)*12-(Math.floor(i/13)*6),Yp=sy-2-Math.floor(i/13)*10;
+      const o={sex:i%2,shirt:SHIRTS[i%6],walk:true,hair:['#5a3a2a','#e0b050','#2f2a3a'][i%3]};
+      if(pix)pxPerson(X2,Yp,o);else tPeg(X2,Yp,Object.assign(o,{shirt:TOY.peg[i%6],k:.9}));
+      const loaves=clamp(Math.round(days*2)/2,0,4);for(let l=0;l<Math.ceil(loaves);l++){const half=l+1>loaves;
+        if(pix){bx.fillStyle=half?'#f0cf9a':'#e3a45a';bx.fillRect(Math.round(X2)-3+l*2,Math.round(Yp)-9-(l%2),2,1)}else tEll(X2-2.4+l*1.6,Yp-7.8-(l%2)*.6,.9,.55,half?'#f0cf9a':'#e3a45a')}}
+    text(`${Math.round(Nn)} people · a day of work buys ${days.toFixed(1)} days of food`,MG.x0-4,136,4,ink,'left','title');
+    updReadout(`<b>At N = ${Math.round(Nn)}:</b> food costs ${p.toFixed(2)}, so a full-effort day of work buys <b>${days.toFixed(2)}</b> days of food${days<1?', <b>less than one day</b>: hunger starts':''}.`);
+  }
+}
+function updReadout(h){const e=$('readout');if(e&&e.innerHTML!==h)e.innerHTML=h}
+
+/* ================= SAGA ================= */
+const SG={x0:30,x1:312,y0:12,y1:176,Y0:0,Y1:180};
+const sx=y=>SG.x0+(y-SG.Y0)/(SG.Y1-SG.Y0)*(SG.x1-SG.x0),sy=v=>SG.y1-v*(SG.y1-SG.y0);
+const HCOL=['#5b7fbf','#8aa6cf','#d9c27a','#f0a04b','#e8603c'];const hcol=h=>HCOL[clamp(Math.floor((h-.15)/.8*5),0,4)];
+const TCOL=['#8ab4f8','#a6c8f0','#f2d48a','#fbbc6a','#f28b82'];const tcol=h=>TCOL[clamp(Math.floor((h-.15)/.8*5),0,4)];
+function sagaHit(){const m=st.mouse;if(!m||m.x<SG.x0||m.x>SG.x1)return{year:null,p:null};const year=clamp((m.x-SG.x0)/(SG.x1-SG.x0)*(SG.Y1-SG.Y0),0,180);
+  let best=null,bd=6;for(const p of FAM){const y=Math.round(year);if(p.rank[y]==null)continue;const d=Math.abs(sy(p.rank[y])-m.y);if(d<bd){bd=d;best=p}}return{year,p:best}}
+function drawSaga(){
+  const pix=st.style==='pixel',h=sagaHit();
+  st.year=h.year!=null?h.year:(st.year==null?120:st.year);if(h.year==null){st.year+=.12;if(st.year>180)st.year=0}
+  st.hoverPerson=h.p;const focus=st.hoverPerson||st.pinPerson,lin=focus?lineage(focus):null;
+  const bands=pix?['#c4a774','#b5c47a','#a3cc78','#b7d68a','#ecd685']:['#f1dcb3','#e9e2b6','#dde3b0','#cfe0a6','#c1dc9b'];
+  if(pix)ox.clearRect(0,0,LW,LH);
+  if(pix){bx.fillStyle=PX.grass;bx.fillRect(0,0,LW,LH)}else{bx.fillStyle='#fbf3e6';bx.fillRect(0,0,LW,LH)}
+  const names=['poorest fifth','2nd','middle','4th','richest fifth'];
+  for(let k=0;k<5;k++){const y1=sy(k/5),y0=sy((k+1)/5);
+    if(pix){bx.fillStyle=bands[k];bx.fillRect(SG.x0,Math.round(y0),SG.x1-SG.x0,Math.round(y1-y0));bx.fillStyle=shade(bands[k],.93);for(let x=SG.x0+(k*3)%7;x<SG.x1;x+=7)bx.fillRect(x,Math.round(y0+(x%5)+2),1,1)}
+    else{bx.fillStyle=bands[k];bx.beginPath();bx.roundRect(SG.x0,y0+.4,SG.x1-SG.x0,y1-y0-.8,3);bx.fill()}
+    text(names[k],SG.x0-2,(y0+y1)/2+1.4,3.3,pix?PX.ink:'#a8826a','right')}
+  for(let y=0;y<=180;y+=20){text(String(y),sx(y),SG.y1+6,3.4,pix?PX.ink:'#a8826a','center')}
+  text('year',SG.x1,SG.y1+11,3.4,pix?PX.ink:'#a8826a','right');
+  const order=[...FAM].sort((a,b)=>(lin&&lin.has(a.id))-(lin&&lin.has(b.id)));
+  for(const p of order){const on=!lin||lin.has(p.id),isF=focus&&p.id===focus.id;
+    const pts=[];for(let y=p.y0;y<=p.y1;y++)pts.push([sx(y),sy(p.rank[y])]);if(pts.length<2)continue;
+    if(pix){const c=on?hcol(p.H):'#c9d9b0';for(let i=1;i<pts.length;i++)pxLine(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],isF?PX.ink:c,isF?2:1)}
+    else{bx.lineCap='round';bx.lineJoin='round';if(on){bx.strokeStyle='rgba(120,90,60,.15)';bx.lineWidth=isF?2.6:1.6;bx.beginPath();pts.forEach((q,i)=>i?bx.lineTo(q[0],q[1]+.7):bx.moveTo(q[0],q[1]+.7));bx.stroke()}
+      bx.strokeStyle=on?(isF?'#e0796b':tcol(p.H)):'rgba(200,180,150,.35)';bx.lineWidth=isF?1.8:on?1.1:.6;bx.beginPath();pts.forEach((q,i)=>i?bx.lineTo(...q):bx.moveTo(...q));bx.stroke()}
+    if(!on)continue;
+    if(p.marry!=null&&p.rank[Math.round(Math.max(0,p.marry))]!=null){const X=sx(Math.max(0,p.marry)),Yr=sy(p.rank[Math.round(Math.max(0,p.marry))]);
+      if(pix)spr([' g ','g g',' g '],Math.round(X)-1,Math.round(Yr)-1,{g:'#e0a020'});else{bx.strokeStyle='#e6b450';bx.lineWidth=.6;bx.beginPath();bx.arc(X,Yr,1.6,0,7);bx.stroke()}}
+    if(p.died<=180){const e=pts[pts.length-1];if(pix)spr([' k ','kkk',' k '],Math.round(e[0])-1,Math.round(e[1])-1,{k:'#7a7a86'});else tEll(e[0],e[1],1.1,1.1,'#9c9488')}
+  }
+  // the scrub year: everyone alive that year stands on their strand
+  const Y=Math.round(st.year),X=sx(st.year);
+  if(pix){bx.fillStyle=PX.ink;for(let y=SG.y0;y<SG.y1;y+=2)bx.fillRect(Math.round(X),y,1,1)}else{bx.strokeStyle='rgba(122,95,78,.5)';bx.lineWidth=.35;bx.setLineDash([1.5,1.5]);bx.beginPath();bx.moveTo(X,SG.y0);bx.lineTo(X,SG.y1);bx.stroke();bx.setLineDash([])}
+  const alive=FAM.filter(p=>p.rank[Y]!=null).sort((a,b)=>b.rank[Y]-a.rank[Y]);
+  for(const p of alive){const on=!lin||lin.has(p.id),age=Y-p.born,o={sex:p.sex,child:age<14,old:age>62,shirt:SHIRTS[p.gen%6],jump:focus&&p.id===focus.id,ph:p.id};
+    if(!on&&lin)continue;
+    if(pix)pxPerson(X,sy(p.rank[Y])+1,o);else tPeg(X,sy(p.rank[Y])+.6,Object.assign(o,{shirt:TOY.peg[p.gen%6],k:.8}))}
+  if(pix){pxPanel(Math.round(X)-14,1,28,8)}else{tCard(X-15,1,30,8,4)}
+  text(`year ${Y}`,X,7,4,pix?PX.ink:'#7a5f4e','center','title');
+  text(`${alive.length} alive`,SG.x1,SG.y0-3,3.4,pix?PX.ink:'#a8826a','right');
+  if(focus){const near=FAM.find(p=>p.id===focus.id);const y=clamp(Y,near.y0,near.y1);const fx=sx(y),fy=sy(near.rank[y]);
+    const label=`${near.name} ${near.sur}`;T.font=font(4.4,'title');const w=T.measureText(label).width+6;const lx=clamp(fx+4,2,LW-w-2),ly=clamp(fy-12,2,LH-10);
+    if(pix)pxPanel(Math.round(lx),Math.round(ly),Math.round(w),8);else tCard(lx,ly,w,8,4);text(label,lx+3,ly+6,4.4,pix?PX.ink:'#e0796b','left','title')}
+}
+
+/* ================= panel ================= */
+let panelKey='';
+function renderPanel(){
+  const key=[st.page,st.style,st.selWorld,st.notion,st.page==='saga'?(st.pinPerson||st.hoverPerson||{}).id:''].join('|');
+  if(key===panelKey)return;panelKey=key;const P=$('panel');
+  if(st.page==='library'){const w=WORLDS[st.selWorld],e=EXPS[w.ei];
+    $('chip').textContent=`world: ${w.label}`;
+    P.innerHTML=`<h3>${e.name}</h3><h2>${w.label}</h2><p>Same config as the default except <b>${e.knob}</b> = ${w.val.replace(' · default','')}. ${w.runs.length} seeds.</p>
+    <div class="stats"><div class="stat"><small>population</small><b>${w.pop}</b></div><div class="stat"><small>Gini of wealth</small><b>${w.gini.toFixed(2)}</b></div>
+    <div class="stat"><small>happiness</small><b>${w.H.toFixed(2)}</b></div><div class="stat"><small>λ₂ mobility</small><b>${w.l2.toFixed(2)}</b></div></div>
+    <p style="font-size:13px">In the village, <b>houses</b> follow the wealth distribution (a higher Gini means one big house and huts), <b>flowers</b> follow happiness, and <b>villagers</b> follow population.</p>
+    <h3>Runs (seeds)</h3><ul class="runs">${w.runs.map(r=>`<li><span>seed ${r.seed}${r.typical?' · <b>typical</b>':''}<br><small>${r.years} y · ${r.mb} MB · ${r.date}</small></span><button class="mini">open</button><button class="mini">protect</button><button class="mini del">delete</button></li>`).join('')}</ul>
+    <button class="mini" style="margin-top:6px;padding:7px 12px">+ launch a new seed</button><p class="note">Invented catalog for the mockup. In the app it comes from runs/ (APP.md §4.3).</p>`}
+  if(st.page==='machine'){const N=NOTIONS[st.notion];
+    const nodes=[['age','Age',10,8,0],['hunger','Hunger',10,48,0],['mortality','Mortality',100,28,1],['births','Births',100,78,0],['pop','Population N',190,52,0],['food','Food price',190,100,1],['wage','Wage',100,124,0]];
+    const pos=Object.fromEntries(nodes.map(n=>[n[0],n]));
+    const edges=[['age','mortality'],['hunger','mortality'],['mortality','pop'],['births','pop'],['pop','food'],['food','hunger'],['wage','food']];
+    const svg=`<svg class="map" viewBox="0 0 270 150">${edges.map(([a,b])=>{const A=pos[a],B=pos[b];return`<path class="edge" d="M${A[2]+70} ${A[3]+9} C ${A[2]+90} ${A[3]+9}, ${B[2]-20} ${B[3]+9}, ${B[2]} ${B[3]+9}"/>`}).join('')}
+      ${nodes.map(n=>`<g class="node ${n[4]?'':'off'} ${n[0]===st.notion?'on':''}" data-n="${n[0]}"><rect class="box" x="${n[2]}" y="${n[3]}" width="70" height="18" rx="${st.style==='toy'?9:0}"/><text x="${n[2]+35}" y="${n[3]+12.5}" text-anchor="middle">${n[1]}</text></g>`).join('')}</svg>`;
+    P.innerHTML=`<h3>${N.sec}</h3><h2>${N.title}</h2>${svg}<p style="font-size:12.5px;opacity:.8">Click Mortality or Food price. Grey notions come with the full app.</p>
+    <div class="eq">${N.eq}<br><small>${N.eq2}</small></div><p style="font-size:14px">${N.text}</p>
+    ${N.sliders.map(([k,sym,lab,mn,mxv,def,step])=>`<div class="slider"><label><span>${sym} · ${lab}</span><b id="v-${k}">${fmt(st.P[k])}</b></label><input type="range" min="${mn}" max="${mxv}" step="${step}" value="${st.P[k]}" data-k="${k}"></div>`).join('')}
+    <button class="mini" id="reset" style="padding:6px 12px">back to defaults</button>
+    <div class="readout" id="readout"></div>
+    <p class="note">Mockup: the curve is computed in JS here. In the app it comes from the model's own functions (APP.md §8.2).</p>`;
+    P.querySelectorAll('input[type=range]').forEach(i=>i.oninput=()=>{st.P[i.dataset.k]=+i.value;$('v-'+i.dataset.k).textContent=fmt(+i.value)});
+    $('reset').onclick=()=>{Object.assign(st.P,{a:1e-4,b:.085,p0:1,eta:1,Nref:1000});panelKey='';renderPanel()};
+    P.querySelectorAll('g.node').forEach(g=>g.onclick=()=>{if(NOTIONS[g.dataset.n]){st.notion=g.dataset.n;st.age=0;renderPanel()}})}
+  if(st.page==='saga'){const p=st.pinPerson||st.hoverPerson;
+    const fam=`<h3>The Saga · run tau0.3_s7</h3><h2>The Varga family</h2><p>${FAM.length} people over ${1+Math.max(...FAM.map(q=>q.gen))} generations, descended from Aldo Varga and Mira Lind.</p>
+      <div class="chips"><span class="chip on">the climb</span><span class="chip">the fall</span><span class="chip">the floor</span><span class="chip">the extinct line</span><span class="chip">the longest couple</span></div>`;
+    const leg=`<div class="legend">happiness ${(st.style==='pixel'?HCOL:TCOL).map(c=>`<i style="background:${c}"></i>`).join('')} high</div>`;
+    if(!p){P.innerHTML=fam+leg+`<h3>How to read it</h3><p style="font-size:14px">Each line is one life: left to right is time, up and down is the wealth rank that year. A child's line runs inside a parent's until they leave home. ◦ marks a marriage and a small grave a death.</p><p style="font-size:14px"><b>Move the mouse</b> to travel through time, and point at a line to see that person's ancestors and descendants. Click to pin them.</p><p class="note">Invented family for the mockup.</p>`;return}
+    const kids=p.kids.map(k=>k.name).join(', ');const born=Math.round(p.born),died=Math.round(p.died),dead=p.died<=180;
+    P.innerHTML=fam+`<h3>${st.pinPerson?'pinned · click empty space to unpin':'pointing at'}</h3><h2>${p.name} ${p.sur}</h2>
+      <div class="stats"><div class="stat"><small>born</small><b>year ${born}</b></div><div class="stat"><small>${dead?'died':'alive at end'}</small><b>${dead?'at '+(died-born):'—'}</b></div>
+      <div class="stat"><small>generation</small><b>${p.gen+1}</b></div><div class="stat"><small>happiness</small><b>${p.H.toFixed(2)}</b></div></div>
+      <p style="font-size:14px">${p.name} was born ${p.born<0?'before the run began':'in year '+born} into ${classWord(p.rank[p.y0])}. ${p.partner?`Married ${p.partner} at ${Math.round(Math.max(p.marry,0)-p.born)}.`:'Never married.'} ${p.kids.length?`${p.kids.length} child${p.kids.length>1?'ren':''}: ${kids}.`:'No children.'} ${dead?`Died at ${died-born}, in ${classWord(p.rank[p.y1])}.`:`Still alive in year 180, in ${classWord(p.rank[p.y1])}.`}</p>
+      ${leg}<button class="mini" style="margin-top:10px;padding:6px 12px">put ${p.name} on the bench →</button>`}
+}
+function fmt(v){return v<.01?v.toExponential(1):v<10?(+v.toFixed(3)).toString():Math.round(v).toString()}
+
+/* ================= events & loop ================= */
+const HINTS={library:'Each village (or island) is a world: same config, several seeds. Point at one to wake its villagers, and click to open it.',
+  machine:'Move the mouse along the curve: you set the age (or the population) by hand. Drag the sliders and the crowd changes how it dies.',
+  saga:'Move left and right to travel through 180 years, and point at a life to light up its bloodline. Click to pin it.'};
+function setPage(p){st.page=p;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.page===p));$('hint').textContent=HINTS[p];panelKey='';$('tip').style.display='none'}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setPage(b.dataset.page));
+document.querySelectorAll('.switch button').forEach(b=>b.onclick=()=>{setStyle(b.dataset.style);LAY=libLayout()});
+const stage=$('stage'),tip=$('tip');
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();st.mouse={x:(e.clientX-r.left)/r.width*LW,y:(e.clientY-r.top)/r.height*LH};
+  if(st.page==='library'){st.hoverWorld=hitWorld(st.mouse);if(st.hoverWorld!=null){const w=WORLDS[st.hoverWorld];tip.style.display='block';tip.style.left=e.clientX+16+'px';tip.style.top=e.clientY+12+'px';
+    tip.innerHTML=`<b>${w.label}</b><br>${EXPS[w.ei].name}<br>${w.runs.length} seeds · pop ${w.pop} · Gini ${w.gini.toFixed(2)} · H ${w.H.toFixed(2)}`}else tip.style.display='none'}});
+stage.addEventListener('pointerleave',()=>{st.mouse=null;st.hoverWorld=null;tip.style.display='none'});
+stage.addEventListener('click',()=>{if(st.page==='library'&&st.hoverWorld!=null)st.selWorld=st.hoverWorld;if(st.page==='saga')st.pinPerson=st.hoverPerson||null});
+setStyle('pixel');setPage('library');LAY=libLayout();
+(function loop(){st.f++;stepVillagers();
+  if(st.page==='library'){if(st.style==='pixel')drawLibPixel();else drawLibToy()}
+  else if(st.page==='machine'){drawMachine()}else drawSaga();
+  renderPanel();requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
