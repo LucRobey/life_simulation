@@ -19,10 +19,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 
-def per_year(e, kind, info=None):
+def per_year(e, kind, info=None, exclude_info=None):
     m = e["type"] == kind
     if info is not None:
         m &= e["info"] == info
+    if exclude_info is not None:
+        m &= e["info"] != exclude_info
     yrs = np.floor(e["year"][m]).astype(int)
     yrs = yrs[yrs >= 0]
     return np.bincount(yrs)
@@ -35,7 +37,7 @@ def stats(path):
     births = np.bincount(np.floor(e["year"][e["type"] == "birth"]).astype(int), minlength=n_years)[:n_years]
     pop = np.bincount(np.floor(d["year"]).astype(int), weights=d["pop"])[:n_years] / 365
     rate = 1000 * births / pop
-    pairs = per_year(e, "pair")
+    pairs = per_year(e, "pair", exclude_info="founder")     # couples formed after day 0
     pairs = np.r_[pairs, np.zeros(max(0, 10 - pairs.size))]
     starv = per_year(e, "death", "starvation")
     starv = np.r_[starv, np.zeros(max(0, 10 - starv.size))]
