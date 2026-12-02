@@ -42,7 +42,7 @@ def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, 
     om_F = col(need_weights(cfg, traits)["F"] if omega_F is None else omega_F)
 
     ed_ = col(np.zeros(len(lam)) if edu is None else edu)
-    kE = cfg.education.kappa_E
+    kE = cfg.education.kappa_E if "education" in cfg else 0.0   # configs of runs before A14
     wage = w0 * (1.0 + kS * S_ + kE * ed_) * (0.5 + 0.5 * E)    # diploma premium (A14)
     dw_dS = w0 * kS * (0.5 + 0.5 * E)
     dS = L * S_ ** sc.alpha * E * (1.0 - S_) - sc.delta_S * (1.0 - E) * S_   # per year

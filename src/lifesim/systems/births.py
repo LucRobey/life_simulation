@@ -26,15 +26,15 @@ def annuity(gamma, years):
     return (1.0 - gamma ** years) / (1.0 - gamma)
 
 
-def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care, edu=None):
-    """dU of one more child for couples, in present value (A12). Per-parent arrays have a leading
-    axis of 2 (row 0 = mother, row 1 = father); lam has shape (n,). Joy lasts the parents' life,
-    food 18 years, care 13 years; each parent re-optimizes effort, so the care cost is the loss of
-    their best utility U*(t + c0/2) - U*(t). Pure function."""
+def birth_utility_terms(cfg, lam, p_food, n_children, delta, traits, S, age, care, edu=None):
+    """The three present-value terms of dU (A12): joy of one more child (both parents, for life),
+    food cost (18 years), care cost (13 years: best utility lost). Per-parent arrays have a leading
+    axis of 2 (row 0 = mother, row 1 = father); lam has shape (n,). Pure function."""
     eps = cfg.needs.eps
     ec, fc = cfg.effort, cfg.family
     n = lam.size
-    dU = np.zeros(n)
+    joy_pv = np.zeros(n)
+    care_pv = np.zeros(n)
     gammas = []
     for r in range(2):
         gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * traits[r][:, T["P"]]
@@ -45,10 +45,18 @@ def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care, edu
         loads = np.column_stack([care[r], care[r] + cfg.care.c0 / 2.0])
         U = best_utility(cfg, lam, S[r], traits[r], age[r], delta[r], loads, age[r] < cfg.life.R,
                          None if edu is None else edu[r])
-        dU += annuity(gamma, fc.life_horizon - age[r]) * joy
-        dU += annuity(gamma, cfg.care.a_care) * (U[:, 1] - U[:, 0])
-    dU -= annuity(0.5 * (gammas[0] + gammas[1]), cfg.life.adult_age) * lam * p_food
-    return dU
+        joy_pv += annuity(gamma, fc.life_horizon - age[r]) * joy
+        care_pv += annuity(gamma, cfg.care.a_care) * (U[:, 1] - U[:, 0])
+    food_pv = annuity(0.5 * (gammas[0] + gammas[1]), cfg.life.adult_age) * lam * p_food
+    return joy_pv, food_pv, care_pv
+
+
+def birth_utility(cfg, lam, p_food, n_children, delta, traits, S, age, care, edu=None):
+    """dU of one more child for couples, in present value (A12): joy - food + care (care <= 0).
+    Joy lasts the parents' life, food 18 years, care 13 years; each parent re-optimizes effort, so
+    the care cost is the loss of their best utility U*(t + c0/2) - U*(t). Pure function."""
+    joy, food, care_cost = birth_utility_terms(cfg, lam, p_food, n_children, delta, traits, S, age, care, edu)
+    return joy - food + care_cost
 
 
 def birth_probability(cfg, dU):

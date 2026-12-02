@@ -21,10 +21,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "analysis"))
 sys.path.insert(0, str(ROOT / "src"))
 from load import Run  # noqa: E402
+from pages import life_v2 as V  # noqa: E402
 from lifesim.config import load as load_cfg  # noqa: E402
 from lifesim.state import T as TIDX  # noqa: E402
 from lifesim.systems.happiness import satisfactions  # noqa: E402
-from lifesim.systems.weights import need_weights  # noqa: E402
+from lifesim.systems.weights import family_satisfaction, need_weights  # noqa: E402
 from lifesim.systems.work import effort_utilities  # noqa: E402
 
 import matplotlib  # noqa: E402
@@ -184,7 +185,8 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
 
     # ---------------- figure 2: happiness decomposition (approximation from yearly means)
     n = Y["n_hh"].astype(float)
-    F_ss = np.where(work, np.minimum(cfg.needs.f_work / cfg.needs.r_rest * k_eff * Y["effort_mean"], 0.999), 0.0)
+    care_y = Y["care_mean"] if "care_mean" in Y else np.zeros_like(age)
+    F_ss = np.minimum(cfg.needs.f_work / cfg.needs.r_rest * k_eff * (np.where(work, Y["effort_mean"], 0.0) + care_y), 0.999)
     d = r.daily
     if "p_food" in d:      # food price of each year (Malthusian limit) for the security scale
         yr_idx = np.floor(d["year"]).astype(int)
@@ -194,11 +196,20 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
         p_food_y = None
     s_h, s_F, s_c, s_s = satisfactions(cfg, Y["hunger_mean"], F_ss, Y["K_pc"], Y["aspiration"], Y["money_pc"], p_food_y)
     eps = cfg.needs.eps
-    contrib = {"faim": om["h"][0] * np.log(s_h + eps), "repos": om["F"][0] * np.log(s_F + eps),
-               "confort": om["c"][0] * np.log(s_c + eps), "sécurité": om["s"][0] * np.log(s_s + eps)}
+    if V.has_v2(Y):                     # weights with the family need (A12), adults only
+        trs = np.repeat(np.array([[traits[t] for t in "IDAWPCG"]]), age.size, axis=0)
+        omy = need_weights(cfg, trs, np.full(age.size, V.sig(V.gene(Y, "d_child"))), age >= cfg.life.adult_age)
+        s_fam = family_satisfaction(cfg, Y["n_children"])
+    else:
+        omy = {k: np.full(age.size, v[0]) for k, v in om.items()}
+        omy["fam"], s_fam = np.zeros(age.size), np.ones(age.size)
+    contrib = {"faim": omy["h"] * np.log(s_h + eps), "repos": omy["F"] * np.log(s_F + eps),
+               "confort": omy["c"] * np.log(s_c + eps), "sécurité": omy["s"] * np.log(s_s + eps)}
+    if V.has_v2(Y):
+        contrib["famille"] = omy["fam"] * np.log(s_fam + eps)
     joy = np.log1p(j * np.where(work, Y["effort_mean"], 0.0))
     fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
-    cols = {"faim": C["food"], "repos": "#d62728", "confort": C["comfort"], "sécurité": C["save"]}
+    cols = {"faim": C["food"], "repos": "#d62728", "confort": C["comfort"], "sécurité": C["save"], "famille": C["H"]}
     for kname, v in contrib.items():
         ax[0].plot(age, v, lw=2, color=cols[kname], label=kname)
     ax[0].plot(age, joy, lw=2, ls="--", color="#999", label="joie de travailler")
@@ -239,21 +250,27 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
     colors = ["#7aa6d9", "#c2185b", "#2f9e5b"]
     for (i, name), colr in zip(moments, colors):
         lam_i, S_i, a_i = Y["lambda_mean"][i], Y["skill"][i], age[i]
-        U = effort_utilities(cfg, np.array([lam_i]), np.array([S_i]), tr, np.array([a_i]), grid)[0]
+        care_i = float(Y["care_mean"][i]) if "care_mean" in Y else 0.0
+        edu_i = float(Y["edu"][i]) if "edu" in Y else 0.0
+        U = effort_utilities(cfg, np.array([lam_i]), np.array([S_i]), tr, np.array([a_i]), grid,
+                             care=np.array([care_i]), edu=np.array([edu_i]))[0]
         ok = np.isfinite(U)
         axu.plot(grid[ok], U[ok] - U[ok].max(), marker="o", color=colr, lw=2,
                  label=f"à {a_i:.0f} ans : λ = {f2(lam_i, 3)}, S = {f2(S_i)}")
         best = grid[ok][np.argmax(U[ok])]
         # decomposition at e = best vs e = 0
         w0 = cfg.economy.Phi * cfg.prices.p_food
-        money = lam_i * w0 * (1 + cfg.economy.kappa_S * S_i) * 0.5 * best
+        kE = cfg.get("education", {}).get("kappa_E", 0.0)
+        money = lam_i * w0 * (1 + cfg.economy.kappa_S * S_i + kE * edu_i) * 0.5 * best
         T_left = max(cfg.life.R - a_i, 0)
         Gam = (1 - gamma ** T_left) / (1 - gamma)
         dS = lambda e: L * e * (1 - S_i) - cfg.skill.delta_S * (1 - e) * S_i  # noqa: E731
         dwdS = lambda e: w0 * cfg.economy.kappa_S * (0.5 + 0.5 * e)  # noqa: E731
         skill_term = lam_i * Gam * (dwdS(best) * dS(best) - dwdS(0) * dS(0))
         joy_t = math.log1p(j * best)
-        fat = om["F"][0] * (math.log(max(1 - k_eff * best, 0) + eps) - math.log(1 + eps))
+        f_r = cfg.needs.f_work / cfg.needs.r_rest
+        fat = om["F"][0] * (math.log(max(1 - f_r * k_eff * (best + care_i), 0.01) + eps)
+                            - math.log(max(1 - f_r * k_eff * care_i, 0.01) + eps))
         rows_tbl.append((a_i, lam_i, S_i, Y["effort_mean"][i], best, money, skill_term, joy_t, fat, T_left, int(Y["n_hh"][i])))
     axu.set_xlabel("effort e envisagé")
     axu.set_ylabel("utilité U(e) − max")
@@ -310,16 +327,31 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
 
     # timeline
     tl = [f"<li><b>0 an</b> (année {birth:.0f}) — naissance. {parent_txt}</li>"]
-    tl.append(f"<li><b>18 ans</b> — quitte le foyer <b>avec 0 pièce</b> et commence à travailler (compétence {cfg.skill.S0}). "
-              f"Pas d'études : le module éducation n'existe pas encore.</li>")
+    lv = (ev["type"] == "leave_home") & (ev["person"] == pid)
+    leave_age = float(ev["year"][lv][0] - birth) if lv.any() else 18.0
+    gm = (ev["type"] == "gift") & (ev["person"] == pid)
+    gift_txt = (f" avec un don de {ev['value'][gm][0]:.0f} pièce(s) et {V.gifts_goods(ev['info'][gm][0]):.0f} de biens"
+                if gm.any() else " <b>avec 0 pièce</b>")
+    edu_now = int(Y["edu"][-1]) if "edu" in Y else 0
+    diplo = {0: "sans diplôme", 1: "avec le secondaire", 2: "avec le supérieur"}[edu_now]
+    tl.append(f"<li><b>{leave_age:.0f} ans</b> — quitte le foyer{gift_txt}, et commence à travailler {diplo}.</li>")
+    for t_, word in (("school_start", "commence"), ("school_done", "termine"), ("school_fail", "échoue en"),
+                     ("school_dropout", "abandonne")):
+        mm = (ev["type"] == t_) & (ev["person"] == pid)
+        for yy, vv in zip(ev["year"][mm], ev["value"][mm]):
+            tl.append(f"<li><b>{yy - birth:.0f} ans</b> — {word} {'le secondaire' if vv == 1 else 'le supérieur'}.</li>")
     if pair_age is not None:
         tl.append(f"<li><b>{pair_age:.0f} ans</b> — se met en couple avec #{partner}. Les deux ménages fusionnent : argent et objets mis en commun.</li>")
     for k, a in zip(kids, kid_ages):
         tl.append(f"<li><b>{a:.0f} ans</b> — naissance d'un enfant (#{k}).</li>")
-    for k, a in zip(kids, kid_ages):
-        if a + 18 < (death[1] if death else 999):
-            tl.append(f"<li><b>{a + 18:.0f} ans</b> — l'enfant #{k} part à 18 ans.</li>")
-    tl.append(f"<li><b>{cfg.life.R} ans</b> — retraite (pension {f2(cfg.economy.pension * cfg.economy.Phi)} pièces/jour).</li>")
+    for k in kids:
+        mk = (ev["type"] == "leave_home") & (ev["person"] == k)
+        if mk.any():
+            tl.append(f"<li><b>{ev['year'][mk][0] - birth:.0f} ans</b> — l'enfant #{k} quitte le foyer "
+                      f"(à {ev['year'][mk][0] - r.birth_year.get(k, 0):.0f} ans).</li>")
+    indexed = cfg.economy.get("pension_indexed", False)
+    tl.append(f"<li><b>{cfg.life.R} ans</b> — retraite (pension de {f2(cfg.economy.pension * cfg.economy.Phi)} "
+              f"{'jours de nourriture par jour, indexée sur le prix' if indexed else 'pièces/jour'}).</li>")
     if partner >= 0 and partner in r.death_of:
         dpa = r.death_of[partner][0] - birth
         if dpa < (death[1] if death else 999):
@@ -330,9 +362,9 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
     if death:
         tl.append(f"<li><b>{death[1]:.0f} ans</b> (année {death[0]:.0f}) — meurt ({'de vieillesse' if death[2] == 'old_age' else 'de faim'}).</li>")
     # sort timeline by age
-    def key(li):
+    def key(li):                       # by age; at equal age, what ends comes before what starts
         try:
-            return float(li.split("<b>")[1].split(" ")[0])
+            return float(li.split("<b>")[1].split(" ")[0]) + (0.01 if "commence" in li else 0.0)
         except Exception:
             return 0.0
     tl = sorted(tl, key=key)
@@ -395,12 +427,22 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
                         f"Ce n'est pas le manque d'argent qui {'la rend malheureuse' if elle else 'le rend malheureux'} : c'est l'<b>épuisement</b> qu'{il_elle} accepte pour ne pas en manquer."
                         if main == "repos" else ".")
                      + "</p>")
-    happy_txt += ("<p class='note'>Limite du modèle : dans la v1, <b>les enfants coûtent mais n'apportent rien</b> au bonheur de leurs "
-                  "parents (il n'y a pas encore de besoin d'amour ou de famille). Le creux du bonheur pendant les années d'enfants est "
-                  "donc exagéré par construction : c'est une propriété du modèle, pas un résultat sur la vraie vie.</p>")
+    if V.has_v2(Y):
+        happy_txt += ("<p class='note'>Les enfants apportent aussi du bonheur : le besoin « famille » (courbe rose, poids δ) monte "
+                      "avec chaque enfant. Le soin des moins de 13 ans s'ajoute à la fatigue (courbe rouge). Le bilan dépend de son "
+                      "désir d'enfant δ ; en moyenne les parents sont plus heureux que les sans-enfants (0,71 contre 0,57, F-005).</p>")
+    else:
+        happy_txt += ("<p class='note'>Limite du modèle : dans la v1, <b>les enfants coûtent mais n'apportent rien</b> au bonheur de leurs "
+                      "parents (il n'y a pas encore de besoin d'amour ou de famille). Le creux du bonheur pendant les années d'enfants est "
+                      "donc exagéré par construction : c'est une propriété du modèle, pas un résultat sur la vraie vie.</p>")
     retire_txt = ""
     ret = age >= cfg.life.R
-    if ret.any():
+    if ret.any() and cfg.economy.get("pension_indexed", False):
+        retire_txt = (f"<p>À la retraite, le revenu devient la pension, indexée sur le prix de la nourriture (1,2 jour de nourriture par "
+                      f"jour, décision D-013) : λ passe à {f2(Y['lambda_mean'][ret].max(), 2)} au plus. Personne ne planifie sa retraite "
+                      f"(il faudrait l'équation de Bellman), mais l'altruisme pousse à garder un peu plus d'argent quand la mort approche, "
+                      f"pour les enfants (A13).</p>")
+    elif ret.any():
         retire_txt = (f"<p>À la retraite, le revenu tombe à la pension et l'épargne fond jusqu'à {Y['money_hh'][ret][-1]:.0f} pièce(s) : "
                       f"λ remonte à {f2(Y['lambda_mean'][ret].max(), 2)}. Personne n'a mis de côté pour ses vieux jours, parce que la v1 ne "
                       f"planifie pas (elle ne garde de l'argent que pour se sentir en sécurité sur {cfg.needs.T_sec} jours). "
@@ -409,7 +451,7 @@ def render(run_path: str, outdir: str | None = None, pid: int | None = None) -> 
                  f"d'atteindre cet âge. Décès de vieillesse = hasard pur, identique pour tous.</p>") if death and p_reach else ""
 
     contrast = ""
-    if bf and bf[0] != pid:
+    if bf and bf[0] != pid and cfg.family.get("birth_mode", "random") != "decision":
         rr = y["id"] == bf[0]
         contrast = (f"<p class='note'><b>Contre-exemple :</b> #{bf[0]} a eu <b>{bf[1]} enfants</b>. Comme les naissances ne dépendent pas des moyens, "
                     f"ce ménage n'a plus pu nourrir tout le monde : faim moyenne jusqu'à {f2(y['hunger_mean'][rr].max())}, λ annuel moyen jusqu'à "
@@ -433,7 +475,7 @@ simulation et des équations ; rien n'est écrit à la main. Pour raconter une a
 <code>python analysis/pages/life_page.py {run_path} &lt;numéro&gt;</code>.</p>
 <div class="grid2"><div>
 <h3>Sa vie en bref</h3><ul>{''.join(tl)}</ul></div><div>
-<h3>Sa personnalité</h3>{traits_tbl}</div></div>
+<h3>Sa personnalité</h3>{traits_tbl}{V.genes_table(Y)}</div></div>
 
 <h3>Sa vie en quatre graphes</h3>
 <p>Zone grise : l'enfance (les chiffres sont ceux du ménage des parents). Pointillés roses : naissance de ses enfants ;
@@ -442,7 +484,8 @@ tirets violets : mise en couple.</p>
 
 <h3>Année par année (tous les 5 ans)</h3>
 <p>Revenu, nourriture et confort sont les totaux du <b>ménage</b> sur l'année ; l'épargne est l'argent gardé en fin d'année.
-La nourriture coûte 1 pièce par personne et par jour : un ménage de {int(Y['n_hh'].max())} dépense donc {int(Y['n_hh'].max()) * 365} pièces par an rien que pour manger.</p>
+Un jour de nourriture coûte {cfg.prices.p_food:g} pièce au prix de base, plus quand la population est nombreuse (limite malthusienne) :
+un ménage de {int(Y['n_hh'].max())} dépense donc au moins {int(Y['n_hh'].max()) * 365} pièces par an rien que pour manger.</p>
 {''.join(tbl)}
 
 <h2 id="v-pourquoi">Pourquoi ? Les choix expliqués par les équations</h2>
@@ -459,11 +502,14 @@ avec ses vraies valeurs à trois moments de sa vie. Le point le plus haut de cha
 {happy_txt}
 
 <h3>3. Pourquoi {len(kids)} enfants, et à ces âges-là ?</h3>
-{kids_txt}
+{V.births_section(r, cfg, pid, Y, partner, kid_ages, elle, _img) or kids_txt}
 {contrast}
 
 <h3>4. Pourquoi ce partenaire, à cet âge ?</h3>
-{pair_txt}
+{V.love_text(r, cfg, pid, Y, partner, pair_age if pair_age is not None else 0, il_elle) or pair_txt}
+
+{V.school_text(r, cfg, pid, Y, birth, il_elle)}
+{V.gifts_text(r, pid, kids, birth)}
 
 <h3>5. Et la fin de vie ?</h3>
 {retire_txt}
