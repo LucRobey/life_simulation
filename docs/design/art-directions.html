@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Sim: five artistic directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=JetBrains+Mono:wght@400;600&family=Silkscreen&family=Pixelify+Sans:wght@400;600&family=Fredoka:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* A board of art directions. Every world below runs the same tiny toy rules
+   (wander, pair, give birth, age, die); only the way it is drawn changes.
+   The rules are invented for the demo: the real app will replay real runs. */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:#0b0b0d;color:#eee;font:16px/1.55 Inter,system-ui,sans-serif}
+canvas{display:block;width:100%;height:auto}
+.stage{position:relative}
+.hud{position:absolute;pointer-events:none}
+.hint{font-size:13px;opacity:.7;margin-top:12px}
+
+/* intro */
+.intro{position:relative;min-height:88vh;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.intro canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.intro .inner{position:relative;max-width:820px;padding:40px}
+.intro .kicker{font:600 12px/1 "JetBrains Mono",monospace;letter-spacing:.3em;text-transform:uppercase;color:#9fe8c9}
+.intro h1{font:800 clamp(44px,7vw,92px)/1 Syne,sans-serif;margin:18px 0 22px;letter-spacing:-.02em}
+.intro p{font-size:18px;color:#cfd3da;max-width:640px;margin:0 auto 14px}
+.toc{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:28px}
+.toc a{color:#eee;text-decoration:none;border:1px solid #ffffff33;border-radius:99px;padding:7px 15px;font-size:14px;background:#0008;backdrop-filter:blur(4px)}
+.toc a:hover{background:#fff;color:#000}
+
+/* section skeleton */
+.dir{padding:84px 6vw;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:56px;align-items:center}
+@media (max-width:1050px){.dir{grid-template-columns:1fr}}
+.num{font-size:13px;letter-spacing:.25em;opacity:.6}
+.dir h2{margin:6px 0 10px}
+.tag{font-size:19px;margin-bottom:18px}
+.moods{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:22px}
+.moods span{font-size:12.5px;padding:4px 11px;border-radius:99px}
+.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:22px}
+.pal div{aspect-ratio:1/1.15;border-radius:6px;display:flex;align-items:flex-end;padding:5px;font:10px "JetBrains Mono",monospace}
+.type{margin-bottom:22px;padding:14px 16px;border-radius:8px}
+.type .big{font-size:30px;line-height:1.1}
+.type .small{font-size:13px;margin-top:6px;opacity:.85}
+.dir h3{font-size:13px;letter-spacing:.18em;text-transform:uppercase;margin:4px 0 10px;opacity:.75}
+.dir ul{padding-left:18px;margin-bottom:18px}
+.dir li{margin:4px 0;font-size:15px}
+.rooms,.risk,.ref{font-size:14.5px;margin-bottom:8px}
+.rooms b,.risk b,.ref b{font-weight:600}
+
+/* 01 Agar */
+.agar{background:radial-gradient(ellipse at 30% 40%,#0d1a2e,#03050a 70%);color:#dcecff}
+.agar h2{font:800 54px/1 Syne,sans-serif;letter-spacing:-.02em;background:linear-gradient(90deg,#3ef0d0,#7a5cff,#ff4fa3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.agar .num,.agar h3{font-family:"JetBrains Mono",monospace;color:#3ef0d0}
+.agar .moods span{border:1px solid #3ef0d055;color:#9ff5e6}
+.agar .type{background:#0a1322;border:1px solid #3ef0d022}
+.agar .type .big{font-family:Syne;font-weight:700}
+.agar .type .small{font-family:"JetBrains Mono"}
+.agar .stage{border-radius:22px;overflow:hidden;box-shadow:0 0 80px #3ef0d01a,0 0 0 1px #3ef0d022}
+
+/* 02 Pixel garden */
+.pixel{background:#1d1726;color:#fff1d6;font-family:"Pixelify Sans",Inter,sans-serif}
+.pixel h2{font:400 46px/1.05 Silkscreen,monospace;color:#9bd66b;text-shadow:4px 4px 0 #3f7d4e}
+.pixel .num,.pixel h3{font-family:Silkscreen;color:#f6d06f}
+.pixel .moods span{background:#2b2233;border-radius:0;box-shadow:2px 2px 0 #000;color:#f6d06f}
+.pixel .pal div{border-radius:0;box-shadow:3px 3px 0 #000}
+.pixel .type{background:#2b2233;border-radius:0;box-shadow:4px 4px 0 #000}
+.pixel .type .big{font-family:Silkscreen}
+.pixel li{font-size:16px}
+.pixel .stage{box-shadow:8px 8px 0 #000;outline:4px solid #fff1d6}
+.pixel canvas{image-rendering:pixelated}
+.pixel .hud{left:12px;top:10px;font:13px Silkscreen,monospace;color:#fff1d6;text-shadow:2px 2px 0 #000}
+
+/* 03 Wooden world */
+.toy{background:linear-gradient(180deg,#fbf3e6,#f4e4cc);color:#4a3b31;font-family:Fredoka,Inter,sans-serif}
+.toy h2{font:600 52px/1 Fredoka,sans-serif;color:#e0796b}
+.toy .num,.toy h3{color:#a8826a;font-weight:600}
+.toy .moods span{background:#fff;box-shadow:0 2px 0 #e7d3b8;color:#7a5f4e}
+.toy .pal div{border-radius:14px;box-shadow:inset 0 -5px 0 #0000001a}
+.toy .type{background:#fff;border-radius:18px;box-shadow:0 4px 0 #e7d3b8}
+.toy .type .big{font-weight:600}
+.toy .stage{border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -20px #a0785555,0 6px 0 #e7d3b8}
+.toy .hud{left:22px;top:18px;background:#fffdf8;border-radius:99px;padding:7px 16px;font:500 14px Fredoka;color:#7a5f4e;box-shadow:0 3px 0 #e7d3b8}
+
+/* 04 Book of generations */
+.book{background:#efe5d0;color:#2a2320;font-family:"Cormorant Garamond",Georgia,serif}
+.book h2{font:italic 600 56px/1 "Cormorant Garamond",serif}
+.book .num,.book h3{font-variant:small-caps;letter-spacing:.2em;color:#7a2a22;font-size:16px}
+.book .tag{font-style:italic;font-size:22px}
+.book li,.book .rooms,.book .risk,.book .ref{font-size:18px}
+.book .moods span{border:1px solid #2a232055;font-style:italic;font-size:15px}
+.book .pal div{border-radius:0;border:1px solid #2a232044}
+.book .type{border-top:1px solid #2a2320;border-bottom:1px solid #2a2320;border-radius:0}
+.book .type .big{font-style:italic}
+.book .stage{box-shadow:0 18px 40px -18px #5a3a2088}
+
+/* 05 Firmament */
+.sky{background:linear-gradient(180deg,#05081a,#141a3d 70%,#2a2350);color:#e4e8ff}
+.sky h2{font:400 62px/1 "Instrument Serif",serif;letter-spacing:.01em}
+.sky .num,.sky h3{letter-spacing:.35em;color:#b9c4ff}
+.sky .tag{font-family:"Instrument Serif";font-style:italic;font-size:24px}
+.sky .moods span{border:1px solid #b9c4ff44;color:#cdd5ff}
+.sky .type{background:#ffffff08;border:1px solid #ffffff14}
+.sky .type .big{font-family:"Instrument Serif"}
+.sky .stage{border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #ffffff14,0 0 100px #6a5cff22}
+
+/* shared laws + comparison */
+.end{background:#f5f3ef;color:#1b1b1f;padding:84px 6vw}
+.end h2{font:800 42px/1.1 Syne,sans-serif;margin-bottom:18px}
+.laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:24px 0 56px}
+.laws div{background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 1px 0 #0000000f}
+.laws b{display:block;font:700 17px Syne,sans-serif;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;max-width:1100px;font-size:15px;background:#fff;border-radius:14px;overflow:hidden}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid #eee}
+th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#666}
+td.d{letter-spacing:.15em;color:#c25a3a}
+.mix{max-width:900px;margin-top:40px;font-size:17px}
+.mix p{margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <canvas id="cv-life"></canvas>
+  <div class="inner">
+    <div class="kicker">Life Sim · artistic direction</div>
+    <h1>Simple rules.<br>Living worlds.</h1>
+    <p>Behind this text, Conway's Game of Life is running: four rules on a grid. Our simulation is the same idea with people instead of cells: a few equations, and families, love, wealth and death come out of them. You watch from above, like God.</p>
+    <p>Below are five worlds. All five run the <b>same tiny rules</b> (people wander, pair up, have children, grow old, die). Only the art changes. <b>Move your mouse over each world</b>: in every style, the cursor is God's hand.</p>
+    <nav class="toc">
+      <a href="#agar">01 Agar</a><a href="#pixel">02 Pixel Garden</a><a href="#toy">03 Wooden World</a><a href="#book">04 Book of Generations</a><a href="#sky">05 Firmament</a><a href="#compare">Compare</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 01 -->
+<section class="dir agar" id="agar">
+  <div>
+    <div class="stage"><canvas id="cv-agar"></canvas></div>
+    <p class="hint">Your cursor is a lens: cells drift toward the light. Rings = births, collapsing rings = deaths.</p>
+  </div>
+  <div>
+    <div class="num">01 / THE LAB</div>
+    <h2>Agar</h2>
+    <p class="tag">Life as a culture in a petri dish. You are the scientist, leaning over the microscope.</p>
+    <div class="moods"><span>bioluminescent</span><span>hypnotic</span><span>organic</span><span>scientific</span></div>
+    <div class="pal">
+      <div style="background:#03050a;color:#3ef0d0">#03050a</div><div style="background:#0c1628;color:#9ff5e6">#0c1628</div><div style="background:#3ef0d0;color:#03050a">#3ef0d0</div><div style="background:#7a5cff">#7a5cff</div><div style="background:#ff4fa3">#ff4fa3</div><div style="background:#e8f4ff;color:#03050a">#e8f4ff</div>
+    </div>
+    <div class="type"><div class="big">Culture 07 · year 34</div><div class="small">JetBrains Mono · N = 87 · λ̃ = 0.42 · Gini 0.31</div></div>
+    <h3>Rules of this style</h3>
+    <ul>
+      <li>Dark always. <b>Only life emits light</b>: the dead go dark.</li>
+      <li>Glow is additive. No drop shadows, no hard borders.</li>
+      <li>A family is a hue; children inherit it.</li>
+      <li>Numbers are thin mono annotations, like a microscope readout.</li>
+      <li>Motion is continuous and fluid. Nothing pops or jumps.</li>
+    </ul>
+    <p class="rooms"><b>Rooms:</b> the Library is a rack of dishes, one per run, each showing its colony's last state. Inspired by Lenia, the continuous Game of Life.</p>
+    <p class="risk"><b>Risk:</b> beautiful but abstract: you see colonies, not little men and women.</p>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="dir pixel" id="pixel">
+  <div>
+    <div class="stage"><canvas id="cv-pixel"></canvas><div class="hud" id="hud-pixel"></div></div>
+    <p class="hint">Your cursor is a rain cloud: grass grows where God makes it rain. The grass itself obeys Conway's rules, and people eat it.</p>
+  </div>
+  <div>
+    <div class="num">02 / THE GAME</div>
+    <h2>Pixel<br>Garden</h2>
+    <p class="tag">A Game of Life you can walk in. Every cell of grass follows Conway, and tiny people live on top.</p>
+    <div class="moods"><span>retro</span><span>toy-like</span><span>crisp</span><span>nostalgic</span><span>readable</span></div>
+    <div class="pal">
+      <div style="background:#2b2233;color:#fff1d6">#2b2233</div><div style="background:#5fae5a">#5fae5a</div><div style="background:#9bd66b;color:#2b2233">#9bd66b</div><div style="background:#f6d06f;color:#2b2233">#f6d06f</div><div style="background:#e85d75">#e85d75</div><div style="background:#4fa3e0">#4fa3e0</div>
+    </div>
+    <div class="type"><div class="big">YEAR 34</div><div class="small">Pixelify Sans for reading · Silkscreen for titles and counters</div></div>
+    <h3>Rules of this style</h3>
+    <ul>
+      <li>Everything sits on the grid. Integer scaling only, no blur.</li>
+      <li>One fixed palette of 16 colors.</li>
+      <li>People are 3×4-pixel sprites: shirt = family, grey hair = old.</li>
+      <li>Every event leaves a visible trace: a house, a heart, a grave.</li>
+      <li>The UI looks like a game: chunky shadows, pixel icons, maybe chiptune sounds.</li>
+    </ul>
+    <p class="rooms"><b>Rooms:</b> the Saga becomes a pixel family tree, the Gazette a pixel newspaper, the Machine a row of levers.</p>
+    <p class="risk"><b>Risk:</b> long text in pixel fonts tires the eyes, so body text needs a clean font.</p>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="dir toy" id="toy">
+  <div>
+    <div class="stage"><canvas id="cv-toy"></canvas><div class="hud" id="hud-toy"></div></div>
+    <p class="hint">Your cursor picks a tile; villagers wander toward God's attention. Hearts = births, little sparks = souls leaving.</p>
+  </div>
+  <div>
+    <div class="num">03 / THE TOY</div>
+    <h2>Wooden World</h2>
+    <p class="tag">A tiny island on your desk, with wooden pegs for people. You lean over it like a child over a board game.</p>
+    <div class="moods"><span>warm</span><span>tactile</span><span>cozy</span><span>playful</span><span>handmade</span></div>
+    <div class="pal">
+      <div style="background:#fbf3e6;color:#7a5f4e">#fbf3e6</div><div style="background:#b5dc8f;color:#4a3b31">#b5dc8f</div><div style="background:#8ccfe0;color:#4a3b31">#8ccfe0</div><div style="background:#f3dfae;color:#4a3b31">#f3dfae</div><div style="background:#e0796b;color:#fff">#e0796b</div><div style="background:#8ab4f8;color:#fff">#8ab4f8</div>
+    </div>
+    <div class="type"><div class="big">The Moreau family</div><div class="small">Fredoka · round, friendly, readable at every size</div></div>
+    <h3>Rules of this style</h3>
+    <ul>
+      <li>Isometric, 2:1 tiles. Light always comes from the top-left.</li>
+      <li>Pastel and matte. Soft shadows, rounded corners everywhere.</li>
+      <li>People are wooden pegs: color = family, a dress shape for women.</li>
+      <li>Panels look like cards and tokens you could pick up.</li>
+      <li>Charts are drawn on little wooden boards or felt.</li>
+    </ul>
+    <p class="rooms"><b>Rooms:</b> each run is an island in an archipelago, and the Betting Book becomes a table of tokens.</p>
+    <p class="risk"><b>Risk:</b> the most work to build. Dense charts are hard to make cute.</p>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="dir book" id="book">
+  <div>
+    <div class="stage"><canvas id="cv-book"></canvas></div>
+    <p class="hint">Your cursor is a magnifying glass: names appear under it. □ man, ○ woman, ═ married, ∗ birth, † death. The ink trails are their whole lives.</p>
+  </div>
+  <div>
+    <div class="num">04 · The Chronicle</div>
+    <h2>Book of Generations</h2>
+    <p class="tag">God keeps records. Every life is written in ink in an old atlas that slowly fills itself in.</p>
+    <div class="moods"><span>scholarly</span><span>inky</span><span>timeless</span><span>intimate</span><span>curious</span></div>
+    <div class="pal">
+      <div style="background:#f2e8d5;color:#2a2320">#f2e8d5</div><div style="background:#e3d4b4;color:#2a2320">#e3d4b4</div><div style="background:#2a2320;color:#f2e8d5">#2a2320</div><div style="background:#7a2a22;color:#f2e8d5">#7a2a22</div><div style="background:#22385c;color:#f2e8d5">#22385c</div><div style="background:#4a5a2a;color:#f2e8d5">#4a5a2a</div>
+    </div>
+    <div class="type"><div class="big">Plate III: the first families</div><div class="small">Cormorant Garamond · old-style figures 1 2 3 4 5 6 7 8 9</div></div>
+    <h3>Rules of this style</h3>
+    <ul>
+      <li>Paper and only three or four inks.</li>
+      <li>Genealogy symbols: □ ○ ═ † ∗.</li>
+      <li>Every figure is a <i>Plate</i> with a title, legend and scale, like a 19th-century statistical atlas (Playfair, Du Bois, Minard).</li>
+      <li>Lines carry a slight hand tremor. Nothing is perfectly straight.</li>
+      <li>Names in italic serif. History accumulates on the page.</li>
+    </ul>
+    <p class="rooms"><b>Rooms:</b> a natural fit for the Saga, the Gazette and every analysis page. Numbers stay very readable.</p>
+    <p class="risk"><b>Risk:</b> quiet. More museum than game.</p>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="dir sky" id="sky">
+  <div>
+    <div class="stage"><canvas id="cv-sky"></canvas></div>
+    <p class="hint">Your cursor is a lantern in the night. Every person is a star, lines are bonds, and each death is a shooting star.</p>
+  </div>
+  <div>
+    <div class="num">05 · THE COSMOS</div>
+    <h2>Firmament</h2>
+    <p class="tag">Every life a star; every family a constellation, named and remembered.</p>
+    <div class="moods"><span>vast</span><span>poetic</span><span>calm</span><span>epic</span></div>
+    <div class="pal">
+      <div style="background:#05081a;color:#b9c4ff">#05081a</div><div style="background:#141a3d;color:#b9c4ff">#141a3d</div><div style="background:#2a2350;color:#cdd5ff">#2a2350</div><div style="background:#b9c4ff;color:#05081a">#b9c4ff</div><div style="background:#fff4d6;color:#05081a">#fff4d6</div><div style="background:#ffb38a;color:#05081a">#ffb38a</div>
+    </div>
+    <div class="type"><div class="big">The Weaver, 4th generation</div><div class="small">Instrument Serif for titles · Inter, widely spaced small caps for labels</div></div>
+    <h3>Rules of this style</h3>
+    <ul>
+      <li>Darkness is the canvas. Brightness means vitality.</li>
+      <li>Lines mean bonds: love, parenthood.</li>
+      <li>Deaths fall as shooting stars and births flare.</li>
+      <li>Very slow, very smooth motion.</li>
+      <li>Labels are rare, small, widely spaced capitals.</li>
+    </ul>
+    <p class="rooms"><b>Rooms:</b> perfect for the Library (all runs as a sky) and the Saga's long timelines.</p>
+    <p class="risk"><b>Risk:</b> close to Agar in mood, and numbers are hard to read on a night sky.</p>
+  </div>
+</section>
+
+<section class="end" id="compare">
+  <h2>Laws shared by every direction</h2>
+  <p>Whatever style you pick, these five laws hold, because they come from the project itself.</p>
+  <div class="laws">
+    <div><b>The world is alive</b>Something always moves, even on a menu page. A frozen screen is a dead world.</div>
+    <div><b>Simple shapes, complex patterns</b>Each person is drawn with almost nothing. Beauty comes from the crowd, like cells in the Game of Life.</div>
+    <div><b>God's cursor</b>The mouse is a presence in the world (a lens, rain, a lantern), never just an arrow.</div>
+    <div><b>Every mark is data</b>Nothing is decoration only. A trail, a grave, a star's brightness: each one is read from a run.</div>
+    <div><b>One meaning, one color</b>Money, love, hunger and each family keep the same color in every room.</div>
+  </div>
+
+  <h2>Compare</h2>
+  <table>
+    <tr><th>Direction</th><th>Fun / game</th><th>Beauty</th><th>Little people</th><th>Data readability</th><th>Shows emergence</th><th>Build effort</th></tr>
+    <tr><td>01 Agar</td><td class="d">●●●○○</td><td class="d">●●●●●</td><td class="d">●○○○○</td><td class="d">●●●○○</td><td class="d">●●●●●</td><td class="d">●●●○○</td></tr>
+    <tr><td>02 Pixel Garden</td><td class="d">●●●●●</td><td class="d">●●●●○</td><td class="d">●●●●●</td><td class="d">●●●○○</td><td class="d">●●●●●</td><td class="d">●●○○○</td></tr>
+    <tr><td>03 Wooden World</td><td class="d">●●●●●</td><td class="d">●●●●●</td><td class="d">●●●●●</td><td class="d">●●○○○</td><td class="d">●●●○○</td><td class="d">●●●●●</td></tr>
+    <tr><td>04 Book of Generations</td><td class="d">●●●○○</td><td class="d">●●●●●</td><td class="d">●●●○○</td><td class="d">●●●●●</td><td class="d">●●●●○</td><td class="d">●●●○○</td></tr>
+    <tr><td>05 Firmament</td><td class="d">●●●○○</td><td class="d">●●●●●</td><td class="d">●●○○○</td><td class="d">●●○○○</td><td class="d">●●●●○</td><td class="d">●●○○○</td></tr>
+  </table>
+  <div class="mix">
+    <p><b>You can also mix.</b> A strong pairing is a <i>world</i> style for playing and a <i>chronicle</i> style for reading:</p>
+    <p>Play in the <b>Pixel Garden</b> or the <b>Wooden World</b>, keep the records in the <b>Book of Generations</b>, and make the Library a <b>Firmament</b> of runs. The five laws above keep them one universe.</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ---------- shared toy world (demo rules only, not the real model) ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SYL=['ka','lo','mi','ra','ne','to','sa','vi','du','el','an','or','is','ba','ju','fe','li','mo','ta','ri','se','na'];
+class World{
+  constructor(o){
+    Object.assign(this,{n:36,seed:1,maxPop:120,speed:1,reach:1,yearPerFrame:0.06,inside:()=>true,spawn:null},o);
+    this.r=rng(this.seed);this.people=[];this.events=[];this.t=0;this.frame=0;this.fams=0;this.mouse=null;this.ids=0;this.births=0;this.deaths=0;
+    const F=Math.max(3,Math.round(this.n/5)),k=Math.round(this.n/F);
+    for(let f=0;f<F;f++)this.family(k);
+  }
+  name(){const r=this.r;let s='';const k=2+(r()<.35);for(let i=0;i<k;i++)s+=SYL[Math.floor(r()*SYL.length)];return s[0].toUpperCase()+s.slice(1)}
+  spawnPoint(){if(this.spawn)return this.spawn(this.r);return{x:this.r()*100,y:this.r()*100}}
+  family(k){
+    const c=this.spawnPoint(),fam=this.fams++,home={x:c.x,y:c.y};
+    const dad=this.add({x:c.x,y:c.y,fam,sex:0,age:22+this.r()*14,home});
+    const mom=this.add({x:c.x,y:c.y,fam,sex:1,age:20+this.r()*12,home});
+    dad.partner=mom;mom.partner=dad;
+    for(let i=2;i<k;i++)this.add({x:c.x,y:c.y,fam,sex:this.r()<.5?0:1,age:this.r()*14,mother:mom,home});
+  }
+  add(p){
+    const r=this.r,R=this.reach;
+    const q=Object.assign({id:this.ids++,a:r()*6.283,vx:0,vy:0,alive:true,partner:null,mother:null,born:this.t,name:this.name()},p);
+    for(let i=0;i<20;i++){const x=p.x+(r()-.5)*24*R,y=p.y+(r()-.5)*24*R;if(this.inside(x,y)){q.x=x;q.y=y;break}}
+    q.px=q.x;q.py=q.y;this.people.push(q);return q;
+  }
+  step(){
+    const r=this.r,sp=this.speed,R=this.reach,yr=this.yearPerFrame;
+    this.t+=yr;this.frame++;
+    const alive=this.people.filter(p=>p.alive);
+    for(const p of alive){
+      p.age+=yr;
+      p.a+=(r()-.5)*.55;
+      const s=sp*(p.age<12?.6:p.age>65?.5:1);
+      let vx=Math.cos(p.a)*s,vy=Math.sin(p.a)*s;
+      const pull=(tx,ty,k,min)=>{const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;if(d>min){vx+=dx/d*k*sp;vy+=dy/d*k*sp}};
+      const wed=p.partner&&p.partner.alive;
+      if(p.home&&(wed||p.age<18))pull(p.home.x,p.home.y,.4,38*R);
+      if(wed)pull(p.partner.x,p.partner.y,.5,10*R);
+      if(p.age<14&&p.mother&&p.mother.alive)pull(p.mother.x,p.mother.y,.8,9*R);
+      if(this.mouse){const dx=this.mouse.x-p.x,dy=this.mouse.y-p.y,d=Math.hypot(dx,dy),L=130*R;if(d<L&&d>5*R){const k=1.1*sp*(1-d/L);vx+=dx/d*k;vy+=dy/d*k}}
+      p.vx=p.vx*.86+vx*.14;p.vy=p.vy*.86+vy*.14;
+      p.px=p.x;p.py=p.y;
+      const nx=p.x+p.vx,ny=p.y+p.vy;
+      if(this.inside(nx,ny)){p.x=nx;p.y=ny}else{p.a+=Math.PI*(.5+r());p.vx*=-.4;p.vy*=-.4}
+    }
+    if(this.frame%8===0){
+      const singles=alive.filter(p=>!(p.partner&&p.partner.alive)&&p.age>=18&&p.age<=50);
+      for(const m of singles){
+        if(m.sex!==0||(m.partner&&m.partner.alive))continue;
+        let best=null,bd=32*R;
+        for(const w of singles){if(w.sex!==1||(w.partner&&w.partner.alive)||w.fam===m.fam)continue;const d=Math.hypot(w.x-m.x,w.y-m.y);if(d<bd){bd=d;best=w}}
+        if(best){m.partner=best;best.partner=m;const h={x:(m.x+best.x)/2,y:(m.y+best.y)/2};m.home=best.home=h;this.events.push({type:'pair',x:h.x,y:h.y,f:this.frame})}
+      }
+    }
+    const pop=alive.length;
+    for(const w of alive){
+      if(w.sex!==1||!w.partner||!w.partner.alive||w.age<18||w.age>42)continue;
+      if(r()<.32*yr*Math.max(0,1-pop/this.maxPop)){
+        const c=this.add({x:w.x,y:w.y,fam:w.partner.fam,sex:r()<.5?0:1,age:0,mother:w,home:w.home});
+        this.births++;this.events.push({type:'birth',x:w.x,y:w.y,f:this.frame,p:c});
+      }
+    }
+    for(const p of alive){
+      const m=.00035*Math.exp(.085*p.age)+(p.age<4?.01:0);
+      if(r()<m*yr){p.alive=false;p.died=this.t;this.deaths++;this.events.push({type:'death',x:p.x,y:p.y,f:this.frame,p})}
+    }
+    if(pop<10&&this.frame%30===0)this.family(4);
+    if(this.frame%60===0)this.people=this.people.filter(p=>p.alive||this.t-p.died<28);
+    this.events=this.events.filter(e=>this.frame-e.f<150);
+  }
+  get alive(){return this.people.filter(p=>p.alive)}
+}
+function setup(id,W,H){const c=document.getElementById(id);c.width=W;c.height=H;return[c,c.getContext('2d')]}
+function mouseTo(canvas,W,H,cb){
+  canvas.addEventListener('pointermove',e=>{const b=canvas.getBoundingClientRect();cb({x:(e.clientX-b.left)/b.width*W,y:(e.clientY-b.top)/b.height*H})});
+  canvas.addEventListener('pointerleave',()=>cb(null));
+}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);return`rgb(${Math.min(255,(n>>16)*k)|0},${Math.min(255,(n>>8&255)*k)|0},${Math.min(255,(n&255)*k)|0})`}
+function poly(x,pts,fill){x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))x.lineTo(p[0],p[1]);x.closePath();x.fillStyle=fill;x.fill()}
+const scenes=[];
+
+/* ---------- intro: Conway's Game of Life ---------- */
+(function(){
+  const GW=160,GH=90;const[c,x]=setup('cv-life',GW,GH);
+  let g=new Uint8Array(GW*GH),age=new Float32Array(GW*GH);const r=rng(3);
+  for(let i=0;i<g.length;i++)g[i]=r()<.22;
+  const img=x.createImageData(GW,GH),u=new Uint32Array(img.data.buffer);
+  let f=0;
+  scenes.push({el:c,tick(){
+    if(f++%7===0){
+      const n=new Uint8Array(GW*GH);
+      for(let y=0;y<GH;y++)for(let X=0;X<GW;X++){
+        let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(dx||dy)k+=g[((y+dy+GH)%GH)*GW+(X+dx+GW)%GW]}
+        const i=y*GW+X;n[i]=(k===3||(k===2&&g[i]))?1:0;if(!n[i]&&r()<.0007)n[i]=1;
+      }g=n;
+    }
+    for(let i=0;i<g.length;i++){age[i]=g[i]?Math.min(1,age[i]+.08):age[i]*.93;
+      const a=age[i],R=11+a*30|0,G=12+a*90|0,B=16+a*70|0;u[i]=(255<<24)|(B<<16)|(G<<8)|R}
+    x.putImageData(img,0,0);
+  }});
+})();
+
+/* ---------- 01 Agar ---------- */
+(function(){
+  const W=960,H=600,cx=480,cy=300,RD=272;const[c,x]=setup('cv-agar',W,H);
+  const world=new World({n:44,seed:7,maxPop:140,speed:.75,inside:(a,b)=>Math.hypot(a-cx,b-cy)<RD-16,
+    spawn:r=>{const t=r()*6.283,d=Math.sqrt(r())*(RD-70);return{x:cx+Math.cos(t)*d,y:cy+Math.sin(t)*d}}});
+  mouseTo(c,W,H,m=>world.mouse=m);
+  const HUE=[172,192,262,300,328,210,150,280];const hue=f=>HUE[f%HUE.length];
+  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
+  let g=b.createRadialGradient(cx,cy,40,cx,cy,640);g.addColorStop(0,'#0d1a2e');g.addColorStop(1,'#02040a');b.fillStyle=g;b.fillRect(0,0,W,H);
+  b.strokeStyle='rgba(120,200,255,.045)';b.lineWidth=1;
+  for(let i=0;i<=W;i+=40){b.beginPath();b.moveTo(i+.5,0);b.lineTo(i+.5,H);b.stroke()}
+  for(let j=0;j<=H;j+=40){b.beginPath();b.moveTo(0,j+.5);b.lineTo(W,j+.5);b.stroke()}
+  g=b.createRadialGradient(cx-60,cy-60,20,cx,cy,RD);g.addColorStop(0,'rgba(40,80,120,.28)');g.addColorStop(1,'rgba(20,40,70,.12)');
+  b.fillStyle=g;b.beginPath();b.arc(cx,cy,RD,0,7);b.fill();
+  b.strokeStyle='rgba(170,225,255,.35)';b.lineWidth=2;b.beginPath();b.arc(cx,cy,RD,0,7);b.stroke();
+  b.strokeStyle='rgba(170,225,255,.12)';b.lineWidth=1;b.beginPath();b.arc(cx,cy,RD-9,0,7);b.stroke();
+  b.strokeStyle='rgba(255,255,255,.13)';b.lineWidth=7;b.lineCap='round';b.beginPath();b.arc(cx,cy,RD-20,3.5,4.3);b.stroke();
+  b.font='11px "JetBrains Mono",monospace';b.fillStyle='rgba(160,225,255,.4)';
+  for(let k=0;k<12;k++){const a=k/12*6.283;b.save();b.translate(cx+Math.cos(a)*(RD+16),cy+Math.sin(a)*(RD+16));b.rotate(a+1.5708);b.fillText(String(k*30).padStart(3,'0'),-10,0);b.restore()}
+  const tr=document.createElement('canvas');tr.width=W;tr.height=H;const t=tr.getContext('2d');
+  scenes.push({el:c,tick(){
+    world.step();
+    t.globalCompositeOperation='source-over';t.fillStyle='rgba(2,5,12,.075)';t.fillRect(0,0,W,H);
+    t.globalCompositeOperation='lighter';
+    const A=world.alive;
+    for(const p of A){const r=p.age<14?8:12,h=hue(p.fam);const gg=t.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+      gg.addColorStop(0,`hsla(${h},95%,62%,.20)`);gg.addColorStop(1,`hsla(${h},95%,50%,0)`);t.fillStyle=gg;t.fillRect(p.x-r,p.y-r,2*r,2*r)}
+    x.globalCompositeOperation='source-over';x.drawImage(bg,0,0);
+    x.globalCompositeOperation='lighter';x.drawImage(tr,0,0);
+    x.lineWidth=1;
+    for(const p of A){const h=hue(p.fam);
+      if(p.partner&&p.partner.alive&&p.sex===0){x.strokeStyle=`hsla(${h},90%,75%,.35)`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.partner.x,p.partner.y);x.stroke()}
+      if(p.age<14&&p.mother&&p.mother.alive){x.strokeStyle=`hsla(${h},90%,75%,.16)`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.mother.x,p.mother.y);x.stroke()}
+    }
+    for(const p of A){const h=hue(p.fam),ad=p.age>=14,fade=p.age>60?Math.max(.35,1-(p.age-60)/40):1;
+      x.strokeStyle=`hsla(${h},95%,68%,${.55*fade})`;x.beginPath();x.arc(p.x,p.y,ad?5.5:3.5,0,7);x.stroke();
+      x.fillStyle=`hsla(${h},100%,88%,${.95*fade})`;x.beginPath();x.arc(p.x,p.y,ad?2.1:1.4,0,7);x.fill()}
+    for(const e of world.events){const a=(world.frame-e.f)/60;if(a>1)continue;
+      if(e.type==='birth'){x.strokeStyle=`rgba(120,255,225,${.7*(1-a)})`;x.beginPath();x.arc(e.x,e.y,4+a*26,0,7);x.stroke()}
+      if(e.type==='death'){x.strokeStyle=`rgba(255,80,160,${.8*(1-a)})`;x.beginPath();x.arc(e.x,e.y,22*(1-a)+1,0,7);x.stroke()}
+      if(e.type==='pair'){x.strokeStyle=`rgba(190,160,255,${.6*(1-a)})`;x.beginPath();x.arc(e.x,e.y,6+a*10,0,7);x.stroke();x.beginPath();x.arc(e.x,e.y,2+a*14,0,7);x.stroke()}
+    }
+    x.globalCompositeOperation='source-over';
+    if(world.mouse){const m=world.mouse;x.strokeStyle='rgba(170,230,255,.4)';x.setLineDash([3,6]);x.beginPath();x.arc(m.x,m.y,130,0,7);x.stroke();x.setLineDash([]);
+      x.beginPath();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){x.moveTo(m.x+dx*8,m.y+dy*8);x.lineTo(m.x+dx*16,m.y+dy*16)}x.stroke();
+      x.font='10px "JetBrains Mono",monospace';x.fillStyle='rgba(170,230,255,.6)';x.fillText('LENS · ATTRACT',m.x+18,m.y-18)}
+    x.font='600 11px "JetBrains Mono",monospace';x.fillStyle='rgba(62,240,208,.8)';x.fillText('LIFE SIM · CULTURE 07',24,32);
+    x.font='11px "JetBrains Mono",monospace';x.fillStyle='rgba(200,230,255,.55)';
+    x.fillText(`t = ${world.t.toFixed(1)} y`,24,52);x.fillText(`N = ${A.length}`,24,68);
+    x.fillText(`births ${world.births} · deaths ${world.deaths}`,24,84);
+    x.fillText(`families ${new Set(A.map(p=>p.fam)).size}`,24,100);
+  }});
+})();
+
+/* ---------- 02 Pixel Garden ---------- */
+(function(){
+  const W=240,H=150,GW=120,GH=75;const[c,x]=setup('cv-pixel',W,H);const hud=document.getElementById('hud-pixel');
+  const world=new World({n:34,seed:11,maxPop:110,speed:.17,reach:.3,yearPerFrame:.05,inside:(a,b)=>a>3&&a<W-3&&b>7&&b<H-2,
+    spawn:r=>({x:20+r()*(W-40),y:20+r()*(H-35)})});
+  let mouse=null;mouseTo(c,W,H,m=>{mouse=m;world.mouse=m});
+  const u32=h=>{const n=parseInt(h.slice(1),16);return((255<<24)|((n&255)<<16)|(n&0xff00)|(n>>16))>>>0};
+  const SOIL=[u32('#2b2233'),u32('#30263a'),u32('#271f2f')],GR=[u32('#3f7d4e'),u32('#3f7d4e'),u32('#5fae5a'),u32('#9bd66b')],FLW=u32('#f6d06f'),DRY=u32('#5a4a3a'),DRY2=u32('#43384a');
+  const r0=rng(5);const soil=new Uint32Array(W*H);for(let i=0;i<soil.length;i++)soil[i]=SOIL[r0()<.82?0:r0()<.5?1:2];
+  let g=new Uint8Array(GW*GH),gen=new Uint16Array(GW*GH),dead=new Uint8Array(GW*GH).fill(255);
+  for(let i=0;i<g.length;i++)g[i]=r0()<.2;
+  const img=x.createImageData(W,H),buf=new Uint32Array(img.data.buffer);
+  const SH=['#e85d75','#4fa3e0','#f0a43a','#a678de','#56c8b0','#f2e86d','#ff8fb1','#7ad3f0'];
+  const col={h:'#f2c79b',g:'#d9d4cc',p:'#5a4a6e',r:'#c4473a',w:'#e9dcc0',d:'#6b4a3a',k:'#8a8f9c',e:'#ff5a7a',c:'#fff1d6',b:'#7ad3f0'};
+  const SPR={M:[' h ','sss',' s ','p p'],F:[' h ',' s ','sss',' p '],C:['h','s'],HOUSE:[' rrr ','rrrrr','wwdww','wwdww'],GRAVE:[' k ','kkk',' k ',' k '],HEART:['e e','eee',' e '],CLOUD:[' ccc ','ccccc']};
+  function spr(rows,X,Y,map){for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){const ch=rows[j][i];if(ch===' ')continue;x.fillStyle=map[ch]||col[ch];x.fillRect(X+i,Y+j,1,1)}}
+  const nb=(i)=>{const X=i%GW,Y=(i/GW)|0;let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)k+=g[((Y+dy+GH)%GH)*GW+(X+dx+GW)%GW];return k};
+  const rr=rng(9);
+  scenes.push({el:c,tick(){
+    world.step();
+    if(world.frame%10===0){
+      const n=new Uint8Array(GW*GH);
+      for(let i=0;i<n.length;i++){const k=nb(i);n[i]=(k===3||(k===2&&g[i]))?1:0;if(!n[i]&&rr()<.0006)n[i]=1;
+        if(n[i])gen[i]=g[i]?Math.min(999,gen[i]+1):0;else if(g[i])dead[i]=0;}
+      g=n;
+      for(const p of world.alive){if(p.age<14)continue;const i=((p.y/2)|0)*GW+((p.x/2)|0);if(g[i]&&rr()<.6){g[i]=0;dead[i]=0}}
+    }
+    for(let i=0;i<dead.length;i++)if(dead[i]<255)dead[i]++;
+    if(mouse&&world.frame%2===0)for(let k=0;k<3;k++){const a=rr()*6.283,d=rr()*7;const X=((mouse.x/2+Math.cos(a)*d)|0),Y=((mouse.y/2+4+Math.sin(a)*d)|0);if(X>=0&&Y>=0&&X<GW&&Y<GH)g[Y*GW+X]=1}
+    buf.set(soil);
+    for(let Y=0;Y<GH;Y++)for(let X=0;X<GW;X++){const i=Y*GW+X;let cc=0;
+      if(g[i]){const k=nb(i);cc=gen[i]>8&&(i*7)%11===0?FLW:GR[Math.min(3,k)]}else if(dead[i]<40)cc=dead[i]<15?DRY:DRY2;
+      if(cc){const o=Y*2*W+X*2;buf[o]=cc;buf[o+1]=cc;buf[o+W]=cc;buf[o+W+1]=cc}}
+    x.putImageData(img,0,0);
+    const homes=new Set();
+    for(const p of world.alive)if(p.partner&&p.partner.alive&&p.home)homes.add(p.home);
+    for(const h of homes)spr(SPR.HOUSE,Math.round(h.x)-2,Math.round(h.y)-9,{});
+    for(const p of world.people)if(!p.alive&&world.t-p.died<20)spr(SPR.GRAVE,Math.round(p.x)-1,Math.round(p.y)-4,{});
+    const A=world.alive.sort((a,b)=>a.y-b.y);
+    for(const p of A){const s=SH[p.fam%SH.length],X=Math.round(p.x),Y=Math.round(p.y);
+      const hd=p.age>60?col.g:col.h;
+      if(p.age<14)spr(SPR.C,X,Y-2,{h:hd,s});else spr(p.sex?SPR.F:SPR.M,X-1,Y-4,{h:hd,s})}
+    for(const e of world.events){const a=world.frame-e.f;if(e.type==='birth'&&a<70&&(a>>3)%2===0)spr(SPR.HEART,Math.round(e.x)-1,Math.round(e.y)-9,{})}
+    if(mouse){const X=Math.round(mouse.x),Y=Math.round(mouse.y);spr(SPR.CLOUD,X-2,Y-3,{});
+      x.fillStyle=col.b;for(let k=0;k<4;k++){const dx=((world.frame*3+k*5)%5)-2,dy=((world.frame+k*4)%7);x.fillRect(X+dx,Y+dy,1,1)}}
+    if(world.frame%15===0){let live=0;for(const v of g)live+=v;hud.textContent=`YEAR ${world.t|0} · PEOPLE ${A.length} · HOMES ${homes.size} · GRASS ${live}`}
+  }});
+})();
+
+/* ---------- 03 Wooden World ---------- */
+(function(){
+  const W=960,H=600,N=14,TW=58,TH=29,ox=480,oy=104,U=10,E=11;const[c,x]=setup('cv-toy',W,H);const hud=document.getElementById('hud-toy');
+  const lvl=[];
+  for(let i=0;i<N;i++){lvl.push([]);for(let j=0;j<N;j++){
+    const dx=(i+.5-N/2)/(N/2),dy=(j+.5-N/2)/(N/2),d=Math.hypot(dx,dy);
+    const h=1.22-d*1.12+.18*Math.sin(i*.9+1.3)*Math.cos(j*.7+.4)+.1*Math.sin((i+j)*.5);
+    lvl[i].push(h<.12?0:h<.3?1:h<.55?2:h<.8?3:4)}}
+  const L=(gx,gy)=>{const i=Math.floor(gx),j=Math.floor(gy);return(i<0||j<0||i>=N||j>=N)?0:lvl[i][j]};
+  const P=(gx,gy,e)=>[ox+(gx-gy)*TW/2,oy+(gx+gy)*TH/2-e];
+  const world=new World({n:34,seed:21,maxPop:95,speed:.11,reach:.24,yearPerFrame:.05,
+    inside:(a,b)=>L(a/U,b/U)>=1,spawn:r=>{for(;;){const a=r()*N*U,b=r()*N*U;if(L(a/U,b/U)>=2)return{x:a,y:b}}}});
+  let hover=null;
+  mouseTo(c,W,H,m=>{if(!m){hover=null;world.mouse=null;return}
+    const A=(m.x-ox)/(TW/2),B=(m.y-oy)/(TH/2);let gx=(A+B)/2,gy=(B-A)/2;
+    for(let k=0;k<3;k++){const e=L(gx,gy)*E;const B2=(m.y+e-oy)/(TH/2);gx=(A+B2)/2;gy=(B2-A)/2}
+    hover=[Math.floor(gx),Math.floor(gy)];world.mouse={x:gx*U,y:gy*U}});
+  const TOP=['#8ccfe0','#f3dfae','#b5dc8f','#9fd27f','#86c272'];
+  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
+  let g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,'#dff0f5');g.addColorStop(1,'#fbf1e2');b.fillStyle=g;b.fillRect(0,0,W,H);
+  b.fillStyle='rgba(120,90,60,.13)';b.beginPath();b.ellipse(ox,oy+N*TH+58,N*TW*.52,40,0,0,7);b.fill();
+  const SL=34;
+  poly(b,[P(0,N,0),P(N,N,0),P(N,N,-SL),P(0,N,-SL)],'#79aebf');
+  poly(b,[P(N,0,0),P(N,N,0),P(N,N,-SL),P(N,0,-SL)],'#5f95a8');
+  poly(b,[P(0,N,-SL+12),P(N,N,-SL+12),P(N,N,-SL),P(0,N,-SL)],'#b08b68');
+  poly(b,[P(N,0,-SL+12),P(N,N,-SL+12),P(N,N,-SL),P(N,0,-SL)],'#95724f');
+  for(let s=0;s<2*N-1;s++)for(let i=0;i<N;i++){const j=s-i;if(j<0||j>=N)continue;const l=lvl[i][j];
+    if(l===0){poly(b,[P(i,j,-3),P(i+1,j,-3),P(i+1,j+1,-3),P(i,j+1,-3)],(i+j)%2?'#8ccfe0':'#93d3e3');continue}
+    const e=l*E;
+    poly(b,[P(i,j+1,e),P(i+1,j+1,e),P(i+1,j+1,-3),P(i,j+1,-3)],shade(TOP[l],.86));
+    poly(b,[P(i+1,j,e),P(i+1,j+1,e),P(i+1,j+1,-3),P(i+1,j,-3)],shade(TOP[l],.74));
+    poly(b,[P(i,j,e),P(i+1,j,e),P(i+1,j+1,e),P(i,j+1,e)],(i+j)%2?TOP[l]:shade(TOP[l],1.03));
+  }
+  const hsh=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5;return s-Math.floor(s)};
+  const trees=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(lvl[i][j]>=3&&hsh(i,j)<.3)trees.push({gx:i+.5,gy:j+.5,big:hsh(j,i)>.5});
+  const PEG=['#f28b82','#fbbc6a','#8ab4f8','#c58af9','#81c995','#f6aea9','#78d9ec','#e6c36a'];
+  function tree(t){const[sx,sy]=P(t.gx,t.gy,L(t.gx,t.gy)*E);const k=t.big?1.6:1.3;
+    x.fillStyle='rgba(60,80,40,.18)';x.beginPath();x.ellipse(sx+3,sy,9*k,4*k,0,0,7);x.fill();
+    x.fillStyle='#a77b55';x.fillRect(sx-2,sy-9*k,4,9*k);
+    x.fillStyle='#5fa86a';x.beginPath();x.arc(sx,sy-15*k,8*k,0,7);x.fill();
+    x.fillStyle='#78bf7c';x.beginPath();x.arc(sx-2,sy-17*k,5*k,0,7);x.fill()}
+  function house(h){const gx=h.x/U,gy=h.y/U;const[sx,sy]=P(gx,gy,L(gx,gy)*E);const w=12,hh=12;
+    const fB=[sx,sy],lB=[sx-w,sy-w/2],rB=[sx+w,sy-w/2],fT=[sx,sy-hh],lT=[sx-w,sy-w/2-hh],rT=[sx+w,sy-w/2-hh],ap=[sx,sy-w/2-hh-10];
+    x.fillStyle='rgba(80,60,40,.15)';x.beginPath();x.ellipse(sx+4,sy-3,13,5,0,0,7);x.fill();
+    poly(x,[lB,fB,fT,lT],'#fff4e0');poly(x,[fB,rB,rT,fT],'#ead9bd');
+    poly(x,[lT,fT,ap],'#e0796b');poly(x,[fT,rT,ap],'#c6604f');
+    x.fillStyle='#a5765a';x.fillRect(sx-5,sy-7,3,5)}
+  function peg(p){const gx=p.x/U,gy=p.y/U;const[sx,sy]=P(gx,gy,L(gx,gy)*E);const k=p.age<14?.85:1.35,col=PEG[p.fam%PEG.length];
+    x.fillStyle='rgba(60,40,20,.2)';x.beginPath();x.ellipse(sx+1,sy,5*k,2.4*k,0,0,7);x.fill();
+    const bw=p.sex?4.6*k:3.4*k,tw=3*k,bh=11*k;
+    x.fillStyle=col;x.beginPath();x.moveTo(sx-bw,sy);x.lineTo(sx-tw,sy-bh);x.lineTo(sx+tw,sy-bh);x.lineTo(sx+bw,sy);x.closePath();x.fill();
+    x.fillStyle=shade(col,.82);x.beginPath();x.moveTo(sx+.5,sy);x.lineTo(sx+.5,sy-bh);x.lineTo(sx+tw,sy-bh);x.lineTo(sx+bw,sy);x.closePath();x.fill();
+    x.fillStyle=p.age>60?'#e9e2d6':'#f6d7b0';x.beginPath();x.arc(sx,sy-bh-3.6*k,4*k,0,7);x.fill();
+    x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(sx-1.3*k,sy-bh-5*k,1.3*k,0,7);x.fill()}
+  scenes.push({el:c,tick(){
+    world.step();
+    x.drawImage(bg,0,0);
+    const fr=world.frame;
+    x.fillStyle='rgba(255,255,255,.5)';
+    for(let k=0;k<14;k++){const i=Math.floor(hsh(k,3)*N),j=Math.floor(hsh(3,k)*N);if(lvl[i][j])continue;const tw=(Math.sin(fr*.05+k)+1)/2;
+      const[sx,sy]=P(i+.5,j+.5,-3);x.globalAlpha=tw*.8;x.fillRect(sx-4,sy,8,1.5);x.globalAlpha=1}
+    if(hover){const[i,j]=hover;if(i>=0&&j>=0&&i<N&&j<N){const e=lvl[i][j]?lvl[i][j]*E:-3;
+      x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();const pts=[P(i,j,e),P(i+1,j,e),P(i+1,j+1,e),P(i,j+1,e)];x.moveTo(...pts[0]);for(const q of pts.slice(1))x.lineTo(...q);x.closePath();x.stroke();
+      x.fillStyle='rgba(255,255,255,.25)';x.fill()}}
+    const homes=new Set();for(const p of world.alive)if(p.partner&&p.partner.alive&&p.home)homes.add(p.home);
+    const D=[];
+    for(const t of trees)D.push([t.gx+t.gy,()=>tree(t)]);
+    for(const h of homes)D.push([h.x/U+h.y/U-.3,()=>house(h)]);
+    for(const p of world.alive)D.push([p.x/U+p.y/U,()=>peg(p)]);
+    D.sort((a,b)=>a[0]-b[0]);for(const d of D)d[1]();
+    x.textAlign='center';
+    for(const e of world.events){const a=(fr-e.f)/90;if(a>1)continue;const gx=e.x/U,gy=e.y/U;const[sx,sy]=P(gx,gy,L(gx,gy)*E);
+      x.globalAlpha=1-a;
+      if(e.type==='birth'){x.fillStyle='#e0796b';x.font='600 16px Fredoka';x.fillText('♥',sx,sy-24-a*26)}
+      if(e.type==='death'){x.fillStyle='#fff';x.font='16px Fredoka';x.fillText('✦',sx,sy-14-a*40)}
+      x.globalAlpha=1}
+    x.textAlign='left';
+    if(fr%15===0)hud.textContent=`Year ${world.t|0} · ${world.alive.length} villagers · ${homes.size} homes · ${world.births} born`;
+  }});
+})();
+
+/* ---------- 04 Book of Generations ---------- */
+(function(){
+  const W=960,H=600;const[c,x]=setup('cv-book',W,H);
+  const world=new World({n:30,seed:4,maxPop:80,speed:.42,yearPerFrame:.05,inside:(a,b)=>a>60&&a<W-60&&b>130&&b<H-70&&!(a>W-170&&b<170),
+    spawn:r=>({x:160+r()*(W-320),y:200+r()*(H-300)})});
+  let mouse=null;mouseTo(c,W,H,m=>{mouse=m;world.mouse=m});
+  const INK=['#2a2320','#7a2a22','#22385c','#4a5a2a'];const ink=f=>INK[f%INK.length];
+  const r0=rng(17);
+  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
+  b.fillStyle='#f2e8d5';b.fillRect(0,0,W,H);
+  for(let i=0;i<9000;i++){b.fillStyle=`rgba(110,80,40,${.03+r0()*.07})`;b.fillRect(r0()*W,r0()*H,1,1)}
+  b.strokeStyle='rgba(120,90,50,.06)';for(let i=0;i<60;i++){const X=r0()*W,Y=r0()*H;b.beginPath();b.moveTo(X,Y);b.lineTo(X+r0()*60-30,Y+r0()*8-4);b.stroke()}
+  let g=b.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(120,80,30,.22)');b.fillStyle=g;b.fillRect(0,0,W,H);
+  const wob=(v)=>v+(r0()-.5)*.8;
+  const hill=(cx,cy,R0,rings,ph)=>{for(let k=0;k<rings;k++){const R=R0-k*R0/rings*.95;b.beginPath();
+      for(let s=0;s<=120;s++){const a=s/120*6.283;const rr=R*(1+.13*Math.sin(3*a+ph+k*.2)+.06*Math.sin(5*a+ph*2));const X=cx+Math.cos(a)*rr*1.35,Y=cy+Math.sin(a)*rr*.8;s?b.lineTo(wob(X),wob(Y)):b.moveTo(X,Y)}
+      b.strokeStyle=`rgba(90,65,40,${.18+k*.035})`;b.lineWidth=.8;b.stroke()}};
+  hill(250,400,110,7,1);hill(700,330,90,6,2.4);hill(520,520,60,4,4);
+  b.strokeStyle='rgba(34,56,92,.45)';b.lineWidth=1;
+  for(const off of[-3,3]){b.beginPath();for(let y=40;y<=H-30;y+=4){const X=600+Math.sin(y*.012)*70+Math.sin(y*.03)*16+off*(1+y/H);y===40?b.moveTo(X,y):b.lineTo(wob(X),y)}b.stroke()}
+  b.font='italic 500 15px "Cormorant Garamond",serif';b.fillStyle='rgba(34,56,92,.75)';b.save();b.translate(690,470);b.rotate(-1.2);b.fillText('R. Lethe',0,0);b.restore();
+  b.strokeStyle='#3a2a1e';b.lineWidth=1.6;b.strokeRect(18.5,18.5,W-37,H-37);b.lineWidth=.6;b.strokeRect(25.5,25.5,W-51,H-51);
+  b.fillStyle='#f4ead6';b.fillRect(44,44,330,74);b.lineWidth=1;b.strokeRect(44.5,44.5,330,74);b.strokeRect(48.5,48.5,322,66);
+  const cx0=W-100,cy0=100;b.strokeStyle='#3a2a1e';b.lineWidth=.8;b.beginPath();b.arc(cx0,cy0,30,0,7);b.stroke();b.beginPath();b.arc(cx0,cy0,26,0,7);b.stroke();
+  poly(b,[[cx0,cy0-40],[cx0+6,cy0],[cx0,cy0+40],[cx0-6,cy0]],'rgba(42,35,32,.85)');poly(b,[[cx0-40,cy0],[cx0,cy0-5],[cx0+40,cy0],[cx0,cy0+5]],'rgba(42,35,32,.35)');
+  b.font='600 14px "Cormorant Garamond",serif';b.fillStyle='#2a2320';b.textAlign='center';b.fillText('N',cx0,cy0-46);b.textAlign='left';
+  for(let k=0;k<5;k++){b.fillStyle=k%2?'#f2e8d5':'#2a2320';b.fillRect(60+k*30,H-60,30,5)}b.strokeRect(60.5,H-59.5,150,5);
+  b.font='italic 500 13px "Cormorant Garamond",serif';b.fillStyle='#2a2320';b.fillText('0',57,H-66);b.fillText('5 leagues',192,H-66);
+  const tr=document.createElement('canvas');tr.width=W;tr.height=H;const t=tr.getContext('2d');
+  const founders=new Set(world.people.slice(0,8).map(p=>p.id));
+  function sym(p,X,Y,alpha){const k=p.age<14?.7:1,col=ink(p.fam);x.globalAlpha=alpha;x.strokeStyle=col;x.fillStyle='#f4ead6';x.lineWidth=1.1;
+    if(p.sex===0){const s=5*k;x.fillRect(X-s,Y-s,2*s,2*s);x.strokeRect(X-s,Y-s,2*s,2*s)}else{x.beginPath();x.arc(X,Y,5.4*k,0,7);x.fill();x.stroke()}
+    if(!p.alive){x.beginPath();x.moveTo(X-7,Y+7);x.lineTo(X+7,Y-7);x.stroke()}
+    x.globalAlpha=1}
+  scenes.push({el:c,tick(){
+    world.step();
+    t.lineCap='round';
+    for(const p of world.alive){t.strokeStyle=ink(p.fam);t.globalAlpha=.32;t.lineWidth=.8;t.beginPath();t.moveTo(p.px,p.py);t.lineTo(p.x,p.y);t.stroke()}
+    t.globalAlpha=1;
+    for(const e of world.events)if(world.frame===e.f){t.fillStyle=ink(e.p?e.p.fam:0);
+      if(e.type==='birth'){t.font='600 15px "Cormorant Garamond"';t.fillText('∗',e.x-3,e.y+4)}
+      if(e.type==='death'){t.font='600 14px "Cormorant Garamond"';t.fillText('†',e.x-3,e.y+4);t.font='italic 10px "Cormorant Garamond"';t.fillText(String(Math.round(world.t)),e.x+4,e.y+12)}}
+    if(world.frame%40===0){t.globalCompositeOperation='destination-out';t.fillStyle='rgba(0,0,0,.05)';t.fillRect(0,0,W,H);t.globalCompositeOperation='source-over'}
+    x.drawImage(bg,0,0);x.drawImage(tr,0,0);
+    const A=world.alive;
+    x.lineWidth=.9;
+    for(const p of A){if(p.sex!==0||!p.partner||!p.partner.alive)continue;const q=p.partner;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,nx=-dy/d*1.6,ny=dx/d*1.6;
+      x.strokeStyle=ink(p.fam);x.beginPath();x.moveTo(p.x+nx,p.y+ny);x.lineTo(q.x+nx,q.y+ny);x.moveTo(p.x-nx,p.y-ny);x.lineTo(q.x-nx,q.y-ny);x.stroke()}
+    x.setLineDash([1.5,3]);
+    for(const p of A)if(p.age<14&&p.mother&&p.mother.alive){x.strokeStyle=ink(p.fam);x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.mother.x,p.mother.y);x.stroke()}
+    x.setLineDash([]);
+    for(const p of world.people)if(!p.alive)sym(p,p.x,p.y,Math.max(0,.6-(world.t-p.died)/30));
+    for(const p of A)sym(p,p.x,p.y,1);
+    x.font='italic 500 14px "Cormorant Garamond",serif';
+    for(const p of A){const near=mouse&&Math.hypot(p.x-mouse.x,p.y-mouse.y)<85;if(!near&&!founders.has(p.id))continue;
+      x.fillStyle=ink(p.fam);x.fillText(`${p.name}${near?', '+(p.age|0):''}`,p.x+9,p.y-7)}
+    if(mouse){x.strokeStyle='#3a2a1e';x.lineWidth=2;x.beginPath();x.arc(mouse.x,mouse.y,85,0,7);x.stroke();x.lineWidth=.7;x.beginPath();x.arc(mouse.x,mouse.y,80,0,7);x.stroke();
+      x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(mouse.x+62,mouse.y+62);x.lineTo(mouse.x+100,mouse.y+100);x.stroke();x.lineCap='butt'}
+    x.fillStyle='#7a2a22';x.font='600 13px "Cormorant Garamond",serif';x.fillText('P L A T E   I I I .',62,70);
+    x.fillStyle='#2a2320';x.font='italic 600 21px "Cormorant Garamond",serif';x.fillText('The wanderings of the first families',62,93);
+    x.font='italic 500 13px "Cormorant Garamond",serif';x.fillText(`Years 0 – ${Math.round(world.t)} · ${A.length} living · ${world.deaths} departed`,62,110);
+  }});
+})();
+
+/* ---------- 05 Firmament ---------- */
+(function(){
+  const W=960,H=600;const[c,x]=setup('cv-sky',W,H);
+  const world=new World({n:42,seed:13,maxPop:110,speed:.33,yearPerFrame:.05,inside:(a,b)=>a>30&&a<W-30&&b>30&&b<470,
+    spawn:r=>({x:90+r()*(W-180),y:70+r()*340})});
+  let mouse=null;mouseTo(c,W,H,m=>{mouse=m;world.mouse=m});
+  const r0=rng(23);
+  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
+  let g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,'#04071a');g.addColorStop(.65,'#141a3d');g.addColorStop(1,'#33275a');b.fillStyle=g;b.fillRect(0,0,W,H);
+  for(const[nx,ny,nr,col]of[[220,160,260,'rgba(120,80,210,.16)'],[720,120,220,'rgba(40,150,190,.11)'],[560,330,300,'rgba(200,90,170,.08)'],[120,420,200,'rgba(60,110,220,.10)']]){
+    const q=b.createRadialGradient(nx,ny,0,nx,ny,nr);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=q;b.fillRect(0,0,W,H)}
+  for(let i=0;i<520;i++){b.fillStyle=`rgba(220,230,255,${r0()*.5})`;const s=r0()<.06?1.6:.9;b.fillRect(r0()*W,r0()*H*.85,s,s)}
+  const PX=W/2,PY=H+1250,PR=1330;
+  g=b.createRadialGradient(PX,PY-PR,0,PX,PY,PR);g.addColorStop(0,'#1a1838');g.addColorStop(1,'#07081a');b.fillStyle=g;b.beginPath();b.arc(PX,PY,PR,0,7);b.fill();
+  b.save();b.shadowColor='rgba(150,170,255,.9)';b.shadowBlur=24;b.strokeStyle='rgba(170,190,255,.55)';b.lineWidth=2;b.beginPath();b.arc(PX,PY,PR,Math.PI*1.25,Math.PI*1.75);b.stroke();b.restore();
+  const TINT=['255,244,214','214,230,255','255,224,240','220,255,244','255,214,190','235,225,255'];
+  const NAMES=['THE WEAVER','THE LANTERN','THE TWIN OAKS','THE HERON','THE SMALL BOAT','THE ORCHARD','THE ANVIL','THE HARP','THE KEY','THE FOX'];
+  scenes.push({el:c,tick(){
+    world.step();const f=world.frame;
+    x.drawImage(bg,0,0);
+    if(mouse){const q=x.createRadialGradient(mouse.x,mouse.y,0,mouse.x,mouse.y,170);q.addColorStop(0,'rgba(170,190,255,.13)');q.addColorStop(1,'rgba(170,190,255,0)');x.fillStyle=q;x.fillRect(0,0,W,H)}
+    const A=world.alive;
+    x.lineWidth=.8;
+    for(const p of A){
+      if(p.sex===0&&p.partner&&p.partner.alive){x.strokeStyle='rgba(210,220,255,.38)';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.partner.x,p.partner.y);x.stroke()}
+      if(p.mother&&p.mother.alive){x.strokeStyle='rgba(210,220,255,.15)';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.mother.x,p.mother.y);x.stroke()}
+    }
+    x.globalCompositeOperation='lighter';
+    for(const p of A){
+      let v=p.age<14?.45+p.age/30:p.age>60?Math.max(.4,1-(p.age-60)/50):1;
+      if(mouse){const d=Math.hypot(p.x-mouse.x,p.y-mouse.y);if(d<170)v*=1+.8*(1-d/170)}
+      const tw=.78+.22*Math.sin(f*.07+p.id*1.7),c3=TINT[p.fam%TINT.length],R=9*v;
+      const q=x.createRadialGradient(p.x,p.y,0,p.x,p.y,R);q.addColorStop(0,`rgba(${c3},${.55*tw})`);q.addColorStop(1,`rgba(${c3},0)`);x.fillStyle=q;x.fillRect(p.x-R,p.y-R,2*R,2*R);
+      x.fillStyle=`rgba(${c3},${.95*tw})`;x.beginPath();x.arc(p.x,p.y,.9+v*1.2,0,7);x.fill();
+      if(p.age>=14){x.strokeStyle=`rgba(${c3},${.35*tw})`;x.beginPath();const s=7*v*tw;x.moveTo(p.x-s,p.y);x.lineTo(p.x+s,p.y);x.moveTo(p.x,p.y-s);x.lineTo(p.x,p.y+s);x.stroke()}
+    }
+    for(const e of world.events){const a=(f-e.f)/70;if(a>1)continue;
+      if(e.type==='death'){const L=140*a,X=e.x+L,Y=e.y+L*.45;const q=x.createLinearGradient(X,Y,X-70,Y-31);q.addColorStop(0,`rgba(255,220,200,${.9*(1-a)})`);q.addColorStop(1,'rgba(255,220,200,0)');
+        x.strokeStyle=q;x.lineWidth=1.6;x.beginPath();x.moveTo(X,Y);x.lineTo(X-70,Y-31);x.stroke();x.lineWidth=.8}
+      if(e.type==='birth'){const s=4+a*18;x.strokeStyle=`rgba(255,250,230,${.8*(1-a)})`;x.beginPath();x.moveTo(e.x-s,e.y);x.lineTo(e.x+s,e.y);x.moveTo(e.x,e.y-s);x.lineTo(e.x,e.y+s);x.stroke()}
+    }
+    x.globalCompositeOperation='source-over';
+    const fam={};for(const p of A){(fam[p.fam]=fam[p.fam]||[]).push(p)}
+    x.font='500 10px Inter,sans-serif';if('letterSpacing'in x)x.letterSpacing='3px';x.textAlign='center';
+    for(const k in fam){const m=fam[k];if(m.length<3)continue;let X=0,Y=0;for(const p of m){X+=p.x;Y+=p.y}X/=m.length;Y/=m.length;
+      x.fillStyle='rgba(200,210,255,.5)';x.fillText(NAMES[k%NAMES.length],X,Y-26);x.fillStyle='rgba(200,210,255,.3)';x.fillText(`${m.length} STARS`,X,Y-13)}
+    if('letterSpacing'in x)x.letterSpacing='0px';x.textAlign='left';
+    x.font='italic 22px "Instrument Serif",serif';x.fillStyle='rgba(228,232,255,.85)';x.fillText(`The sky in year ${Math.round(world.t)}`,32,48);
+    x.font='500 10px Inter,sans-serif';x.fillStyle='rgba(185,196,255,.6)';x.fillText(`${A.length} LIVING STARS  ·  ${world.deaths} FALLEN`,32,68);
+  }});
+})();
+
+/* ---------- run only the visible scenes ---------- */
+const visible=new Set();
+const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?visible.add(e.target):visible.delete(e.target)},{rootMargin:'100px'});
+for(const s of scenes)io.observe(s.el);
+// warm up so every world already has history when you first see it
+for(const s of scenes)if(s.el.id!=='cv-life')for(let i=0;i<240;i++)s.tick();
+(function loop(){for(const s of scenes)if(visible.has(s.el))s.tick();requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
