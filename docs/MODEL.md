@@ -41,12 +41,22 @@ random placeholder), loneliness, personality-driven envy, luck shocks, markets.
      couple_share; her partner is the single man of that age range whose age is closest to hers plus
      a gap drawn from N(gap_mean, gap_sd²). A couple shares one household.
   3. **Children** (under 18) are attached to a couple whose woman was 20–42 when the child was born
-     (at most max_kids children per couple, chosen at random among eligible couples); failing that,
+     (at most max_kids children per couple, chosen at random among eligible couples, and only if the
+     couple can still feed everyone: with the care of its children under 13 split equally, the two
+     wages at the highest sustainable effort must cover one day of food per member at p₀); failing that,
      to a single adult 20–50 years older; failing that, to any household with an adult 18+ years older.
      Their mother/father links point to these founders and **their genes are inherited from them**
      (A2), so founding families resemble each other like real ones.
-  4. Money: m₀ per adult (a household holds m₀ × its adults); no possessions; skill S₀ for every
-     adult; nobody educated or in school; all adults' genes ~ founders' distribution (A2, A11–A13).
+  4. **The same endowment for every person, children included**: m₀ coins and K_f units of
+     possessions per member (a household holds n·m₀ and n·K_f), with its comfort aspiration equal to
+     K_f; the **same skill S_f for every adult** (S_f = 0.6, about the long-run mean skill of workers); nobody educated or in
+     school; all adults' genes ~ founders' distribution (A2, A11–A13). (A first version gave every
+     adult the beginner's skill S₀ = 0.1: parents of large families earned too little and ~145
+     people, mostly children, starved in the first weeks. In the young start couples had years to
+     build skill before having children; a stable population needs the skill adults normally have.
+     With no possessions at all, families then spent their savings on a first stock of furniture
+     — worth a lot as a durable — and a few dozen children still starved before effort adapted:
+     hence the equal endowment of possessions per person, K_f = 200, about the long-run level.)
   These are **initial conditions only**: from day 1 every behaviour follows the rules. The old start
   (`founders.mode: young`: N₀ single adults aged 18–40, each alone with m₀) stays available.
   **Predictions:** births per year flat from the start (no boom, no 32-year echo beyond chance); pair
@@ -309,6 +319,11 @@ that maximizes the sum of their best effort utilities (A6, with care included be
 parent carries everything. Fatigue becomes
   F ← F + f_work · k · (e + t) − r_rest · F,   steady state F* = (f_work/r_rest) · k · (e + t),
 and effort levels with F* ≥ 1 are excluded, so **care crowds out paid work**: e ≤ r_rest/(f_work k) − t.
+If the care load alone is beyond what is sustainable (k t ≥ 1 even at e = 0), its cost keeps rising:
+the fatigue term ln(1 − F*) is continued beyond F* = 0.99 by its tangent,
+  ln(0.01) − (F* − 0.99)/0.01,
+a continuous, convex extension. (Capping F* at 0.99 made any overload cost the same, so the optimal
+split dumped all the care on one partner, who collapsed — found with the stable founders, D-014.)
 Retired people can care too (they have no work to lose). Who cares is not coded: if one partner
 cares more, it is because that split costs the household less (comparative advantage).
 

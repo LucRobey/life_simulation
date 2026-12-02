@@ -14,6 +14,17 @@ def fatigue_star(cfg, k, e, care):
     return cfg.needs.f_work / cfg.needs.r_rest * k * (e + care)
 
 
+def fatigue_cost(cfg, F_star):
+    """ln(1 - F* + eps), continued beyond F* = 0.99 by its tangent so that overload keeps costing
+    more (A12): continuous and concave in F*, never flat."""
+    eps = cfg.needs.eps
+    F_star = np.asarray(F_star, float)
+    cap = 0.99
+    inside = np.log(1.0 - np.minimum(F_star, cap) + eps)
+    slope = 1.0 / (1.0 - cap + eps)
+    return np.where(F_star <= cap, inside, np.log(1.0 - cap + eps) - slope * (F_star - cap))
+
+
 def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, edu=None):
     """U[..., j] = utility of effort e_grid[j] (A6), given a care load (A12).
 
@@ -48,11 +59,10 @@ def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, 
     dS = L * S_ ** sc.alpha * E * (1.0 - S_) - sc.delta_S * (1.0 - E) * S_   # per year
     F_star = fatigue_star(cfg, k, E, t)
     sustainable = F_star < 1.0
-    F_used = np.minimum(F_star, 0.99)
     U = (lam_ * wage
          + lam_ * dw_dS * Gamma * dS
          + np.log1p(j * E)
-         + om_F * np.log(1.0 - F_used + cfg.needs.eps))
+         + om_F * fatigue_cost(cfg, F_star))
     allowed = sustainable | (E == 0.0)
     return np.where(allowed, U, -np.inf)
 
@@ -65,8 +75,7 @@ def rest_utility(cfg, traits, care, omega_F=None):
         k = k[:, None]
     om_F = need_weights(cfg, traits)["F"] if omega_F is None else omega_F
     om_F = om_F[:, None] if care.ndim == 2 else om_F
-    F = np.minimum(fatigue_star(cfg, k, 0.0, care), 0.99)
-    return om_F * np.log(1.0 - F + cfg.needs.eps)
+    return om_F * fatigue_cost(cfg, fatigue_star(cfg, k, 0.0, care))
 
 
 def best_utility(cfg, lam, S, traits, age, delta, care, working, edu=None):

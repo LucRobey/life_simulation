@@ -8,6 +8,9 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | Section | Name | Value | Meaning (MODEL.md Part A) |
 |---|---|---|---|
 | sim | n0, years, seed | 1000, 150, 42 | founders, run length, RNG seed |
+| founders | mode, a_max | stable, 100 | founding population (A1, D-014): stationary age pyramid with families; `young` = v1 |
+| founders | couple_share, ages, gap | 0.75, 22–75, N(2, 3²) | women already in a couple; partner of closest age + gap |
+| founders | max_kids, skill, K_pc | 3, 0.6, 200 | children per founding couple (if viable); equal adult skill; equal possessions per person |
 | life | adult_age, R | 18, 65 | leave home / start work; retirement |
 | genetics | σ_g0, μ, σ_m | 1.0, 0.02, 0.2 | founders' gene s.d.; mutation probability per gene per birth; mutation s.d. (A2, D-008) |
 | genetics | σ_pref, θ₀ | 0.5, 0 | founders' preference genes ~ N(0, σ_pref²); mean pickiness (A11) |

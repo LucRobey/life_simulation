@@ -22,6 +22,9 @@ def make_cfg(**overrides):
     """Load config/default.yaml and apply overrides written as section__key=value
     (e.g. make_cfg(sim__n0=100, economy__m0=1e6))."""
     cfg = config_mod.load(DEFAULT)
+    # unit tests are built around the simple v1 start (single adults 18-40); tests of the stable
+    # founding population (D-014) ask for founders__mode="stable" explicitly
+    cfg["founders"]["mode"] = "young"
     for key, value in overrides.items():
         section, _, leaf = key.partition("__")
         if leaf not in cfg[section]:

@@ -46,7 +46,8 @@ def test_seed_from_config_is_used():
 
 
 def test_founders_start_equal():
-    cfg = make_cfg(sim__n0=500)
+    """The v1 start (founders.mode = young): equal single adults aged 18-40."""
+    cfg = make_cfg(sim__n0=500, founders__mode="young")
     w = make_world(cfg, seed=1)
     p, hh = w.st.p, w.st.hh
     ids = w.st.alive_ids()

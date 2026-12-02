@@ -1,6 +1,18 @@
 # Life Sim v1 — every parameter. Mirrored in docs/PARAMETERS.md (section "v1").
 # Rates are per day unless the name or comment says /yr.
 
+founders:               # MODEL.md A1, D-014: who lives in the world on day 0
+  mode: stable          # stable (age pyramid + families) | young (v1: single adults 18-40)
+  a_max: 100            # oldest founder age
+  couple_share: 0.75    # share of women 22-75 already in a couple
+  couple_age_min: 22
+  couple_age_max: 75
+  gap_mean: 2.0         # partner age = her age + N(gap_mean, gap_sd^2), closest single man
+  gap_sd: 3.0
+  max_kids: 3           # children attached per founding couple at most
+  skill: 0.6            # skill of every founding adult (equal; about the long-run mean of workers)
+  K_pc: 200             # possessions per person at the start (equal; aspiration set to the same)
+
 sim:
   n0: 1000              # founders (single adults, ages uniform in [18, 40])
   years: 150
