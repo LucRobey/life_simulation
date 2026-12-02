@@ -4,6 +4,10 @@ Status: **proposal** (D-008). `ANALYSIS.md` lists *what* we measure; this file s
 is turned into evidence*: what goes in, what comes out, and how the report reads it like a
 research paper (prediction → measurement → verdict), not like a dashboard.
 
+Since D-015 the place where runs are listed, opened, launched and deleted is the app planned in
+`APP.md`. It builds the first version of the run card (`summary.json`, L1) and of the catalog (L4,
+recomputed in memory instead of `catalog.parquet`); the rest of this file is still to do.
+
 ---
 
 ## 1. What a run is, mathematically

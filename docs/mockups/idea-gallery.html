@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Sim Idea Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a fixed rail of ideas on the left, one working mockup per screen on the right. */
+:root{
+  --bg:#edf0f4; --surface:#ffffff; --sunk:#e3e8ee; --ink:#14213a; --muted:#57647c; --line:#cfd6e0;
+  --accent:#0b7a75; --on-accent:#ffffff; --warm:#d98a00; --bad:#c2410c;
+  --c1:#0b7a75; --c2:#d98a00; --c3:#7a4fd0; --c4:#c2410c;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --serif:"Fraunces",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1520; --surface:#172130; --sunk:#111a27; --ink:#e7ecf3; --muted:#97a4b8; --line:#2b384c;
+    --accent:#43c5bc; --on-accent:#06201f; --warm:#f2b84b; --bad:#ff8a5c;
+    --c1:#43c5bc; --c2:#f2b84b; --c3:#b497ff; --c4:#ff8a5c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1520; --surface:#172130; --sunk:#111a27; --ink:#e7ecf3; --muted:#97a4b8; --line:#2b384c;
+  --accent:#43c5bc; --on-accent:#06201f; --warm:#f2b84b; --bad:#ff8a5c;
+  --c1:#43c5bc; --c2:#f2b84b; --c3:#b497ff; --c4:#ff8a5c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:2.1rem;font-weight:700}
+h2{font-size:1.15rem;font-weight:700}
+h3{font-size:1rem;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:.84rem}
+.muted{color:var(--muted)}
+
+nav{background:var(--surface);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.brand{font-family:var(--display);font-weight:700;font-size:1.05rem;padding:0 8px 12px}
+.brand small{display:block;font:400 .78rem var(--body);color:var(--muted)}
+nav .grp{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:12px 8px 2px}
+nav a{display:block;padding:7px 8px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:.93rem;white-space:nowrap}
+nav a:hover{background:var(--sunk)}
+nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+
+main{padding:34px clamp(16px,4vw,48px) 60px;max-width:1120px;width:100%}
+.view{display:flex;flex-direction:column;gap:20px}
+.view[hidden]{display:none}
+.room{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.lead{max-width:65ch;color:var(--muted);font-size:1.05rem}
+.mock{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.mocktag{align-self:flex-start;font:500 .72rem var(--mono);color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.fact{border-top:2px solid var(--ink);padding-top:8px;font-size:.93rem}
+.fact b{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.btn{border:1px solid var(--ink);background:transparent;border-radius:8px;padding:7px 14px;font-weight:600;font-size:.92rem;text-decoration:none;color:var(--ink);display:inline-block}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--sunk);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.eq{font-family:var(--mono);font-size:.82rem;background:var(--surface);border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;overflow-x:auto;white-space:pre}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 .76rem var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.chip.in{border-color:var(--c1);color:var(--c1)} .chip.out{border-color:var(--c2);color:var(--c2)}
+svg{max-width:100%;height:auto;display:block}
+svg text{font-family:var(--body);fill:var(--ink)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:2px 8px;align-items:center;font-size:.85rem}
+.sl label{grid-column:1/3}
+.sl input{width:100%;accent-color:var(--accent)}
+.sl output{font-family:var(--mono);font-size:.8rem;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:6px 12px;font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+
+/* overview */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+.card:hover{border-color:var(--accent)}
+.card svg{background:var(--sunk);border-radius:8px;width:100%}
+.card p{font-size:.88rem;color:var(--muted)}
+
+/* machine */
+.node rect{fill:var(--surface);stroke:var(--ink);stroke-width:1.3}
+.node{cursor:pointer}
+.node.sel rect{fill:var(--ink)} .node.sel text{fill:var(--bg)}
+.edge{stroke:var(--line);stroke-width:1.6;fill:none}
+.edge.in{stroke:var(--c1);stroke-width:2.6} .edge.out{stroke:var(--c2);stroke-width:2.6}
+
+/* atlas */
+.atlas{display:grid;grid-template-columns:auto repeat(7,minmax(34px,1fr));gap:3px;font-family:var(--mono);font-size:.74rem;align-items:center}
+.atlas button{border:0;border-radius:4px;aspect-ratio:1.25;padding:0;font:inherit}
+.atlas button[aria-pressed="true"]{outline:3px solid var(--warm);outline-offset:-1px}
+.atlas .ax{color:var(--muted);text-align:center;padding:0 4px}
+.stat{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font-size:.92rem}
+.stat b{font-family:var(--mono);font-weight:500}
+
+/* saga */
+.strand{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.hit{fill:none;stroke:transparent;stroke-width:13;cursor:pointer}
+.dim{opacity:.13}
+.castgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.cast{background:var(--sunk);border-radius:10px;padding:12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+
+/* gazette */
+.gaz{font-family:var(--serif);border:1px solid var(--ink);padding:18px;background:var(--surface);display:flex;flex-direction:column;gap:12px}
+.gaz .mast{text-align:center;border-bottom:3px double var(--ink);padding-bottom:8px}
+.gaz .mast h2{font:800 2.2rem var(--serif)}
+.gaz .mast div{font:400 .78rem var(--mono);color:var(--muted)}
+.gaz h3{font:800 1.5rem/1.1 var(--serif)}
+.gaz h4{font:600 1.05rem/1.2 var(--serif);margin:0}
+.gaz p{font:400 .92rem/1.5 var(--body)}
+.gaz .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;border-top:1px solid var(--ink);padding-top:12px}
+.gaz .cols>div{display:flex;flex-direction:column;gap:6px}
+.rule{font:400 .72rem var(--mono);color:var(--accent)}
+
+/* games */
+#betsvg{touch-action:none;cursor:crosshair}
+.babies{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.baby{background:var(--sunk);border:2px solid transparent;border-radius:10px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:5px;font-size:.84rem}
+.baby[aria-pressed="true"]{border-color:var(--warm);background:var(--surface)}
+.bar{display:grid;grid-template-columns:74px 1fr;gap:6px;align-items:center;font-size:.74rem;color:var(--muted)}
+.bar span{height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:block}
+.bar span i{display:block;height:100%;background:var(--accent)}
+.fate{border-top:1px solid var(--line);padding-top:5px;font-size:.8rem}
+.note{border-left:3px solid var(--warm);padding:6px 12px;font-size:.9rem;background:var(--sunk);border-radius:4px;max-width:75ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.opt{background:var(--sunk);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:.92rem}
+.opt.rec{background:var(--surface);border:2px solid var(--accent)}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:70ch}
+
+@media (max-width:820px){
+  body{display:block}
+  nav{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);z-index:5;overflow-x:auto}
+  nav .grp,.brand small{display:none} .brand{padding:0 8px 0 0;white-space:nowrap}
+  .split{grid-template-columns:minmax(0,1fr)}
+  h1{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:no-preference){.strand,.edge{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Ideas"><div class="brand">Life Sim<small>Idea gallery</small></div></nav>
+<main>
+
+<section class="view" id="v-overview">
+  <div class="room">Start here</div>
+  <h1>Eight ways to look at a simulated society</h1>
+  <p class="lead">Each card opens a working mockup. Click, drag and move sliders to judge the idea. Apart from the equations in The Machine, the data shown is invented for the mockup.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section class="view" id="v-machine">
+  <div class="mock">
+    <span class="mocktag">real equations and default values from MODEL.md Part A</span>
+    <div class="split">
+      <div>
+        <svg id="graph" viewBox="0 0 600 400" role="img" aria-label="Influence map of the big notions"></svg>
+        <div class="legend" style="margin-top:8px"><span><i style="background:var(--c1)"></i>feeds the selected notion</span><span><i style="background:var(--c2)"></i>fed by the selected notion</span></div>
+      </div>
+      <div class="panel" id="npanel"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-atlas">
+  <div class="mock">
+    <span class="mocktag">mockup · example data</span>
+    <div class="seg" id="atlasSeg" role="group" aria-label="Outcome shown"></div>
+    <div class="split">
+      <div>
+        <div class="atlas" id="atlas"></div>
+        <p class="muted" style="font-size:.84rem;margin-top:8px">Columns: inheritance tax τ. Rows: tuition per day c₁. Each cell would be 30 runs of 150 years. Darker means higher.</p>
+      </div>
+      <div class="panel" id="apanel"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-saga">
+  <div class="mock">
+    <span class="mocktag">mockup · example data</span>
+    <div class="split">
+      <div>
+        <svg id="river" viewBox="0 0 640 380" role="img" aria-label="The Morel family as a river through time"></svg>
+        <div class="legend" style="margin-top:8px"><span><i style="background:var(--c2)"></i>happier life</span><span><i style="background:var(--c3)"></i>less happy life</span><span class="muted">Height is wealth rank. A strand leaves its parent's strand at birth.</span></div>
+      </div>
+      <div class="panel" id="spanel"></div>
+    </div>
+    <h3>Casting: families the app would find for you</h3>
+    <div class="castgrid" id="cast"></div>
+  </div>
+</section>
+
+<section class="view" id="v-gazette">
+  <div class="mock">
+    <span class="mocktag">mockup · example data</span>
+    <div class="gaz">
+      <div class="mast"><h2>La Gazette du Village</h2><div>Decade 9 · years 80 to 90 · seed 42 · 1 184 inhabitants</div></div>
+      <h3>The Morels lose in thirty years what took them ninety to build</h3>
+      <p>Hugo Morel inherited 412 days of food in year 71. His three children split it, none finished upper school, and by year 88 the family sits in the second fifth. <span class="rule">rule: lineage drops 3 fifths within 2 generations</span></p>
+      <div class="cols">
+        <div><h4>Daughter of the poorest house reaches the top fifth</h4><p>Inès Caron, born with nothing, passed both schools on a gift from her grandmother. <span class="rule">rule: rank rise above 0.6 in one life</span></p></div>
+        <div><h4>Bread costs 1.31</h4><p>The village passed 1 300 people and the food price followed. Eleven households now ration. <span class="rule">rule: price record</span></p></div>
+        <div><h4>Married 52 years</h4><p>Paul and Jeanne Besson pooled their money through two bad decades and never went hungry. <span class="rule">rule: longest couple alive</span></p></div>
+        <div><h4>The numbers</h4><p class="mono">births 214 · deaths 171<br>Gini 0.41 (+0.03)<br>mean happiness 0.58<br>diplomas 37 % of adults</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-betting">
+  <div class="mock">
+    <span class="mocktag">mockup · example data</span>
+    <h3>Your bet: how does wealth inequality change with the inheritance tax?</h3>
+    <p class="muted" style="font-size:.92rem">Drag across the chart to draw your curve, then reveal the result.</p>
+    <svg id="betsvg" viewBox="0 0 640 320" role="img" aria-label="Draw your predicted curve"></svg>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" id="betReveal">Reveal the simulation</button>
+      <button class="btn" id="betReset">Start again</button>
+      <span id="betScore" class="mono"></span>
+    </div>
+    <div class="legend"><span><i style="background:var(--c2)"></i>you</span><span><i style="background:var(--c3)"></i>mean-field theory</span><span><i style="background:var(--c1)"></i>simulation, 30 seeds</span></div>
+  </div>
+</section>
+
+<section class="view" id="v-newborn">
+  <div class="mock">
+    <span class="mocktag">mockup · example data</span>
+    <h3>Year 0. Pick the three babies you think will be in the richest fifth at age 50.</h3>
+    <div class="babies" id="babies"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" id="babyRun" disabled>Run 50 years</button>
+      <button class="btn" id="babyReset">Start again</button>
+      <span id="babyScore" class="mono"></span>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-twins">
+  <div class="mock">
+    <span class="mocktag">mockup · example data</span>
+    <div class="split" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div><h3>World A: school costs 0.8 a day</h3><svg id="twA" viewBox="0 0 320 220" role="img" aria-label="Three families in world A"></svg></div>
+      <div><h3>World B: school is free</h3><svg id="twB" viewBox="0 0 320 220" role="img" aria-label="Three families in world B"></svg></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--c1)"></i>Morel</span><span><i style="background:var(--c2)"></i>Caron</span><span><i style="background:var(--c3)"></i>Besson</span><span class="muted">Mean wealth rank of each generation of the same three founding families.</span></div>
+    <p class="note">Only the founders are the same people in both worlds. After the first birth the two histories use different luck, so one pair of worlds is an anecdote. The app would show the pair for the story and 30 pairs for the conclusion.</p>
+  </div>
+</section>
+
+<section class="view" id="v-build">
+  <div class="opts">
+    <div class="opt"><h3>Static pages, as today</h3><p>A script writes one HTML file per run. Simple and needs no server.</p><p class="muted">You cannot move a parameter or launch a run.</p></div>
+    <div class="opt"><h3>Notebook or Streamlit</h3><p>Sliders and charts in an afternoon.</p><p class="muted">Looks generic. Poor fit for the river, the map and the games.</p></div>
+    <div class="opt rec"><h3>Local web app · recommended</h3><p>A small Python server on your machine and a browser front end. The curves are computed by the model's own functions, runs are queued, and every room links to the others.</p><p class="muted">More to build. Each room is still useful alone.</p></div>
+  </div>
+  <h2>Suggested order</h2>
+  <ol class="steps">
+    <li><b>The Saga and the Gazette.</b> The logs already hold everything they need. Names are the only new ingredient.</li>
+    <li><b>The Machine.</b> The influence map comes from what each system declares it reads and writes. Workbenches call the real functions.</li>
+    <li><b>A batch runner.</b> It runs many seeds and many knob values overnight, since one 150-year run takes about 6 minutes.</li>
+    <li><b>The Atlas, the Betting Book, Adopt a Newborn and Twin Worlds.</b> They all read what the batch runner produces.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const IDEAS=[
+ {id:'machine',grp:'Rules',title:'The Machine',lead:'A map of the big notions and what drives them. Click a notion to read its equation, see what feeds it, and move its parameters.',
+  facts:['Which notions exist, what impacts each one, and how strongly.','Nothing new from the simulation. The map is generated from the systems.','Medium'],
+  thumb:'<rect x="14" y="14" width="40" height="16" rx="4"/><rect x="80" y="14" width="40" height="16" rx="4"/><rect x="46" y="54" width="40" height="16" rx="4"/><path d="M54 22h26M100 30 76 54M56 54 38 30"/>'},
+ {id:'atlas',grp:'Results',title:'The Atlas',lead:'A map of worlds. Two parameters are the axes and each cell is a society. Tipping points show as a border between regions.',
+  facts:['How two rules combine, and where the society tips into another regime.','A batch runner and one night of computing per map.','Large'],
+  thumb:'<g stroke="none">'+[0,1,2,3,4].map(i=>[0,1,2].map(j=>`<rect x="${14+i*22}" y="${10+j*22}" width="20" height="20" opacity="${.15+.17*((i+2-j)%5)}" fill="currentColor"/>`).join('')).join('')+'</g>'},
+ {id:'saga',grp:'Families',title:'The Saga',lead:'One family drawn as a river through time. Every person has a name, and every strand can be clicked. The app also proposes families worth following.',
+  facts:['Do rich families stay rich, and what a rise or a fall looks like from inside.','Names for people. Everything else is already in the logs.','Medium'],
+  thumb:'<path d="M10 60C40 60 40 40 70 40S100 20 126 18M40 52C60 62 90 66 126 64M70 40C90 44 100 46 126 42"/>'},
+ {id:'gazette',grp:'Families',title:'The Gazette',lead:'A front page for each decade, written from the event log. Each headline is produced by a rule you can read.',
+  facts:['What happened in this run that is worth a look, without scanning charts.','A list of headline rules applied to events and yearly snapshots.','Small'],
+  thumb:'<path d="M14 16h108M14 28h70M14 40h30M54 40h30M94 40h28M14 52h30M54 52h30M94 52h28M14 64h30M54 64h30"/>'},
+ {id:'betting',grp:'Games',title:'The Betting Book',lead:'Before a result is shown, you draw the curve you expect. The simulation and the theory are then drawn on top, and all three are scored.',
+  facts:['Is your intuition better than the mean-field math? Where does each one fail?','Batch results for the knob, and a prediction from theory where one exists.','Medium'],
+  thumb:'<path d="M12 22C50 26 90 44 126 62"/><path d="M12 34 50 36 88 40 126 44" stroke-dasharray="4 4"/>'},
+ {id:'newborn',grp:'Games',title:'Adopt a Newborn',lead:'You see babies at birth with their genes and their parents\' wealth. You bet on their future, then the run plays.',
+  facts:['What decides a life here: genes, parents\' money or luck.','Any finished run. The bet is hidden history, revealed later.','Small'],
+  thumb:'<g><circle cx="30" cy="40" r="13"/><circle cx="68" cy="40" r="13"/><circle cx="106" cy="40" r="13"/></g><path d="M62 40l5 5 8-10"/>'},
+ {id:'twins',grp:'Games',title:'Twin Worlds',lead:'The same founders live twice, with one rule changed. The two histories are shown side by side.',
+  facts:['What one rule does to the same starting families.','Two runs from one seed for the story, many pairs for the proof.','Small once the batch runner exists'],
+  thumb:'<path d="M10 56 30 46 50 50M10 24 30 30 50 20M86 56 106 40 126 26M86 24 106 28 126 34"/><path d="M68 8v64" stroke-dasharray="3 4"/>'},
+ {id:'build',grp:'Plan',title:'How to build it',lead:'Three ways to host these ideas, and the order I would build them in.',facts:null,
+  thumb:'<path d="M16 60h24V44h24V28h24V14h30"/>'}
+];
+const FACT_LABELS=['Answers','Needs','Size'];
+
+/* ---------- shell: nav, headers, routing ---------- */
+(function shell(){
+  const nav=$('#nav'); let grp='';
+  nav.insertAdjacentHTML('beforeend','<a href="#overview" data-v="overview">Overview</a>');
+  IDEAS.forEach((d,i)=>{
+    if(d.grp!==grp){grp=d.grp;nav.insertAdjacentHTML('beforeend',`<div class="grp">${grp}</div>`)}
+    nav.insertAdjacentHTML('beforeend',`<a href="#${d.id}" data-v="${d.id}">${d.title}</a>`);
+    $('#cards').insertAdjacentHTML('beforeend',`<a class="card" href="#${d.id}"><svg viewBox="0 0 136 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${d.thumb}</svg><div class="room">${d.grp}</div><h2>${d.title}</h2><p>${d.lead}</p></a>`);
+    const sec=$('#v-'+d.id);
+    sec.insertAdjacentHTML('afterbegin',`<div class="room">${d.grp}</div><h1>${d.title}</h1><p class="lead">${d.lead}</p>`);
+    if(d.facts) sec.insertAdjacentHTML('beforeend','<div class="facts">'+d.facts.map((f,k)=>`<div class="fact"><b>${FACT_LABELS[k]}</b>${f}</div>`).join('')+'</div>');
+    const prev=i?IDEAS[i-1]:{id:'overview',title:'Overview'}, next=IDEAS[i+1];
+    sec.insertAdjacentHTML('beforeend',`<div class="pager"><a class="btn" href="#${prev.id}">← ${prev.title}</a>${next?`<a class="btn primary" href="#${next.id}">${next.title} →</a>`:'<a class="btn primary" href="#overview">Back to overview</a>'}</div>`);
+  });
+  function route(){
+    let v=location.hash.slice(1); if(!document.getElementById('v-'+v)) v='overview';
+    document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+    nav.querySelectorAll('a').forEach(a=>{if(a.dataset.v===v){a.setAttribute('aria-current','page');a.scrollIntoView({block:'nearest',inline:'nearest'})}else a.removeAttribute('aria-current')});
+    window.scrollTo(0,0);
+  }
+  addEventListener('hashchange',route); route();
+})();
+
+/* ---------- generic line plot ---------- */
+function plot(series,{x0,x1,xl,W=520,H=230,marks=[]}){
+  const L=40,R=10,T=10,B=30,n=60; let lo=Infinity,hi=-Infinity;
+  const pts=series.map(s=>{const a=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=s.fn(x);if(isFinite(y)){a.push([x,y]);lo=Math.min(lo,y);hi=Math.max(hi,y)}}return a});
+  if(hi-lo<1e-9){hi+=.5;lo-=.5} const pad=(hi-lo)*.06; lo-=pad;hi+=pad;
+  const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let k=0;k<=4;k++){const y=lo+(hi-lo)*k/4;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)" stroke-width="1"/><text x="${L-5}" y="${Y(y)+4}" text-anchor="end" font-size="10" style="fill:var(--muted)">${y.toFixed(2)}</text>`}
+  for(let k=0;k<=4;k++){const x=x0+(x1-x0)*k/4;s+=`<text x="${X(x)}" y="${H-14}" text-anchor="middle" font-size="10" style="fill:var(--muted)">${+x.toFixed(2)}</text>`}
+  s+=`<text x="${(L+W-R)/2}" y="${H-1}" text-anchor="middle" font-size="11">${xl}</text>`;
+  pts.forEach((a,i)=>{s+=`<path d="M${a.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${series[i].c}" stroke-width="${series[i].w||2}"/>`});
+  marks.forEach(m=>{s+=`<circle cx="${X(m[0])}" cy="${Y(m[1])}" r="5" fill="var(--warm)" stroke="var(--surface)" stroke-width="2"/>`});
+  return s+'</svg>';
+}
+
+/* ---------- The Machine ---------- */
+(function machine(){
+  const P={phi:2,kS:1,j0:.2,wF:.5,k0:1,eps:.01,L0:.3,dS:.3,gmin:.9,gmax:.995,R:65,sfloor:.5,Nsec:30};
+  const effortTerms=p=>{
+    const w0=P.phi,k=P.k0*(1.5-p.D),g=P.gmin+(P.gmax-P.gmin)*.5,T=Math.max(1,P.R-p.age),G=(1-g**T)/(1-g),Lr=P.L0;
+    const money=e=>p.lam*w0*(1+P.kS*p.S)*(.5+.5*e);
+    const skill=e=>p.lam*w0*P.kS*(.5+.5*e)*G*(Lr*e*(1-p.S)-P.dS*(1-e)*p.S);
+    const joy=e=>Math.log(1+P.j0*p.G*e);
+    const fat=e=>k*e>=1?NaN:P.wF*Math.log(1-k*e+P.eps);
+    return {money,skill,joy,fat,tot:e=>money(e)+skill(e)+joy(e)+fat(e)};
+  };
+  const N={
+   skill:{x:80,y:60,name:'Skill',eq:'dS/dt = L·e·(1−S) − δ_S·(1−e)·S\nS* = L·e / (L·e + δ_S·(1−e))',params:['L₀ 0.3','δ_S 0.3','α 0'],
+     bench:{xl:'effort e',x0:0,x1:1,sl:[['I','intelligence I',0,1,.5],['dS','skill decay δ_S',.05,.6,.3]],
+       series:p=>[{c:'var(--c1)',fn:e=>{const L=P.L0*(.5+p.I);return L*e/(L*e+p.dS*(1-e)||1)}}],legend:['long-run skill S*'],
+       read:p=>'Long-run skill depends on effort, not on where you started.'}},
+   wage:{x:240,y:60,name:'Wage',eq:'w = Φ·p₀·(1 + κ_S·S)·(0.5 + 0.5·e)',params:['Φ 2.0','κ_S 1.0','κ_E 0.3'],
+     bench:{xl:'effort e',x0:0,x1:1,sl:[['S','skill S',0,1,.5],['phi','subsistence ratio Φ',1,3,2]],
+       series:p=>[{c:'var(--c1)',fn:e=>p.phi*(1+P.kS*p.S)*(.5+.5*e)}],legend:['wage in days of food per day'],read:p=>`At full effort: ${(p.phi*(1+p.S)).toFixed(2)} days of food per day.`}},
+   money:{x:400,y:60,name:'Money',eq:'p_food·Σf + p_comfort·c + m\' = M',params:['m₀ 30','τ 0','pension 0.6'],text:'Money has no value of its own. Each day the household splits it between food, comfort and savings so that one more coin is worth the same in every use.'},
+   lambda:{x:240,y:170,name:'λ, worth of a coin',eq:'λ = marginal ln H of one more coin\nfound by bisection on the budget',params:['λ_min 1e-6','λ_max 1000'],text:'The shadow price of money. High for a poor household, low for a rich one. It is the single number that tells a worker how much the next coin matters.'},
+   effort:{x:80,y:170,name:'Effort',eq:'U(e) = λ·w(e) + λ·∂w/∂S·Γ·ΔS(e)\n     + ln(1 + j·e) + ω_F·ln(1 − F*(e) + ε)',params:['β_e 200','j₀ 0.2','ω_F 0.5','k₀ 1.0'],
+     bench:{xl:'effort e',x0:0,x1:1,sl:[['lam','λ, worth of a coin',-2,0,-1,'log'],['D','discipline D',0,1,.5],['G','engagement G',0,1,.5],['S','skill S',0,1,.4],['age','age',18,64,30,'int']],
+       series:p=>{const t=effortTerms(p);return [{c:'var(--c1)',fn:t.money},{c:'var(--c3)',fn:t.skill},{c:'var(--c2)',fn:t.joy},{c:'var(--c4)',fn:t.fat},{c:'var(--ink)',w:3,fn:t.tot}]},
+       legend:['money today','future wages from skill','joy of work','fatigue','total U(e)'],
+       best:p=>{const t=effortTerms(p);let b=0,bu=-Infinity;for(let i=0;i<=10;i++){const u=t.tot(i/10);if(isFinite(u)&&u>bu){bu=u;b=i/10}}return [b,bu]},
+       read:(p,b)=>`Chosen effort: ${b[0].toFixed(1)}. Raise λ (a poorer household) and watch the choice move right.`}},
+   fatigue:{x:80,y:290,name:'Fatigue',eq:'F ← F + f_work·k·e − r_rest·F\nF*(e) = k·e,   k = k₀·(1.5 − D)',params:['f_work 0.10','r_rest 0.10','k₀ 1.0'],
+     bench:{xl:'effort e',x0:0,x1:1,sl:[['D','discipline D',0,1,.5]],series:p=>[{c:'var(--c4)',fn:e=>Math.min(1,(1.5-p.D)*e)}],legend:['steady fatigue F*'],
+       read:p=>`Highest effort this person can sustain: ${Math.min(1,1/(1.5-p.D)).toFixed(2)}.`}},
+   food:{x:520,y:130,name:'Food',eq:'s_h = max(0, 1 − h)\nh ← h + r_h each day, one unit removes r_h',params:['r_h 0.25','h_starve 0.9','η 1.0'],text:'Food saturates. A household rations only when it cannot feed everyone, and then it spends everything on food.'},
+   comfort:{x:520,y:210,name:'Comfort',eq:'s_c = (1 + κ) / (2 + κ + a)\na ← a + λ_a·(κ − a)',params:['δ_K 0.002','λ₀ 0.005','w_c0 0.4'],
+     bench:{xl:'possessions per person κ',x0:0,x1:600,sl:[['a','aspiration a (what you are used to)',0,600,200,'int']],series:p=>[{c:'var(--c1)',fn:k=>(1+k)/(2+k+p.a)}],legend:['comfort satisfaction s_c'],
+       read:p=>'Satisfaction is one half when you own what you are used to. Aspiration then catches up.'}},
+   security:{x:520,y:290,name:'Security',eq:'s_s = 1 − (1 − s_floor)·exp(−m / (n·N_sec·p_food))',params:['N_sec 30','s_floor 0.5','T_sec 30'],
+     bench:{xl:'savings, in days of food per person',x0:0,x1:120,sl:[['Nsec','security scale N_sec',5,90,30,'int'],['sf','floor s_floor',0,.9,.5]],series:p=>[{c:'var(--c1)',fn:m=>1-(1-p.sf)*Math.exp(-m/p.Nsec)}],legend:['security satisfaction s_s'],
+       read:p=>`With ${p.Nsec} days saved, security is ${(1-(1-p.sf)/Math.E).toFixed(2)}.`}},
+   happy:{x:300,y:350,name:'Happiness',eq:'H = exp( Σ ω_k·ln(s_k + ε) ) · (1 + j·e)',params:['w_h 1.0','w_F 0.5','w_c0 0.4','w_s 0.4','ε 0.01'],text:'A weighted geometric mean. One need close to zero drags everything down, whatever the others are. That is where priorities come from.'}
+  };
+  const E=[['effort','skill'],['skill','wage'],['effort','wage'],['wage','money'],['money','lambda'],['lambda','effort'],['money','food'],['money','comfort'],['money','security'],['effort','fatigue'],['food','happy'],['comfort','happy'],['security','happy'],['fatigue','happy'],['effort','happy']];
+  const hw=64,hh=17,svg=$('#graph'); let sel='effort'; const vals={};
+  function draw(){
+    let s='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>';
+    E.forEach(([a,b])=>{const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,t=Math.min(hw/Math.abs(dx||1e-9),hh/Math.abs(dy||1e-9))+.02;
+      s+=`<line class="edge ${b===sel?'in':a===sel?'out':''}" marker-end="url(#ah)" x1="${A.x+dx*t}" y1="${A.y+dy*t}" x2="${B.x-dx*t}" y2="${B.y-dy*t}"/>`});
+    for(const k in N){const n=N[k];s+=`<g class="node ${k===sel?'sel':''}" data-k="${k}" tabindex="0" role="button" aria-label="${n.name}"><rect x="${n.x-hw}" y="${n.y-hh}" width="${hw*2}" height="${hh*2}" rx="8"/><text x="${n.x}" y="${n.y+4.5}" text-anchor="middle" font-size="13" font-weight="600">${n.name}</text></g>`}
+    svg.innerHTML=s;
+  }
+  function panel(){
+    const n=N[sel],ins=E.filter(e=>e[1]===sel).map(e=>N[e[0]].name),outs=E.filter(e=>e[0]===sel).map(e=>N[e[1]].name);
+    let h=`<h2>${n.name}</h2><div class="eq">${n.eq}</div>
+      <div class="chips">${ins.map(x=>`<span class="chip in">← ${x}</span>`).join('')}${outs.map(x=>`<span class="chip out">→ ${x}</span>`).join('')}</div>
+      <div class="chips">${n.params.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`;
+    if(n.bench){h+=`<div id="bplot"></div><div class="legend">${n.bench.legend.map((l,i)=>`<span><i style="background:${n.bench.series({lam:.1,D:.5,G:.5,S:.4,age:30,I:.5,dS:.3,phi:2,a:200,Nsec:30,sf:.5})[i].c}"></i>${l}</span>`).join('')}</div><p id="bread" style="font-size:.9rem;font-weight:500"></p>`;
+      n.bench.sl.forEach(([id,lab,mn,mx,v])=>{h+=`<div class="sl"><label for="s_${id}">${lab}</label><input type="range" id="s_${id}" min="${mn}" max="${mx}" step="${(mx-mn)/100}" value="${vals[sel+id]??v}"><output id="o_${id}"></output></div>`})}
+    else h+=`<p style="font-size:.92rem">${n.text}</p><p class="muted" style="font-size:.84rem">Try Effort, Comfort, Security, Skill, Wage or Fatigue for a live workbench.</p>`;
+    $('#npanel').innerHTML=h;
+    if(n.bench){n.bench.sl.forEach(s=>$('#s_'+s[0]).addEventListener('input',bench));bench()}
+  }
+  function bench(){
+    const b=N[sel].bench,p={};
+    b.sl.forEach(([id,,,,,kind])=>{let v=+$('#s_'+id).value;vals[sel+id]=v;if(kind==='log')v=10**v;if(kind==='int')v=Math.round(v);p[id]=v;$('#o_'+id).textContent=kind==='int'?v:v.toFixed(2)});
+    const best=b.best?b.best(p):null;
+    $('#bplot').innerHTML=plot(b.series(p),{x0:b.x0,x1:b.x1,xl:b.xl,marks:best?[best]:[]});
+    $('#bread').textContent=b.read(p,best);
+  }
+  const pick=e=>{const g=e.target.closest('.node');if(g&&(e.type==='click'||e.key==='Enter'||e.key===' ')){e.preventDefault();sel=g.dataset.k;draw();panel()}};
+  svg.addEventListener('click',pick);svg.addEventListener('keydown',pick);
+  draw();panel();
+})();
+
+/* ---------- The Atlas ---------- */
+(function atlas(){
+  const taus=[0,.15,.3,.45,.6,.75,.9],cs=[1.2,1,.8,.6,.4,.2,0];
+  const trap=(t,c)=>1/(1+Math.exp(-14*(c-.55*t-.55)));
+  const F={
+    'Persistence λ₂':{f:(t,c)=>.22+.32*c*(1-.6*t)+.22*trap(t,c),lo:.2,hi:.85,help:'How long a family\'s origin keeps mattering. 0 means none, 1 means forever.'},
+    'Wealth Gini':{f:(t,c)=>.3+.14*c-.14*t+.12*trap(t,c),lo:.15,hi:.62,help:'Inequality of wealth between households.'},
+    'Mean happiness':{f:(t,c)=>.6-.05*c+.02*t-.08*trap(t,c),lo:.44,hi:.63,help:'Average happiness H of adults.'}
+  };
+  let cur='Persistence λ₂',sel=[2,2];
+  $('#atlasSeg').innerHTML=Object.keys(F).map(k=>`<button aria-pressed="${k===cur}" data-k="${k}">${k}</button>`).join('');
+  $('#atlasSeg').addEventListener('click',e=>{if(e.target.dataset.k){cur=e.target.dataset.k;[...e.currentTarget.children].forEach(b=>b.setAttribute('aria-pressed',b===e.target));draw()}});
+  function draw(){
+    const m=F[cur];let h='<div></div>'+taus.map(t=>`<div class="ax">${t}</div>`).join('');
+    cs.forEach((c,j)=>{h+=`<div class="ax">${c.toFixed(1)}</div>`;taus.forEach((t,i)=>{const v=m.f(t,c),p=Math.round(8+88*(v-m.lo)/(m.hi-m.lo));
+      h+=`<button data-i="${i}" data-j="${j}" aria-pressed="${sel[0]===i&&sel[1]===j}" aria-label="tax ${t}, tuition ${c}: ${v.toFixed(2)}" style="background:color-mix(in oklab,var(--accent) ${p}%,var(--surface));color:${p>52?'var(--on-accent)':'var(--ink)'}">${v.toFixed(2).slice(1)}</button>`})});
+    $('#atlas').innerHTML=h;
+    const t=taus[sel[0]],c=cs[sel[1]],tr=trap(t,c);
+    $('#apanel').innerHTML=`<h2>World τ = ${t}, c₁ = ${c.toFixed(1)}</h2><p class="muted" style="font-size:.86rem">${m.help}</p>`+
+      Object.keys(F).map(k=>`<div class="stat"><span>${k}</span><b>${F[k].f(t,c).toFixed(2)} ± 0.03</b></div>`).join('')+
+      `<p style="font-size:.92rem">${tr>.6?'Poverty-trap region: wealth splits into two groups that rarely mix.':tr>.3?'On the border. Some seeds fall into the trap and some do not, which is why this cell deserves more runs.':'Mobile region: origin fades within a few generations.'}</p>
+      <a class="btn" href="#saga">Follow a family from this world →</a>`;
+  }
+  $('#atlas').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sel=[+b.dataset.i,+b.dataset.j];draw()}});
+  draw();
+})();
+
+/* ---------- The Saga ---------- */
+(function saga(){
+  let seed=11;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const NAMES=['Louis','Jeanne','Hugo','Inès','Paul','Léa','Marc','Rose','Jules','Alice','Noé','Clara','Félix','Anna','Théo','Lucie','Yann','Emma','Abel','Zoé','Rémi','Nina'];
+  const clip=x=>Math.max(.03,Math.min(.97,x)),people=[];let ni=0;
+  function make(parent,born,r0,gen){
+    const level=clip((parent?.55*parent.level+.45*.5:.38)+(rnd()-.5)*.5+(gen===1?.18:0)-(gen===3?.2:0));
+    const p={id:people.length,name:NAMES[ni++%NAMES.length],parent,born,death:born+56+Math.floor(rnd()*32),level,gen,H:clip(.75-.5*Math.abs(level-.55)+(rnd()-.5)*.45),kids:[],path:[]};
+    people.push(p);let r=r0;
+    for(let y=born;y<=p.death;y+=4){if(y-born>16)r=clip(r+.22*(level-r)+(rnd()-.5)*.09);else if(parent)r=parent.at(y)??r;p.path.push([y,r])}
+    p.at=y=>{let b=null;for(const q of p.path)if(q[0]<=y)b=q[1];return y>p.death?null:b};
+    if(gen<4){const n=gen===0?2:1+Math.floor(rnd()*2.2);for(let k=0;k<n&&people.length<21;k++){const by=born+24+Math.floor(rnd()*11)+k*3;if(by<150)p.kids.push(make(p,by,p.at(by)??r,gen+1))}}
+    return p;
+  }
+  make(null,-24,.3,0);
+  const W=640,Hh=380,L=44,R=12,T=14,B=34,X=y=>L+Math.max(0,Math.min(160,y))/160*(W-L-R),Y=r=>T+(1-r)*(Hh-T-B);
+  const Q=['poorest fifth','second fifth','middle fifth','fourth fifth','richest fifth'],q=r=>Q[Math.min(4,Math.floor(r*5))];
+  let sel=people[0];
+  function draw(){
+    const fam=new Set();let a=sel;while(a){fam.add(a.id);a=a.parent}(function d(p){fam.add(p.id);p.kids.forEach(d)})(sel);
+    let s='';for(let k=0;k<=5;k++){s+=`<line x1="${L}" x2="${W-R}" y1="${Y(k/5)}" y2="${Y(k/5)}" stroke="var(--line)"/>`}
+    ['poorest','','middle','','richest'].forEach((t,k)=>{if(t)s+=`<text x="${L-6}" y="${Y(k/5+.1)+4}" text-anchor="end" font-size="10" style="fill:var(--muted)">${t}</text>`});
+    for(let y=0;y<=160;y+=40)s+=`<text x="${X(y)}" y="${Hh-14}" text-anchor="middle" font-size="10" style="fill:var(--muted)">year ${y}</text>`;
+    people.forEach(p=>{const pts=p.path.filter(a=>a[0]>=-4&&a[0]<=162);if(pts.length<2)return;const d='M'+pts.map(a=>X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('L');
+      const col=`color-mix(in oklab,var(--c2) ${Math.round(p.H*100)}%,var(--c3))`,end=pts[pts.length-1];
+      s+=`<g class="${fam.has(p.id)?'':'dim'}"><path class="strand" d="${d}" stroke="${col}" ${p===sel?'stroke-width="5"':''}/>${p.death<=160?`<circle cx="${X(end[0])}" cy="${Y(end[1])}" r="3" fill="${col}"/>`:''}${p===sel?`<text x="${Math.min(W-60,X(pts[Math.floor(pts.length/2)][0]))}" y="${Y(pts[Math.floor(pts.length/2)][1])-9}" font-size="12" font-weight="600">${p.name}</text>`:''}<path class="hit" d="${d}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.name} Morel"/></g>`});
+    $('#river').innerHTML=s;
+    const a0=sel.at(sel.born+24)??sel.path[0][1],a1=sel.path[sel.path.length-1][1],dq=Math.floor(a1*5)-Math.floor(a0*5);
+    $('#spanel').innerHTML=`<h2>${sel.name} Morel</h2><p class="mono">born year ${sel.born} · ${sel.death>160?'alive at year 160':'died at '+(sel.death-sel.born)} · generation ${sel.gen+1}</p>
+      <div class="stat"><span>Started adult life in</span><b>${q(a0)}</b></div><div class="stat"><span>Ended in</span><b>${q(a1)}</b></div>
+      <div class="stat"><span>Happiness over life</span><b>${sel.H.toFixed(2)}</b></div><div class="stat"><span>Children</span><b>${sel.kids.map(k=>k.name).join(', ')||'none'}</b></div>
+      <p style="font-size:.92rem">${dq>0?`Climbed ${dq} fifth${dq>1?'s':''} in one lifetime.`:dq<0?`Fell ${-dq} fifth${dq<-1?'s':''} in one lifetime.`:'Stayed in the class of the family home.'} ${sel.parent?`Child of ${sel.parent.name}.`:'Founder of the line.'}</p>
+      <p class="muted" style="font-size:.84rem">Click any strand. The app would open the full narrated life from here, with each decision explained by its equation.</p>`;
+  }
+  const pick=e=>{const id=e.target.dataset?.id;if(id!=null&&(e.type==='click'||e.key==='Enter')){sel=people[+id];draw()}};
+  $('#river').addEventListener('click',pick);$('#river').addEventListener('keydown',pick);draw();
+  const CAST=[['The fall','Morel',[.9,.85,.6,.3,.25],'Top fifth for two generations, then an inheritance split three ways.'],['The climb','Caron',[.1,.2,.45,.7,.85],'Three generations of school paid by gifts from grandparents.'],['The floor','Petit',[.12,.1,.15,.08,.12],'Never left the poorest fifth. No child ever enrolled.'],['The gene that spread','Besson',[.5,.55,.5,.6,.55],'Carries the warmth gene of 31 % of the village by year 150.']];
+  $('#cast').innerHTML=CAST.map(([t,n,r,txt],i)=>`<div class="cast"><svg viewBox="0 0 160 46" aria-hidden="true"><path d="M${r.map((v,k)=>(8+k*36)+' '+(42-v*38)).join('L')}" fill="none" stroke="var(--c${i%4+1})" stroke-width="2.5"/>${r.map((v,k)=>`<circle cx="${8+k*36}" cy="${42-v*38}" r="3" fill="var(--c${i%4+1})"/>`).join('')}</svg><b>${t}</b><span class="mono">the ${n} family</span><span class="muted">${txt}</span></div>`).join('');
+})();
+
+/* ---------- The Betting Book ---------- */
+(function betting(){
+  const svg=$('#betsvg'),W=640,H=320,L=48,R=14,T=14,B=40,xs=[0,.15,.3,.45,.6,.75,.9],y0=.15,y1=.7;
+  const X=t=>L+t/.9*(W-L-R),Y=g=>T+(y1-g)/(y1-y0)*(H-T-B);
+  const truth=t=>.53-.2*t**1.6-.02*Math.sin(t*6),theory=t=>.5-.17*t;
+  let you,shown;
+  function reset(){you=xs.map(()=>.42);shown=false;$('#betScore').textContent='';draw()}
+  const line=(f,c,extra='')=>`<path d="M${xs.map((t,i)=>X(t)+' '+Y(typeof f==='function'?f(t):f[i])).join('L')}" fill="none" stroke="${c}" stroke-width="3" ${extra}/>`;
+  function draw(){
+    let s='';for(let g=.2;g<=.7001;g+=.1)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(g)+4}" text-anchor="end" font-size="11" style="fill:var(--muted)">${g.toFixed(1)}</text>`;
+    xs.forEach(t=>s+=`<text x="${X(t)}" y="${H-20}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${t}</text>`);
+    s+=`<text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle" font-size="12">inheritance tax τ</text><text x="12" y="${T+4}" font-size="12">Gini</text>`;
+    if(shown){s+=`<path d="M${xs.map(t=>X(t)+' '+Y(truth(t)+.03)).join('L')}L${xs.slice().reverse().map(t=>X(t)+' '+Y(truth(t)-.03)).join('L')}z" fill="var(--c1)" opacity=".18"/>`+line(theory,'var(--c3)','stroke-dasharray="7 5"')+line(truth,'var(--c1)')}
+    s+=line(you,'var(--c2)')+you.map((g,i)=>`<circle cx="${X(xs[i])}" cy="${Y(g)}" r="6" fill="var(--c2)" stroke="var(--surface)" stroke-width="2"/>`).join('');
+    svg.innerHTML=s;
+  }
+  let down=false;
+  function move(e){if(!down||shown)return;const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;
+    let bi=0;xs.forEach((t,i)=>{if(Math.abs(X(t)-px)<Math.abs(X(xs[bi])-px))bi=i});you[bi]=Math.max(y0,Math.min(y1,y1-(py-T)/(H-T-B)*(y1-y0)));draw()}
+  svg.addEventListener('pointerdown',e=>{down=true;svg.setPointerCapture(e.pointerId);move(e)});svg.addEventListener('pointermove',move);
+  svg.addEventListener('pointerup',()=>down=false);svg.addEventListener('pointercancel',()=>down=false);
+  $('#betReveal').addEventListener('click',()=>{shown=true;draw();const err=f=>xs.reduce((a,t,i)=>a+Math.abs((typeof f==='function'?f(t):f[i])-truth(t)),0)/xs.length*100;
+    const a=err(you),b=err(theory);$('#betScore').textContent=`Mean error in Gini points: you ${a.toFixed(1)}, theory ${b.toFixed(1)}. ${a<b?'You beat the theory.':'The theory wins this round.'}`});
+  $('#betReset').addEventListener('click',reset);reset();
+})();
+
+/* ---------- Adopt a Newborn ---------- */
+(function newborn(){
+  const B=[['Inès',1,[.9,.7,.5,.6],.78,.61,3,'Smart and poor. A grandmother\'s gift paid for school.',true],
+           ['Hugo',5,[.4,.3,.6,.5],.52,.48,2,'Rich start, low discipline. Slid to the middle by 40.',false],
+           ['Léa',4,[.7,.8,.8,.3],.93,.44,1,'Top of the village. Works at full effort, rarely happy.',true],
+           ['Marc',2,[.8,.4,.3,.7],.31,.66,4,'Passed the school test but the family could not pay.',false],
+           ['Rose',3,[.5,.9,.4,.8],.84,.72,3,'Average gifts, very disciplined. Steady climb for 30 years.',true],
+           ['Jules',5,[.6,.6,.7,.4],.71,.55,2,'Comfortable all his life, just under the top fifth.',false]];
+  const TR=['intelligence','discipline','ambition','warmth'],QN=['','poorest fifth','second fifth','middle fifth','fourth fifth','richest fifth'];
+  let pick=new Set(),done=false;
+  function draw(){
+    $('#babies').innerHTML=B.map((b,i)=>`<button class="baby" data-i="${i}" aria-pressed="${pick.has(i)}"><h3>${b[0]}</h3><span class="mono">parents: ${QN[b[1]]}</span>${b[2].map((v,k)=>`<div class="bar">${TR[k]}<span><i style="width:${v*100}%"></i></span></div>`).join('')}${done?`<div class="fate"><b style="color:${b[7]?'var(--accent)':'var(--bad)'}">${b[7]?'Top fifth at 50':'Not in the top fifth'}</b><br>rank ${b[3].toFixed(2)} · happiness ${b[4].toFixed(2)} · ${b[5]} children<br><span class="muted">${b[6]}</span></div>`:''}</button>`).join('');
+    $('#babyRun').disabled=done||pick.size!==3;
+  }
+  $('#babies').addEventListener('click',e=>{const b=e.target.closest('.baby');if(!b||done)return;const i=+b.dataset.i;pick.has(i)?pick.delete(i):pick.size<3&&pick.add(i);draw()});
+  $('#babyRun').addEventListener('click',()=>{done=true;const n=[...pick].filter(i=>B[i][7]).length;$('#babyScore').textContent=`You found ${n} of 3. Betting on parents' wealth alone finds 1 of 3 here, and betting on discipline finds 2.`;draw()});
+  $('#babyReset').addEventListener('click',()=>{pick=new Set();done=false;$('#babyScore').textContent='';draw()});draw();
+})();
+
+/* ---------- Twin Worlds ---------- */
+(function twins(){
+  const D={twA:[[.85,.86,.8,.84,.82],[.15,.18,.14,.2,.16],[.5,.42,.55,.4,.46]],twB:[[.85,.74,.62,.66,.55],[.15,.34,.52,.6,.68],[.5,.56,.44,.58,.5]]};
+  for(const id in D){let s='';for(let k=0;k<=4;k++)s+=`<text x="${40+k*66}" y="212" text-anchor="middle" font-size="10" style="fill:var(--muted)">gen ${k+1}</text>`;
+    [0,.5,1].forEach((r,i)=>s+=`<line x1="34" x2="312" y1="${190-r*175}" y2="${190-r*175}" stroke="var(--line)"/><text x="30" y="${194-r*175}" text-anchor="end" font-size="10" style="fill:var(--muted)">${['poor','','rich'][i]}</text>`);
+    D[id].forEach((f,i)=>{s+=`<path d="M${f.map((r,k)=>(40+k*66)+' '+(190-r*175)).join('L')}" fill="none" stroke="var(--c${i+1})" stroke-width="3"/>`+f.map((r,k)=>`<circle cx="${40+k*66}" cy="${190-r*175}" r="4" fill="var(--c${i+1})" stroke="var(--surface)" stroke-width="1.5"/>`).join('')});
+    $('#'+id).innerHTML=s}
+})();
+</script>
+</body>
+</html>

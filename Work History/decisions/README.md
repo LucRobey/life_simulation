@@ -17,6 +17,7 @@
 | [D-012](D-012-love-market.md) | 2026-12-01 | Love market: 7 preference genes, relative perception, two-sided acceptance, no age limit | Accepted |
 | [D-013](D-013-indexed-pension.md) | 2026-12-01 | Pension indexed on the food price (1.2 days of food), so old-age starvation does not set the population | Accepted |
 | [D-014](D-014-stable-founders.md) | 2026-12-02 | Founders from the stationary age pyramid, in viable families, still equal in endowment | Accepted |
+| [D-015](D-015-local-app.md) | 2026-12-03 | One local app (rules, results, families, games; launch and delete runs), planned in `docs/APP.md` | Accepted (plan only) |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.
@@ -26,5 +27,7 @@
   wage information, envy θ). Not built in v1.
 - **Savings and retirement:** v1 saves only for "security" over 30 days and relies on an outside
   pension. Real planning needs the Bellman module. Should the pension stay?
+- **The app:** defaults to confirm and three open questions in `docs/APP.md` §11 (classic views
+  as rooms? headline numbers? launch the 20-seed baseline?).
 - **Calibration targets:** what should a "realistic" run look like (share of hungry people,
   birth rate, Gini)? Φ = 2.0 is a first guess.

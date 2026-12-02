@@ -9,6 +9,8 @@ eat, love, study, work, earn and spend money, age, die and pass on wealth. The g
 - `docs/MODEL.md` — the full mathematical specification (source of truth for every rule)
 - `docs/PARAMETERS.md` — every parameter with a starting value
 - `docs/ANALYSIS.md` — what we measure, the experiments, and the hypotheses to test
+- `docs/APP.md` — build plan of the local app (rooms, run catalog, launch/delete, milestones);
+  read it before any work on `app/`
 - `Work History/decisions/README.md` — decisions taken so far (they override older text in
   the docs until the docs are updated) and open questions
 

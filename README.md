@@ -8,6 +8,7 @@ mathematical rules, and are then analyzed.
 - The math (source of truth): [docs/MODEL.md](docs/MODEL.md) — Part A is what the code does
 - Parameters: [docs/PARAMETERS.md](docs/PARAMETERS.md), values in [config/default.yaml](config/default.yaml)
 - Code layout and log format: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- The app to explore runs (planned, not built): [docs/APP.md](docs/APP.md)
 - What we did and decided: [Work History/](Work%20History/README.md)
 - What we found: [findings/](findings/)
 
