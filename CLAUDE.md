@@ -9,9 +9,11 @@ eat, love, study, work, earn and spend money, age, die and pass on wealth. The g
 - `docs/MODEL.md` — the full mathematical specification (source of truth for every rule)
 - `docs/PARAMETERS.md` — every parameter with a starting value
 - `docs/ANALYSIS.md` — what we measure, the experiments, and the hypotheses to test
-- `docs/APP.md` — build plan of the local app (rooms, run catalog, launch/delete, milestones);
-  read it before any work on `app/`, together with `app/CLAUDE.md` (the Wooden World design
-  rules: `app/VISION.md`, `app/DESIGN.md`, tokens, drawing kit, style guide)
+- `docs/APP.md` — build plan of the local app (chapters, panels, data contract, milestones);
+  read it before any work on `app/`, together with `app/CLAUDE.md` and the files it lists:
+  `app/VISION.md`, `app/LAYOUT.md` (the decided story and layout: six chapters on one island,
+  the world is the page), `app/DESIGN.md` (Wooden World), `app/IDEAS.md` (the owner's taste),
+  and the approved mockup `app/static/design/reference/mockup.html`
 - `Work History/decisions/README.md` — decisions taken so far (they override older text in
   the docs until the docs are updated) and open questions
 

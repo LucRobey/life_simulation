@@ -1,32 +1,30 @@
 # Life Sim app
 
-A local web app to see the rules, the results and the families of Life Sim, styled as
-**Wooden World**: a toy island on your desk, full of wooden pegs, that reacts to the mouse.
+A local web app to explore the rules and the runs of Life Sim, styled as **Wooden World**: a toy
+island on your desk, full of wooden pegs, that reacts to the mouse. It tells the story of one
+experiment in six chapters, and **the island is the page**.
 
-**Status:** design system in place; story and layout decided (D-018); no real page or server yet.
+**Status:** design decided (D-016 the look, D-018 the story and layout). Nothing built yet:
+the build starts at milestone M0 of [`../docs/APP.md`](../docs/APP.md) §10.
 
 | File | What it is |
 |---|---|
+| [CLAUDE.md](CLAUDE.md) | the rules and read order for agents |
 | [VISION.md](VISION.md) | the feeling, the audience, the five laws |
 | [LAYOUT.md](LAYOUT.md) | the story (six chapters on one island), the page skeleton, each chapter |
 | [DESIGN.md](DESIGN.md) | every visual and interaction rule |
-| [IDEAS.md](IDEAS.md) | the owner's grades of 110 explored ideas |
-| [static/design/proposal-b4.html](static/design/proposal-b4.html) | **the reference mockup of the app**: branch menu, the island as the page, schoolroom, family roots, workbench (`proposal-a`, `-b`, `-b2`, `-b3` are the earlier steps) |
-| [CLAUDE.md](CLAUDE.md) | the hard rules and read order for agents |
-| [static/design/styleguide.html](static/design/styleguide.html) | living style guide (serve `app/static`, then open `/design/styleguide.html`) |
-| [static/design/playground.html](static/design/playground.html) | playground of fun ideas (village, day/night, storks, hiking the curve, tree-T titles…), exploration only |
-| [static/design/playground-2.html](static/design/playground-2.html) | more toys: wedding, wealth tide, worn paths, family tree, twin worlds, bets, Gazette, bread balance |
-| [static/design/layouts-2.html](static/design/layouts-2.html) | bolder layout concepts: sea menu, desk interface, pop-up book, lighthouse, crates… |
-| [static/design/review.html](static/design/review.html) | review board: grade every exploration idea 0–10 with a note, export "My notes" for Claude |
-| [../docs/APP.md](../docs/APP.md) | what the app does: server, run catalog, rooms, milestones |
+| [IDEAS.md](IDEAS.md) | the owner's taste: reactions to the mockups, 110 graded ideas, the reserve |
+| [static/design/reference/mockup.html](static/design/reference/mockup.html) | **the approved mockup**: what the app must look and feel like |
+| [static/design/styleguide.html](static/design/styleguide.html) | living style guide of the design system |
+| [static/design/archive/](static/design/archive/README.md) | earlier explorations, not used, kept for ideas |
+| [../docs/APP.md](../docs/APP.md) | what the app computes, the data contract, the build order |
 
-See the style guide:
+See them:
 ```
 python -m http.server 8767 --directory app/static
 ```
-then open http://localhost:8767/design/styleguide.html, or `/design/proposal-b4.html` for the
-reference mockup (ES modules need a server, not `file://`).
+then open http://localhost:8767/design/reference/mockup.html (the mockup) or
+http://localhost:8767/design/styleguide.html (ES modules need a server, not `file://`).
 
-How the choice was made: `docs/design/art-directions.html`, then `docs/design/two-styles.html`,
-then [D-016](../Work%20History/decisions/D-016-wooden-world.md) (the look) and
-[D-018](../Work%20History/decisions/D-018-world-is-the-page.md) (the story and the layout).
+History of the choices: `docs/archive/` (art directions, first room ideas, the panel menu),
+`static/design/archive/` (playground, layout proposals), decisions D-015 to D-018.

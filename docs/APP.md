@@ -1,43 +1,51 @@
 # Life Sim — the app: build plan
 
-Status: **plan, nothing built yet** ([D-015](../Work%20History/decisions/D-015-local-app.md);
-sections and views: [D-017](../Work%20History/decisions/D-017-app-sections.md);
-story, page layout and navigation: [D-018](../Work%20History/decisions/D-018-world-is-the-page.md)).
+Status: **plan, nothing built yet.** Decisions: [D-015](../Work%20History/decisions/D-015-local-app.md)
+(one local app), [D-016](../Work%20History/decisions/D-016-wooden-world.md) (the look),
+[D-017](../Work%20History/decisions/D-017-app-sections.md) (the panels and the data contract),
+[D-018](../Work%20History/decisions/D-018-world-is-the-page.md) (the story and the layout).
 
-**Story and layout (D-018): read [`app/LAYOUT.md`](../app/LAYOUT.md) and play with
-`app/static/design/proposal-b4.html` before building any page.** The app is one story on one
-island; the sections of this file are its chapters (table in §8.1). This file keeps the panels,
-the data contract, the server and the milestones. Where it describes how a page looks or is
-navigated (top bar, home grid, view and topic buttons, stage + panel), `app/LAYOUT.md` wins.
 This file is written so that an agent who was not in the design discussion can build the app
-milestone by milestone. Read `CLAUDE.md` first (math first, Git, Work History), then this file.
+milestone by milestone. **Read in this order:** the root `CLAUDE.md` (math first, Git, Work
+History), `app/CLAUDE.md`, `app/VISION.md`, **`app/LAYOUT.md`** (the story, the pages, how you
+move), `app/DESIGN.md`, `app/IDEAS.md`, then this file. Then **play with the reference mockup**
+(`app/static/design/reference/mockup.html`, served by the `styleguide` entry of
+`.claude/launch.json` at `/design/reference/mockup.html`).
 
-**Look and feel:** the app follows the Wooden World design system in `app/` (read
-`app/CLAUDE.md`, `app/VISION.md`, `app/DESIGN.md`; decision D-016). Where this file and
-`app/DESIGN.md` disagree on visuals, `app/DESIGN.md` wins.
+Who decides what:
+| Question | File |
+|---|---|
+| What is on screen, what it is called, how you navigate | `app/LAYOUT.md` |
+| How it is drawn and how it moves | `app/DESIGN.md` |
+| What the owner likes and dislikes | `app/IDEAS.md` |
+| What the app computes: panels, data, server, milestones | this file |
+| Every equation shown | `docs/MODEL.md` (never restated in the app) |
 
-The menu the owner chose from: `docs/design/app-menu.html`. Clickable mockups of the first room
-ideas: open `docs/mockups/idea-gallery.html` in a browser. The
-mockups show the intended interaction. Their data is invented, except "The Machine", whose
-equations and values come from `MODEL.md` Part A.
+Only the overall design is fixed here. **The details of each chapter are specified at the start
+of its milestone**, with the owner, before code.
 
 ---
 
 ## 1. What the app is
 
 One local web app that replaces the scattered views (`report.html`, `replay.html`, `sea.html`,
-PNG family trees) with a single place to:
+PNG family trees). **It tells the story of one experiment as a loop of six chapters, on one
+island** (`app/LAYOUT.md` §1):
 
-1. **Theory**: see every rule, its math, how it reacts to each parameter and how rules feed each other;
-2. **Big picture**: see the society over time, across seeds and across worlds;
-3. **Zoom**: follow families, lives and genes;
-4. **Patterns**: see what emerged, where the genes went, which behaviour wins;
-5. **Runs**: list, open, launch and delete runs;
-6. **Play**: predict before looking, then check.
+| # | Chapter | What you do there |
+|---|---|---|
+| 0 | The story so far (cover) | see the current world at a glance |
+| 1 | **The rules** | see every rule, its math, how it reacts to each parameter, what it feeds |
+| 2 | **A new world** | list, open, launch and delete runs; compare worlds |
+| 3 | **The years** | see the whole society over time, across seeds and worlds |
+| 4 | **The people** | follow families, lives and genes |
+| 5 | **The findings** | see what emerged, where the genes went, which behaviour wins |
+| 6 | **The next bet** | predict before looking, then check |
+| – | My workbench | your own charts side by side |
 
-Sections, views and panels: §8 (chosen by the owner from `docs/design/app-menu.html`, D-017).
-
-It is a tool for the owner on his own machine. No accounts, no internet, no deployment.
+**The world is the page:** each chapter is one big stage showing the island; objects on it
+open sheets and rooms where the data is read. It is a game to look at and a research tool to
+work in. It is a tool for the owner on his own machine: no accounts, no internet, no deployment.
 
 ### Constraints that shape the design (measured on this machine, 2026-12-03)
 | Fact | Consequence |
@@ -95,6 +103,7 @@ It is a tool for the owner on his own machine. No accounts, no internet, no depl
 
 ```
 config/app.yaml            app settings (new)
+config/chapters.yaml       chapters -> objects and lists -> panel ids (new, §8.2)
 app/
   __main__.py              python -m app  -> starts the server, prints the URL
   server.py                http.server.ThreadingHTTPServer bound to 127.0.0.1; routes /api/* and static files
@@ -102,22 +111,25 @@ app/
   runstore.py              lazy access to one run (wraps analysis.load.Run), LRU cache, per-run JSON cache
   jobs.py                  queue of runs to launch; one subprocess per run (section 6)
   trash.py                 delete, restore, empty trash (section 7)
-  notions.py               notion registry: equations, parameters, curves, columns, home-grid texts (§8.5)
-  panels/                  one module per section; each panel is panel(ctx) -> list of shapes (§8.3)
-    theory.py  bigpicture.py  zoom.py  patterns.py  runs.py  play.py
+  notions.py               notion registry: equations, terms, parameters, curves, columns (§8.5)
+  scenes.py                what stands on the island in each chapter (§8.6)
+  panels/                  each panel is panel(ctx) -> list of shapes (§8.3)
+    rules.py  years.py  people.py  findings.py  worlds.py  bets.py
   static/
-    index.html  app.js (router, top bar, fetch helper)
+    index.html  app.js     the shell: branch menu, stage, caption, sheet, room, search (LAYOUT.md §3)
     theme/tokens.css  theme/base.css   design system (exists, see app/DESIGN.md)
-    lib/toy.js         drawing kit and mouse reactions (exists)
-    sections.js        section page: view buttons, topic buttons, draws the panels' shapes
-    home.js  runs.js  play.js   the pages that are not plain panel lists
-    lib/shapes.js      the only data-drawing code: line+band, heat map, river, tree… (§8.5)
+    lib/toy.js             drawing kit and mouse reactions (exists; grows in M1)
+    lib/shapes.js          the only data-drawing code: boards with line+band, heat map, river… (§8.5)
+    chapters/              one module per chapter: draws its scene from /api/scene and reacts to the hand
+      cover.js  rules.js  worlds.js  years.js  people.js  findings.js  bets.js  workbench.js
+    design/styleguide.html     living style guide
+    design/reference/          the approved mockup (reference only, never imported by the app)
+    design/archive/            earlier explorations (ideas only)
 analysis/
   summary.py               writes summary.json for one run (new, section 4.2)
   names.py                 deterministic names for people (new, section 9.3)
-  digest.py                runs at the end of a run: precomputed series, genes, hypothesis tests, insight cards (new, §1, §8.5)
+  digest.py                runs at the end of a run: precomputed series, genes, hypothesis tests, findings (new, §1, §8.5)
   detectors/               one module per detector (new, §8.5)
-config/views.yaml          sections -> views -> panel ids (new, §8.2)
 tests/
   test_app_*.py            one file per milestone (section 11)
 ```
@@ -157,7 +169,7 @@ gazette:
 ```
 runs/<run_id>/            config.yaml, meta.json, daily/yearly/events/pairs.parquet   (exists)
 runs/<run_id>/summary.json                                                             (new)
-runs/<run_id>/app_cache/  JSON built on demand by the rooms; safe to delete            (new)
+runs/<run_id>/app_cache/  JSON built on demand by the panels; safe to delete            (new)
 runs/_running/<job_id>/   a run being computed; renamed to runs/<run_id>/ when it succeeds
 runs/_trash/<run_id>__<timestamp>/   deleted runs, until the trash is emptied
 runs/_jobs.json           the queue (pending, running, done, failed, cancelled)
@@ -243,11 +255,11 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /runs/<id>/casting` | the notable families and people of §9.3 |
 | `GET /runs/<id>/gazette?issue=<k>` | headlines of decade k (§9.4) |
 | `GET /runs/<id>/newborns?year=<y>` and `POST /runs/<id>/newborns/reveal` | §9.7 |
-| `GET /views` | sections, views and topics from `config/views.yaml` |
-| `GET /panel/<panel_id>?run=<id>&topic=<t>&…` | the shapes of one panel (§8.3); the generic route used by every section |
+| `GET /chapters` | chapters, their objects, lists and panels, from `config/chapters.yaml` |
+| `GET /scene/<chapter>?run=<id>&year=<y>` | what stands on the island in that chapter (§8.6) |
+| `GET /panel/<panel_id>?run=<id>&topic=<t>&…` | the shapes of one panel (§8.3); the generic route used by every sheet and room |
 | `GET /runs/<id>/insights` | the run's insight cards; `POST /runs/<id>/analyse` rewrites them |
-| `GET /model/grid` | the notion × lens home grid |
-| `GET /model/graph` | notions and edges of The Machine (§9.2) |
+| `GET /model/graph` | notions and edges of the meadow (§9.2) |
 | `GET /model/notions/<name>` | equation, text, parameters, sliders |
 | `POST /model/curve` | body: notion, slider values, optional `run_id` → the series to draw |
 | `GET /atlas?experiment=<key>&outcome=<key>` | grid or line of worlds with mean and spread over seeds (§9.5) |
@@ -257,9 +269,9 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `POST /runs/<id>/delete` | body `{"mode": "logs" \| "all"}` (§7) |
 | `GET /trash`, `POST /trash/<name>/restore`, `POST /trash/empty` | §7 |
 
-`runstore.py` keeps at most `server.open_runs` `Run` objects in memory and writes each room's
-derived JSON to `runs/<id>/app_cache/<room>-<key>.json`, so the second visit is instant.
-The cache file name includes the app's cache version constant; bump it when a room's output changes.
+`runstore.py` keeps at most `server.open_runs` `Run` objects in memory and writes each panel's
+derived JSON to `runs/<id>/app_cache/<panel>-<key>.json`, so the second visit is instant.
+The cache file name includes the app's cache version constant; bump it when a panel's output changes.
 
 ---
 
@@ -315,7 +327,7 @@ these runs cannot be reproduced exactly later") and still allows the launch.
 
 - **Two modes.** `logs`: remove the parquet files, `report/`, `replay.html`, `sea.html` and
   `app_cache/`; keep `config.yaml`, `meta.json`, `summary.json` and set `logs_deleted: true`.
-  The run still counts in the Atlas and the bets but cannot be opened in the Saga.
+  The run still counts in the Atlas and the bets but cannot be opened in The years or The people.
   `all`: remove the run entirely. The dialog offers both; `logs` is preselected.
 - **Trash.** Nothing is erased at once. Deleted files are moved to
   `runs/_trash/<run_id>__<timestamp>/` (same structure). `restore` moves them back (for a
@@ -323,96 +335,60 @@ these runs cannot be reproduced exactly later") and still allows the launch.
   for good, after a confirmation that states the number of runs and the size.
 - No protection rule: a finding records the commit, seed and config, which is enough to run
   it again.
-- Bulk actions in the Library: select several runs, or "all scratch runs", "all runs of an
+- Bulk actions in A new world: select several runs, or "all scratch runs", "all runs of an
   older model version".
-- The Library shows disk use per run, per world, in the trash, and in total.
+- A new world shows disk use per run, per world, in the trash, and in total.
 
 ---
 
-## 8. Sections, views and panels (chosen by the owner, 2026-12-03 — D-017)
+## 8. Chapters, panels and the data contract (D-017 for the content, D-018 for the form)
 
-The owner chose from the menu `docs/design/app-menu.html`. This section is the structure of the
-app; §9 gives the detailed specs of the panels that come from the first room ideas.
+### 8.1 Chapters
+The chapters, their questions and what the island shows are in `app/LAYOUT.md` §1 and §4. This
+file only adds what each chapter needs from the data:
 
-### 8.1 The six sections and the home page
+| Chapter | Works on | Needs full logs | Panels (§8.3) |
+|---|---|---|---|
+| The story so far | the current world's typical seed | no (summary, digest) | – |
+| The rules | the model; optionally one run for real people | optional | T1–T9 |
+| A new world | all runs, worlds, experiments | no (summaries) | R1–R4, B8, B9 |
+| The years | one run; a second world to compare | no (digest) | B1–B7 |
+| The people | one run | yes | Z1–Z9 |
+| The findings | one run (later: one world) | no (digest) | P1–P3, P5–P8 |
+| The next bet | one experiment, or one run | G2: yes | G1–G3 |
+| My workbench | anything pinned | as its panels | P4 |
 
-**Names and navigation changed by D-018.** The sections are the chapters of one story, shown as
-signs hanging from a branch, and each chapter is one big stage (the island) whose objects open
-sheets and rooms. The panels below are unchanged; `app/LAYOUT.md` §4 says where each one lives.
+The **current world** (and the seed in use) follows the owner from chapter to chapter and is
+kept in `localStorage`, with the **current year**. When a chapter needs one run it uses the
+**typical seed** of the current world unless the owner picked another. If that run's logs were
+deleted, it says so and offers the nearest seed that still has logs, or "launch this run again".
 
-| Section here | Chapter in the app | Home of its panels |
-|---|---|---|
-| Home | **The story so far** (cover) | the village today; the notion × lens grid is no longer a page: its rows are the huts, places and lists of the chapters |
-| Theory | **1 · The rules** | a meadow of 17 huts; each hut's schoolroom = T2 + T3; paths = T1 |
-| Runs | **2 · A new world** | the sea of worlds (R1, R2), building houses (R3), the Atlas (B9) |
-| Big picture | **3 · The years** | the village over time, places and the notice board (B1–B8) |
-| Zoom | **4 · The people** | people alive in the chosen year, family roots under the lifted island (Z1–Z9) |
-| Patterns | **5 · The findings** | flags and the findings list (P1–P3, P5–P8) |
-| Play | **6 · The next bet** | G1–G3 |
-| – | **My workbench** | pinned boards and the relation explorer (P4) |
+### 8.2 `config/chapters.yaml`: which object opens which panel
+A chapter never shows all its panels at once. Panels are reached from **objects** on the
+island (a hut, a place, a flag, a person), from the chapter's **plain list** (its notice
+board), or from a **room**. That mapping is data, not code:
 
-Views (§8.2) become what a chapter's notice board and objects open; topics colour the huts,
-sheets and chips. `config/views.yaml` still maps chapter → panels, and each entry also names the
-object that opens it. The text below is the original D-017 wording.
-Top bar: **Home · Theory · Big picture · Zoom · Patterns · Runs · Play**, plus the current
-world and seed, and the job indicator.
-
-| Section | Question it answers | Level |
-|---|---|---|
-| **Theory** | How does each rule work, how does it react to each parameter, how do rules feed each other? | none (the model), optionally one run |
-| **Big picture** | What did the whole society do, year after year, and across worlds? | one run, one world, one experiment |
-| **Zoom** | What happened to this family, this life, these genes? | one run |
-| **Patterns** | What emerged? Where did the genes go? Which behaviour wins, and by which criterion? | one run (later: one world) |
-| **Runs** | List, open, launch, delete runs. | all runs |
-| **Play** | Predict first, then check. | one run or one experiment |
-
-**Home = the notion × lens grid**: one row per notion (§8.4), one column per lens (Theory,
-Big picture, Zoom, Patterns); each cell carries the one-line text of `app-menu.html` and opens
-that section on the matching view, filtered on that notion. The sections are a second way in
-to the same views.
-
-### 8.2 Views: preset groups of panels
-The owner accepted almost every panel, so a section never shows all its panels at once.
-Under the section title there are two rows of buttons:
-1. **Views** — a named group of panels answering one question (table below). One view is the default.
-2. **Topics** — `All · Money · Body · Mind · Family · Learning · Genes` (§8.4). A topic keeps
-   only the notions of that topic in the panels that are drawn per notion (B2, B3, B4, T2, T3,
-   P4's suggested pairs, insight cards tagged with notions). Panels not tied to notions are unchanged.
-
-- Views are **data, not code**: `config/views.yaml` maps section → list of
-  `{id, title, question, panels: [panel ids], default: bool}`. Regrouping panels = editing this file.
-- The address is `#/<section>/<view>?topic=<t>&run=<id>` so any view can be bookmarked;
-  the last view of each section is remembered in `localStorage`.
-- A test checks that every panel id in `views.yaml` exists, and every built panel is in at least one view.
-
-| Section | View | Panels |
-|---|---|---|
-| Theory | **One notion** (default) | T2 notion sheet, T3 parameter workbench |
-| | Connections | T1 influence map, T5 ripple |
-| | In motion | T6 one household in a test tube |
-| | Theory vs runs | T7 |
-| Big picture | **Health check** (default) | B1 run overview, B8 seeds of one world |
-| | Over time | B2 notion panels over time, B3 distributions moving |
-| | Classes & generations | B4 by class / age / generation, B5 mobility |
-| | Stories of the era | B7 the Gazette, B6 the village replay |
-| | Across worlds | B9 worlds compared (Atlas) |
-| Zoom | Heredity | Z1 family tree with genes, Z2 breeding bench, Z6 gene through a lineage |
-| | A family's fortune | Z3 family river, Z5 a household's year |
-| | A life | Z4 a life, Z8 two fates side by side |
-| | **Find someone** (default) | Z7 casting, Z9 search (search is also in the top bar) |
-| Patterns | **Discoveries** (default) | P5 insight feed, P6 hypothesis board |
-| | Evolution | P1 gene fate board, P2 fitness landscape, P3 winners by criterion |
-| | Society's habits | P7 emerging customs, P8 personality map |
-| | Free exploration | P4 relation explorer |
-| Runs | (no views) | R1 library, R2 run card, R3 launch, R4 delete / trash |
-| Play | (no views) | G1 Betting Book, G2 Adopt a Newborn, G3 Twin Worlds |
-
-**Later** (not chosen yet, not built): T4 two-knob map, T8 person on the bench, T9 which
-parameters matter.
+```yaml
+years:
+  objects:
+    - {kind: bakery,   notion: food_price, opens: {depth: sheet, panel: B2}}
+    - {kind: manor,    notion: inequality, opens: {depth: sheet, panel: B2, also: [B5]}}
+  list:                       # the notice board: everything, by topic
+    - {title: "Every series",    panel: B2, per: notion}
+    - {title: "Distributions",   panel: B3, per: notion}
+  timebar: {compare: [B8, B9]}
+```
+- Regrouping or adding a shortcut = editing this file. The address is
+  `#/<chapter>?run=<id>&year=<y>&open=<object or panel>` so any state can be bookmarked.
+- A test checks that every panel id in the file exists, and that every built panel is reachable
+  from at least one object, list or room.
+- **Topics** (Money, Body, Mind, Family, Learning, Genes; §8.4) colour huts, sheets and chips
+  and filter the lists.
+- **Later** (not chosen yet, not built): T4 two-knob map, T9 which parameters matter.
 
 ### 8.3 The panels
-Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels/<section>.py`
-(`ctx` = run or world, year range, topic, panel options). The page only draws shapes (§8.5).
+Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels/<chapter>.py`
+(`ctx` = run or world, year range, topic, panel options). The page only draws shapes (§8.5). **Where each panel is reached** (which object, list or room) is in `app/LAYOUT.md` §4. The letters come from the first plan: T = The rules, B = The years, Z = The people, P = The findings, R = A new world, G = The next bet.
 
 | id | Panel | What it shows | Data | Spec |
 |---|---|---|---|---|
@@ -452,7 +428,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | G1–G3 | Betting Book, Adopt a Newborn, Twin Worlds | | | §9.6–§9.8 |
 
 ### 8.4 Notions and topics
-All 17 notions get all four lenses (owner, 2026-12-03). Each notion has one topic.
+Every notion is seen in four chapters (owner, 2026-12-03): its rule (The rules), its series (The years), its place in a life (The people), what it explains (The findings). Each notion has one topic; a topic has one colour (`app/DESIGN.md` §2.4b).
 
 | Topic | Notions (MODEL.md) |
 |---|---|
@@ -473,10 +449,15 @@ knows anything specific to a run.** It reads three things.
 1. **Notion registry** (`app/notions.py`, owner's choice 3a): structured facts only, per
    notion `id, title, topic, model_section, equation (LaTeX), params [config keys], inputs,
    outputs, curve(cfg, sliders)`, optional `prediction(cfg)` for T7, `columns` (logged columns
-   that belong to it, for B2/B3/B4/P4), and `cells {T, B, Z, P}` (the home-grid texts).
+   that belong to it, for B2/B3/B4/P4), `terms` (for each symbol of the equation, the one
+   sentence the teacher says; taken from the term list of the `MODEL.md` section, which is
+   added there first when missing), and `cells {T, B, Z, P}` (one line per chapter, used as
+   the tooltip of the notion's hut, place or list row).
    **No explanation is copied:** the sheet (T2) shows the text of the `model_section` read
    from `MODEL.md` at request time, so the words live in one place. `curve` calls the
    system's own pure function. New notion or new logged variable = one registry entry.
+   **A rule's schoolroom is generated from its entry, never built by hand.** Slider curves are
+   requested on a small grid of parameter values and interpolated in the page, so dragging is smooth.
 2. **Insights** (`runs/<id>/digest/insights.json`), written after each run by `analysis/digest.py`,
    which runs every detector of `analysis/detectors/` (one module per detector). A card is
    `{id, detector, detector_version, title, text, why, score, notions, lens, shape, data,
@@ -500,53 +481,55 @@ So: other parameters, longer runs → no change. A new notion or variable → a 
 
 ---
 
-## 9. Detailed specs of the first room ideas
+### 8.6 Scenes: what the server tells the island
+A chapter's stage is drawn by its module in `static/chapters/` from one small JSON,
+`GET /scene/<chapter>?run=<id>&year=<y>` (built by `app/scenes.py` from `chapters.yaml`, the
+catalog, the summary and the digest). **The server says what exists and what it means; the
+page decides how it stands and moves.**
 
-These were planned as separate rooms; they are now panels of §8 (mapping in the §8.3 table).
-Where a heading below says "room", read "the panels it became".
+```json
+{"context": {"world": "default", "seed": 42, "year": 180, "years": 300},
+ "status":  "2 140 people, Gini 0.44",
+ "objects": [{"id": "bakery", "kind": "bakery", "label": "The bakery",
+              "tip": "the price of bread", "value": 0.61,
+              "opens": {"depth": "sheet", "panel": "B2", "args": {"notion": "food_price"}}}],
+ "lists":   [{"title": "Every series", "items": [{"label": "Wage", "opens": {"panel": "B2", "args": {"notion": "wage"}}}]}]}
+```
+- `kind` is one of the object kinds `toy.js` can draw; an unknown kind is listed on the notice
+  board only. `value` (0..1 or a number with its unit) is what the object shows on itself
+  (house size, flag colour, progress of a house being built).
+- Per chapter: **rules** → one hut per notion and the edges; **worlds** → islets (worlds), their
+  houses (runs) with progress, the empty plot; **years** → places, the village's counts for the
+  year (houses by size, people, graves) from the digest; **people** → the sample of people alive
+  that year (id, name, family, age, needs), and for the roots a laid-out lineage (positions by
+  birth year computed in Python); **findings** → the findings with verdict and a location hint
+  (a place or a notion); **bets** → open and revealed bets.
+- Positions on the island are computed in the page from stable ids (the same world always
+  looks the same), except the family roots, whose layout comes from the server.
+- The exact fields of each scene are fixed at the start of that chapter's milestone.
 
-| Former room | Now |
-|---|---|
-| Library | R1, R2 |
-| The Machine | T1, T2, T3 (and T8, T9 later) |
-| The Saga | Z3, Z4, Z7, Z9 |
-| The Gazette | B7 |
-| The Atlas | B9 |
-| The Betting Book, Adopt a Newborn, Twin Worlds | G1, G2, G3 |
+---
 
-Rules kept from the first plan ("room" = section or panel):
+## 9. Detailed specs of some panels
 
-A top bar is always visible: the section tabs, the **current world** (and the seed in use), and
-the job indicator ("3 running, 12 waiting"). The current world follows the owner from room to
-room and is kept in `localStorage`. Each room states which level it works at.
+Written for the first plan and still valid for **content and rules** (what is computed, what
+"done" means). **How each one is shown and reached is in `app/LAYOUT.md` §4**; where a sentence
+below describes a page layout, LAYOUT.md wins. Each spec is completed at the start of its milestone.
 
-| Room | Level | Needs full logs |
-|---|---|---|
-| Library | all runs | no |
-| The Machine | none, or one run for real people | optional |
-| The Saga, The Gazette, Adopt a Newborn | one run | yes |
-| The Atlas, The Betting Book | one experiment | no (summaries) |
-| Twin Worlds | two runs | yes |
-
-When a room needs one run, it uses the **typical seed** of the current world unless the owner
-picked another. If that run's logs were deleted, it says so and offers the nearest seed that
-still has logs, or "launch this run again" (same config, seed and, if recorded, a note when
-the current commit differs from the run's commit).
-
-### 9.1 Library (now R1, R2; the home page is the grid of §8.1)
+### 9.1 A new world: the catalog and the run card (R1, R2)
 The catalog as a tree: experiments → worlds → runs, then "other worlds", "scratch", "older
 model versions". Per world: label, number of seeds, mean ± spread of four headline numbers
 (population, Gini of wealth, mean happiness, λ₂). Per run: seed, years, date, size, flags,
 buttons (open, delete). Buttons: "New run", "Trash". A click on a world makes it the
 current world; a click on a run opens its page: identity card (version, commit, config diff),
-the overview series, and links to the rooms and to the classic views (report, village replay,
+the overview series, and links to the panels and to the classic views (report, village replay,
 La Mer des λ), built on demand.
 
 **Done when:** the existing 80 folders are listed and grouped with readable labels in under
 2 s; opening a 600-year run shows the overview in under 5 s the first time and under 1 s after.
 
-### 9.2 The Machine (rules and parameters)
-*Mockup: "The Machine".* A clickable influence map of the notions; a side panel with the
+### 9.2 The rules: registry, curves and edges (T1–T3, T8)
+A clickable influence map of the notions; a side panel with the
 equation, what feeds the notion, what it feeds, its parameters with their values, and a
 workbench: sliders that redraw the curve.
 
@@ -581,14 +564,14 @@ workbench: sliders that redraw the curve.
 **Done when:** every notion in the list has a panel; the effort curve for a person matches
 `effort_utilities` called directly (test); moving λ up moves the chosen effort up.
 
-### 9.3 The Saga (families)
-*Mockup: "The Saga".*
+### 9.3 The people: names, family river, person, casting (Z3, Z4, Z7, Z9)
+
 
 - **Names** (`analysis/names.py`): deterministic, no storage. First name: from a list of at
   least 200 per sex, index = hash(run seed, person id). Surname: each founder gets one from a
   list of at least 400 (index by founder id, a numeric suffix if the list runs out); a child
   takes the surname of its founder lineage as defined in `analysis/replay.py` (the father's
-  line, else the mother's), so the Saga and the village replay colour agree. Names are labels
+  line, else the mother's), so The people and the village replay colour agree. Names are labels
   only and never enter the model. `biography.name` gains the name in front of the id.
 - **The river** for one family = a founder (or founding couple) and all descendants, through
   sons and daughters. x = year; y = wealth rank that year (`Run.wealth_rank`, the within-year
@@ -600,7 +583,7 @@ workbench: sliders that redraw the curve.
   descendants in full, the rest thin and grey, and let the owner pick the generation depth.
 - **Click a strand** → the person panel: name, dates, traits in words (`biography.traits_in_words`),
   start and end class, children, and the narrated life (`biography.story`), with a link to
-  the full "Une vie racontée" page of the report and to The Machine with this person on the bench.
+  the full "Une vie racontée" page of the report and to The rules with this person on the bench.
 - **Casting** (`GET /casting`): extend `analysis/stories.py` (which already finds the largest
   rise, the richest dynasty, the happiest, unhappiest and longest lives) with family-level
   finders, each returning a family, a caption, and the numbers behind it:
@@ -616,8 +599,8 @@ workbench: sliders that redraw the curve.
 each family opens as a river, and every person's strand agrees with their yearly rows (test on
 `analysis/fake_run.py` output: ranks, birth and death years).
 
-### 9.4 The Gazette
-*Mockup: "The Gazette".* One front page per `gazette.years_per_issue` years: a lead
+### 9.4 The Gazette (B7)
+One front page per `gazette.years_per_issue` years: a lead
 story, three or four short ones, "the numbers" box (births, deaths, Gini and its change,
 mean happiness, food price, diplomas), and a strip to move between issues.
 
@@ -628,14 +611,14 @@ per rule. First rules: a lineage falls or rises by 2 fifths within the decade; a
 in the bottom fifth enters the top fifth; record food price, population, Gini (highest so
 far); a year with many starvation deaths; the largest inheritance and what the heirs did with
 it; the longest couple alive; the oldest person dies; the first diploma in a family; a
-household with the highest λ that survives the decade. Every person named is a link to the Saga.
+household with the highest λ that survives the decade. Every person named is a link to The people.
 Text is built from templates with the run's numbers. No language model is called.
 
 **Done when:** every decade of a 150-year run produces a page with at least three headlines,
 and every number printed can be recomputed from the logs (tests for three rules).
 
-### 9.5 The Atlas
-*Mockup: "The Atlas".* Works on one experiment of the catalog.
+### 9.5 The Atlas (B9)
+Works on one experiment of the catalog.
 
 - **Two knobs** → a heat map: one cell per world, colour = mean of the chosen outcome over
   the world's seeds, the spread shown on hover and in the side panel. **One knob** → a line
@@ -644,7 +627,7 @@ and every number printed can be recomputed from the logs (tests for three rules)
 - Cells with fewer than 3 seeds are hatched: "too few seeds to trust". A missing cell shows
   "+" and opens the launch form prefilled for that world.
 - Click a cell → side panel with all headline outcomes, and "enter this world" (sets the
-  current world; the Saga and the Gazette then show its typical seed).
+  current world; The people and the Gazette then show its typical seed).
 - A world of an older model version never appears in an Atlas of the current one.
 - **Tipping points**: for a one-knob experiment with at least 6 values, mark the interval
   where the outcome changes by more than 3 seed-spreads between neighbours.
@@ -652,11 +635,11 @@ and every number printed can be recomputed from the logs (tests for three rules)
 **Done when:** a fresh 2×2 sweep launched from the form shows up as a
 heat map when its runs finish.
 
-### 9.6 The Betting Book
-*Mockup: "The Betting Book".* The project's rule "predict first, then check" as a game.
+### 9.6 The Betting Book (G1)
+The project's rule "predict first, then check" as a game.
 
 - A bet belongs to a one-knob experiment and one outcome. The owner draws the expected curve
-  **before** the result is shown: the room never displays the experiment's results until the
+  **before** the result is shown: the panel never displays the experiment's results until the
   bet is saved. Bets can be placed on an experiment that is still running or not launched yet.
 - Saved to `findings/bets.yaml` (tracked in Git, because a prediction written before the
   result is evidence): id, date, experiment key, outcome, the drawn points, an optional
@@ -668,34 +651,34 @@ heat map when its runs finish.
 - A bet is never edited after reveal. A new bet on the same question is a new entry.
 
 **Done when:** a bet placed before a sweep is revealed after it; `findings/bets.yaml`
-round-trips; the room refuses to show results for an experiment with an unrevealed bet.
+round-trips; the panel refuses to show results for an experiment with an unrevealed bet.
 
-### 9.7 Adopt a Newborn
-*Mockup: "Adopt a Newborn".* On a finished run, the room picks a birth year after the
+### 9.7 Adopt a Newborn (G2)
+On a finished run, the panel picks a birth year after the
 burn-in (or the owner chooses one) and shows 6 to 10 babies born that year, chosen to cover
 the range of parents' wealth and of intelligence: name, parents' class, the seven traits as
 bars, number of siblings. The question is one of: in the top fifth at 50; happier than the
-median over their life; most descendants at the end. The owner picks, the room reveals each
-life (rank at 50, lifetime happiness, children, one line from `biography.story`, link to the
-Saga) and the score. It then states how simple strategies would have scored on **all** babies
+median over their life; most descendants at the end. The owner picks, the panel reveals each
+life (rank at 50, lifetime happiness, children, one line from `biography.story`, link to
+The people) and the score. It then states how simple strategies would have scored on **all** babies
 of that cohort ("pick the richest parents", "pick the most intelligent", "pick the most
 disciplined"), which is the real lesson. Only babies whose outcome is known are offered
 (for the first question: born at least 50 years before the end and alive at 50 or dead before).
 The server never sends outcomes to the page before the reveal request.
 
-### 9.8 Twin Worlds
-*Mockup: "Twin Worlds".* Two worlds, same seed, one rule changed, side by side: the same
+### 9.8 Twin Worlds (G3)
+Two worlds, same seed, one rule changed, side by side: the same
 founding families followed through the generations (mean rank per generation, then the
 river of each on click).
 
-**This room depends on an engine change and comes last.** Today one RNG stream feeds every
+**This panel depends on an engine change and comes last.** Today one RNG stream feeds every
 system, so two runs with the same seed share only their founders, and only if founders are
 drawn before anything that depends on the changed parameter. `REPORTING.md` §4 proposes one
-RNG stream per system ("common random numbers"). Before building the room:
+RNG stream per system ("common random numbers"). Before building the panel:
 1. write that change as a decision and in `MODEL.md`/`ARCHITECTURE.md` (it changes every
    history, so it bumps `VERSION`);
 2. add a test: two runs with the same seed and a different `family.tau` have identical founders.
-The room must always say that only the founders are the same people, show one pair as a
+The panel must always say that only the founders are the same people, show one pair as a
 story, and show the distribution over all available seed pairs as the conclusion.
 
 ---
@@ -703,33 +686,40 @@ story, and show the distribution over all available seed pairs as the conclusion
 ## 10. Build order
 
 Each milestone is useful alone, ends with green tests, a Work History entry and commits
-(`CLAUDE.md`). Do them in order; do not start a milestone before the previous one is done.
-Panels marked "needs a spec first" in §8.3 get their MODEL.md section, approved by the owner,
-before any code.
+(`CLAUDE.md`). Do them in order. **Each milestone starts with a short spec step with the owner**
+(the exact objects, fields and "done when" of that chapter) and **ends with the page compared to
+the reference mockup** (screenshots at 1000 and 1400 px). Panels marked "needs a spec first" in
+§8.3 get their MODEL.md section, approved by the owner, before any code.
 
-**Version 0 (the first deliverable, owner 2026-12-03) = M0 to M3.** It already answers the
-owner's main wishes — the rules and their math, the genes, the society over time — on the
-reference run `runs/fstable_s42` (current model, default config, 300 years). Launching runs
-stays on the command line until M8.
+**Version 0 (the first deliverable) = M0 to M5**: the real shell, The rules, The years and the
+first findings on genes, on the reference run `runs/fstable_s42` (current model, default
+config, 300 years). Launching runs stays on the command line until M9.
 
 | # | Milestone | Contents | Commit areas |
 |---|---|---|---|
-| M0 | Foundations | `meta.json` gets `commit`, `dirty`, `created`; `analysis/summary.py`; `analysis/digest.py` (first parts); `config/app.yaml` + PARAMETERS section; std-lib server, top bar, views from `config/views.yaml`, topic buttons, a run picker, first shapes | `code`, `analysis`, `test`, `spec` |
-| M1 | Theory core | registry, sheets (T2) with the MODEL.md text, sliders (T3), influence map (T1), home grid, for the notions whose pure function already exists: fatigue, effort, happiness, comfort, security, food price, mortality, children, school, love, genes | `code` |
-| M2 | Genes | P1 gene fate board (with joint gradients), Z2 breeding bench (`genetics.inherit`), P3 winners by criterion; digest: gene trajectories | `analysis`, `code` |
-| M3 | Over time | B1 run overview, B2 notion panels over time (from the digest); retire `report.py`'s overview tab | `code` |
-| M4 | Theory, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their sheets; mobility sheet; retire `model_page.py` | `spec`, `code` |
-| M5 | Hypotheses and insights | the hypothesis tests in the digest, P6 board, P5 feed | `analysis`, `code` |
-| M6 | Zoom | names, Z9, Z7, Z4, Z3, Z1, Z6, Z8 (Z5 waits for the owner, §12); retire `life_page.py`, `life_v2.py`, `replay.py` (B6 becomes a panel) | `analysis`, `code` |
-| M7 | Big picture and patterns, rest | B3, B4, B5, P2, P4, P7, P8; retire the rest of `report.py` and `sea.py` | `code` |
-| M8 | Runs | R1 library, R2 run card, R4 trash, R3 launch, queue, sweeps | `code` |
-| M9 | Stories and worlds | B7 Gazette; B8 and B9 Atlas once the 20-seed baseline exists (later, owner) | `analysis`, `code` |
-| M10 | Theory, part 2 | T7, then T5 and T6 after their spec | `spec`, `code` |
-| M11 | Play | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
-| M12 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
+| M0 | Data foundations | `meta.json` gets `commit`, `dirty`, `created`; `analysis/summary.py`; `analysis/digest.py` (first parts: yearly quantiles overall and by wealth fifth); `config/app.yaml` + PARAMETERS section; std-lib server with `/api/catalog` and a run picker | `code`, `analysis`, `test`, `spec` |
+| M1 | The drawing kit | promote every object and component of the reference mockup to `toy.js`, `base.css` and the style guide, drawn with care (list in `app/LAYOUT.md` §7); `toy.stage` re-measures after a zoom; vendor the Fredoka font; add the `--gene` token. No app page yet: the style guide shows each piece alive | `code` |
+| M2 | The shell | `index.html` + `app.js`: branch menu with the climber, stage, caption with world · seed · year, sheet and room mechanics (point, click, walk in), next-chapter row, search box, shared year, `chapters.yaml`, `/api/scene`; the cover showing the reference run's village from its summary | `code`, `test` |
+| M3 | The rules | registry for the notions whose pure function exists (fatigue, effort, happiness, comfort, security, food price, mortality, children, school, love, genes); the meadow and its paths (T1); **the schoolroom generated from the registry** (T2, T3, doors, a person on the board); `terms` lists added to MODEL.md where missing | `spec`, `code` |
+| M4 | The years | the village driven by the digest, the time bar, the places and the notice board (B1, B2), boards with their peg, pin and a first workbench; retire `report.py`'s overview tab | `code` |
+| M5 | First findings: genes | P1 gene fate board (with joint gradients), P3 winners by criterion, Z2 breeding bench (`genetics.inherit`); digest: gene trajectories; flags and the findings list | `analysis`, `code` |
+| M6 | The rules, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their rooms; mobility sheet; retire `model_page.py` | `spec`, `code` |
+| M7 | Hypotheses | the hypothesis tests in the digest, P6 board, P5 feed and its flags | `analysis`, `code` |
+| M8 | The people | names, search (Z9), the sample alive in a year, casting (Z7), a life (Z4), the family roots under the lifted island (Z1, Z6) with the layout from Python, family river (Z3), two fates (Z8); Z5 waits for the owner (§12); retire `life_page.py`, `life_v2.py`, `replay.py` | `analysis`, `code` |
+| M9 | A new world | the sea of worlds (R1), world sheet (R2), trash (R4), launch as building, queue, sweeps (R3) | `code` |
+| M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
+| M11 | Stories and worlds | the Gazette (B7); the Atlas along the sea (B9) once the 20-seed baseline exists | `analysis`, `code` |
+| M12 | The rules, part 2 | T7 theory vs runs, then T5 ripple and T6 test tube after their spec | `spec`, `code` |
+| M13 | The next bet | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
+| M14 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
 
-Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `digest/`) and
-`README.md` (how to start the app) in the milestone that makes them true, not before.
+Rules for every milestone:
+- Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.
+  They are pictures of the intent; the app is written properly, with tests.
+- A new object or component goes to `toy.js` / `base.css` and the style guide first, in its own
+  commit (`app/CLAUDE.md`).
+- Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `digest/`) and `README.md`
+  (how to start the app) in the milestone that makes them true, not before.
 
 ---
 
@@ -746,9 +736,10 @@ Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `digest/`) a
   summary values against hand-computed numbers on a tiny table; delete `logs` then restore
   gives back identical files; a run id with `..` or a slash
   is rejected; a queued job ends as a run with a summary; a cancelled job leaves no folder;
-  names are stable for a given seed and id; river data matches the yearly rows; each Machine
-  curve equals the model function it wraps.
-- After each milestone with a visible page, open it in the browser preview and check the
+  names are stable for a given seed and id; river data matches the yearly rows; each rule's
+  curve equals the model function it wraps; every panel in `chapters.yaml` is reachable.
+- After each milestone with a visible page, open it in the browser preview, compare it with the
+  reference mockup and the checklist of `app/DESIGN.md` §11, and check the
   "Done when" lines of §9 on a real run (`runs/fstable_s42` for long histories, `runs/_found_t`
   for a 5-year smoke test).
 
@@ -756,24 +747,19 @@ Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `digest/`) a
 
 ## 12. Decided and still open
 
-**Decided by the owner (2026-12-03):** one app; it does not load all runs at start but loads
-a run when it is opened; runs can be launched and deleted from the app; this plan is written
-first and a cheaper agent builds it.
-
-**Chosen by the owner from the menu (2026-12-03, D-017):** six sections (Theory, Big picture,
-Zoom, Patterns, Runs, Play); home = notion × lens grid; every panel of §8.3 except T4, T8, T9
-(later); all 17 notions × 4 lenses; preset views + topic buttons so a section never shows all
-its panels; runs write insights and the app only reads them.
-
-**Story and layout decided by the owner (2026-12-03, D-018):** one experiment as six chapters on
-one island (The rules, A new world, The years, The people, The findings, The next bet, plus a
-cover and a workbench); the world is the page; every object has an inside; menu = signs hanging
-from a branch; family tree = roots under the lifted island. Source of truth: `app/LAYOUT.md`.
-
-**Answered by the owner after the review (2026-12-03):** version 0 = Theory + Genes + over
-time (§10); notion registry in Python with the explanation read from MODEL.md (§8.5); the app
-replaces every old page; KaTeX for equations; old runs were deleted (only v1.7 runs kept), and the app shows only
-current-version runs; the 20-seed baseline comes later; interface in English.
+**Decided by the owner (2026-12-03):**
+- One local app; it loads a run when it is opened, not all runs at start; runs can be launched
+  and deleted from the app; a plan is written first and another agent builds it (D-015).
+- The look is Wooden World (D-016).
+- Every panel of §8.3 except T4 and T9 (later); all 17 notions seen in four chapters; runs write
+  their findings and the app only reads them; the registry is in Python and the explanation is
+  read from MODEL.md; the app replaces every old page; KaTeX for equations; only current-version
+  runs are shown; the 20-seed baseline comes later; interface in English (D-017).
+- **The story and the layout (D-018):** one experiment as six chapters on one island; the world
+  is the page; every object has an inside; menu = signs hanging from a branch; family tree =
+  roots under the lifted island; a workbench for side-by-side charts. `app/LAYOUT.md` is the
+  source of truth and `app/static/design/reference/mockup.html` the reference.
+- Version 0 = M0 to M5 (§10).
 
 **Defaults until the owner says otherwise:**
 1. Standard-library server, no new dependency.
@@ -782,7 +768,11 @@ current-version runs; the 20-seed baseline comes later; interface in English.
 4. Bets are stored in Git under `findings/bets.yaml`.
 5. Hypothesis tests start with MODEL.md C5, then ANALYSIS 1 and 5.
 
-**Open questions:**
+**To settle at the start of the milestone concerned (the owner said: later):**
+- M3: the exact registry fields for a room, and how fine the precomputed slider grid is.
+- M5/M7: how a finding gets its place on the island (a location hint per detector).
+- M8: the server-side layout of a family of 200+ people; the rule for the sample of people
+  shown in a year.
 - Z5 "a household's year": add household-level logging (savings, child costs, gifts per
   year: a spec change and more disk) or drop the panel?
 - Which outcomes are the four "headline numbers" of a world (now: population, Gini of

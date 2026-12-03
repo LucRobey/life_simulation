@@ -1,4 +1,4 @@
-/* Page-only layout for the two layout proposals (proposal-a.html, proposal-b.html).
+/* Page-only layout for the reference mockup (mockup.html) and the archived proposals.
    Exploration, not rules: what the owner keeps is promoted to base.css. Every value is a token. */
 .story{margin-bottom:var(--sp-6)}
 .story h1{font-size:var(--fs-2xl);font-weight:600;color:var(--coral);line-height:1.1}

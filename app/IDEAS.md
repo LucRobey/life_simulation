@@ -1,7 +1,34 @@
-# Ideas the owner graded (2026-12-03)
+# What the owner likes: graded ideas, reactions, and the reserve
 
-The owner graded all 110 ideas from the three exploration pages (`static/design/playground.html`,
-`playground-2.html`, `layouts-2.html`) on the review board (`static/design/review.html`), from 0 to 10.
+**This file is the memory of the owner's taste. Use it so he never has to say it twice.**
+Three parts: (1) his reactions to the layout mockups, which led to the decided design
+(`LAYOUT.md`, D-018); (2) his grades of 110 small ideas; (3) the reserve of ideas not used yet.
+All the pages mentioned are kept in `static/design/archive/` (see its README).
+
+## Part 1: reactions to the layout mockups (2026-12-03)
+
+| Mockup | What he said | What we kept from it |
+|---|---|---|
+| A: one island, six distances (top bar of pills, calm paper pages, home grid) | liked it, but preferred B | calm paper for reading; a peg walking each curve |
+| B: six chapters, island strip above cards | preferred the story; **"it looks too much like a dashboard… I don't want a beautiful image and then a normal dashboard"** | the six chapters and the "next chapter" sentence |
+| B2: the world is the page | **"a lot better… I love the selection on the left that hangs from a tree branch"**; loved A new world, The years, The next bet; found it rigid: "it's still an app to navigate the data and test things" | branch menu, building houses, the village over the years, sheets opening from objects |
+| B3: every object has an inside | **"I absolutely love it"**; wanted a better family tree: the island turning, or zooming under it to the roots | the schoolroom (his idea: a board in the house with a little character presenting the equation, pegs carrying signs), the workbench, search |
+| B4: roots under the lifted island | **"I really like it… we have our story, we have our artistic direction"**; asked for the menu peg to sit on the current sign and climb between signs; found the time bar too big in The people | everything: it is the reference mockup |
+
+What this adds to the pattern below:
+- **The whole page must be the world, and you interact with the world to see the data.**
+- **It must stay useful:** equations and graphs in the theory, navigating runs, making his own
+  graphs, testing things. Beauty never replaces access to the data.
+- He likes **characters with a job on the interface** more than anything: the climber, the
+  teacher, the sign carriers, the builders, the fisherman.
+- He reacts to **anything that hides the island** (a big card over it) and to **flat cut-away
+  views** (the first family tree).
+- He wants bolder ideas proposed, shown as a mockup, and decided quickly.
+
+## Part 2: the 110 graded ideas
+
+The owner graded all 110 ideas from the three exploration pages (`static/design/archive/playground.html`,
+`playground-2.html`, `layouts-2.html`) on the review board (`static/design/archive/review.html`), from 0 to 10.
 Averages: Playground 6.6, More toys 5.5, Layouts further 3.8.
 **Use this file before inventing or building anything visual:** the top tiers are what the app is made of.
 
@@ -150,3 +177,35 @@ Averages: Playground 6.6, More toys 5.5, Layouts further 3.8.
   - tide scrollbar
   - fence top bar
   - undo as tide
+
+## Part 3: the reserve (not in the plan yet, may be used later)
+
+**Already placed by the decided design** (see `LAYOUT.md`): hiking the curve (a peg on every
+board), building a house (runs), need bubbles (The people), log carrier (jobs, loading), slider
+rider (time bar), worn paths, seasons, graves that bloom, roots as ancestry, bet on the trail,
+shaking trees, hand of God, family colours.
+
+**Tier A ideas still without a home:** letters made of the world (peg "i", tree "T") for the
+wordmark and titles · doors that open with someone waving · Gazette time-lapse (planned with
+B7) · soft sounds (off by default) · lantern at night · the village stomach (Body topic, The
+years) · day and night (cover only, slow) · family colours as hats.
+
+**Ideas from the independent review of B3, not built yet:**
+- The years: a "compare with" ghost world and seeds on every board (in the mockup); **islets
+  lined up along the changed parameter** so the sea is the Atlas (in LAYOUT.md).
+- The rules: **ripple**: after a slider moves, the meadow's paths pulse downstream and huts
+  show an up or down sign.
+- The years: **a newspaper peg at the square** drops each decade's headlines as the bar passes.
+- The people: picking **two people** opens two fates side by side; arrow keys walk the line.
+- Closing the loop: a saved bet pre-fills the empty plot; the sign reads "ready to reveal".
+- The cover and The next bet should have things to click on the island (they are pictures today).
+
+**Considered and not chosen:** the island really flipping over (hard to draw, breaks the
+world) · the person becoming a tree (pretty, but 200 people do not fit, and "family tree as a
+tree" was graded 3–5) · the notion × lens grid as a home page (replaced by the chapters) ·
+a top bar of pills (replaced by the branch) · an island strip above cards (the "dashboard").
+
+**Known weak points of the reference mockup, to do better in the real app:** the cover and
+chapter 6 have nothing to click on the island; the workbench is plain; findings need a list
+beside the flags; the island does not slide to put the person's house above the roots; a
+founder has no roots to show; rooms scroll on small windows.

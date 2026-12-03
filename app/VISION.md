@@ -35,7 +35,7 @@ about the data.
 | **Original**: our own pegs, islands and boards | Copying the look of an existing game or website |
 | **A tool you can work in**: equations, graphs you make yourself, comparisons, search | A tour that only shows what it wants to show, or a picture above a dashboard |
 
-## The five laws (from the art-direction board, `docs/design/art-directions.html`)
+## The five laws (from the art-direction board, `docs/archive/art-directions.html`)
 1. **The world is alive.** Every page has idle motion, even a menu.
 2. **Simple shapes, complex patterns.** Each person is a peg drawn with almost nothing. The
    beauty comes from the crowd.
@@ -48,11 +48,11 @@ about the data.
 Decided (D-018) and described in [`LAYOUT.md`](LAYOUT.md): a cover and six chapters (The rules, A
 new world, The years, The people, The findings, The next bet) as signs hanging from a branch,
 plus a workbench. Each chapter is one big stage; every object has an inside (tooltip, sheet,
-room). The reference mockup is `static/design/proposal-b4.html`.
+room). The reference mockup is `static/design/reference/mockup.html`.
 
 ## History of the choice
-`docs/design/art-directions.html` (five directions) → `docs/design/two-styles.html` (Pixel
+`docs/archive/art-directions.html` (five directions) → `docs/archive/two-styles.html` (Pixel
 Garden vs Wooden World, three pages) → **Wooden World** chosen
 ([D-016](../Work%20History/decisions/D-016-wooden-world.md)) → playground and graded ideas
-(`IDEAS.md`) → two stories compared, then `static/design/proposal-b4.html` → **one story on one
+(`IDEAS.md`) → two stories compared, then `static/design/reference/mockup.html` → **one story on one
 island, the world is the page** ([D-018](../Work%20History/decisions/D-018-world-is-the-page.md)).

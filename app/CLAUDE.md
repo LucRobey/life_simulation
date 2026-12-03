@@ -5,11 +5,12 @@ The root `CLAUDE.md` still applies (Git, Work History, math first). In addition:
 ## Read before touching anything here
 1. [`VISION.md`](VISION.md): what the app should feel like (a toy world on your desk) and its five laws.
 2. [`DESIGN.md`](DESIGN.md): the Wooden World rules (color, type, shape, cast, motion, mouse, layout).
-3. [`../docs/APP.md`](../docs/APP.md): what the app does (server, catalog, rooms, milestones).
-4. [`IDEAS.md`](IDEAS.md): the owner's grades of every explored idea: what to build, what never to do.
+3. [`../docs/APP.md`](../docs/APP.md): what the app computes (panels, data, server) and the build order.
+4. [`IDEAS.md`](IDEAS.md): the owner's taste: his reactions to every mockup, his grades of 110
+   ideas, and the reserve of ideas not used yet. Read it before inventing anything.
 5. [`LAYOUT.md`](LAYOUT.md): **the decided story and layout (D-018)**: six chapters on one island,
    the seven rules, the page skeleton, each chapter, where every panel lives, what must never
-   happen. Then play with the reference mockup `/design/proposal-b4.html`.
+   happen. Then play with the reference mockup `/design/reference/mockup.html`.
 6. Open the style guide: start the `styleguide` server from `.claude/launch.json` (or run
    `python -m http.server 8767 --directory app/static`) and go to `/design/styleguide.html`.
 
@@ -44,18 +45,26 @@ The root `CLAUDE.md` still applies (Git, Work History, math first). In addition:
 ## Folder map
 ```
 app/
-  CLAUDE.md  VISION.md  DESIGN.md  README.md
+  CLAUDE.md  README.md
+  VISION.md                what it should feel like
+  LAYOUT.md                the story, the pages, how you move (source of truth, D-018)
+  DESIGN.md                how it is drawn and moves
+  IDEAS.md                 the owner's taste: reactions, grades, reserve of ideas
   static/
-    theme/tokens.css     all design values (the only place with colors)
-    theme/base.css       components
-    lib/toy.js           drawing kit and mouse reactions
-    design/styleguide.html   living style guide (check your page against it)
-    design/proposal-b4.html  THE REFERENCE MOCKUP of the app (with proposal-b4.js, proposal-kit.js,
-                             proposal.css). Invented data; exploration code, not app code.
-    design/proposal-*.html   the earlier steps (a, b, b2, b3), kept for history
-    design/playground.html   exploration of silly ideas (not rules: promote what we keep)
-    fonts/               Fredoka (to vendor; falls back to Nunito/Segoe UI until then)
-    vendor/katex/        KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
-                         plain text inside as fallback (see the style guide). Never edit vendor/.
-  (server, catalog, rooms: see docs/APP.md §3, not built yet)
+    theme/tokens.css       all design values (the only place with colors)
+    theme/base.css         components
+    lib/toy.js             drawing kit and mouse reactions
+    design/styleguide.html     living style guide (check your page against it)
+    design/reference/          THE APPROVED MOCKUP: mockup.html (+ mockup.js, mockup-kit.js, mockup.css).
+                               Look at it, never import it: invented data, exploration code.
+    design/archive/            earlier explorations, kept for ideas only (see its README)
+    fonts/                 Fredoka (to vendor in M1; falls back to Nunito/Segoe UI until then)
+    vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
+                           plain text inside as fallback (see the style guide). Never edit vendor/.
+  (server, catalog, scenes, panels, chapters: see docs/APP.md §3, not built yet)
 ```
+
+## Starting the build
+The app is built milestone by milestone from `docs/APP.md` §10, starting with **M0**. Each
+milestone begins with a short spec step with the owner and ends with the page compared to the
+reference mockup. Do not start a milestone before the previous one is done.

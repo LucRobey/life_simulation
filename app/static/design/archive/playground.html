@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wooden World: playground of silly ideas</title>
-<link rel="stylesheet" href="../theme/tokens.css">
-<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../../theme/tokens.css">
+<link rel="stylesheet" href="../../theme/base.css">
 <style>
 /* Exploration page. Objects drawn here (leaves, birds, storks, clouds...) are NOT in toy.js yet:
    the ideas we keep get promoted to toy.js + the style guide. Colors are tokens only. */
@@ -64,10 +64,11 @@
 </style>
 </head>
 <body class="pg">
+<div style="padding:8px 22px;font:13px/1.4 system-ui,sans-serif;opacity:.75"><b>ARCHIVE:</b> an earlier exploration, kept for its ideas. It is not the design of the app. The app follows app/LAYOUT.md and app/static/design/reference/mockup.html.</div>
 <canvas id="climber"></canvas>
 <div class="app">
   <header class="topbar">
-    <div class="brand">● Life Sim</div><a class="pill" href="styleguide.html" style="text-decoration:none">Style guide</a><span class="pill on">Playground</span>
+    <div class="brand">● Life Sim</div><a class="pill" href="../styleguide.html" style="text-decoration:none">Style guide</a><span class="pill on">Playground</span>
     <div class="spacer"></div><span class="chip-world">exploration · nothing here is final</span>
   </header>
 
@@ -190,7 +191,7 @@
 <div class="tip" id="toast"></div>
 
 <script type="module">
-import * as toy from '../lib/toy.js';
+import * as toy from '../../lib/toy.js';
 const T = toy.tokens();
 const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue('--' + n).trim();
 const K = { skyDay: C('sky-day'), skyDusk: C('sky-dusk'), skyNight: C('sky-night'), sun: C('sun'), moon: C('moon'), lit: C('window-lit'),

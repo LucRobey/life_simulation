@@ -24,7 +24,8 @@ review, `-b4`. He then said: this is the story and the direction to follow for a
   (depth = birth year, colour = family).
 - **A tool, not a tour:** every chapter has a plain list of everything it holds; the world,
   seed and year are always shown; the year is shared; any board can be pinned to the workbench.
-- **Source of truth:** `app/LAYOUT.md`; reference mockup `app/static/design/proposal-b4.html`.
+- **Source of truth:** `app/LAYOUT.md`; reference mockup `app/static/design/reference/mockup.html`
+  (was `proposal-b4.html`; the earlier proposals are in `app/static/design/archive/`).
 
 ## Consequences
 - `app/LAYOUT.md` rewritten as the decided plan (story, seven rules, skeleton, each chapter,
@@ -34,5 +35,7 @@ review, `-b4`. He then said: this is the story and the direction to follow for a
 - The stage + 340 px panel layout and the top bar of pills of `DESIGN.md` are replaced.
 - Before the first real page: promote the new objects and components to `toy.js`, `base.css`
   and the style guide (list in `app/LAYOUT.md` §7); add a `--gene` token.
-- Open (from the review): rooms generated from the notion registry, family layout computed by
+- The build plan `docs/APP.md` was rewritten around the chapters (file list, scene contract
+  §8.6, milestones M0–M14, Version 0 = M0–M5).
+- Open, to settle at the milestone concerned (from the review): rooms generated from the notion registry, family layout computed by
   the server, slider curves precomputed on a grid, a location hint for each finding.

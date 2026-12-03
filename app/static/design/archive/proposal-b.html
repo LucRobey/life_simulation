@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layout proposal B: the experiment, six chapters</title>
-<link rel="stylesheet" href="../theme/tokens.css">
-<link rel="stylesheet" href="../theme/base.css">
-<link rel="stylesheet" href="../vendor/katex/katex.min.css">
-<link rel="stylesheet" href="proposal.css">
-<script src="../vendor/katex/katex.min.js"></script>
+<link rel="stylesheet" href="../../theme/tokens.css">
+<link rel="stylesheet" href="../../theme/base.css">
+<link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../reference/mockup.css">
+<script src="../../vendor/katex/katex.min.js"></script>
 </head>
 <body>
+<div style="padding:8px 22px;font:13px/1.4 system-ui,sans-serif;opacity:.75"><b>ARCHIVE:</b> an earlier exploration, kept for its ideas. It is not the design of the app. The app follows app/LAYOUT.md and app/static/design/reference/mockup.html.</div>
 <div class="app">
 
   <div class="story">
@@ -54,8 +55,8 @@
 </div>
 
 <script type="module">
-import * as kit from './proposal-kit.js';
-import * as toy from '../lib/toy.js';
+import * as kit from '../reference/mockup-kit.js';
+import * as toy from '../../lib/toy.js';
 // name, question, the island's state, views, topics?, the sentence that leads to the next chapter
 const C = [
   { name: 'The story so far', small: 'Cover', q: 'One experiment, six chapters. Where were you?', isle: {}, bridge: 'Start where every world starts: with its rules.' },

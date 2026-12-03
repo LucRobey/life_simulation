@@ -5,14 +5,18 @@ This file is the source of truth for *what is on screen, where, what it is calle
 move*. `VISION.md` says what it should feel like, `DESIGN.md` how it is drawn, `IDEAS.md` what
 the owner likes, `docs/APP.md` what the app computes (panels, data, server, milestones).
 
-**The reference mockup is `static/design/proposal-b4.html`** (start the `styleguide` server,
-then open `/design/proposal-b4.html`). Play with it before building any page: when this text
+**The reference mockup is `static/design/reference/mockup.html`** (start the `styleguide` server,
+then open `/design/reference/mockup.html`). Play with it before building any page: when this text
 and the mockup disagree on a detail, ask the owner. The mockup's data and equations are
 invented; its code is exploration, not the app's code.
 
-How we got here: `proposal-a.html` (one island, six distances) and `proposal-b.html` (six
-chapters) → the owner chose B → `proposal-b2.html` (the world is the page) → `proposal-b3.html`
-(every object has an inside) → an independent review → `proposal-b4.html`.
+How we got here (all kept in `static/design/archive/`, with the owner's reactions in `IDEAS.md`
+part 1): proposal A (one island, six distances) and B (six chapters) → the owner chose B → B2
+(the world is the page) → B3 (every object has an inside) → an independent review → B4, which
+is the reference mockup.
+
+**Only the overall design is fixed here.** The exact objects, fields and details of each
+chapter are settled at the start of its milestone (`docs/APP.md` §10), with the owner.
 
 ---
 
@@ -233,7 +237,7 @@ theory* (**P4**). This is where side-by-side comparison happens.
 - A page that does not say which world, seed and year it shows.
 
 ## 7. To build this for real
-1. **`toy.js` + style guide** (each in its own commit before a page uses it): half-built house
+1. **`toy.js` + style guide** (milestone M1; each in its own commit before a page uses it): half-built house
    with scaffolding, sign post, well, notice board, need bubbles, fishing peg, branch and
    hanging signs, the climber, sign-carrying peg, teacher with pointer, earth block, root and
    medallion, hiker on a board. `toy.stage` re-measures its canvas after a zoom.

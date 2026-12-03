@@ -1,7 +1,7 @@
-// Shared mock pieces for the two layout proposals (proposal-a.html, proposal-b.html).
+// Shared mock pieces for the reference mockup and the archived proposals.
 // Exploration only. All data here is INVENTED; equations are placeholders (mockups may, app/CLAUDE.md).
 // Everything in the world is drawn through toy.js; colors come from tokens.
-import * as toy from '../lib/toy.js';
+import * as toy from '../../lib/toy.js';
 
 const FIRST = ['Hugo', 'Ada', 'Lena', 'Milo', 'Nora', 'Otto', 'Iris', 'Emil', 'Zoe', 'Karl', 'Maya', 'Leo', 'Anna', 'Paul', 'Rosa', 'Theo'];
 const SUR = ['Varga', 'Lind', 'Moreau', 'Okafor', 'Brandt', 'Sato', 'Rossi', 'Novak'];

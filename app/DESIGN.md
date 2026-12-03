@@ -138,13 +138,13 @@ the mouse leaves, things settle back within 300 ms. Reactions never change data.
 
 | | Pattern | What happens | Example |
 |---|---|---|---|
-| A | **Lift** | the hovered object rises 3–5 px, its shadow widens and fades, a dashed cream ring appears | an island in the Library |
+| A | **Lift** | the hovered object rises 3–5 px, its shadow widens and fades, a dashed cream ring appears | an islet in A new world |
 | B | **Wake** | the pegs on the hovered object hop (`toy.hop`, staggered phases) | villagers of a hovered island |
-| C | **Scrub** | the horizontal mouse position is time; pegs move along their paths | the Saga's years, the Machine's crowd aging |
+| C | **Scrub** | the horizontal mouse position is time; pegs move along their paths | the years of the time bar |
 | D | **Bloodline** (relate) | pointing at one thing highlights everything related to it; the rest fades to 35 % but never disappears | ancestors and descendants of a life |
 | E | **Pin** | a click freezes D or selects A; a click on empty space releases it | pinning a person |
 | F | **Attention** | pegs near the cursor drift toward it (radius ≈ 130 logical px) | a crowd following God's hand |
-| G | **Tilt** | the diorama leans ≤ 2° and its layers shift ≤ 6 px with the mouse (parallax) | the Library sea |
+| G | **Tilt** | the diorama leans ≤ 2° and its layers shift ≤ 6 px with the mouse (parallax) | the sea of worlds |
 | H | **Tooltip card** | a small card follows the cursor at (+16, +12) with the object's story in one or two lines | world stats |
 | I | **Walk in** | a click on a hut or a sign zooms the stage into the object (≈ 400 ms) and its room fades in; "Back to the island" zooms out | a rule's schoolroom |
 | J | **Lift the island** | with someone in hand the island rises and shrinks to the top of the stage; what is under it (the family roots) grows in | the family roots |
@@ -183,6 +183,8 @@ The older "top bar of pills + stage + 340 px panel" layout is replaced.
 `.mini` (small button; `.danger` for delete), `.chip` (filter tag), `.eq` (equation box),
 `.readout` (live sentence, sky wash), `.tip` (cursor tooltip), `input[type=range]` (wooden
 knob), `.legend` (color ramp + words), `.section-title`.
+The components of the decided layout (`.sign`, `.sheetbox`, the room, the caption, the time bar,
+`.door`, the blackboard, `.verdict`…) are listed in `LAYOUT.md` §7 and join this list in milestone M1.
 **A page that needs a new component adds it to `base.css` and the style guide; it does not
 style things locally.**
 

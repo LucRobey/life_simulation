@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wooden World: layouts, further</title>
-<link rel="stylesheet" href="../theme/tokens.css">
-<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../../theme/tokens.css">
+<link rel="stylesheet" href="../../theme/base.css">
 <style>
 /* Exploration page: bolder whole-page and component layouts. Objects drawn here (boats, gears,
    lighthouse, stamp, jar...) are NOT in toy.js yet. Colors are tokens only. */
@@ -128,10 +128,11 @@
 </style>
 </head>
 <body class="lx">
+<div style="padding:8px 22px;font:13px/1.4 system-ui,sans-serif;opacity:.75"><b>ARCHIVE:</b> an earlier exploration, kept for its ideas. It is not the design of the app. The app follows app/LAYOUT.md and app/static/design/reference/mockup.html.</div>
 <div class="app">
   <header class="topbar">
     <div class="brand">● Life Sim</div>
-    <a class="pill" href="styleguide.html" style="text-decoration:none">Style guide</a>
+    <a class="pill" href="../styleguide.html" style="text-decoration:none">Style guide</a>
     <a class="pill" href="playground.html" style="text-decoration:none">Playground</a>
     <span class="pill on">Layouts, further</span>
     <div class="spacer"></div><span class="chip-world">exploration · nothing here is final</span>
@@ -313,7 +314,7 @@
 <div class="tip" id="toast"></div>
 
 <script type="module">
-import * as toy from '../lib/toy.js';
+import * as toy from '../../lib/toy.js';
 const T = toy.tokens();
 const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue('--' + n).trim();
 const K = { sun: C('sun'), skyDay: C('sky-day'), skyDusk: C('sky-dusk'), autumn: C('leaf-autumn') };

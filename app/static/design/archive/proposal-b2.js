@@ -2,8 +2,8 @@
 // One stage, six chapter scenes; sheets open from the objects you click.
 // Objects that toy.js does not have yet (half-built house, sign post, well, roots, need bubbles,
 // fishing rod, branch) are drawn here from tokens; the ones the owner keeps get promoted to toy.js.
-import * as toy from '../lib/toy.js';
-import * as kit from './proposal-kit.js';
+import * as toy from '../../lib/toy.js';
+import * as kit from '../reference/mockup-kit.js';
 
 const $ = id => document.getElementById(id), T = () => toy.tokens(), lerp = toy.lerp;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
