@@ -11,6 +11,10 @@ Routes (milestone M0):
   GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
+  GET  /api/genes/fate/<gene>?run=&year=  P1: a gene's mean in its drift funnel, z, Price split (M5)
+  GET  /api/genes/gradients?run=     P1: joint selection gradients, generation x gene
+  GET  /api/winners?run=             P3: winners by criterion (MODEL.md C5.5)
+  GET  /api/genes/breed?run=&mother=<id|random>&father=<id|random>&year=&n=&draw=   Z2: breeding bench
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -103,6 +107,9 @@ class App:
         for c in chapters:
             status = (cover or "no digest yet") if c["id"] == "cover" else (
                 "ready" if c.get("built") else f"built in {c['milestone']}")
+            if c["id"] == "findings" and c.get("built") and run_dir is not None and scenes.has_digest(run_dir):
+                from .panels import findings
+                status = findings.run_status(run_dir)
             out.append({k: c.get(k) for k in ("id", "sign", "title", "question", "todo", "bridge",
                                                "milestone", "built", "bench", "soon")} | {"status": status})
         return {"chapters": out, "run": run["id"] if run else None, "world": world["id"] if world else None}
@@ -121,6 +128,14 @@ class App:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             try:
                 return scenes.years_scene(run_dir, run, world, self.settings, year)
+            except LookupError as e:
+                raise ApiError(409, str(e)) from None
+        if chapter["id"] == "findings" and chapter.get("built"):
+            from .panels import findings
+            if not has:
+                raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
+            try:
+                return findings.scene(run_dir, run, world, self.settings, year)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
         if chapter["id"] == "workbench":
@@ -169,6 +184,31 @@ class App:
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
+    def genes(self, parts: list[str], query: dict) -> dict:
+        """The findings' panels (M5): fate/<gene>, gradients, breed; winners is parts == ['winners']."""
+        from .panels import findings
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        try:
+            findings.need_v4(run_dir, run["id"])
+            if parts == ["winners"]:
+                return findings.winners(run_dir, self.settings)
+            if parts[:2] == ["genes", "fate"] and len(parts) == 3:
+                return findings.fate(run_dir, parts[2], self.settings, query.get("year"))
+            if parts == ["genes", "gradients"]:
+                return findings.gradients(run_dir)
+            if parts == ["genes", "breed"]:
+                return findings.breed(run_dir, self.settings, query.get("mother") or "random", query.get("father") or "random",
+                                      query.get("year"), query.get("n"), int(query.get("draw") or 0))
+        except KeyError:
+            raise ApiError(404, f"There is no gene called '{parts[-1]}'.") from None
+        except ValueError:
+            raise ApiError(400, "A parent's id, the year or the number of children is not a whole number in range.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        raise ApiError(404, "Unknown address.")
+
     # ---- routing
     def handle(self, method: str, path: str):
         """-> (status, content type, bytes). path may carry a query (?run=...)."""
@@ -191,6 +231,8 @@ class App:
             return self.json(self.scene(parts[1], query.get("run"), query.get("year")))
         if method == "GET" and len(parts) == 2 and parts[0] == "series":
             return self.json(self.series(parts[1], query))
+        if method == "GET" and (parts == ["winners"] or (parts[:1] == ["genes"] and 2 <= len(parts) <= 3)):
+            return self.json(self.genes(parts, query))
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":
             return self.json(self.rule(parts[1], parts[2] if len(parts) == 3 else None, query))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
