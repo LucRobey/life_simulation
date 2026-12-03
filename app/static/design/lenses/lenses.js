@@ -1,0 +1,268 @@
+/*
+ * MOCKUP (owner's idea, 2026-12-03): The years through a lens.
+ * Real data of one run (analysis/export_lenses_mockup.py), drawn with the real kit (toy.home, toy.peg).
+ * Exploration code: the bridges are drawn here, not in toy.js yet; the classes are computed here
+ * from the exported values (a mockup may; the app will get them from the server).
+ */
+import * as toy from '../../lib/toy.js';
+
+const $ = id => document.getElementById(id);
+const RUN = new URLSearchParams(location.search).get('run') || 'fstable_s42';
+const D = await (await fetch(`${RUN}.json`)).json();
+const TRAITS = D.traits, NAMES = { I: 'intelligence', D: 'discipline', A: 'ambition', W: 'warmth', P: 'patience', C: 'contentment', G: 'engagement' };
+
+/* ---------------- the lenses: how a household (or a person) gets its class ---------------- */
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const LENSES = {
+  village: { chip: 'Village', q: 'Who lives here, and how?' },
+  money: { chip: 'Money', q: 'Who is poor, who is rich, and who crosses?',
+    names: ['Poorest', 'Middle', 'Richest'], why: ['under ½ the median', '½ to 2× the median', 'over 2× the median'],
+    of: h => h[1] < 0.5 ? 0 : h[1] >= 2 ? 2 : 1,
+    legend: 'Money: a household lives on the islet of its wealth per head against that year\'s median: under half, half to twice, over twice.' },
+  happiness: { chip: 'Happiness', q: 'Who is happy, and does it last?',
+    names: ['Unhappy', 'Content', 'Happy'], why: ['H under 0.6', 'H 0.6 to 0.75', 'H 0.75 and more'],
+    of: h => { const m = mean(h[3].map(p => p[1])) / 100; return m < 0.6 ? 0 : m >= 0.75 ? 2 : 1; },
+    legend: 'Happiness: a household lives on the islet of its members\' mean happiness H of the year.' },
+  hunger: { chip: 'Hunger', q: 'Who goes hungry, and for how long?',
+    names: ['Fed', 'Short of food', 'Hungry'], why: ['no hunger all year', 'some hunger', 'hunger 0.1 and more'],
+    of: h => { const m = Math.max(...h[3].map(p => p[2])); return m <= 0 ? 0 : m >= 100 ? 2 : 1; },
+    legend: 'Hunger: a household lives on the islet of its hungriest member (mean hunger of the year): none, some, 0.1 and more.' },
+  genes: { chip: 'Genes', q: 'Which genes spread?',
+    names: ['Low third', 'Middle third', 'High third'], why: [],
+    legend: 'Genes: each person stands on the islet of their gene, cut at the founders\' thirds. Genes do not change in a life, so no one crosses: islets grow by births (+) and shrink by deaths (−).' },
+};
+const VILLAGE_LEGEND = 'Each home is a real household (one in ' + D.every + '): its look is its wealth per head against that year\'s median (ruin under ¼, shack under ½, house, nice house from 2×, manor from 3×); smoke = everyone ate enough all year. Each peg is a member: colour = happiness H (red low, green high), a slumped peg is unhappy (H under 0.6), a bread bubble = short of food, pale and pulsing = hungry.';
+let lens = 'village', gene = 'D';
+const cond = r => r < 0.25 ? 0 : r < 0.5 ? 1 : r < 2 ? 2 : r < 3 ? 3 : 4;
+const CONDS = ['a ruin', 'a shack', 'a house', 'a nice house', 'a manor'];
+
+/* ---------------- stable spots: a forward pass with a free list ---------------- */
+/** perYear[y] = [[key, class], ...] → {at: [Map key → [class, slot]], N: slots used per class}. */
+function assign(perYear) {
+  const now = new Map(), free = [[], [], []], top = [0, 0, 0], at = [];
+  const take = c => { if (free[c].length) { free[c].sort((a, b) => a - b); return free[c].shift(); } return top[c]++; };
+  for (const rows of perYear) {
+    const here = new Map(rows);
+    for (const [k, [c, i]] of now) if (here.get(k) !== c) { free[c].push(i); now.delete(k); }
+    for (const [k, c] of rows) if (!now.has(k)) now.set(k, [c, take(c)]);
+    at.push(new Map(now));
+  }
+  return { at, N: top.map(n => Math.max(n, 6)) };
+}
+const plans = {};
+function plan(name) {
+  const key = name === 'genes' ? 'genes_' + gene : name;
+  if (plans[key]) return plans[key];
+  const gi = TRAITS.indexOf(gene), cuts = name === 'genes' ? D.lenses['gene_' + gene].cuts.map(v => v * 100) : null;
+  return plans[key] = assign(D.years.map(Y => name === 'genes'
+    ? Y.households.flatMap(h => h[3].map(p => { const v = D.people[p[0]][2 + gi]; return ['p' + p[0], v < cuts[0] ? 0 : v >= cuts[1] ? 2 : 1]; }))
+    : Y.households.map(h => [h[0], name === 'village' ? 0 : LENSES[name].of(h)])));
+}
+
+/* ---------------- the stage ---------------- */
+const sun = (i, N) => { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / N); return [d * Math.cos(a), d * Math.sin(a)]; };
+const CY = 106;
+let yi = 0, playing = false, acc = 0;
+const isl = [0, 1, 2].map(() => ({ cx: 160, r: 40, tcx: 160, tr: 40 }));
+const ents = new Map();
+const tipEl = $('tip');
+
+function layout() {                       // the islets' target sizes: radius ∝ √share of the whole population
+  if (lens === 'village') return;
+  const n = D.lenses[lensName()].rows[yi].n, tot = n.reduce((a, b) => a + b, 0) || 1;
+  const r = n.map(v => 16 + 44 * Math.sqrt(v / tot)), gap = 15, w = 2 * (r[0] + r[1] + r[2]) + 2 * gap;
+  let x = 164 - w / 2;
+  r.forEach((ri, c) => { isl[c].tr = ri; isl[c].tcx = x + ri; x += 2 * ri + gap; });
+}
+const lensName = () => lens === 'genes' ? 'gene_' + gene : lens;
+
+function spotOf(c, i, N, g) {             // a slot's place on its island (g = the island's grass)
+  const [u, v] = sun(i, N);
+  return [g.cx + u * g.rx * 0.9, g.cy + (v * 0.72 + 0.2) * g.ry];
+}
+function bridgeEnds(j) {                  // the bridge between islet j and j + 1
+  const a = isl[j], b = isl[j + 1];
+  return [a.cx + a.r * 0.9, b.cx - b.r * 0.9];
+}
+
+function stepEnts(s, dt, places) {
+  for (const [k, e] of ents) {
+    const p = places.get(k);
+    if (!p) { ents.delete(k); continue; }
+    let goal = e.path.length ? e.path[0] : null;
+    let tx, ty;
+    if (goal != null) { const [x0, x1] = bridgeEnds(goal.j); tx = goal.end ? (goal.up ? x1 : x0) : (goal.up ? x0 : x1); ty = CY - 1; }
+    else [tx, ty] = p.xy;
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+    if (s.reduced) { e.x = p.xy[0]; e.y = p.xy[1]; e.path = []; continue; }
+    const step = Math.min(d, Math.max(50, d * 5) * dt);
+    if (d > 0.01) { e.x += dx / d * step; e.y += dy / d * step; }
+    if (goal != null && d < 1) e.path.shift();
+  }
+}
+
+function onYear() {                       // a new year (or a new lens): every entity gets its place and maybe a path
+  layout();
+  const P = plan(lens), at = P.at[yi];
+  for (const [k, [c]] of at) {
+    const e = ents.get(k);
+    if (!e) {
+      const hhOf = typeof k === 'string' ? householdOf(+k.slice(1)) : null;
+      const from = hhOf != null && ents.get(hhOf);
+      ents.set(k, { x: from ? from.x : null, y: from ? from.y : null, c, path: [] });
+      continue;
+    }
+    if (lens !== 'village' && e.c != null && e.c !== c && e.lens === lens) {
+      const up = c > e.c, path = [];
+      for (let j = up ? e.c : e.c - 1; up ? j < c : j >= c; j += up ? 1 : -1) path.push({ j, up }, { j, up, end: true });
+      e.path = path;
+    }
+    e.c = c;
+  }
+  for (const e of ents.values()) e.lens = lens;
+  for (const k of [...ents.keys()]) if (!at.has(k)) ents.delete(k);
+  writeText();
+}
+const hhIndex = new Map();
+function householdOf(id) { return hhIndex.get(id); }
+
+function onFrame(s, dt) {
+  const c = s.ctx, t = toy.tokens();
+  if (playing) { acc += dt * 10; while (acc >= 1) { acc -= 1; if (yi < D.years.length - 1) setYear(yi + 1); else { stop(); break; } } }
+  toy.sea(c, 320, 200, s.t);
+  const Y = D.years[yi], P = plan(lens), at = P.at[yi];
+  hhIndex.clear(); for (const h of Y.households) for (const p of h[3]) hhIndex.set(p[0], h[0]);
+  const places = new Map(), hits = [];
+  if (lens === 'village') {
+    const g = toy.island(c, 168, 100, 134, { side: 7 });
+    [[-0.93, -0.1], [0.92, -0.25], [-0.55, -0.82], [0.6, 0.8], [-0.2, 0.95]].forEach(([u, v], i) =>
+      toy.tree(c, g.cx + u * g.rx, g.cy + v * g.ry, 1.3, toy.bob(s.t, i, 0.4, 5)));
+    for (const [k, [cl, i]] of at) places.set(k, { xy: spotOf(0, i, P.N[0], g), k: 1.55 });
+  } else {
+    for (const I of isl) { const f = s.reduced ? 1 : Math.min(1, dt * 6); I.cx += (I.tcx - I.cx) * f; I.r += (I.tr - I.r) * f; }
+    const gs = isl.map(I => toy.island(c, I.cx, CY, I.r, { side: 5 }));
+    for (let j = 0; j < 2; j++) bridge(c, ...bridgeEnds(j), CY - 0.5);
+    const counts = [0, 0, 0]; for (const [, [cl]] of at) counts[cl]++;
+    for (const [k, [cl, i]] of at) {
+      const g = gs[cl], room = Math.sqrt(Math.PI * g.rx * g.ry / Math.max(1, counts[cl]));
+      places.set(k, { xy: spotOf(cl, i, P.N[cl], g), k: Math.max(0.7, Math.min(1.5, room / 10)) });
+    }
+  }
+  for (const [k, p] of places) { const e = ents.get(k); if (e && e.x == null) { e.x = p.xy[0]; e.y = p.xy[1]; } }
+  stepEnts(s, dt, places);
+
+  /* draw back to front */
+  const byKey = new Map(Y.households.map(h => [h[0], h]));
+  const order = [...ents.entries()].sort((a, b) => a[1].y - b[1].y);
+  for (const [k, e] of order) {
+    const k2 = places.get(k).k;
+    if (typeof k === 'string') {                         // a person (genes lens)
+      const id = +k.slice(1), h = byKey.get(hhIndex.get(id)), m = h && h[3].find(p => p[0] === id);
+      if (!m) continue;
+      drawPeg(c, s, e.x, e.y, id, m, Math.min(k2, 1.1), Y.year);
+      hits.push({ x: e.x, y: e.y - 3 * k2, r: 3.2 * k2, html: () => personTip(id, m, Y.year) });
+      continue;
+    }
+    const h = byKey.get(k); if (!h) continue;
+    c.save(); c.translate(e.x, e.y); c.scale(k2, k2);
+    toy.home(c, 0, 0, cond(h[1]), { smoke: !!h[2], t: s.t + k * 0.37 });
+    c.restore();
+    const n = h[3].length;
+    h[3].forEach((m, j) => drawPeg(c, s, e.x + (j - (n - 1) / 2) * 2.5 * k2 + 0.4 * k2, e.y + 2.6 * k2, m[0], m, k2 * 0.8, Y.year));
+    hits.push({ x: e.x, y: e.y - 2 * k2, r: 5.5 * k2, html: () => homeTip(h, Y.year) });
+  }
+  if (lens !== 'village') signs(c, t);
+
+  /* the hand: the nearest home or person under the mouse */
+  let best = null, bd = 1e9;
+  if (s.mouse) for (const h of hits) { const d = Math.hypot(s.mouse.x - h.x, s.mouse.y - h.y); if (d < h.r && d < bd) { bd = d; best = h; } }
+  toy.tip(tipEl, s.mouse, best && best.html());
+  s.ctx.canvas.style.cursor = best ? 'pointer' : '';
+}
+
+function drawPeg(c, s, x, y, id, m, k, year) {
+  const pp = D.people[id], age = year - pp[1], H = m[1] / 100, hun = m[2];
+  const happy = H >= 0.75 && !s.reduced, ph = (id * 0.618) % 1 * 6.28;
+  const lift = happy && Math.sin(s.t * 0.9 + ph) > 0.8 ? toy.hop(s.t, ph, 1.2) * k : 0;
+  toy.peg(c, x, y, { color: toy.happyColor(H), sex: pp[0], child: age < 16, old: age >= 60, k,
+    slump: H < 0.6 ? Math.min(1, (0.6 - H) / 0.3) : 0, need: hun >= 100 ? 2 : hun > 0 ? 1 : 0, t: s.t + ph, lift });
+}
+
+/* ---------------- bridges (mockup only; toy.bridge if approved) ---------------- */
+function bridge(c, x0, x1, y) {
+  const t = toy.tokens(), sag = 1.6, n = Math.max(3, Math.floor((x1 - x0) / 1.7));
+  const at = f => y + Math.sin(Math.PI * f) * sag;
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, x = x0 + (x1 - x0) * f;
+    c.fillStyle = i % 2 ? t.woodLight : t.wood; c.fillRect(x - 0.6, at(f) - 1.3, 1.2, 2.6);
+  }
+  c.strokeStyle = t.woodDark; c.lineWidth = 0.3;
+  for (const dy of [-2.8, 1.6]) { c.beginPath(); c.moveTo(x0, y + dy - 1.2); c.quadraticCurveTo((x0 + x1) / 2, y + dy + sag * 2, x1, y + dy - 1.2); c.stroke(); }
+  c.fillStyle = t.woodDark; for (const x of [x0, x1]) { c.fillRect(x - 0.3, y - 4.2, 0.6, 4.2); c.fillRect(x - 0.3, y + 0.4, 0.6, 2.6); }
+}
+
+/* ---------------- the islets' signs and the bridges' counts ---------------- */
+function signs(c, t) {
+  const L = LENSES[lens], row = D.lenses[lensName()].rows[yi], tot = row.n.reduce((a, b) => a + b, 0) || 1;
+  isl.forEach((I, k) => {
+    const top = CY - I.r * 0.55 - 6;
+    const line2 = lens === 'genes' ? `${Math.round(row.n[k] / tot * 100)} % · +${row.in[k]} −${row.out[k]}` : `${Math.round(row.n[k] / tot * 100)} % · ${row.n[k]} people`;
+    pill(c, I.cx, top - 8, [L.names[k], line2], t);
+  });
+  const m = row.moves;
+  if (lens === 'genes') return;
+  const up = [m[0][1] + m[0][2], m[0][2] + m[1][2]], down = [m[1][0] + m[2][0], m[2][1] + m[2][0]];
+  for (let j = 0; j < 2; j++) {
+    const [x0, x1] = bridgeEnds(j), x = (x0 + x1) / 2;
+    pill(c, x, CY + 9, [`→ ${up[j]}`, `← ${down[j]}`], t, 3);
+  }
+}
+function pill(c, x, y, lines, t, size = 3.4) {
+  c.font = `600 ${size}px ${t.font}`;
+  const w = Math.max(...lines.map(l => c.measureText(l).width)) + 4, h = lines.length * (size + 1) + 2;
+  toy.card(c, x - w / 2, y - size - 0.6, w, h, { r: 1.4, lipH: 0.6 });
+  lines.forEach((l, i) => toy.label(c, l, x, y + i * (size + 1), { size, weight: i ? 500 : 600, color: i ? t.inkSoft : t.ink, align: 'center' }));
+}
+
+/* ---------------- tooltips ---------------- */
+const who = (id, year) => { const p = D.people[id], a = year - p[1]; return `${a < 16 ? (p[0] ? 'girl' : 'boy') : p[0] ? 'woman' : 'man'}, ${a}`; };
+function homeTip(h, year) {
+  const rows = h[3].map(m => `${who(m[0], year)}: H ${(m[1] / 100).toFixed(2)}${m[2] > 0 ? ` · hunger ${(m[2] / 1000).toFixed(2)}` : ''}`).join('<br>');
+  return `<b>Household ${h[0]}</b><br>wealth ${h[1].toFixed(2)}× the median: ${CONDS[cond(h[1])]}<br>${h[2] ? 'smoke: everyone ate enough' : 'no smoke: someone went short'}<br>${rows}`;
+}
+function personTip(id, m, year) {
+  const p = D.people[id], gi = TRAITS.indexOf(gene);
+  return `<b>${who(id, year)}</b><br>${NAMES[gene]} (${gene}) ${(p[2 + gi] / 100).toFixed(2)}<br>H ${(m[1] / 100).toFixed(2)}${m[2] > 0 ? ` · hunger ${(m[2] / 1000).toFixed(2)}` : ''}`;
+}
+
+/* ---------------- text, chips, time ---------------- */
+function writeText() {
+  const Y = D.years[yi], L = LENSES[lens];
+  $('ctx').textContent = `${D.run} · year ${Y.year}`;
+  $('q').textContent = lens === 'genes' ? `Which genes spread? Here: ${NAMES[gene]} (${gene}).` : L.q;
+  $('tyear').textContent = `Year ${Y.year}`;
+  const np = Y.households.reduce((a, h) => a + h[3].length, 0);
+  if (lens === 'village') $('tsay').textContent = `${Y.households.length} households of the sample, ${np} people`;
+  else {
+    const n = D.lenses[lensName()].rows[yi].n, tot = n.reduce((a, b) => a + b, 0) || 1;
+    $('tsay').textContent = `all ${tot} people: ` + n.map((v, k) => `${Math.round(v / tot * 100)} % ${L.names[k].toLowerCase()}`).join(' · ');
+  }
+  $('legend').textContent = VILLAGE_LEGEND + (lens === 'village' ? '' : ' ' + L.legend + (lens === 'genes' ? '' : ' A bridge counts everyone (not only the sample) who crossed it since last year: → toward the right islet, ← back.'));
+}
+function setYear(i) { yi = i; $('trange').value = i; onYear(); }
+function stop() { playing = false; $('tplay').textContent = '▶ Play'; }
+$('tplay').onclick = () => { if (playing) return stop(); if (yi >= D.years.length - 1) setYear(0); playing = true; acc = 0; $('tplay').textContent = '❚❚ Pause'; };
+const tr = $('trange'); tr.max = D.years.length - 1; tr.oninput = () => { stop(); setYear(+tr.value); }; toy.rider(tr);
+
+function chips(el, items, on, pick) {
+  el.replaceChildren(...items.map(([k, text]) => {
+    const b = document.createElement('button'); b.className = 'chip' + (k === on ? ' on' : ''); b.textContent = text;
+    b.onclick = () => { pick(k); [...el.children].forEach(x => x.classList.toggle('on', x === b)); }; return b;
+  }));
+}
+chips($('lenses'), Object.entries(LENSES).map(([k, L]) => [k, L.chip]), lens, k => { lens = k; $('genes').classList.toggle('hide', k !== 'genes'); onYear(); });
+chips($('genes'), TRAITS.map(g => [g, `${NAMES[g]} ${g}`]), gene, g => { gene = g; onYear(); });
+
+$('runname').textContent = D.run; $('every').textContent = D.every;
+toy.stage($('stage'), { onFrame });
+setYear(0);

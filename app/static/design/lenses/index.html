@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Sim: lenses mockup</title>
+<link rel="stylesheet" href="../../theme/tokens.css">
+<link rel="stylesheet" href="../../theme/base.css">
+</head>
+<body>
+<!-- MOCKUP (owner's idea, 2026-12-03): The years seen through a lens. Real data of one run
+     (exported by analysis/export_lenses_mockup.py), drawn with the real kit. Exploration code:
+     the app will not import this page. -->
+<div class="app">
+  <p class="hint">Mockup · The years through a lens · real data of <b id="runname"></b>, one household in <b id="every"></b> followed for its whole life</p>
+  <div class="chips" id="lenses" role="tablist" aria-label="Lens"></div>
+  <div class="chips hide" id="genes" aria-label="Gene"></div>
+  <div class="stagewrap">
+    <div class="stage"><canvas id="stage"></canvas></div>
+    <div class="cap2">
+      <small>Chapter 3 of 6 · mockup</small><h2>The years</h2>
+      <p class="ctxline" id="ctx"></p><p id="q"></p>
+    </div>
+    <div class="timecard" id="timebar">
+      <div class="say"><button class="mini" id="tplay">▶ Play</button> <b id="tyear"></b> · <span id="tsay"></span></div>
+      <input type="range" id="trange" min="0" max="0" value="0" aria-label="Year">
+    </div>
+  </div>
+  <p class="hint" id="legend"></p>
+</div>
+<div class="tip" id="tip"></div>
+<script type="module" src="lenses.js"></script>
+</body>
+</html>
