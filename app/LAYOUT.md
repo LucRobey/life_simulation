@@ -3,6 +3,12 @@
 **Status: proposal, waiting for the owner's OK (2026-12-03).** Once approved it becomes decision
 D-018, `DESIGN.md` §8 is rewritten from §3–§5 below, and `docs/APP.md` §8.1 points here.
 
+**Two clickable versions to choose from** (start the `styleguide` server, port 8767):
+`/design/proposal-a.html` = this file's idea (one island, six distances: a place, free navigation,
+home = notion x lens grid); `/design/proposal-b.html` = the alternative (the experiment as six
+chapters in a loop: rules, a new world, the years, the people, the findings, the next bet; a
+chapter rail, the island strip on every page, a "next chapter" sentence at the bottom).
+
 This file joins two things decided separately:
 - the **structure** (`docs/APP.md` §8, D-017): six sections, views, topics, panels;
 - the **art direction** (`VISION.md`, `DESIGN.md`, D-016) and the owner's grades (`IDEAS.md`).

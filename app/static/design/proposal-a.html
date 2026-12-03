@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout proposal A: one island, six distances</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="proposal.css">
+<script src="../vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <div class="story">
+    <h1>Proposal A · One island, six distances</h1>
+    <p class="lead">The app is a <b>place</b>. There is one island on your desk, and every tab is a different distance from which you look at it. You go wherever your curiosity goes: no order, no chapters.</p>
+    <div class="cols">
+      <div class="card"><div class="section-title" style="margin-top:0">The big idea</div>
+        <p><b>An atlas of one world.</b> The same island is always there; you only change how close you stand. Far away you see the rules and the centuries, close up you see Hugo and his children.</p></div>
+      <div class="card"><div class="section-title" style="margin-top:0">What it tells</div>
+        <p>"Simple rules made this society, and you can check it at every scale." The home grid says it in one picture: <b>17 notions × 4 ways of looking</b>. Any notion can be read as a rule, as a century, as a life, or as a finding.</p></div>
+      <div class="card"><div class="section-title" style="margin-top:0">How you move through the story</div>
+        <ul><li><b>Across</b> a row of the grid: the same notion, closer and closer.</li>
+          <li><b>Down</b> a column: every notion at the same distance.</li>
+          <li>Tabs = distances: workbench (Theory), sky (Big picture), ground (Zoom), notebook (Patterns), shed (Runs), game table (Play).</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">How it feels</div>
+        <p>Research tabs are <b>calm paper</b>: cream sheets, charts on wooden boards, one peg walking the curve. World tabs are the <b>living island</b>. Good as a reference tool you come back to for years.</p>
+        <p><b>Weak point:</b> nothing tells you where to go next. A first visit can feel like a menu.</p></div>
+    </div>
+    <p class="other">Compare with <a href="proposal-b.html">Proposal B · The experiment, six chapters</a>. Below, the mockup is clickable: try every tab, the sliders, the pegs, the bet.</p>
+  </div>
+
+  <div class="mocklabel">Mockup</div>
+  <div class="frame">
+    <header class="topbar">
+      <button class="brand" data-go="home">L<canvas class="pegi"></canvas>fe&nbsp;S<canvas class="pegi"></canvas>m</button>
+      <span id="pills"></span>
+      <div class="spacer"></div>
+      <input class="find" placeholder="Find a person or a family">
+      <span class="chip-world">default · seed 42 ▾</span>
+      <button class="jobs" data-go="runs"><canvas></canvas>2 running, 1 waiting</button>
+    </header>
+    <div class="pagehead">
+      <h2 id="title"></h2><div class="question" id="question"></div>
+      <div class="navrow" id="views"></div>
+      <div id="topics"></div>
+    </div>
+    <div id="bodies"></div>
+  </div>
+</div>
+
+<script type="module">
+import * as kit from './proposal-kit.js';
+const S = {
+  home: { name: 'Home', title: 'Life Sim', q: 'One island. Where do you want to look?' },
+  theory: { name: 'Theory', title: 'Theory', topics: 1, views: [['One notion', 'How does this rule work?'], ['Connections', 'What feeds what?'], ['In motion', 'What does one household live through?'], ['Theory vs runs', 'Did the formula predict the runs?']] },
+  big: { name: 'Big picture', title: 'Big picture', topics: 1, views: [['Health check', 'Is this world alive and stable?'], ['Over time', 'How did each notion move?'], ['Classes & generations', 'Who got what?'], ['Stories of the era', 'What made the news?'], ['Across worlds', 'What changes when a rule changes?']] },
+  zoom: { name: 'Zoom', title: 'Zoom', topics: 1, views: [['Find someone', 'Who is worth following?'], ['Heredity', 'What was passed on?'], ["A family's fortune", 'How did this family rise or fall?'], ['A life', 'What happened to this person?']] },
+  patterns: { name: 'Patterns', title: 'Patterns', topics: 1, views: [['Discoveries', 'What emerged, and is it real?'], ['Evolution', 'Which genes won?'], ["Society's habits", 'Which customs appeared?'], ['Free exploration', 'How do two things relate?']] },
+  runs: { name: 'Runs', title: 'Runs', views: [['Library', 'Which worlds exist?'], ['New run', 'Which world do you want to build?'], ['Trash', 'What can still be restored?']] },
+  play: { name: 'Play', title: 'Play', views: [['Betting Book', 'Guess first, then look.'], ['Adopt a Newborn', 'Whose life will go well?'], ['Twin Worlds', 'Same founders, one rule changed.']] },
+};
+const $ = id => document.getElementById(id), bodies = {};
+$('pills').innerHTML = Object.entries(S).map(([k, s]) => `<button class="pill" data-go="${k}">${s.name}</button>`).join(' ');
+document.querySelectorAll('.pegi').forEach((c, i) => kit.pegLetter(c, i));
+kit.carrier(document.querySelector('.jobs canvas'));
+
+function go(k, view = 0) {
+  const s = S[k];
+  document.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.go === k));
+  $('title').textContent = s.title;
+  const setView = i => { $('question').textContent = s.views ? s.views[i][1] : s.q;
+    $('views').innerHTML = s.views ? '<div class="switch">' + s.views.map((v, j) => `<button class="${j === i ? 'on' : ''}" data-v="${j}">${v[0]}</button>`).join('') + '</div>' + (i ? '<span class="chip">the mockup only draws the first view</span>' : '') : '';
+    $('views').querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(+b.dataset.v)); };
+  setView(view);
+  $('topics').innerHTML = s.topics ? kit.topicsRow() : '';
+  if (!bodies[k]) { const el = bodies[k] = document.createElement('div'); $('bodies').append(el); build[k](el); }
+  for (const [n, el] of Object.entries(bodies)) el.classList.toggle('hide', n !== k);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+const build = {
+  theory: kit.theory, big: kit.bigpicture, zoom: kit.zoomDiorama, patterns: kit.patterns, runs: kit.runs, play: kit.play,
+  home(el) {
+    const lens = [['theory', n => 'the rule and its curve'], ['big', n => 'over the 300 years'], ['zoom', n => 'in one life, one family'], ['patterns', n => 'what it selects, what it explains']];
+    const rows = kit.NOTIONS.map(([topic, list], ti) => list.map(n => `<tr style="--edge:var(--${kit.TOPICS[ti][1]})"><td>${n}</td>` + lens.map(([k, f]) => `<td class="cell" data-go="${k}">${f(n)}</td>`).join('') + '</tr>').join('')).join('');
+    el.innerHTML = `<div class="stage hero"><canvas></canvas></div>
+      <div class="card"><table class="grid"><tr><th>Notion</th><th>Theory</th><th>Big picture</th><th>Zoom</th><th>Patterns</th></tr>${rows}</table>
+      <p class="note">The island is the current run: bigger houses hold more of the wealth, one peg colour per family, stones are the dead. Shake a tree, lift someone. The edge colour of a row is its topic. Invented data.</p></div>`;
+    kit.village(el.querySelector('canvas'), { w: 320, h: 100, r: 74, cy: 46, nPegs: 20, nHouses: 10, nTrees: 8 });
+  },
+};
+go('home');
+</script>
+</body>
+</html>

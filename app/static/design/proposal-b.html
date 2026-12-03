@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout proposal B: the experiment, six chapters</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="proposal.css">
+<script src="../vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <div class="story">
+    <h1>Proposal B · The experiment, six chapters</h1>
+    <p class="lead">The app is a <b>story in time</b>: the story of one experiment, from the rules you wrote to the bet you make on the next world. The tabs are chapters in the order a researcher lives them, and the island fills up as you read.</p>
+    <div class="cols">
+      <div class="card"><div class="section-title" style="margin-top:0">The big idea</div>
+        <p><b>Playing God is a loop.</b> Write the rules, build a world, let the years run, meet the people, write down what emerged, bet on what a new rule would do, and start again.</p></div>
+      <div class="card"><div class="section-title" style="margin-top:0">What it tells</div>
+        <p>"Nobody decided this society. Here is how it appeared, step by step." Every page answers one question and ends with the question that sends you to the next chapter.</p></div>
+      <div class="card"><div class="section-title" style="margin-top:0">How you move through the story</div>
+        <ol><li><b>The rules</b>: an empty island.</li><li><b>A new world</b>: houses go up.</li><li><b>The years</b>: the village grows.</li>
+          <li><b>The people</b>: you pick someone up.</li><li><b>The findings</b>: flags on what you proved.</li><li><b>The next bet</b>: back to chapter 1.</li></ol>
+        <p>You can still jump to any chapter from the rail.</p></div>
+      <div class="card"><div class="section-title" style="margin-top:0">How it feels</div>
+        <p>A <b>notebook with the island at the top of every page</b>. The island strip is the same object everywhere and shows where you are in the story. Below it, the same calm paper sheets as proposal A.</p>
+        <p><b>Weak point:</b> the order is an opinion. On the 50th visit you may only want one chart, and the strip costs height on every page.</p></div>
+    </div>
+    <p class="other">Compare with <a href="proposal-a.html">Proposal A · One island, six distances</a>. Below, the mockup is clickable: walk the chapters with the button at the bottom of each page.</p>
+  </div>
+
+  <div class="mocklabel">Mockup</div>
+  <div class="frame book">
+    <aside class="rail">
+      <button class="brand" data-go="0">L<canvas class="pegi"></canvas>fe&nbsp;S<canvas class="pegi"></canvas>m</button>
+      <div class="chapters" id="chapters"><canvas id="marker"></canvas></div>
+      <div class="loop">↺ and back to the rules</div>
+      <div class="foot">
+        <input class="find" placeholder="Find a person or a family">
+        <span class="chip-world">default · seed 42 ▾</span>
+        <button class="jobs" data-go="2"><canvas></canvas>2 running, 1 waiting</button>
+      </div>
+    </aside>
+    <main>
+      <div class="band"><canvas id="band"></canvas><div class="cap"><small id="num"></small><h2 id="title"></h2><p id="question"></p></div></div>
+      <div class="pagehead"><div class="navrow" id="views"></div><div id="topics"></div></div>
+      <div id="bodies"></div>
+      <div class="nextrow"><p id="bridge"></p><button class="pill" id="next"></button></div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import * as kit from './proposal-kit.js';
+import * as toy from '../lib/toy.js';
+// name, question, the island's state, views, topics?, the sentence that leads to the next chapter
+const C = [
+  { name: 'The story so far', small: 'Cover', q: 'One experiment, six chapters. Where were you?', isle: {}, bridge: 'Start where every world starts: with its rules.' },
+  { name: 'The rules', q: 'What did you decide, and what does each rule do alone?', isle: { houses: 0, pegs: 0, graves: 0 }, topics: 1,
+    views: ['One notion', 'Connections', 'In motion', 'Theory vs runs'], bridge: 'These rules say nothing about rich and poor. Put people under them and see.' },
+  { name: 'A new world', q: 'Which world do you put under these rules?', isle: { houses: 0.5, pegs: 0.4, graves: 0, carry: true },
+    views: ['Library', 'New run', 'Trash'], bridge: 'The houses are up. Now let three centuries pass.' },
+  { name: 'The years', q: 'What did the whole society do, year after year?', isle: 'scrub', topics: 1,
+    views: ['Health check', 'Over time', 'Classes & generations', 'Stories of the era', 'Across worlds'], bridge: 'Inequality settled after year 120. Who lived through it?' },
+  { name: 'The people', q: 'What happened to this family, this life?', isle: { k: 1.25 }, topics: 1,
+    views: ['Find someone', 'Heredity', "A family's fortune", 'A life'], bridge: 'One life is a story. Is it a pattern?' },
+  { name: 'The findings', q: 'What emerged, and is it real?', isle: { flags: 3 }, topics: 1,
+    views: ['Discoveries', 'Evolution', "Society's habits", 'Free exploration'], bridge: 'Three findings hold. What would a different rule do? Bet before you look.' },
+  { name: 'The next bet', q: 'Guess first, then change a rule.', isle: { flags: 3 },
+    views: ['Betting Book', 'Adopt a Newborn', 'Twin Worlds'], bridge: 'The bet is written. Change the rule and build that world.' },
+];
+const $ = id => document.getElementById(id), bodies = {}; let cur = 0, setPerson = null, year = 0.6;
+$('chapters').insertAdjacentHTML('beforeend', C.map((c, i) => `<button class="chap" data-go="${i}"><small>${i ? 'Chapter ' + i : 'Cover'}</small><b>${c.name}</b></button>`).join(''));
+document.querySelectorAll('.pegi').forEach((c, i) => kit.pegLetter(c, i));
+kit.carrier(document.querySelector('.jobs canvas'));
+// the peg that stands at the current chapter (a normal list, with a peg doing the pointing)
+toy.stage($('marker'), { w: 10, h: 15, onFrame(s) { s.ctx.clearRect(0, 0, 10, 15); toy.peg(s.ctx, 5, 13.5, { fam: 0, k: 1.5, lift: toy.hop(s.t * 0.15, 0, 0.8) }); } });
+
+// the island strip: one object for the whole app, its state follows the chapter
+kit.village($('band'), { w: 320, h: 64, cx: 232, cy: 30, r: 50, nPegs: 18, nHouses: 9, nTrees: 6,
+  state(s) { const st = C[cur].isle; if (st !== 'scrub') return st;
+    const f = s.mouse ? s.mouse.x / 320 : year; return { houses: 0.3 + 0.7 * f, pegs: 0.2 + 0.8 * f, graves: f }; },
+  onPick(p) { if (p && cur !== 4) go(4); setPerson && setPerson(p); } });
+
+function go(i) {
+  cur = i; const c = C[i];
+  document.querySelectorAll('.chap').forEach(b => b.classList.toggle('on', +b.dataset.go === i));
+  const on = document.querySelector('.chap.on'); $('marker').style.top = (on.offsetTop + on.offsetHeight / 2 - 30) + 'px';
+  $('num').textContent = i ? 'Chapter ' + i + ' of 6' : 'Cover'; $('title').textContent = c.name; $('question').textContent = c.q;
+  $('views').innerHTML = c.views ? '<div class="switch">' + c.views.map((v, j) => `<button class="${j ? '' : 'on'}">${v}</button>`).join('') + '</div>' : '';
+  $('topics').innerHTML = c.topics ? kit.topicsRow() : '';
+  const n = C[i === 6 ? 1 : i + 1]; $('bridge').textContent = c.bridge; $('next').textContent = `${i === 6 ? '↺ ' : ''}Chapter ${i === 6 ? 1 : i + 1} · ${n.name} →`; $('next').dataset.go = i === 6 ? 1 : i + 1;
+  if (!bodies[i]) { const el = bodies[i] = document.createElement('div'); $('bodies').append(el); const r = build[i](el); if (i === 4) setPerson = r; }
+  for (const [k, el] of Object.entries(bodies)) el.classList.toggle('hide', +k !== i);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { go(+b.dataset.go); if (b.id === 'next') document.querySelector('.frame').scrollIntoView({ behavior: 'smooth' }); } });
+
+const STATUS = ['', '17 notions, 61 parameters. Last change: inheritance tax τ.', '13 worlds on the shelf. 2 being built, 1 waiting.',
+  '300 years. 2 140 people alive, Gini 0.44, happiness 0.61.', '8 families worth following. The Vargas fell from the top fifth.',
+  '3 findings supported, 1 refuted, 1 not testable yet.', '1 open bet on τ. Your mean miss so far: 1.8 spreads.'];
+const build = [
+  el => { el.innerHTML = '<div class="loopgrid">' + C.slice(1).map((c, j) => `<div class="card" data-go="${j + 1}"><div class="num">${j + 1}</div><div class="title">${c.name}</div><p>${c.q}</p><div class="readout status">${STATUS[j + 1]}</div></div>`).join('') + '</div><p class="note">The cover shows, for the current world, where each chapter stands. Invented numbers.</p>'; },
+  kit.theory, kit.runs, kit.bigpicture, kit.zoomSheets, kit.patterns, kit.play,
+];
+go(0);
+</script>
+</body>
+</html>

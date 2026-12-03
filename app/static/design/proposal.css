@@ -1,0 +1,100 @@
+/* Page-only layout for the two layout proposals (proposal-a.html, proposal-b.html).
+   Exploration, not rules: what the owner keeps is promoted to base.css. Every value is a token. */
+.story{margin-bottom:var(--sp-6)}
+.story h1{font-size:var(--fs-2xl);font-weight:600;color:var(--coral);line-height:1.1}
+.story .lead{font-size:var(--fs-md);color:var(--ink-soft);max-width:900px;margin:var(--sp-2) 0 var(--sp-4)}
+.story .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:var(--sp-4)}
+.story .cols .card p,.story .cols .card li{font-size:14px;color:var(--ink-soft)}
+.story .cols .card ol,.story .cols .card ul{padding-left:18px}
+.story .cols .card b{color:var(--ink)}
+.story .other{margin-top:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-soft)}
+.story a{color:var(--coral-lip);font-weight:600}
+.mocklabel{font-size:var(--fs-sm);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin:var(--sp-6) 0 var(--sp-2)}
+.frame{background:var(--paper);border-radius:var(--r-stage);box-shadow:var(--lip-lg),var(--drop);padding:var(--sp-5)}
+.hide{display:none!important}
+
+/* brand with peg letters, job indicator */
+.brand canvas.pegi{width:.5em;height:1em;vertical-align:-.08em;margin:0 .03em}
+.brand{cursor:pointer;gap:0;border:0;background:none;font-family:inherit}
+.jobs{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--ink-soft);border:0;background:none}
+.jobs canvas{width:44px;height:26px}
+.find{border:0;border-radius:var(--r-pill);background:var(--card);box-shadow:inset 0 2px 0 var(--lip);padding:7px 14px;font:inherit;font-size:var(--fs-sm);color:var(--ink);width:190px}
+
+/* page header: title, question, views, topics */
+.pagehead{margin:var(--sp-2) 0 var(--sp-4)}
+.pagehead h2{font-size:var(--fs-xl);font-weight:600;line-height:1.15}
+.pagehead .question{font-size:var(--fs-md);color:var(--ink-soft)}
+.navrow{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-3)}
+.topic{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:var(--r-pill);background:var(--card);color:var(--ink-soft);font-size:var(--fs-sm);padding:4px 12px;box-shadow:var(--lip-sm)}
+.topic i{width:10px;height:10px;border-radius:50%;background:var(--edge,var(--lip))}
+.topic.on{background:var(--card-2);box-shadow:inset 0 2px 0 var(--lip);color:var(--ink);font-weight:600}
+
+/* paper register: sheets */
+.sheets{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
+.sheets.four{grid-template-columns:repeat(2,1fr)}
+@media (max-width:1000px){.sheets,.sheets.four{grid-template-columns:1fr}}
+.sheet{background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:var(--sp-4);border-left:6px solid var(--edge,var(--lip))}
+.sheet .section-title{margin-top:0}
+.sheet p{color:var(--ink-soft);font-size:14px;margin:6px 0}
+.sheet p.claim{color:var(--ink);font-size:var(--fs-md);font-weight:500;line-height:1.3}
+.sheet label{display:block;font-size:var(--fs-sm);color:var(--ink-soft);margin-top:var(--sp-3)}
+canvas.board{display:block;width:100%;aspect-ratio:160/100}
+canvas.board.wide{aspect-ratio:200/120;cursor:crosshair;touch-action:none}
+canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
+.verdict{display:inline-block;border-radius:var(--r-tag);padding:1px 9px;font-size:var(--fs-xs);font-weight:600;background:var(--card-2);color:var(--ink-soft)}
+.verdict.ok{background:var(--work);color:var(--ink)}
+.verdict.no{background:var(--danger-wash);color:var(--danger)}
+.timebar{position:sticky;bottom:var(--sp-3);margin-top:var(--sp-5);background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-lg),var(--drop);padding:6px 18px 14px;display:grid;grid-template-columns:auto 1fr;gap:var(--sp-4);align-items:end}
+.timebar b{font-size:var(--fs-lg);font-variant-numeric:tabular-nums}
+
+/* diorama register */
+.stage.hero{aspect-ratio:320/100;margin-bottom:var(--sp-5)}
+.panel p{color:var(--ink-soft);font-size:14px;margin:6px 0}
+
+/* home grid (proposal A) */
+.grid{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:14px}
+.grid th{text-align:left;font-size:var(--fs-sm);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);padding:4px 10px}
+.grid td{background:var(--card-2);padding:6px 10px;color:var(--ink-soft)}
+.grid td:first-child{border-left:6px solid var(--edge);border-radius:var(--r-tag) 0 0 var(--r-tag);color:var(--ink);font-weight:500}
+.grid td:last-child{border-radius:0 var(--r-tag) var(--r-tag) 0}
+.grid td.cell{cursor:pointer}
+.grid td.cell:hover{background:var(--sky-wash);color:var(--ink)}
+
+/* workshop register */
+.work{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.work{grid-template-columns:1fr}}
+.grouphead{font-weight:600;margin:var(--sp-3) 0 6px}
+.grouphead small{color:var(--ink-muted);font-weight:400}
+canvas.site{display:block;width:100%;aspect-ratio:160/62}
+
+/* proposal B: chapter rail, island band, next-chapter row */
+.book{display:grid;grid-template-columns:230px minmax(0,1fr);gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.book{grid-template-columns:1fr}}
+.rail{position:sticky;top:var(--sp-3)}
+.rail .brand{margin-bottom:var(--sp-4);padding:0}
+.chapters{position:relative;display:flex;flex-direction:column;gap:6px;padding-left:34px}
+.chapters::before{content:"";position:absolute;left:14px;top:18px;bottom:18px;border-left:3px dotted var(--wood)}
+.chapters canvas{position:absolute;left:0;width:30px;height:44px;transition:top var(--t-change) var(--ease-wood);pointer-events:none}
+.chap{display:block;width:100%;text-align:left;border:0;border-radius:var(--r-card);background:var(--card);box-shadow:var(--lip-sm);padding:7px 12px;color:var(--ink-soft);line-height:1.25;transition:transform var(--t-hover) var(--ease-wood)}
+.chap:hover{transform:translateX(3px)}
+.chap small{display:block;font-size:var(--fs-xs);color:var(--ink-muted)}
+.chap b{font-weight:600;color:var(--ink)}
+.chap.on{background:var(--coral);box-shadow:0 4px 0 var(--coral-lip)}
+.chap.on b,.chap.on small{color:var(--on-accent)}
+.rail .loop{font-size:var(--fs-xs);color:var(--ink-muted);padding:6px 0 0 34px}
+.rail .foot{margin-top:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2);align-items:flex-start}
+.band{position:relative;aspect-ratio:320/64;border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--lip-lg);background:var(--sea-top);cursor:crosshair}
+.band canvas{position:absolute;inset:0;width:100%;height:100%}
+.band .cap{position:absolute;left:var(--sp-6);top:50%;transform:translateY(-50%);max-width:44%;pointer-events:none}
+.band .cap small{font-size:var(--fs-sm);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sea-deep)}
+.band .cap h2{font-size:var(--fs-2xl);font-weight:600;line-height:1.05}
+.band .cap p{color:var(--ink-soft)}
+.nextrow{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-6);background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-md);padding:var(--sp-3) var(--sp-4)}
+.nextrow p{flex:1;color:var(--ink-soft)}
+.loopgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4)}
+@media (max-width:1000px){.loopgrid{grid-template-columns:1fr}}
+.loopgrid .card{cursor:pointer;transition:transform var(--t-hover) var(--ease-wood)}
+.loopgrid .card:hover{transform:translateY(-3px)}
+.loopgrid .num{font-size:var(--fs-2xl);font-weight:600;color:var(--label);line-height:1}
+.loopgrid p{font-size:14px;color:var(--ink-soft)}
+.loopgrid .status{margin-top:var(--sp-2)}
