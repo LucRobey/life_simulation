@@ -38,5 +38,7 @@ app/
     design/styleguide.html   living style guide (check your page against it)
     design/playground.html   exploration of silly ideas (not rules: promote what we keep)
     fonts/               Fredoka (to vendor; falls back to Nunito/Segoe UI until then)
+    vendor/katex/        KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
+                         plain text inside as fallback (see the style guide). Never edit vendor/.
   (server, catalog, rooms: see docs/APP.md §3, not built yet)
 ```

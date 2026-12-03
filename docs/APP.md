@@ -64,8 +64,9 @@ It is a tool for the owner on his own machine. No accounts, no internet, no depl
   Zoom panels (one person, one family) read the raw logs.
 - **No build step.** Plain HTML, CSS and JavaScript modules served as static files. Charts are
   hand-drawn SVG or canvas, as in `analysis/replay/template.html`. No CDN (the app works offline).
-  Equations are typeset with KaTeX if the owner approves it (files copied once into
-  `app/static/vendor/katex/`); until then they are shown as text.
+  Equations are typeset with KaTeX 0.16.11 (MIT), vendored in `app/static/vendor/katex/`:
+  an element with `data-tex="<LaTeX>"` is rendered, its plain text stays as the fallback
+  (pattern in `app/static/design/styleguide.html`). The registry's `equation` field is LaTeX.
 
 ---
 
@@ -740,7 +741,7 @@ its panels; runs write insights and the app only reads them.
 
 **Answered by the owner after the review (2026-12-03):** version 0 = Theory + Genes + over
 time (§10); notion registry in Python with the explanation read from MODEL.md (§8.5); the app
-replaces every old page; old runs were deleted (only v1.7 runs kept), and the app shows only
+replaces every old page; KaTeX for equations; old runs were deleted (only v1.7 runs kept), and the app shows only
 current-version runs; the 20-seed baseline comes later; interface in English.
 
 **Defaults until the owner says otherwise:**
@@ -751,7 +752,6 @@ current-version runs; the 20-seed baseline comes later; interface in English.
 5. Hypothesis tests start with MODEL.md C5, then ANALYSIS 1 and 5.
 
 **Open questions:**
-- KaTeX (typeset equations): copy its files once into `app/static/vendor/katex/`?
 - Z5 "a household's year": add household-level logging (savings, child costs, gifts per
   year: a spec change and more disk) or drop the panel?
 - Which outcomes are the four "headline numbers" of a world (now: population, Gini of

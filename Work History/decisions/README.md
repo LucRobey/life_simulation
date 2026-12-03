@@ -29,6 +29,6 @@
   wage information, envy θ). Not built in v1.
 - **Savings and retirement:** v1 saves only for "security" over 30 days and relies on an outside
   pension. Real planning needs the Bellman module. Should the pension stay?
-- **The app:** open questions in `docs/APP.md` §12 (KaTeX, household logging for Z5, headline numbers).
+- **The app:** open questions in `docs/APP.md` §12 (household logging for Z5, headline numbers).
 - **Calibration targets:** what should a "realistic" run look like (share of hungry people,
   birth rate, Gini)? Φ = 2.0 is a first guess.

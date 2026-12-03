@@ -2,12 +2,14 @@
 
 Any hex color (#abc, #aabbcc, #aabbccdd) or rgb()/rgba() literal with numbers anywhere else
 in app/static fails this test. Use a token: var(--name) in CSS/HTML, toy.tokens() in JS.
+Third-party files in app/static/vendor/ are copied unchanged and are not checked.
 """
 import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 TOKENS = STATIC / "theme" / "tokens.css"
+VENDOR = STATIC / "vendor"
 HEX = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\w-])")
 RGB = re.compile(r"rgba?\(\s*\d")
 
@@ -15,7 +17,7 @@ RGB = re.compile(r"rgba?\(\s*\d")
 def test_colors_only_in_tokens():
     offenders = []
     for path in sorted(STATIC.rglob("*")):
-        if path.suffix not in {".css", ".js", ".html"} or path == TOKENS:
+        if path.suffix not in {".css", ".js", ".html"} or path == TOKENS or VENDOR in path.parents:
             continue
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if HEX.search(line) or RGB.search(line):

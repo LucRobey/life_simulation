@@ -6,6 +6,8 @@
 <title>Wooden World: style guide</title>
 <link rel="stylesheet" href="../theme/tokens.css">
 <link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<script src="../vendor/katex/katex.min.js"></script>
 <style>
 /* page-only layout; every value is a token */
 .sg h1{font-size:var(--fs-3xl);font-weight:600;color:var(--coral);line-height:1}
@@ -72,7 +74,7 @@
       </div>
       <div class="card">
         <div class="section-title">Equation · slider · readout</div>
-        <div class="eq">S(x) = exp(−(a_G / b_G)(e^{b_G·x} − 1))</div>
+        <div class="eq" data-tex="S(x) = \exp\!\Big(-\frac{a_G}{b_G}\big(e^{b_G x} - 1\big)\Big)">S(x) = exp(−(a_G / b_G)(e^{b_G·x} − 1))</div>
         <label style="display:flex;justify-content:space-between;font-size:14px"><span>b_G · slope /yr</span><b>0.085</b></label>
         <input type="range" min="0" max="1" step=".01" value=".5">
         <div class="readout"><b>At 59:</b> 84 % of a cohort is still alive.</div>
@@ -120,6 +122,11 @@
 
 <script type="module">
 import * as toy from '../lib/toy.js';
+// Equations: KaTeX (app/static/vendor/katex) typesets every element with data-tex;
+// the plain text inside stays as the fallback.
+document.querySelectorAll('[data-tex]').forEach(el => {
+  try { katex.render(el.dataset.tex, el, {throwOnError: false}); } catch (e) {}
+});
 const T = toy.tokens();
 
 /* palette, read from the tokens */
