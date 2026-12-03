@@ -6,8 +6,8 @@ import urllib.request
 
 import pytest
 
+from app_fixtures import tiny_run  # noqa: I001 (puts analysis/ on the path first)
 import digest
-from app_fixtures import tiny_run
 from app import scenes
 from app.server import App, serve
 from settings import app_settings
@@ -57,6 +57,8 @@ def test_cover_matches_the_run(run):
     assert houses[-1]["value"] == 2 and houses[-1]["count"] == 1
     assert obj["trees"]["count"] == round(s["scene"]["trees_max"] * (0.4 + 0.8 + 0.6 + 0.9) / 4)
     assert {o["kind"] for o in sc["objects"]} <= KINDS
+    fifths = obj["board"]["sheet"]["tables"][0]["rows"]
+    assert [r[1] for r in fifths] == [h["sheet"]["rows"][0][1] for h in houses]
     assert [i["open"] for i in sc["lists"][0]["items"]] == [o["id"] for o in sc["objects"] if o["id"] != "board"]
 
 

@@ -58,10 +58,13 @@ app/
     design/reference/          THE APPROVED MOCKUP: mockup.html (+ mockup.js, mockup-kit.js, mockup.css).
                                Look at it, never import it: invented data, exploration code.
     design/archive/            earlier explorations, kept for ideas only (see its README)
-    fonts/                 Fredoka (to vendor in M1; falls back to Nunito/Segoe UI until then)
+    fonts/                 Fredoka (not vendored yet: the download failed here; falls back to Nunito/Segoe UI)
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
-  (server, catalog, scenes, panels, chapters: see docs/APP.md §3, not built yet)
+    index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
+    chapters/              one module per chapter island: cover.js, building.js (chapters not built yet)
+  server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
+  (panels and the notion registry: later milestones, docs/APP.md §10)
 ```
 
 ## Starting the build

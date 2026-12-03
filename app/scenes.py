@@ -177,11 +177,26 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                   "note": f"Trees = {s['trees_max']} × mean happiness, rounded. Point at a tree to shake it."},
         "opens": {"depth": "sheet", "go": "years"}})
     items = [{"label": o["label"], "value": o["tip"], "open": o["id"]} for o in objects]
+    houses = {o["group"]: o for o in objects if o["kind"] == "houses"}
+    pegs = {o["group"]: o for o in objects if o["kind"] == "people"}
+    fifth_rows = [[FIFTHS[f["group"] - 1].removeprefix("the ").capitalize(), n_(f["n"]), x_(f["wealth"]),
+                   f"{f['wealth'] / v['wealth']:.2f}" if v["wealth"] > 0 else "–", f"{f['share'] * 100:.1f} %",
+                   x_(f["H"]), plural(houses[f["group"]]["count"], SIZES[houses[f["group"]]["value"]]),
+                   n_(pegs[f["group"]]["count"])] for f in v["fifths"]]
+    tables = [
+        {"title": f"Wealth fifths in year {y}",
+         "columns": ["Fifth", "People", "Mean wealth", "× mean", "Share of wealth", "Mean happiness", "Houses", "Pegs"],
+         "rows": fifth_rows},
+        {"title": f"The village in year {y}", "columns": ["", "Value"],
+         "rows": [["People alive", n_(v["pop"])], ["Mean wealth (money + possessions, per person)", x_(v["wealth"])],
+                  ["Mean happiness H", x_(v["H"])], [f"Deaths, {span}", n_(v["deaths"])],
+                  ["Of them, of hunger", n_(v["starved"])], [f"Births, {span}", n_(v["births"])],
+                  ["Graves drawn", n_(graves)], ["Trees drawn", n_(trees)]]}]
     objects.append({
         "id": "board", "kind": "board", "label": "The notice board",
         "tip": "Everything on this island, as a plain list",
         "sheet": {"title": "The notice board", "claim": f"Everything the cover shows for year {y}, in one list.",
-                  "list": items},
+                  "list": items, "tables": tables},
         "opens": {"depth": "sheet"}})
     legend = (f"One house per {pph} people, a hut, house or manor by its fifth's wealth; one peg per {ppp} people, "
               f"coloured by its fifth's happiness; one grave per {dpg} deaths of the last {v['span']} years; "
@@ -203,9 +218,10 @@ def building(chapter: dict, chapters: list[dict], run=None, world=None, year=Non
     site = {"id": "site", "kind": "site", "value": p, "label": "The building site",
             "tip": f"Built in milestone {chapter['milestone']}",
             "sheet": {"title": f"{chapter['title']}: being built",
-                      "claim": f"This chapter is built in milestone {chapter['milestone']}.",
-                      "rows": [["It will hold", chapter.get("soon", "")],
-                               ["Walls", f"milestone M{done} of {chapter['milestone']} ({p * 100:.0f} %)"]],
+                      "claim": f"This chapter is built in milestone {chapter['milestone']}. "
+                               f"It will hold {chapter.get('soon', 'more of the story.')}",
+                      "rows": [["Built in", chapter["milestone"]],
+                               ["Walls", f"M{done} of {chapter['milestone']} ({p * 100:.0f} %)"]],
                       "note": "The walls rise with the milestones done so far; nothing on this island is data yet."},
             "opens": {"depth": "sheet"}}
     return {"context": context(run, world, year), "status": f"built in {chapter['milestone']}",
