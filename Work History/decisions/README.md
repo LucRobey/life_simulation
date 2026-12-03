@@ -19,6 +19,7 @@
 | [D-014](D-014-stable-founders.md) | 2026-12-02 | Founders from the stationary age pyramid, in viable families, still equal in endowment | Accepted |
 | [D-015](D-015-local-app.md) | 2026-12-03 | One local app (rules, results, families, games; launch and delete runs), planned in `docs/APP.md` | Accepted (plan only) |
 | [D-016](D-016-wooden-world.md) | 2026-12-03 | The app looks like "Wooden World"; its design rules, tokens, drawing kit and style guide live in `app/` | Accepted |
+| [D-017](D-017-app-sections.md) | 2026-12-03 | App = six sections (Theory, Big picture, Zoom, Patterns, Runs, Play), notion × lens grid as home, preset views; runs write insights, the app only reads | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.
@@ -28,7 +29,7 @@
   wage information, envy θ). Not built in v1.
 - **Savings and retirement:** v1 saves only for "security" over 30 days and relies on an outside
   pension. Real planning needs the Bellman module. Should the pension stay?
-- **The app:** defaults to confirm and three open questions in `docs/APP.md` §11 (classic views
+- **The app:** defaults to confirm and three open questions in `docs/APP.md` §12 (classic views
   as rooms? headline numbers? launch the 20-seed baseline?).
 - **Calibration targets:** what should a "realistic" run look like (share of hungry people,
   birth rate, Gini)? Φ = 2.0 is a first guess.
