@@ -8,7 +8,7 @@ mathematical rules, and are then analyzed.
 - The math (source of truth): [docs/MODEL.md](docs/MODEL.md) — Part A is what the code does
 - Parameters: [docs/PARAMETERS.md](docs/PARAMETERS.md), values in [config/default.yaml](config/default.yaml)
 - Code layout and log format: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- The app to explore runs (planned, not built): [docs/APP.md](docs/APP.md)
+- The app to explore runs (being built, milestone M0 done): [docs/APP.md](docs/APP.md)
 - What we did and decided: [Work History/](Work%20History/README.md)
 - What we found: [findings/](findings/)
 
@@ -24,6 +24,18 @@ python analysis/report.py runs/demo
 
 Then open `runs/demo/report/report.html` in a browser. Change any parameter with
 `--set section.name=value`, e.g. `--set economy.Phi=1.6`.
+
+The app (for now a run picker over every run, grouped into worlds and experiments):
+
+```powershell
+python analysis/summary.py runs/demo; python analysis/digest.py runs/demo
+```
+
+```powershell
+python -m app
+```
+
+Then open http://127.0.0.1:8766/.
 
 Life story of one person, and their family tree:
 

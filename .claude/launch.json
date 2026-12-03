@@ -2,6 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "app",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "app"
+      ],
+      "port": 8766
+    },
+    {
       "name": "report",
       "runtimeExecutable": "python",
       "runtimeArgs": [

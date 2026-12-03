@@ -20,7 +20,10 @@ tests/                     unit tests, analytic prediction tests, determinism
 analysis/                  report.py (3-tab HTML: model page, one life explained, dashboard),
                            pages/ (model_page.py, life_page.py), biography.py, stories.py,
                            family_tree.py, compare.py (runs side by side), leslie.py (demography),
-                           evolution.py (Price equation, drift benchmark, gene trajectories)
+                           evolution.py (Price equation, drift benchmark, gene trajectories),
+                           summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml)
+app/                       the local app (docs/APP.md): python -m app; catalog.py, server.py, static/
+config/app.yaml            app settings (docs/PARAMETERS.md Part C)
 runs/<run_name>/           outputs of one run (not tracked in git)
 ```
 
@@ -105,3 +108,12 @@ possessions) per member of their households; `money_a/b` = money only in runs be
 - `retire`: person, value = age
 - `gift`: person = leaver, value = money given, info = goods given
 - `school_start`, `school_done`, `school_fail`, `school_dropout`: person, value = level
+
+### `summary.json` — the run card (written by `analysis/summary.py`)
+A few dozen headline numbers over the years after burn-in, null when not computable; the keys
+and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys.
+
+### `digest/` — precomputed series (written by `analysis/digest.py`)
+- `yearly_quantiles.parquet`: one row per (year, group, column) with n, mean, q10, q50, q90;
+  group = `all` or `wealth_1` … `wealth_5` (within-year fifths of money_pc + K_pc).
+- `meta.json`: digest_version, groups, columns, quantiles.

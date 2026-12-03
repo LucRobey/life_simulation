@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Sim: runs</title>
+<link rel="stylesheet" href="theme/tokens.css">
+<link rel="stylesheet" href="theme/base.css">
+</head>
+<body>
+<!-- Milestone M0: a plain run picker on the real catalog. The island and the chapters replace
+     this page in M2 (the shell) and M9 (A new world); see docs/APP.md 10. -->
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span>●</span> Life Sim</div>
+    <div class="spacer"></div>
+    <span class="chip-world" id="current">no world chosen yet</span>
+    <button class="pill" id="refresh">Look again</button>
+  </header>
+  <p class="hint" id="lead">Reading the runs…</p>
+  <main id="list"></main>
+  <p class="note">A world is every run with the same rules except the seed. An experiment is the
+    worlds that change the same one or two rules, next to the default world. The typical seed is
+    the run closest to its world's median. Numbers are over the years after the burn-in.
+    This is the milestone M0 run picker; the island replaces it.</p>
+</div>
+<script type="module">
+const $ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const KEY = "lifesim.current";
+const NAMES = { pop_mean: "people", gini_wealth: "Gini of wealth", mean_H: "happiness", lambda2: "λ₂ (memory of origin)" };
+const mb = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`;
+const num = (v, like = v) => v == null ? "–" : Math.abs(like) >= 100 ? Math.round(v).toLocaleString("en") : v.toFixed(3);
+let cat = null;
+
+function current() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
+function setCurrent(world, run) {
+  localStorage.setItem(KEY, JSON.stringify({ world, run }));
+  draw();
+}
+
+async function load() {
+  const r = await fetch("api/catalog");
+  cat = await r.json();
+  if (!r.ok) { document.getElementById("lead").textContent = cat.error; return; }
+  draw();
+}
+
+async function post(id, what, btn) {
+  btn.disabled = true; btn.textContent = "computing…";
+  const r = await fetch(`api/runs/${encodeURIComponent(id)}/${what}`, { method: "POST" });
+  if (!r.ok) { btn.textContent = (await r.json()).error; return; }
+  await load();
+}
+
+function runRow(id) {
+  const run = cat.runs[id], cur = current();
+  const row = $("div", "row");
+  const txt = $("span", null, `seed ${run.seed} · ${run.years} years · N₀ = ${run.n0} · ${mb(run.bytes)}`);
+  row.append(txt);
+  if (run.typical) row.append($("span", "chip", "typical seed"));
+  if (run.failed) row.append($("span", "chip", "failed"));
+  if (run.logs_deleted) row.append($("span", "chip", "logs deleted"));
+  if (run.dirty) row.append($("span", "chip", "uncommitted code"));
+  if (run.summary_missing && !run.logs_deleted) {
+    const b = $("button", "mini", "Compute the summary"); b.onclick = () => post(id, "summarise", b); row.append(b);
+  }
+  if (cur.run === id) row.append($("span", "chip", "in use"));
+  else { const open = $("button", "mini", "Use this run"); open.onclick = () => setCurrent(run.world, id); row.append(open); }
+  row.title = id;
+  return row;
+}
+
+function worldCard(wid, note) {
+  const w = cat.worlds[wid], cur = current();
+  const card = $("section", "card");
+  card.append($("div", "title", w.label));
+  card.append($("p", "hint", `${note ? note + " · " : ""}${w.n_seeds} seed${w.n_seeds > 1 ? "s" : ""} · ${mb(w.bytes)}`));
+  const stats = $("div", "stats");
+  for (const [k, s] of Object.entries(w.headline)) {
+    const st = $("div", "stat");
+    st.append($("small", null, NAMES[k] || k));
+    st.append($("b", null, s ? num(s.mean) + (s.sd != null ? ` ± ${num(s.sd, s.mean)}` : "") : "–"));
+    stats.append(st);
+  }
+  card.append(stats);
+  w.runs.forEach(id => card.append(runRow(id)));
+  const use = $("button", cur.world === wid ? "pill on" : "pill", cur.world === wid ? "The current world" : "Enter this world");
+  use.onclick = () => setCurrent(wid, w.typical);
+  card.append(use);
+  return card;
+}
+
+function group(title, items) {
+  if (!items.length) return;
+  const list = document.getElementById("list");
+  list.append($("h2", "section-title", title));
+  items.forEach(i => list.append(i));
+}
+
+function draw() {
+  const list = document.getElementById("list");
+  list.replaceChildren();
+  const cur = current();
+  document.getElementById("current").textContent =
+    cur.world && cat.worlds[cur.world] ? `world: ${cur.world} · ${cur.run || ""}` : "no world chosen yet";
+  const nRuns = Object.keys(cat.runs).length;
+  document.getElementById("lead").textContent =
+    `${nRuns} runs in ${Object.keys(cat.worlds).length} worlds, ${mb(cat.bytes_total)} on disk. Model version ${cat.version}.`;
+  const inExp = new Set();
+  for (const e of cat.experiments) {
+    group(`Experiment: ${e.label}`, e.worlds.map(w => { inExp.add(w); return worldCard(w, w === e.reference ? "reference" : ""); }));
+  }
+  group("Default worlds", cat.baselines.filter(w => !inExp.has(w)).map(w => worldCard(w)));
+  group("Other worlds (more than two rules changed)", cat.other_worlds.map(w => worldCard(w)));
+  group("Scratch runs", cat.scratch.map(w => worldCard(w)));
+  if (cat.older.n_runs) {
+    list.append($("h2", "section-title", "Older model versions"));
+    list.append($("p", "row", `${cat.older.n_runs} runs from older model versions, ${mb(cat.older.bytes)}; not comparable with this model.`));
+  }
+}
+
+document.getElementById("refresh").onclick = load;
+load();
+</script>
+</body>
+</html>
