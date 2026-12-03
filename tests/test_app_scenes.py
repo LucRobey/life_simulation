@@ -109,8 +109,10 @@ def test_chapters_route(server):
 def test_scene_route(server):
     status, d = get(server + "/api/scene/cover?run=a_s1&year=3")
     assert status == 200 and d["context"]["year"] == 3 and d["context"]["run"] == "a_s1"
+    status, d = get(server + "/api/scene/worlds?run=a_s1")
+    assert status == 200 and d["objects"][0]["kind"] == "site" and d["status"] == "built in M9"
     status, d = get(server + "/api/scene/rules?run=a_s1")
-    assert status == 200 and d["objects"][0]["kind"] == "site" and d["status"] == "built in M3"
+    assert status == 200 and d["objects"][0]["kind"] == "hut"
     assert get(server + "/api/scene/cover?run=b_s2")[0] == 409        # no digest: say so
     assert get(server + "/api/scene/nope")[0] == 404
     assert get(server + "/api/scene/cover?run=..")[0] == 404

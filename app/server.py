@@ -7,6 +7,9 @@ Routes (milestone M0):
   GET  /api/chapters?run=<id>       the chapters (config/chapters.yaml), each with its sign's
                                     status line, and the default world and run (M2)
   GET  /api/scene/<chapter>?run=<id>&year=<y>   what the island shows (app/scenes.py, APP.md 8.6)
+  GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
+  GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
+  GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -23,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import ROOT, catalog, scenes
+from . import ROOT, catalog, rules, scenes
 
 STATIC = Path(__file__).resolve().parent / "static"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -112,12 +115,36 @@ class App:
         if run is None:
             raise ApiError(409, "There is no run yet. Launch one from the command line: python -m lifesim.")
         has = scenes.has_digest(run_dir)
+        if chapter["id"] == "rules":
+            y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
+            return rules.meadow(run, world, y)
         if chapter["id"] == "cover":
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             return scenes.cover(run_dir, run, world, self.settings, year)
         y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
         return scenes.building(chapter, chapters, run, world, y)
+
+    def rule(self, notion_id: str, part: str | None, query: dict) -> dict:
+        from . import notions
+        if notion_id not in notions.BY_ID:
+            raise ApiError(404, f"There is no rule called '{notion_id}'.")
+        run, _, run_dir = self.current(query.get("run"))
+        if part is None:
+            return rules.rule(notion_id, run_dir)
+        try:
+            if part == "curve":
+                return rules.rule_curve(notion_id, query, run_dir)
+            if part == "person":
+                if run_dir is None:
+                    raise ApiError(409, "There is no run yet to take a person from.")
+                k = int(query.get("k") or 0)
+                return rules.rule_person(notion_id, run_dir, query.get("year"), k)
+        except (KeyError, LookupError) as e:
+            raise ApiError(409, str(e).strip("'\"")) from None
+        except ValueError:
+            raise ApiError(400, "A slider value is not a number.") from None
+        raise ApiError(404, "Unknown address.")
 
     # ---- routing
     def handle(self, method: str, path: str):
@@ -139,6 +166,8 @@ class App:
             return self.json(self.chapters(query.get("run")))
         if method == "GET" and len(parts) == 2 and parts[0] == "scene":
             return self.json(self.scene(parts[1], query.get("run"), query.get("year")))
+        if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":
+            return self.json(self.rule(parts[1], parts[2] if len(parts) == 3 else None, query))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
             run_dir = self.run_dir(parts[1])
             if parts[2] == "summarise":

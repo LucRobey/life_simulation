@@ -290,7 +290,7 @@ def person_mortality(r, cfg):
 
 def person_children(r, cfg):
     return {"states": {"delta": sig(r["g_d_child"]), "n": r["n_children"], "P": r["P"]}, "x": r["lambda_mean"],
-            "say": f"{who(r)}: {int(r['n_children'])} children, desire {sig(r['g_d_child']):.2f}, λ = {r['lambda_mean']:.3f}."}
+            "say": f"{who(r)}: {int(r['n_children'])} {'child' if int(r['n_children']) == 1 else 'children'}, desire {sig(r['g_d_child']):.2f}, λ = {r['lambda_mean']:.3f}."}
 
 
 def person_school(r, cfg):
