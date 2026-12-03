@@ -83,8 +83,9 @@ def reached_adult(run: Run) -> set[int]:
     return adults
 
 
-def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | None = None):
-    """Price decomposition per generation. sex = 0 (women) or 1 (men) restricts the parents."""
+def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | None = None, min_cohort: int = 50):
+    """Price decomposition per generation (MODEL.md C1.1). sex = 0 (women) or 1 (men) restricts the
+    parents. Each row also keeps its cohort: res["cohort"] = {ids, Z (parents' genes), w, zk}."""
     G = genomes(run)
     if sex is not None:
         y = run.yearly
@@ -102,7 +103,7 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | Non
         cohort = [p for p, b in births.items() if t <= b < t + gen_years and p in adults and p in G]
         t0 = t
         t += gen_years
-        if len(cohort) < 50:
+        if len(cohort) < min_cohort:
             continue
         Z = np.array([G[p] for p in cohort])
         w = np.zeros(len(cohort))
@@ -113,10 +114,13 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | Non
             w[i] = len(ks)
             if ks:
                 zk[i] = np.mean([Gk[k] for k in ks], axis=0)
+        if w.sum() == 0:          # nobody's children counted yet: no selection to measure
+            continue
         # gene copies transmitted: c_i | w_i ~ Binomial(w_i, 1/2) -> E[c] = E[w]/2, Var[c] = E[w]/4 + Var(w)/4
         ec, vc = w.mean() / 2, w.mean() / 4 + w.var() / 4
         Ne = len(cohort) * ec ** 2 / max(vc, 1e-9)   # Var(Δz̄) = V·Var(c)/(N·E[c]²) = V/N_e
-        res = {"from": t0, "to": t0 + gen_years, "n": len(cohort), "wbar": w.mean(), "var_w": w.var(), "Ne": Ne}
+        res = {"from": t0, "to": t0 + gen_years, "n": len(cohort), "wbar": w.mean(), "var_w": w.var(), "Ne": Ne,
+               "cohort": {"ids": cohort, "Z": Z, "w": w, "zk": zk}}
         for j, g in enumerate(genes_in(run)):
             pr = price(Z[:, j], w, zk[:, j])
             V = Z[:, j].var()
