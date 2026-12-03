@@ -468,3 +468,72 @@ export function hiker(ctx, x, y, o = {}) {
   card(ctx, bx, by, w, 7, { r: 2.5, lipH: 0.8, fill: t.skyWash });
   label(ctx, o.text, bx + 3, by + 5, { size, color: t.ink });
 }
+
+/* ---------------- the family roots under the lifted island (LAYOUT.md §4, The people) ---------------- */
+/**
+ * The block of earth that hangs under the lifted island: tapered from halfTop (at top) to
+ * halfBottom (at bottom), centred on cx. o.lines = [{y, text}] soil lines (one every 50 years);
+ * o.a = opacity while it grows in. The server lays out the family; this only draws the soil.
+ */
+export function earthBlock(ctx, cx, top, bottom, o = {}) {
+  const t = tokens(), a = o.a ?? 1, ht = o.halfTop ?? 96, hb = o.halfBottom ?? 52;
+  const half = y => ht + (hb - ht) * (y - top) / Math.max(1, bottom - top);
+  ctx.save(); ctx.globalAlpha = a;
+  ellipse(ctx, cx + 6, bottom + 4, hb + 20, 6, alpha(t.seaShadowRgb, 0.16));
+  ctx.fillStyle = t.earth; ctx.beginPath(); ctx.moveTo(cx - ht, top); ctx.lineTo(cx + ht, top);
+  ctx.bezierCurveTo(cx + half(top + (bottom - top) * 0.5), top + (bottom - top) * 0.5, cx + hb + 4, bottom - 10, cx + hb - 12, bottom);
+  ctx.lineTo(cx - hb + 12, bottom);
+  ctx.bezierCurveTo(cx - hb - 4, bottom - 10, cx - half(top + (bottom - top) * 0.5), top + (bottom - top) * 0.5, cx - ht, top);
+  ctx.fill();
+  ctx.fillStyle = alpha(t.shadowRgb, 0.12); ctx.beginPath(); ctx.moveTo(cx + ht * 0.55, top); ctx.lineTo(cx + ht, top);       // right side in shade
+  ctx.bezierCurveTo(cx + half(top + (bottom - top) * 0.5), top + (bottom - top) * 0.5, cx + hb + 4, bottom - 10, cx + hb - 12, bottom);
+  ctx.lineTo(cx + hb * 0.4, bottom); ctx.closePath(); ctx.fill();
+  for (const l of o.lines || []) {
+    if (l.y <= top || l.y >= bottom - 2) continue; const w = half(l.y) - 6;
+    ctx.strokeStyle = t.earthDark; ctx.lineWidth = 0.4; ctx.setLineDash([1.6, 1.2]); ctx.beginPath(); ctx.moveTo(cx - w, l.y); ctx.lineTo(cx + w, l.y); ctx.stroke(); ctx.setLineDash([]);
+    if (l.text) label(ctx, l.text, cx - w + 1, l.y - 1, { size: 3.2, color: t.wallShade });
+  }
+  ctx.restore();
+}
+
+/**
+ * One root: from a child (x0, y0) down to a parent (x1, y1), in the parent's family colour, so a
+ * marriage shows as another colour joining. o = {width, grow 0..1 (drawn part), a}.
+ */
+export function root(ctx, x0, y0, x1, y1, color, o = {}) {
+  const g = Math.max(0, Math.min(1, o.grow ?? 1)); if (!g) return;
+  const ex = lerp(x0, x1, g), ey = lerp(y0, y1, g);
+  ctx.save(); ctx.globalAlpha = o.a ?? 1; ctx.strokeStyle = color; ctx.lineWidth = o.width ?? 1.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(lerp(x0, x1, 0.85), y0 + (y1 - y0) * 0.25, ex, ey); ctx.stroke();
+  ctx.restore();
+}
+
+/** A person in the roots: a medallion in the family colour with a wooden face (pale when dead). */
+export function medal(ctx, x, y, r, color, o = {}) {
+  const t = tokens();
+  ellipse(ctx, x, y + 0.5, r + 0.9, r + 0.9, t.earthDark);
+  ellipse(ctx, x, y, r + 0.7, r + 0.7, color);
+  ellipse(ctx, x, y, r * 0.62, r * 0.62, o.dead ? t.hairOld : t.woodLight);
+  ellipse(ctx, x - r * 0.2, y - r * 0.22, r * 0.2, r * 0.2, alpha(t.highlightRgb, 0.55));
+}
+
+/** A founder came from outside the story: a seed under the medallion instead of roots. */
+export function founderSeed(ctx, x, y, k = 1) {
+  const t = tokens();
+  ctx.strokeStyle = t.leaf; ctx.lineWidth = 0.5 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 3.4 * k); ctx.stroke();
+  ellipse(ctx, x, y + 4.6 * k, 1.5 * k, 1.1 * k, t.wood); ellipse(ctx, x - 0.4 * k, y + 4.2 * k, 0.5 * k, 0.35 * k, t.woodLight);
+  ellipse(ctx, x + 1.2 * k, y + 1.4 * k, 0.9 * k, 0.45 * k, t.leafLight);
+}
+
+/** Where a gene copy mutated on its way down: a small knot on the thread. */
+export function knot(ctx, x, y, k = 1) {
+  const t = tokens(); ellipse(ctx, x, y, 1.6 * k, 1.6 * k, t.card); ellipse(ctx, x, y, 0.9 * k, 0.9 * k, t.gene);
+}
+
+/** A gene copy's way down the roots: a stitched thread (gene colour, dashed cream centre), unlike any family root. */
+export function geneThread(ctx, x0, y0, x1, y1, o = {}) {
+  const t = tokens(), w = o.width ?? 1.6;
+  root(ctx, x0, y0, x1, y1, t.gene, { width: w + 1.2, grow: o.grow });
+  ctx.save(); ctx.setLineDash([1.4, 1.2]); root(ctx, x0, y0, x1, y1, t.card, { width: Math.max(0.4, w * 0.35), grow: o.grow }); ctx.restore();
+}

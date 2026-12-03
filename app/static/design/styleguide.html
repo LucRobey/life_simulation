@@ -61,6 +61,8 @@
   <section>
     <h2>Components <small>base.css · DESIGN.md §9</small></h2>
     <div class="comps">
+      <div class="panel"><div class="section-title">Panel · hint</div><p>A <code>.panel</code> is a big floating card (radius 26, big lip and drop).</p><p class="hint">A <code>.hint</code> is a small line under a stage or a control.</p>
+        <p class="note">Legacy: <code>.main</code> is the older stage + 340 px panel layout, kept for the archived pages; new pages use <code>.shell</code>.</p></div>
       <div class="card">
         <div class="section-title">Pills · switch · chips</div>
         <div><button class="pill on">Library</button> <button class="pill">The Saga</button></div>
@@ -140,7 +142,8 @@
             <div class="section-title">Money · a sheet</div><div class="title">The richest house</div>
             <p class="claim">The top tenth holds a quarter of all wealth.</p>
             <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict">not testable yet</span></p>
-            <div class="chips"><button class="chip on">Everyone</button><button class="chip">Rich and poor</button><span class="chip topic-genes"><i></i>Genes</span></div>
+            <div class="chips"><button class="chip on">Everyone</button><button class="chip">Rich and poor</button></div>
+            <div class="chips"><span class="chip topic-money"><i></i>Money</span><span class="chip topic-body"><i></i>Body</span><span class="chip topic-mind"><i></i>Mind</span><span class="chip topic-family"><i></i>Family</span><span class="chip topic-learning"><i></i>Learning</span><span class="chip topic-genes"><i></i>Genes</span></div>
             <p><button class="pill" id="skwalk">Walk in</button> <button class="mini">Pin to my workbench</button></p>
           </div>
           <div class="inside room" id="skroom">
@@ -153,7 +156,7 @@
         <div class="nextrow"><p>Start where every world starts: with its rules.</p><button class="pill" id="sknext">Chapter 1 · The rules →</button></div>
       </main>
     </div>
-    <p class="note">Components: <code>.shell</code> <code>.branchmenu</code> <code>.signs</code> <code>.sign</code> (<code>.on</code>, <code>.bench</code>) <code>canvas.climber</code> <code>.findwrap</code> <code>.find</code> <code>.results</code> <code>.stagewrap</code> <code>.cap2</code> (<code>.small</code>) <code>.timecard</code> (<code>.slim</code>) <code>.barrow</code> <code>.sheetbox</code> (<code>.open</code>, <code>.topic-*</code>) <code>.inside</code> (<code>.room</code>) <code>.inhead</code> <code>.roomgrid</code> <code>.doors</code> <code>.door</code> <code>.bb</code> <code>.verdict</code> <code>.chips</code> <code>.nextrow</code> <code>.hide</code>. Drawn by <code>toy.branch</code> and <code>toy.climber</code>.</p>
+    <p class="note">Components: <code>.shell</code> <code>.branchmenu</code> <code>.signs</code> <code>.sign</code> <code>.on</code> <code>.bench</code> <code>canvas.climber</code> <code>.findwrap</code> <code>.find</code> <code>.results</code> <code>.stagewrap</code> <code>.in</code> (a stage holding a room, at least the window's height) <code>.cap2</code> <code>.small</code> <code>.timecard</code> <code>.slim</code> <code>canvas.rider</code> <code>.barrow</code> <code>.sheetbox</code> <code>.open</code> <code>.wide</code> (480 px, for big boards) <code>.topic-*</code> <code>.inside</code> <code>.room</code> <code>.inhead</code> <code>.roomgrid</code> <code>.doors</code> <code>.door</code> <code>.bb</code> <code>canvas.teacher</code> <code>.verdict</code> <code>.chips</code> <code>.nextrow</code> <code>.hide</code>. Drawn by <code>toy.branch</code> and <code>toy.climber</code>.</p>
   </section>
 
   <section>
@@ -167,7 +170,7 @@
       <div class="card"><div class="section-title">Teacher at the blackboard</div>
         <div class="bb" id="chbb">μ(a) = <span class="term" data-say="a_G: the risk of dying at birth, per year.">a<sub>G</sub></span> · e<sup><span class="term" data-say="b_G: how fast the risk grows with age; it doubles every ln 2 / b_G years.">b<sub>G</sub></span> · <span class="term" data-say="a: the age in years.">a</span></sup></div>
         <div class="readout" id="chsay">Point at a term on the blackboard.</div>
-        <p class="note">blackboardTeacher(.bb, onTerm) · teacher(point). Invented sentences.</p></div>
+        <p class="note">toy.blackboardTeacher(.bb, onTerm) draws toy.teacher(point) on a canvas.teacher. Invented sentences.</p></div>
       <div class="card"><div class="section-title">Builders · fisherman · job indicator</div>
         <div class="stage"><canvas id="chsite"></canvas></div>
         <p><button class="jobs"><canvas id="chjob"></canvas>2 runs computing</button></p>
@@ -175,6 +178,17 @@
       <div class="card"><div class="section-title">The hiker on a board</div>
         <div class="stage"><canvas id="chboard"></canvas></div>
         <p class="note">hiker(text): it rests on the shared year and follows the mouse. Invented curve.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The family roots <small>toy.js · LAYOUT.md §4</small></h2>
+    <p class="why">With someone in hand, the island lifts and the roots grow down. Depth is birth year (a soil line every 50 years); a root has its parent's family colour, so a marriage shows as another colour joining. Founders came from outside the story: a seed. Point at anyone; follow a gene down to the founder it came from (a knot where it mutated).</p>
+    <div class="demo">
+      <div class="stage"><canvas id="roots"></canvas></div>
+      <div class="card"><p><b>earthBlock(lines)</b> · <b>root(color, grow)</b> · <b>medal(color, dead)</b> · <b>founderSeed</b> · <b>knot</b> · <b>geneThread</b>.</p>
+        <div class="chips"><button class="chip" id="rgene"><i class="topic-genes"></i>Follow a gene: patience</button><button class="chip" id="rgrow">Grow again</button></div>
+        <p class="note">Invented family. In the app the server lays out the real lineage (M8); toy.js only draws it.</p></div>
     </div>
   </section>
 
@@ -239,6 +253,11 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   toy.house(c, 150, 30, 0); toy.house(c, 162, 30, 1); toy.house(c, 178, 30, 2); toy.label(c, 'hut · house · manor', 146, 40, { size: 3.6 });
   toy.tree(c, 210, 30, 1, toy.bob(s.t, 0, 0.3, 3)); toy.grave(c, 222, 30); toy.grave(c, 222, 26); toy.heart(c, 232, 25, 1.2);
   toy.label(c, 'tree · graves · heart', 204, 40, { size: 3.6 });
+  for (let gx = 0; gx < 3; gx++) for (let gy = 0; gy < 3; gy++) {           // isometric tiles: toy.iso, faces with toy.shade
+    const o = { ox: 280, oy: 14, tw: 12, th: 6 }, [x, y] = toy.iso(gx, gy, 0, o), e = (gx + gy) % 2 ? 2 : 0;
+    c.fillStyle = toy.shade(T.grass, (gx + gy) % 2 ? 1 : 0.94); c.beginPath(); c.moveTo(x, y - e); c.lineTo(x + 6, y + 3 - e); c.lineTo(x, y + 6 - e); c.lineTo(x - 6, y + 3 - e); c.fill(); }
+  toy.shadow(c, 282, 36, 4, 1.4); toy.ellipse(c, 280, 33, 2.2, 2.2, T.money);
+  toy.label(c, 'iso · shade · shadow · ellipse', 262, 46, { size: 3.6 });
   const top = toy.island(c, 60, 82 + toy.bob(s.t, 0), 26);
   toy.house(c, top.cx - 6, top.cy - 2, 1); toy.tree(c, top.cx + 10, top.cy - 1, 0.8); toy.peg(c, top.cx + 2, top.cy + 4, { fam: 4 });
   toy.label(c, 'a world = an island', 60, 114, { size: 3.6, align: 'center' });
@@ -349,6 +368,52 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
     const m = s.mouse, target = m && m.x > x0 - 4 && m.x < x1 + 4 ? Math.max(0, Math.min(1, (m.x - x0) / (x1 - x0))) : 0.6, moving = Math.abs(target - cur) > 0.004;
     cur = s.reduced ? target : toy.lerp(cur, target, 0.18);
     toy.hiker(c, X(cur), Y(fn(cur)), { fam: 0, moving: moving && !s.reduced, t: s.t, text: `year ${Math.round(cur * 300)}: ${fn(cur).toFixed(2)}`, x0: 6, x1: 154 });
+  }});
+}
+
+/* the family roots */
+{
+  const $ = id => document.getElementById(id);
+  // invented lineage: [id, name, born, died, family, parents]
+  const P = [[0, 'Rosa', 240, 0, 0, [1, 2]], [1, 'Hugo', 212, 281, 0, [3, 4]], [2, 'Ada', 215, 0, 3, [5, 6]],
+    [3, 'Teo', 181, 250, 0, [7, 8]], [4, 'Mira', 186, 262, 1, [9, -1]], [5, 'Nils', 188, 244, 3, [-1, -1]], [6, 'Lena', 190, 270, 5, [-1, -1]],
+    [7, 'Oskar', 150, 214, 0, [-1, -1]], [8, 'Ines', 155, 229, 2, [-1, -1]], [9, 'Paul', 158, 220, 1, [-1, -1]]]
+    .map(([id, name, born, died, fam, par]) => ({ id, name, born, died, fam, par }));
+  const kids = [{ name: 'Ivo', fam: 0, sex: 0, n: 2 }, { name: 'Eva', fam: 0, sex: 1, n: 0 }];
+  const ROOT_Y = 70, K = 1.05, gen = p => p.id === 0 ? 0 : p.id <= 2 ? 1 : p.id <= 6 ? 2 : 3;
+  const pos = {}; [[0], [1, 2], [3, 4, 5, 6], [7, 8, 9]].forEach((row, g) => row.forEach((id, i) => {
+    pos[id] = { x: 160 + (i - (row.length - 1) / 2) * [0, 70, 44, 40][g], y: ROOT_Y + (P[0].born - P[id].born) * K }; }));
+  const thread = new Set([0, 1, 4, 9]), mutatedAt = 4;   // patience: Rosa <- Hugo <- Mira (mutated) <- Paul
+  let grow = 0, gene = false, under = 0;
+  $('rgene').onclick = e => { gene = !gene; e.currentTarget.classList.toggle('on', gene); };
+  $('rgrow').onclick = () => { grow = 0; };
+  const rtip = Object.assign(document.createElement('div'), { className: 'tip' }); rtip.style.display = 'none'; document.body.append(rtip);
+  toy.stage($('roots'), { onFrame(s, dt) {
+    const c = s.ctx, m = s.mouse; under = s.reduced ? 1 : Math.min(1, under + dt * 1.5); grow = s.reduced ? 4 : Math.min(4, grow + dt * 1.6);
+    toy.sea(c, 320, 200, s.t);
+    const lines = []; for (let y = 200; y >= 150; y -= 50) lines.push({ y: ROOT_Y + (P[0].born - y) * K, text: `year ${y}` });
+    toy.earthBlock(c, 160, 40, 194, { lines, a: under, halfTop: 74, halfBottom: 40 });
+    const top = toy.island(c, 160, 28 + toy.bob(s.t, 0, 0.4), 76, { side: 8 });
+    toy.house(c, top.cx - 36, top.cy - 2, 1); toy.tree(c, top.cx + 44, top.cy, 0.9, toy.bob(s.t, 1, 0.3, 3)); toy.tree(c, top.cx - 54, top.cy + 2, 1);
+    let hov = null;
+    for (const p of P) { const q = pos[p.id]; if (m && Math.hypot(m.x - q.x, m.y - q.y) < (gen(p) < 3 ? 6 : 4)) hov = p; }
+    c.save(); c.globalAlpha = under;
+    c.strokeStyle = toy.famColor(0); c.lineWidth = 2.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(160, top.cy + 6); c.lineTo(160, ROOT_Y); c.stroke();
+    for (const p of P) p.par.forEach(pid => { if (pid < 0) return; const a = pos[p.id], b = pos[pid], g = gen(P[pid]), on = gene && thread.has(p.id) && thread.has(pid);
+      c.globalAlpha = under * (gene && !on ? 0.45 : 1);
+      const ro = { width: [0, 2.4, 1.6, 0.9][g] + (hov === P[pid] ? 0.8 : 0), grow: Math.max(0, Math.min(1, grow - g + 1)) };
+      if (on) toy.geneThread(c, a.x, a.y, b.x, b.y, ro); else toy.root(c, a.x, a.y, b.x, b.y, toy.famColor(P[pid].fam), ro); });
+    for (const p of P) { const q = pos[p.id], g = gen(p); if (grow < g + 0.4) continue; c.globalAlpha = under * (gene && !thread.has(p.id) ? 0.55 : 1);
+      const r = (g === 0 ? 4.2 : g < 3 ? 3 : 2) + (hov === p ? 0.8 : 0);
+      toy.medal(c, q.x, q.y, r, toy.famColor(p.fam), { dead: !!p.died });
+      if (p.par[0] < 0 && p.par[1] < 0) toy.founderSeed(c, q.x, q.y + r + 1, 0.9);
+      if (gene && p.id === mutatedAt) toy.knot(c, q.x + r + 2, q.y - r);
+      if (g < 3) toy.label(c, p.name, q.x, q.y + r + (p.par[0] < 0 ? 9 : 5), { size: 3.6, weight: 600, color: T.card, align: 'center' }); }
+    c.globalAlpha = under;
+    kids.forEach((k, i) => { const kx = 160 + (i - 0.5) * 28, ky = top.cy + 10; c.strokeStyle = toy.famColor(0); c.lineWidth = 1.2; c.beginPath(); c.moveTo(160, top.cy + 8); c.quadraticCurveTo(kx, top.cy + 10, kx, ky); c.stroke();
+      toy.peg(c, kx, ky, { fam: k.fam, sex: k.sex, k: 1.7 }); toy.label(c, k.name + (k.n ? ` +${k.n}` : ''), kx, ky - 13, { size: 3.8, weight: 600, color: T.ink, align: 'center' }); });
+    c.restore();
+    toy.tip(rtip, m, hov ? `<b>${hov.name}</b><br>born ${hov.born}${hov.died ? ', died ' + hov.died : ''}${hov.par[0] < 0 ? ' · a founder' : ''}` : null);
   }});
 }
 
