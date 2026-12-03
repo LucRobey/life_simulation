@@ -217,7 +217,22 @@
       <div class="card"><div class="section-title">Flags with a verdict</div>
         <div class="stage"><canvas id="fdflags"></canvas></div>
         <p class="note">toy.flag(ctx, x, y, color, {k, t, mark, word, lift}). Without options it is the plain marker of the cover. Invented findings.</p></div>
+      <div class="card"><div class="section-title">An evidence card</div>
+        <p class="claim">Desire for children was selected for</p>
+        <div class="evidence"><span class="verdict ok">supported</span>
+          <div id="fdboardslot"></div>
+          <dl><dt>Effect against drift</dt><dd>Z = +5.2 over 9 generations; the mean moved 2.2× the drift band.</dd>
+            <dt>Why this flag</dt><dd>|Z| is at least 3, the flag for selection.</dd></dl></div>
+        <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict wait">not testable yet</span></p>
+        <p class="note"><code>.evidence</code> holds a finding's verdict, its board and two plain lines (a <code>dl</code>). <code>.verdict.wait</code>: not testable yet. Invented numbers.</p></div>
     </div>
+    <div class="section-title">Three boards side by side, a breeding bench</div>
+    <div class="trio" id="fdtrio">
+      <div class="card"><b>Most descendants</b></div><div class="card"><b>Richest</b></div><div class="card"><b>Happiest</b></div>
+    </div>
+    <div class="bench2"><span>Mother</span><input type="number" value="4120" aria-label="Mother's id"><span>Father</span><input type="number" value="3987" aria-label="Father's id"><button class="pill on">Breed 400 children</button><button class="pill">A random couple of year 180</button></div>
+    <div id="fdstrips"></div>
+    <p class="note"><code>.trio</code>: three boards in a row (one column under 1000 px). <code>.bench2</code>: the two parents and the buttons of the breeding bench. <code>canvas.strip</code>: one strip of a board (160 × 18); <code>canvas.board.tall</code> (<code>.tall</code>): a board of 160 × 130 for long tables.</p>
   </section>
 
   <section>
