@@ -198,3 +198,13 @@ canvas.signpegs{display:block;width:100%;aspect-ratio:190/46;margin-top:var(--sp
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp-2) 0}
 .chips .chip{cursor:pointer}
 .benchyear{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-4);align-items:center;margin-top:var(--sp-4)}
+
+/* the climber on the branch menu; the slim time bar of "The people" */
+.signs{position:relative}
+canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;pointer-events:none;z-index:2;transition:top 0s cubic-bezier(.45,.05,.35,1)}
+.timecard.slim{display:grid;grid-template-columns:auto 190px minmax(0,1fr);gap:var(--sp-4);align-items:center;width:auto;right:var(--sp-4);padding:4px 14px 8px}
+.timecard.slim .say{margin:0;white-space:nowrap}
+.timecard.slim .barrow{margin-top:0}
+.timecard.slim #castsay:empty{display:none}
+.stagewrap.has-sheet .timecard.slim{right:404px}
+@media (max-width:1000px){.timecard.slim{grid-template-columns:1fr;position:static;border-radius:0}}

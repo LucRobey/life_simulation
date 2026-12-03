@@ -199,7 +199,7 @@ const C = [
   { name: 'The rules', sign: '17 notions', q: 'What did you decide, and what does each rule do alone?', todo: 'Nobody lives here yet. Each hut is a rule; paths show what feeds what. Point at a hut, click to walk in.', bridge: 'These rules say nothing about rich and poor. Put people under them and see.', scene: s => meadow(s) },
   { name: 'A new world', sign: '4 worlds · 2 being built', q: 'Which world do you put under these rules?', todo: 'Each island is a world, each house a run. Click a world, or the empty plot to build one.', bridge: 'The houses are up. Now let three centuries pass.', scene: seaOfWorlds },
   { name: 'The years', sign: '300 years', q: 'What did the whole society do, year after year?', todo: 'Drag the year. Then click the bakery, the richest house, the graveyard, the square or the school.', bridge: 'Inequality settled after year 120. Who lived through it?', scene: (s, dt) => village(s, dt, { f, paths: true, places: true, seasons: true }) },
-  { name: 'The people', sign: '8 families to follow', q: 'What happened to this family, this life?', todo: 'This is the island in the year of the time bar. A dot over a head is an urgent need. Click someone to pick them up, then lift the island to see the family roots.', bridge: 'One life is a story. Is it a pattern?', scene: (s, dt) => village(s, dt, { f, paths: true, pick: true, needs: true, k: 1.7 }) },
+  { name: 'The people', sign: '8 families to follow', q: 'What happened to this family, this life?', todo: 'This is the island in the year of the time bar. A dot over a head is an urgent need. Click someone to pick them up, then lift the island to see the family roots. Each peg is one real person: a sample of about 1 in 90 of those alive that year.', bridge: 'One life is a story. Is it a pattern?', scene: (s, dt) => village(s, dt, { f, paths: true, pick: true, needs: true, k: 1.7 }) },
   { name: 'The findings', sign: '2 supported · 1 refuted', q: 'What emerged, and is it real?', todo: 'A flag is planted where each finding lives. Green holds, red is refuted, grey cannot be tested yet. Click a flag.', bridge: 'Two findings hold. What would a different rule do? Bet before you look.', scene: (s, dt) => village(s, dt, { f: 1, paths: true, flags: findings }) },
   { name: 'The next bet', sign: '1 open bet', q: 'Guess first, then change a rule.', todo: 'Draw your trail on the board, then reveal: a peg hikes what the worlds really did.', bridge: 'The bet is written. Change the rule and build that world.', scene: (s, dt) => village(s, dt, { f: 1, paths: true }) }];
 
@@ -214,7 +214,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-go]'
 
 yearEl.oninput = () => { f = yearEl.value / 300; touched = performance.now(); };
 kit.rider(yearEl, 3);
-const say = () => { $('say').innerHTML = `<b>Year ${Math.round(f * 300)}</b> · ${Math.round(POP(f) * 2520)} people · Gini ${(GINI(f) * 0.8).toFixed(2)} · ${Math.round(graves.length * f ** 1.4)} decades of graves`; };
+const say = () => { $('say').innerHTML = cur === 4 ? `<b>Year ${Math.round(f * 300)}</b>` : `<b>Year ${Math.round(f * 300)}</b> · ${Math.round(POP(f) * 2520)} people · Gini ${(GINI(f) * 0.8).toFixed(2)} · ${Math.round(graves.length * f ** 1.4)} decades of graves`; };
 
 const canvas = $('stage');
 canvas.addEventListener('pointerleave', () => { tipE.style.display = 'none'; });
@@ -237,7 +237,7 @@ toy.stage($('branch'), { w: 100, h: 42, onFrame(s) { const c = s.ctx, t = T(); c
   c.strokeStyle = t.trunk; c.lineWidth = 6.5; c.beginPath(); c.moveTo(3.2, 44); c.quadraticCurveTo(3, 26, 12, 20); c.stroke();
   c.lineWidth = 3.4; c.beginPath(); c.moveTo(8, 23); c.quadraticCurveTo(50, 27, 96, 21); c.stroke();
   [[14, 11, 9], [30, 8, 8], [5, 6, 7], [48, 15, 6], [92, 15, 5], [72, 17, 5]].forEach(([x, y, rr], i) => { const sw = toy.bob(s.t, i, 0.5, 5); toy.ellipse(c, x + sw, y, rr, rr * 0.8, t.leaf); toy.ellipse(c, x - rr * 0.25 + sw, y - rr * 0.25, rr * 0.55, rr * 0.45, t.leafLight); });
-  toy.peg(c, 60, 23.4, { fam: 6, k: 1.5 }); } });
+} });
 kit.carrier(document.querySelector('.jobs canvas'));
 
 /* =====================================================================================
@@ -405,7 +405,7 @@ $('cmp').onchange = e => { cmp = e.target.value; }; $('seeds').onchange = e => {
 
 /* ---------- casting: who is worth following ---------- */
 let cast = null; const CASTS = { rich: { test: p => p.cls === 4, say: 'People of the top fifth.' }, fall: { test: p => p.fam === 2, say: 'The Moreau line: top fifth in year 90, bottom fifth today.' }, long: { test: p => p.fam === 0, say: 'The Varga line: 11 generations, the longest.' }, hungry: { test: p => p.need.hunger > 0.6, say: 'People whose most urgent need is food.' } };
-document.querySelectorAll('[data-cast]').forEach(b => { b.onclick = () => { const on = cast !== CASTS[b.dataset.cast]; cast = on ? CASTS[b.dataset.cast] : null; document.querySelectorAll('[data-cast]').forEach(x => x.classList.toggle('on', on && x === b)); $('castsay').textContent = on ? cast.say : 'Each peg is one real person: a sample of about 1 in 90 of those alive that year.'; }; });
+document.querySelectorAll('[data-cast]').forEach(b => { b.onclick = () => { const on = cast !== CASTS[b.dataset.cast]; cast = on ? CASTS[b.dataset.cast] : null; document.querySelectorAll('[data-cast]').forEach(x => x.classList.toggle('on', on && x === b)); $('castsay').textContent = on ? cast.say : ''; }; });
 
 /* ---------- the family roots: lift the island ---------- */
 let under = 0, underT = 0, tfocus = null, tnodes = [], grow = 0, gene = -1, gpath = new Set(), knot = null;
@@ -464,6 +464,16 @@ const visited = new Set(), cap = document.querySelector('.cap2');
 $('capbtn').onclick = () => cap.classList.toggle('small');
 const CTX = ['World default · seed 42', 'The model · default values', 'All the worlds on this machine', 'World default · seed 42', 'World default · seed 42', 'World default · seed 42', 'Experiment: inheritance tax τ'];
 setInterval(() => { const yr = [0, 5].includes(cur) ? ' · year 300' : cur === 3 || cur === 4 ? ` · year ${Math.round(f * 300)}` : ''; const txt = CTX[cur] + yr; if ($('ctxline').textContent !== txt) $('ctxline').textContent = txt; $('timecard').classList.toggle('hide', !(cur === 3 || (cur === 4 && !underT))); }, 200);
-const go0 = go; go = function (i) { go0(i); cap.classList.toggle('small', visited.has(i)); visited.add(i); $('cmprow').classList.toggle('hide', i !== 3); $('castrow').classList.toggle('hide', i !== 4); cast = null; document.querySelectorAll('[data-cast]').forEach(x => x.classList.remove('on')); };
+const go0 = go; go = function (i) { go0(i); cap.classList.toggle('small', visited.has(i)); visited.add(i); $('cmprow').classList.toggle('hide', i !== 3); $('castrow').classList.toggle('hide', i !== 4); $('timecard').classList.toggle('slim', i === 4); $('castsay').textContent = ''; cast = null; document.querySelectorAll('[data-cast]').forEach(x => x.classList.remove('on')); };
+
+/* ---------- the climber: sits on the sign of the page you are on, climbs the rope when you change ---------- */
+const climber = document.createElement('canvas'); climber.className = 'climber'; $('signs').append(climber); let seatTop = null, climbing = 0;
+toy.stage(climber, { w: 13, h: 20, onFrame(s, dt) { const c = s.ctx; c.clearRect(0, 0, 13, 20); climbing = Math.max(0, climbing - dt);
+  const sway = climbing ? Math.sin(s.t * 14) * 1.1 : 0, l = climbing ? toy.hop(s.t * 1.3, 0, 1.6) : toy.bob(s.t, 0, 0.35, 3);
+  if (climbing) { const t = T(); c.strokeStyle = t.woodDark; c.lineWidth = 0.6; c.beginPath(); c.moveTo(6.5 + sway, 7 - l); c.lineTo(6.5, 0); c.stroke(); }
+  toy.peg(c, 6.5 + sway, 19.4, { fam: 6, k: 1.9, lift: l }); } });
+setInterval(() => { const on = document.querySelector('.sign.on'); if (!on) return; const top = on.offsetTop - 42; if (top === seatTop) return;
+  const first = seatTop == null, dist = first ? 0 : Math.abs(top - seatTop), dur = first ? 0 : Math.min(1.6, 0.35 + dist / 260); seatTop = top; climbing = dur;
+  climber.style.transitionDuration = dur + 's'; climber.style.top = top + 'px'; }, 120);
 
 go(0);
