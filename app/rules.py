@@ -15,7 +15,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from . import notions as N
-from .scenes import context, n_
+from .scenes import context, n_, plural
 
 # Who can stand on a rule's board: a person to whom the rule applies this year.
 ELIGIBLE = {
@@ -53,10 +53,14 @@ def meadow(run=None, world=None, year=None) -> dict:
             "id": n.id, "kind": "hut", "topic": n.topic, "built": built, "label": n.title,
             "tip": f"{n.title} · {N.TOPIC_TITLES[n.topic]}" + ("" if built else " · under scaffolding"),
             "sheet": {"topic": n.topic, "title": n.title, "claim": n.line, "tex": n.equation,
-                      "rows": [["Fed by", ", ".join(N.BY_ID[e["from"]].title for e in fed) or "nothing"],
-                               ["Feeds", ", ".join(N.BY_ID[e["to"]].title for e in feeds) or "nothing"],
-                               ["Curve", "live, from the model" if built else f"not yet: {n.later}"]],
-                      "note": f"From {n.section[0]}, section {n.section[1].lstrip('# ')}"},
+                      "rows": [["Fed by", plural(len(fed), "rule")], ["Feeds", plural(len(feeds), "rule")],
+                               ["Curve", "live" if built else "not yet"]],
+                      "list": [{"label": f"← {N.BY_ID[e['from']].title}", "value": f"through {via_words(e['via'])}",
+                                "open": e["from"]} for e in fed]
+                              + [{"label": f"→ {N.BY_ID[e['to']].title}", "value": f"through {via_words(e['via'])}",
+                                  "open": e["to"]} for e in feeds],
+                      "note": (f"From {n.section[0]}, section {n.section[1].lstrip('# ')}."
+                               + ("" if built else f" No curve yet: {n.later}."))},
             "opens": {"depth": "room", "room": n.id}})
     for topic in N.TOPICS:
         mine = [n for n in N.NOTIONS if n.topic == topic]

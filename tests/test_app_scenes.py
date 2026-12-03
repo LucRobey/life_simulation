@@ -102,7 +102,8 @@ def test_chapters_route(server):
     assert status == 200 and d["run"] == "a_s1"
     assert [c["id"] for c in d["chapters"]] == IDS
     assert d["chapters"][0]["status"] == "year 9 · 4 alive"
-    assert d["chapters"][1]["status"] == "built in M3"
+    assert d["chapters"][1]["status"] == "ready"
+    assert d["chapters"][2]["status"] == "built in M9"
     assert get(server + "/api/chapters?run=b_s2")[1]["chapters"][0]["status"] == "no digest yet"
 
 

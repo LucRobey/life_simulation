@@ -24,10 +24,10 @@ chapters:
     sign: Chapter 1
     title: The rules
     question: What did you decide, and what does each rule do alone?
-    todo: Nobody lives here yet. Each hut will be a rule, and the paths will show what feeds what.
+    todo: Nobody lives here yet. Each hut is a rule and each path shows what feeds what. Point at a hut, click it, walk in.
     bridge: These rules say nothing about rich and poor. Put people under them and see.
     milestone: M3
-    built: false
+    built: true
     soon: one hut per rule on an empty meadow; inside each hut, its equation on a blackboard and its curve, with sliders.
 
   - id: worlds

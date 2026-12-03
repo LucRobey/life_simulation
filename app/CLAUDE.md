@@ -62,9 +62,12 @@ app/
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
     index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
-    chapters/              one module per chapter island: cover.js, building.js (chapters not built yet)
+    lib/shapes.js          the only drawing code for data (curve board, M3)
+    chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom),
+                           building.js (chapters not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
-  (panels and the notion registry: later milestones, docs/APP.md §10)
+  notions.py rules.py      the notion registry and the rules chapter's routes (M3, docs/APP.md §8.5)
+  (panels: later milestones, docs/APP.md §10)
 ```
 
 ## Starting the build

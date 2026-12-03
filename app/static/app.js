@@ -7,11 +7,12 @@
 import * as toy from './lib/toy.js';
 import * as cover from './chapters/cover.js';
 import * as building from './chapters/building.js';
+import * as rules from './chapters/rules.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
-const MODULES = { cover };
+const MODULES = { cover, rules };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
@@ -89,21 +90,23 @@ function openObject(id) {
   sh.append(el('div', 'section-title', o.label), el('div', 'title', d.title));
   sh.lastChild.id = 'sheettitle';
   if (d.claim) sh.append(el('p', 'claim', d.claim));
+  if (d.tex) { const eq = el('div', 'eq'); sh.append(eq); try { katex.render(d.tex, eq, { throwOnError: false, trust: true, strict: false }); } catch { eq.textContent = d.tex; } }
   if (d.rows) {
     const st = el('div', 'stats');
     for (const [k, v] of d.rows) { const s = el('div', 'stat'); s.append(el('small', null, k), el('b', null, v)); st.append(s); }
     sh.append(st);
   }
+  const row = el('p'), room = o.opens && o.opens.depth === 'room';
+  if (d.tables || room) { const w = el('button', 'pill', 'Walk in'); w.onclick = () => openRoom(o); row.append(w, ' '); }
+  const target = o.opens && o.opens.go && chapters.find(c => c.id === o.opens.go);
+  if (target) { const b = el('button', 'pill', `Go to ${target.title} →`); b.onclick = () => go(target.id); row.append(b); }
+  if (room && row.childNodes.length) sh.append(row);                 // a room is the main way on: show it first
   if (d.list) for (const it of d.list) {
     const r = el('button', 'row'), sp = el('span', null, it.label); sp.append(el('br'), el('small', null, it.value)); r.append(sp);
     r.onclick = () => openObject(it.open); sh.append(r);
   }
   if (d.note) sh.append(el('p', 'note', d.note));
-  const row = el('p');
-  if (d.tables) { const w = el('button', 'pill', 'Walk in'); w.onclick = () => openRoom(o); row.append(w, ' '); }
-  const target = o.opens && o.opens.go && chapters.find(c => c.id === o.opens.go);
-  if (target) { const b = el('button', 'pill', `Go to ${target.title} →`); b.onclick = () => go(target.id); row.append(b); }
-  if (row.childNodes.length) sh.append(row);
+  if (!room && row.childNodes.length) sh.append(row);
   if (view) view.selected = id;
   write({ ...address(), open: id });
 }
@@ -121,14 +124,22 @@ function table(tb) {
   for (const r of tb.rows) { const tr = el('tr'); r.forEach((v, i) => tr.append(el('td', i ? 'n' : null, v))); t.append(tr); }
   return t;
 }
+let roomToken = 0;
 function openRoom(o) {
-  const room = $('room'); room.replaceChildren();
-  const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the island');
-  back.onclick = closeRoom;
-  const t = el('div'); t.append(el('small', null, 'Inside'), el('div', 'title', o.sheet.title));
-  head.append(back, t); room.append(head);
-  if (o.sheet.claim) room.append(el('p', null, o.sheet.claim));
-  for (const tb of o.sheet.tables || []) room.append(el('div', 'section-title', tb.title), table(tb));
+  const room = $('room'), mine = ++roomToken; room.replaceChildren(); room.className = 'inside room';
+  if (o.opens && o.opens.depth === 'room' && view && view.room) {       // a chapter draws its own rooms
+    const ctx = scene.context || {};
+    const shell = { api, run: ctx.run, year: ctx.year, back: closeRoom,
+      open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } } };
+    view.room(room, o, shell).catch(e => { if (mine === roomToken) room.append(el('p', 'claim', e.message)); });
+  } else {
+    const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the island');
+    back.onclick = closeRoom;
+    const t = el('div'); t.append(el('small', null, 'Inside'), el('div', 'title', o.sheet.title));
+    head.append(back, t); room.append(head);
+    if (o.sheet.claim) room.append(el('p', null, o.sheet.claim));
+    for (const tb of o.sheet.tables || []) room.append(el('div', 'section-title', tb.title), table(tb));
+  }
   const at = view && view.where ? view.where(o.id) : null;
   room.style.setProperty('--zx', at ? at.x * 100 + '%' : '50%'); room.style.setProperty('--zy', at ? at.y * 100 + '%' : '50%');
   closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in');

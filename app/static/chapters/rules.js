@@ -1,0 +1,208 @@
+/* The rules (LAYOUT.md §4.1, APP.md §8.5, M3): an empty meadow with one hut per rule, grouped by
+ * topic under its name; paths in the grass for what feeds what (from the systems' READS/WRITES).
+ * A hut without a curve yet stands under scaffolding. Inside a hut: the schoolroom.
+ * God's hand: pointing at a hut lights its own paths and fades the rest (B); a hovered hut rises;
+ * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders. */
+import * as toy from '../lib/toy.js';
+import * as shapes from '../lib/shapes.js';
+
+const CX = 160, CY = 104, IR = 140, RX = 106, RY = 52, HUT_K = 2.2;
+const BOARD = { x: CX - 2, y: CY + 6 };
+
+export function make(scene) {
+  const obj = id => scene.objects.find(o => o.id === id);
+  const topics = scene.objects.filter(o => o.kind === 'sign').map(o => o.topic);
+  /* each topic gets a spot on a ring around the island's middle; its huts stand in pairs */
+  const huts = [], groups = {};
+  topics.forEach((topic, ti) => {
+    const a = -1.25 + ti * (2 * Math.PI / topics.length) * 0.88, c = { x: CX + Math.cos(a) * RX * 0.68, y: CY + Math.sin(a) * RY * 0.82 };
+    const mine = scene.objects.filter(o => o.kind === 'hut' && o.topic === topic);
+    groups[topic] = { ...c, id: `sign-${topic}`, top: c.y - 5 - 14 };
+    mine.forEach((o, j) => huts.push({ id: o.id, o, topic, x: c.x + (mine.length > 1 ? (j % 2) * 19 - 9 : 0) + (j > 1 ? 5 : 0), y: c.y + Math.floor(j / 2) * 13 - 5, lift: 0 }));
+  });
+  const at = Object.fromEntries(huts.map(h => [h.id, h]));
+  /* one path per pair of huts, whichever way it runs */
+  const pairs = new Map();
+  for (const e of scene.edges || []) {
+    const key = [e.from, e.to].sort().join('|');
+    if (!pairs.has(key) && at[e.from] && at[e.to]) pairs.set(key, { a: at[e.from], b: at[e.to] });
+  }
+  const view = { selected: null, sheetOpen: 0, shift: 0, hits: [] };
+  let hover = null;
+
+  view.frame = s => {
+    const c = s.ctx, t = toy.tokens();
+    view.shift = toy.lerp(view.shift, -view.sheetOpen * 320 * 0.45, 0.12);
+    toy.sea(c, s.W, s.H, s.t);
+    c.save(); c.translate(view.shift, 0);
+    const bob = toy.bob(s.t, 0, 0.5);
+    toy.island(c, CX, CY + bob, IR, { side: 10 });
+    const hv = hover && at[hover.id] ? hover.id : view.selected && at[view.selected] ? view.selected : null;
+    const linked = new Set(hv ? [hv] : []);
+    for (const { a, b } of pairs.values()) {
+      const on = hv && (a.id === hv || b.id === hv);
+      if (on) { linked.add(a.id); linked.add(b.id); }
+      toy.path(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, { on, dim: hv && !on, w: 0.9, alpha: 0.35 });
+    }
+    const hits = [];
+    for (const topic of topics) {
+      const g = groups[topic], hot = hover && hover.id === g.id;
+      toy.label(c, obj(g.id).label.toUpperCase(), g.x, g.top + bob, { size: 4.2, weight: 600, color: hot ? t.ink : t.leaf, align: 'center' });
+      hits.push({ id: g.id, x: g.x, y: g.top - 1.5, r: 9 });
+    }
+    hits.push({ id: 'board', x: BOARD.x, y: BOARD.y - 10, r: 9 });
+    if (view.selected === 'board' || (hover && hover.id === 'board')) toy.ring(c, BOARD.x, BOARD.y + bob, 9, { selected: view.selected === 'board' });
+    toy.noticeBoard(c, BOARD.x, BOARD.y + bob, 1.3, 5);
+    for (const h of [...huts].sort((p, q) => p.y - q.y)) {
+      const isHot = hover && hover.id === h.id;
+      h.lift = toy.lerp(h.lift, isHot && !s.reduced ? 1.5 : 0, 0.2);
+      c.globalAlpha = hv && !linked.has(h.id) ? 0.45 : 1;
+      if (view.selected === h.id) toy.ring(c, h.x + 1, h.y + bob, 9, { selected: true });
+      else if (isHot) toy.ring(c, h.x + 1, h.y + bob, 9);
+      toy.hut(c, h.x - 4.5, h.y + bob, toy.topicColor(h.topic), { k: HUT_K, built: h.o.built, lift: h.lift });
+      c.globalAlpha = 1;
+      hits.push({ id: h.id, x: h.x + 1, y: h.y - 5, r: 7.5 });
+    }
+    c.restore();
+    view.hits = hits;
+  };
+
+  view.hover = s => {
+    const mm = s.mouse ? { x: s.mouse.x - view.shift, y: s.mouse.y } : null; hover = null;
+    if (!mm) return null;
+    let best = Infinity;
+    for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, (mm.y - h.y) * 1.3); if (d < h.r && d < best) { best = d; hover = h; } }
+    return hover ? obj(hover.id) : null;
+  };
+  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
+  view.room = room;
+  return view;
+}
+
+/* ------------------------------------------------------------------ the schoolroom */
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = shapes.number;
+
+/** A slider for a parameter or a state: linear or log, with its value kept as a number. */
+function slider(p) {
+  const i = el('input'); i.type = 'range'; i.min = 0; i.max = 1000; i.step = 1;
+  const to = v => p.log ? (Math.log(v) - Math.log(p.lo)) / (Math.log(p.hi) - Math.log(p.lo)) * 1000 : (v - p.lo) / ((p.hi - p.lo) || 1) * 1000;
+  const from = u => p.log ? Math.exp(Math.log(p.lo) + u / 1000 * (Math.log(p.hi) - Math.log(p.lo))) : p.lo + u / 1000 * (p.hi - p.lo);
+  let exact = null;                                   // a value put in stays exact until the hand moves it
+  i.get = () => exact ?? from(+i.value);
+  i.put = v => { exact = Math.max(p.lo, Math.min(p.hi, v)); i.value = Math.round(to(exact)); };
+  i.addEventListener('input', () => { exact = null; });
+  i.put(p.value);
+  return i;
+}
+
+/**
+ * Fill a room element for a hut. shell = {api(path), run, year, open(id) (walk to another room), back()}.
+ */
+export async function room(roomEl, o, shell) {
+  const r = await shell.api(`rules/${o.id}?run=${encodeURIComponent(shell.run || '')}`);
+  roomEl.classList.add('topic-' + r.topic);
+  const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the meadow'), tt = el('div');
+  back.onclick = shell.back;
+  tt.append(el('small', null, `A rule · ${r.topic_title}`), el('div', 'title', r.title));
+  head.append(back, tt); roomEl.append(head);
+
+  const doors = el('div', 'doors'), door = d => { const b = el('button', 'door', d.title); b.append(el('br'), el('small', null, d.via)); b.title = `${d.title}, through ${d.via}`; b.onclick = () => shell.open(d.id); return b; };
+  doors.append(el('span', null, 'Fed by'), ...(r.fed_by.length ? r.fed_by.map(door) : [el('i', null, 'nothing: it starts here')]),
+    el('span', 'sp'), el('span', null, 'Feeds'), ...(r.feeds.length ? r.feeds.map(door) : [el('i', null, 'nothing further')]));
+  roomEl.append(doors);
+
+  const grid = el('div', 'roomgrid'), left = el('div'), right = el('div');
+  grid.append(left, right); roomEl.append(grid);
+  /* the blackboard: KaTeX; every tagged term becomes a .term the teacher can walk to */
+  const bb = el('div', 'bb'), eq = el('div'), say = el('div', 'readout', 'Point at a term on the blackboard: the teacher says what it is.');
+  bb.append(eq); left.append(bb, say, el('p', 'claim', r.line));
+  try { window.katex.render(r.tex, eq, { throwOnError: false, trust: true, strict: false }); } catch { eq.textContent = r.tex; }
+  eq.querySelectorAll('[data-t]').forEach(e => { e.classList.add('term'); });
+  toy.blackboardTeacher(bb, e => {
+    const term = e && r.terms[e.dataset.t];
+    say.replaceChildren();
+    if (term) { say.append(el('b', null, term.symbol), ' — ' + term.say); } else say.textContent = 'Point at a term on the blackboard: the teacher says what it is.';
+  });
+  const read = el('button', 'mini', 'Read the full section'), sec = el('div', 'card hide');
+  sec.innerHTML = r.section;                             // the server's HTML of the doc's own section
+  read.onclick = () => { sec.classList.toggle('hide'); read.textContent = sec.classList.contains('hide') ? 'Read the full section' : 'Hide the section'; };
+  const rp = el('p'); rp.append(read, ' ', el('small', null, r.source)); left.append(rp, sec);
+
+  if (!r.views.length) {                                  // no curve yet: say when it comes
+    right.append(el('div', 'section-title', 'The curve'), el('p', 'claim', `No curve yet: ${r.later}.`),
+      el('p', 'note', 'The hut stands under scaffolding on the meadow until then.'));
+    return;
+  }
+  /* the curve board, asked from the server each time a slider stops moving */
+  let view = r.views[0].id, data = null, mark = null, timer = null, asked = 0;
+  if (r.views.length > 1) {
+    const sw = el('div', 'switch');
+    for (const v of r.views) { const b = el('button', v.id === view ? 'on' : null, v.title); b.onclick = () => { view = v.id; mark = null; sw.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ask(0); }; sw.append(b); }
+    right.append(sw);
+  }
+  const cv = el('canvas', 'board'); right.append(cv);
+  shapes.curveBoard(cv, () => data, { topic: r.topic, mark: () => mark, rest: () => mark && mark.x });
+  const note = el('p', 'note'); right.append(note);
+  const inputs = [];
+  const values = () => Object.fromEntries(inputs.map(({ p, i }) => [p.key, i.get()]));
+  async function ask(delay = 140) {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const mine = ++asked, q = new URLSearchParams({ run: shell.run || '', view });
+      for (const [k, v] of Object.entries(values())) q.set(k, +v.toPrecision(6));
+      try { const d = await shell.api(`rules/${r.id}/curve?${q}`); if (mine === asked) { data = d; note.textContent = d.note || ''; } }
+      catch (e) { note.textContent = e.message; }
+    }, delay);
+  }
+  /* sliders: the model's parameters carried by pegs with signs, then the state of one person */
+  const knobRows = (list, kind) => {
+    for (let k = 0; k < list.length; k += 3) {
+      const row = el('div', 'knobs');
+      for (const p of list.slice(k, k + 3)) {
+        const lab = el('label', null, kind === 'param' ? p.symbol : `${p.label} ${p.symbol}`), i = slider(p);
+        lab.append(i); row.append(lab); inputs.push({ p, i, kind, moved: 0, last: +i.value });
+        i.oninput = () => { if (kind === 'state') mark = null; ask(); };
+      }
+      right.append(row);
+    }
+  };
+  if (r.params.length) {
+    right.append(el('div', 'section-title', 'The parameters: what if?'));
+    const pegs = el('canvas', 'signpegs'); right.append(pegs);
+    knobRows(r.params, 'param');
+    const ps = inputs.filter(x => x.kind === 'param');
+    toy.rider(ps[0].i, 2);
+    toy.stage(pegs, { w: 190, h: 46, onFrame(s, dt) {
+      const c = s.ctx; c.clearRect(0, 0, 190, 46);
+      ps.forEach((x, n) => {
+        if (+x.i.value !== x.last) { x.last = +x.i.value; x.moved = 1; } x.moved = Math.max(0, x.moved - dt * 2);
+        const lift = s.reduced ? 0 : x.moved ? toy.hop(s.t, n, 2.5) * x.moved : toy.bob(s.t, n, 0.4);
+        toy.signCarrier(c, (n + 0.5) / ps.length * 190 - 4, 44, `${x.p.symbol} = ${fmt(x.i.get())}`, { fam: n + 1, lift, k: ps.length > 3 ? 2 : 2.6 });
+      });
+    } });
+  }
+  if (r.states.length) { right.append(el('div', 'section-title', 'The person or household')); knobRows(r.states, 'state'); }
+  const reset = el('button', 'mini', "Back to the run's values");
+  reset.onclick = () => { for (const { p, i } of inputs) i.put(p.value); mark = null; who.textContent = ''; ask(0); };
+  const foot = el('p'); foot.append(reset);
+  const who = el('p', 'claim');
+  if (r.person) {
+    let k = 0;
+    const put = el('button', 'pill', 'Put someone from this run on the board');
+    put.onclick = async () => {
+      try {
+        const d = await shell.api(`rules/${r.id}/person?run=${encodeURIComponent(shell.run || '')}&year=${encodeURIComponent(shell.year ?? '')}&k=${k++}`);
+        for (const x of inputs) if (x.kind === 'state' && d.states[x.p.key] != null) x.i.put(d.states[x.p.key]);
+        if (d.view !== view && r.views.length > 1) { view = d.view; right.querySelectorAll('.switch button').forEach((b, n) => b.classList.toggle('on', r.views[n].id === view)); }
+        data = d.curve; asked++;
+        mark = d.x == null ? null : { x: d.x, label: d.label };
+        who.textContent = `Year ${d.year}. ${d.say}` + (d.x == null ? ' (this rule has no place for one person on its curve: the curve is now theirs.)' : '');
+        put.textContent = 'Another person';
+      } catch (e) { who.textContent = e.message; }
+    };
+    foot.prepend(put, ' ');
+  }
+  right.append(foot, who, el('p', 'note', 'Sliders only ask "what if": the run and its world are not changed. The curve is computed by the model\'s own code.'));
+  ask(0);
+}
