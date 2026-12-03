@@ -91,6 +91,14 @@ Per-person need weights (before normalization): w_h (food), w_F (rest), w_c = w_
 (comfort), w_s (security). Normalized: ω_k = w_k / Σ w. A household uses the mean of its
 members' normalized weights.
 
+**Terms (genes):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `g` — a gene: a real number carried by every person, one per trait.
+- `T` — the trait the gene shows: T = σ(g), between 0 and 1.
+- `σ` — the logistic curve σ(g) = 1 / (1 + e^(−g)); a gene of 0 gives a trait of one half.
+- `g_mother or g_father` — the child copies one parent's value, each with probability one half; nothing is averaged.
+- `μ` — the probability that a copied gene mutates at a birth.
+- `σ_m` — the size of a mutation: it adds a normal draw with this standard deviation.
+
 ## A3. Needs (each day)
 - **Hunger** rises first: h ← min(h_max, h + r_h). **Hunger above 1 is an accumulated food
   deficit** (each missing day of food adds r_h); h_max only prevents absurd values. Why
@@ -105,6 +113,23 @@ members' normalized weights.
   **F*(e) = (f_work / r_rest) · k · e** — the fatigue level a given effort leads to.
 - **Comfort stock** wears out: K ← K (1 − δ_K) + purchases.
 - **Aspiration** (hedonic treadmill): a ← a + λ_a (K/n − a), λ_a = λ₀ (0.5 + Ā).
+
+**Terms (hunger):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `h` — hunger: 0 when fed; above 1 it counts days of food missed.
+- `r_h` — how much hunger rises each day.
+- `h_max` — a ceiling that only prevents absurd values.
+- `u` — how much one unit of food lowers hunger (one day of food: u = r_h).
+- `f` — the units of food the household gives this person today.
+
+**Terms (fatigue):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `F*` — the fatigue a constant effort leads to in the long run.
+- `f_work` — the fatigue added per unit of effort, per day.
+- `r_rest` — the share of fatigue that rest removes each day.
+- `k` — the cost of effort for this person: k = k₀ (1.5 − D).
+- `k₀` — the base cost of effort, the same for everyone.
+- `D` — discipline, a trait: the more disciplined, the less effort tires.
+- `e` — paid effort, from 0 to 1.
+- `t` — the care load carried for young children, in units of effort.
 
 ## A4. Satisfactions and happiness
 With per-member comfort κ = K/n:
@@ -124,6 +149,31 @@ With per-member comfort κ = K/n:
 
 **Happiness** (weighted geometric mean, times the joy of work):
   H = exp( Σ_k ω_k ln(s_k + ε) ) · (1 + j · e),  j = j₀ · G.
+
+**Terms (comfort):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `s_c` — comfort satisfaction: one half when possessions equal what one is used to.
+- `κ` — possessions per member of the household, K / n.
+- `a` — aspiration: the level of possessions one is used to.
+- `λ_a` — how fast aspiration catches up with possessions: λ₀ (0.5 + A), faster for the ambitious.
+
+**Terms (security):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `s_s` — security satisfaction, from s_floor with no savings to 1 with a lot.
+- `s_floor` — how secure one feels with no savings at all.
+- `m` — the money the household keeps.
+- `n` — the number of members of the household.
+- `m_ref` — the scale of savings: N_sec days of food at today's price.
+- `N_sec` — the number of days of food that makes one feel fairly secure.
+- `p_food` — today's price of one day of food.
+
+**Terms (happiness):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `H` — happiness: between 0 and 1 for someone who does not work, a little more with the joy of work.
+- `ω_k` — the weight of need k (food, rest, comfort, security, family); the weights add up to 1.
+- `s_k` — how well need k is satisfied, from 0 to 1.
+- `ε` — a small floor inside the logarithm, so one empty need is very bad but not minus infinity.
+- `j` — the joy of work: j = j₀ G.
+- `j₀` — the largest joy of work, for the most engaged.
+- `G` — engagement, a trait: how much one enjoys working.
+- `e` — paid effort, from 0 to 1.
 
 ## A5. Spending: one optimization, solved exactly (the shadow price of money)
 Each day, after income arrives, a household with money M chooses food, comfort and the money
@@ -176,6 +226,16 @@ v1 is **myopic except for stocks**: it values durables and money by their steady
 intertemporal value (above), but it does not plan for retirement or future hunger. Full
 planning = Bellman, later.
 
+**Terms (spending):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `H_i` — the happiness of member i; the household maximizes the sum of their logarithms.
+- `f_i` — units of food bought for member i.
+- `p_food` — the price of one day of food.
+- `c` — comfort bought (possessions).
+- `p_c` — the price of one unit of comfort.
+- `m'` — the money kept for tomorrow.
+- `M` — the money the household has today.
+- `λ` — the shadow price of money: what one more coin adds to the household's happiness.
+
 ## A6. Work: wage, effort and skill
 - **Wage** (paid by the outside economy, decision D-002), workers only:
     w = w₀ · (1 + κ_S · S) · (0.5 + 0.5 e),   w₀ = Φ · p₀   (p₀ = base food price; wages do NOT follow
@@ -204,11 +264,53 @@ planning = Bellman, later.
   capped at 1, so without this rule extra effort beyond exhaustion would look free — a bug the
   tests found: undisciplined workers jumped to e = 1).
 
+**Terms (wage):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `w` — the wage of one day of work, paid by the outside economy.
+- `w₀` — the base wage: Φ days of food at the base price.
+- `Φ` — the subsistence ratio: days of food a full day's work buys with no skill.
+- `p₀` — the base food price; wages do not follow today's price.
+- `κ_S` — the skill premium.
+- `S` — skill, from 0 to 1.
+- `κ_E` — the premium of one diploma level.
+- `E` — the diploma level: 0, 1 or 2.
+- `e` — effort: zero effort still earns half the wage.
+
+**Terms (skill):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `S` — skill, from 0 to 1.
+- `dS/dt` — the change of skill per year.
+- `L` — learning speed: L = L₀ (0.5 + I).
+- `L₀` — the base learning speed.
+- `I` — intelligence, a trait.
+- `α` — compounding: above 0, skill helps learn more skill.
+- `e` — effort: working hard builds skill, coasting loses it.
+- `δ_S` — how fast unused skill is lost.
+
+**Terms (effort):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `U(e)` — the utility of working at effort e, in happiness per day.
+- `λ` — the household's shadow price of money: the poorer, the more a coin is worth.
+- `w(e)` — the wage earned at effort e.
+- `∂w/∂S` — how much a little more skill raises the wage.
+- `Γ` — the discounted number of working years left.
+- `ΔS(e)` — the skill gained (or lost) this year at effort e.
+- `j` — the joy of work.
+- `ω_F` — the weight of rest among the needs.
+- `F*(e)` — the fatigue this effort leads to.
+- `β_e` — how sharply people pick the best effort: very large means almost always the best.
+
 ## A7. Mortality
 Daily death probability 1 − exp(−μ), with
   μ = a_G · e^{b_G · age} / 365 + μ_starve · [h ≥ h_starve].
 The first term is Gompertz aging. Its survival curve S(x) = exp(−(a_G/b_G)(e^{b_G x} − 1)) is
 the analytic prediction to compare with (median ≈ 75 years for the default values).
+
+**Terms (mortality):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `μ` — the daily hazard: the probability of dying today is 1 − e^(−μ).
+- `a_G` — the hazard per year at birth (Gompertz).
+- `b_G` — how fast the hazard grows with age: it doubles every ln 2 / b_G years.
+- `a` — the age in years.
+- `μ_starve` — the extra daily hazard of a starving person.
+- `h` — hunger after eating.
+- `h_starve` — the hunger above which a person is starving.
 
 ## A8. Families
 - **Pairing** follows the love market of A11 (`love.mode: market`). The old placeholder
@@ -249,6 +351,13 @@ reproducing. Two ways this can happen (Malthus):
   deaths. R₀ = 1 needs mean s_s ≈ 0.94, i.e. savings of ~60 days of food per member, far above
   v1 habits (~10–15 days) → the population should shrink a lot (rough guess N* ~ 100–300) to
   become rich enough in food; no starvation.
+
+**Terms (food_price):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `p_food` — today's price of one day of food.
+- `p₀` — the base price, when the population equals N_ref.
+- `N` — the number of people alive.
+- `N_ref` — the population the land feeds at the base price.
+- `η` — how strongly crowding raises the price; 0 means a fixed price.
 
 ## A11. The love market (v2 step 4) — "perception, not opinion"
 **Why it replaces random pairing (F-003):** random lifelong pairing let a 20-year-old man pair
@@ -298,6 +407,13 @@ which one evolved.
 5. β_happy and β_similar: neutral, drift.
 6. Early generations: fertility drops (random-ish mating with older singles), then recovers as
    β_age evolves.
+
+**Terms (love):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `A_ij` — how attractive candidate j looks to i.
+- `β_i,x` — i's gene for feature x: how much i cares about it (it can be negative).
+- `z_x(j)` — candidate j's feature x, in standard deviations from today's singles.
+- `ε_ij` — chemistry: a normal draw no gene controls; it sets the scale of every β.
+- `θ_i` — i's pickiness: i accepts j only if A_ij is above it.
 
 ## A12. Children as a decision: desire, family need, care fatigue (v2 step 3a)
 **Why (F-003):** with births independent of means, nothing raised births when food was plentiful,
@@ -360,6 +476,18 @@ The old rule stays available: `family.birth_mode: random` (p_b · s_s^ζ).
 4. In couples the partner with the lower wage takes more of the care.
 5. Parents are no longer less happy than the childless on average (the family need compensates).
 
+**Terms (children):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `P_birth` — the daily probability that a fertile couple has a child.
+- `p_max` — the yearly probability for a couple that clearly wants a child.
+- `σ` — the logistic curve: it turns ΔU into a probability.
+- `s_b` — how sharply the probability reacts to ΔU.
+- `ΔU` — how much better off one more child makes the parents, in present value.
+- `A(γ, T)` — the discounted number of years in T years for patience γ.
+- `ω_fam` — the weight of the family need, w_f0 δ before normalization (δ = desire, a gene).
+- `Δ ln s_fam` — the joy of one more child: the first child brings the most.
+- `λ p_food` — the cost of one more mouth per day, at the household's value of money.
+- `ΔU*` — the best utility a parent loses with more care (less paid work, more fatigue).
+
 ## A13. Altruism: sacrifice, gifts, bequests (v2 step 3b)
 **Altruism gene α.** A new gene g_α; α = σ(g_α) ∈ (0, 1). Founders g_α ~ N(g_α0, σ_g0²). It sets how
 much a parent's children count in the parent's decisions, through three channels
@@ -389,6 +517,13 @@ every member equally, as in v1 — the inheritance *law* of A8 applies in both c
    the age–wealth correlation among singles drops.
 3. Intergenerational wealth persistence rises in B (parent–child wealth rank correlation > A).
 4. Within couples, wealth correlation rises above ≈ 0 in B (the beginning of homogamy).
+
+**Terms (gifts):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `ᾱ` — the mean altruism of the parents (a gene): how much their children count.
+- `M / n` — the household's money per member.
+- `K / n` — the household's possessions per member.
+- `π` — the probability that all the household's adults die within the year.
+- `m'` — the money kept: a kept coin may become a bequest, so old parents keep more.
 
 ## A14. Education bought by parents (v2 step 5)
 **Why (F-005):** parents' money bought only food and comfort, which barely change a child's
@@ -433,6 +568,18 @@ household enrols the child with probability σ(ΔU_E / s_e), where, in present v
 4. β_wage and/or β_wealth rise compared with F-005 (a partner's resources now pay off for children).
 5. Couples become correlated in wealth/education (homogamy above F-005's ≈ 0.05).
 6. A Mincer-like return: each level raises wages by about κ_E / (1 + κ_S S̄) ≈ 15–20 %.
+
+**Terms (school):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `P_pass` — the probability of passing a school year.
+- `I` — intelligence, a trait.
+- `I_th` — the intelligence at which a student passes half the time.
+- `s_pass` — how sharply passing depends on intelligence.
+- `ΔU_E` — how much enrolling the child is worth to the parents, in present value.
+- `ᾱ` — the parents' mean altruism: only altruists gain from the child's future.
+- `λ̄` — a typical working household's value of money, used for the child's future wage.
+- `λ` — the parents' own value of money: the poorer, the dearer the tuition.
+- `κ_E` — the wage premium of one diploma level.
+- `c_E` — the tuition per day.
 
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:

@@ -457,7 +457,8 @@ knows anything specific to a run.** It reads three things.
    from `MODEL.md` at request time, so the words live in one place. `curve` calls the
    system's own pure function. New notion or new logged variable = one registry entry.
    **A rule's schoolroom is generated from its entry, never built by hand.** Slider curves are
-   requested on a small grid of parameter values and interpolated in the page, so dragging is smooth.
+   asked from the server while the slider moves (one request after each short pause): each model
+   function answers in milliseconds, so no grid is precomputed (owner's choice, M3).
 2. **Insights** (`runs/<id>/digest/insights.json`), written after each run by `analysis/digest.py`,
    which runs every detector of `analysis/detectors/` (one module per detector). A card is
    `{id, detector, detector_version, title, text, why, score, notions, lens, shape, data,

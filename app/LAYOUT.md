@@ -136,8 +136,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
     under the term, points, and the explanation appears in one plain sentence;
   - **curve board** with its peg, "Pin";
   - **parameters = pegs carrying signs** ("g = 0.085") above normal sliders; the curve comes
-    from the model's own function (APP.md principle), precomputed on a small grid so dragging
-    stays smooth;
+    from the model's own function (APP.md principle), asked from the server while the
+    slider moves;
   - **doors** at the top: "Fed by" and "Feeds" lead to the neighbouring rules' rooms;
   - **"Put someone from this run on the board"** marks a real person on the curve (**T8**);
   - **"Put the runs on the board"** overlays what runs did on the formula (**T7**);

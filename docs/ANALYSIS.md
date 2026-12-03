@@ -29,6 +29,11 @@ report layout): see `REPORTING.md`.
 | Effort vs. happiness | H̃ vs. mean effort, by G and D | Does work make people happy? |
 | **Selection on genes** | Price equation Δz̄ = Cov(w,z)/w̄ + E(wΔz)/w̄, w = children reaching 18; z-score vs drift s.d. sqrt(V/N_e) (`analysis/evolution.py`) | Which characters spread? |
 
+**Terms (mobility):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `P_qr` — the probability that a child ends in wealth fifth r when the parents were in fifth q.
+- `λ₂` — the second-largest eigenvalue modulus of P: how much of the origin survives one generation.
+- `−1 / ln λ₂` — the number of generations until origin stops mattering.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|
