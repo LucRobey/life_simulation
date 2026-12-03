@@ -12,6 +12,7 @@ import numpy as np
 
 from . import genetics
 from . import households as H
+from .systems.labor import wage
 
 
 def stationary_ages(rng, cfg, n: int) -> np.ndarray:
@@ -90,7 +91,6 @@ def found_stable(w):
     from .state import T as TI
     traits0 = genetics.traits_of(p.genome[ids])
     k_of = cfg.needs.k0 * (1.5 - traits0[:, TI["D"]]) * cfg.needs.f_work / cfg.needs.r_rest
-    w0 = cfg.economy.Phi * cfg.prices.p_food
 
     def viable(m_, child_age):
         """Can the couple feed itself + its children with this one added (A12 constraints)?"""
@@ -102,7 +102,7 @@ def found_stable(w):
                 income += cfg.economy.pension * cfg.economy.Phi * cfg.prices.p_food
                 continue
             e_max = np.clip(1.0 / k_of[par] - t, 0.0, 1.0)
-            income += w0 * (1.0 + cfg.economy.kappa_S * fc.skill) * (0.5 + 0.5 * e_max)
+            income += wage(cfg, fc.skill, 0, e_max)           # founders hold no diploma (A6)
         return income >= cfg.prices.p_food * (2 + kids_of[m_] + 1)
     mother = -np.ones(n0, dtype=np.int64)
     father = -np.ones(n0, dtype=np.int64)

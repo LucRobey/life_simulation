@@ -11,6 +11,11 @@ from .. import genetics
 from .. import households as H
 
 
+def leaving_gift(a_bar, m, K, n):
+    """The gift to a child leaving home (A13): (alpha_bar m / n, alpha_bar K / n), money and goods."""
+    return a_bar * m / n, a_bar * K / n
+
+
 def run(w):
     p, cfg = w.st.p, w.cfg
     ids = w.alive
@@ -29,8 +34,7 @@ def run(w):
                 adults = adults[adults != leavers[i]]
                 if adults.size and mem.size:
                     a_bar = genetics.altruism(p.genome[adults]).mean()
-                    gifts[i] = a_bar * w.st.hh.m[old_hid] / mem.size
-                    goods[i] = a_bar * w.st.hh.K[old_hid] / mem.size
+                    gifts[i], goods[i] = leaving_gift(a_bar, w.st.hh.m[old_hid], w.st.hh.K[old_hid], mem.size)
                     w.st.hh.m[old_hid] -= gifts[i]
                     w.st.hh.K[old_hid] -= goods[i]
         w.st.hh.m[new] += gifts

@@ -8,6 +8,7 @@ import numpy as np
 from .. import genetics
 from .. import households as Hh
 from ..state import T
+from .needs import hunger_fed
 from .weights import need_weights
 
 
@@ -132,6 +133,41 @@ def altruism_terms(w, ids, hids, hix, n):
     return m_mem, a_bar * pi
 
 
+def household_terms(cfg, traits, genome, adult, hix, n):
+    """Each household's need weights and patience: the means over its members of omega_h, omega_c,
+    omega_s (A4 weights) and of the daily discount factor gamma_d = gamma^(1/365) (A5).
+    traits, genome, adult: members; hix: each member's household position; n: members per household."""
+    om = need_weights(cfg, traits, genetics.desire(genome), adult)
+    size = np.asarray(n).size
+    om_h = np.bincount(hix, weights=om["h"], minlength=size) / n
+    om_c = np.bincount(hix, weights=om["c"], minlength=size) / n
+    om_s = np.bincount(hix, weights=om["s"], minlength=size) / n
+    ec = cfg.effort
+    gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * traits[:, T["P"]]
+    g_d = np.bincount(hix, weights=gamma ** (1.0 / 365.0), minlength=size) / n
+    return om_h, om_c, om_s, g_d
+
+
+def one_household(cfg, M, members, K, a, p_food=None, m_mem=None, bequest=None):
+    """One household's day of spending (A5): household_terms then solve, on arrays of length 1.
+    members = {"traits": (k, 7), "genome": (k, G), "adult": (k,), "h": (k,) hunger before eating};
+    m_mem, bequest: the altruism terms (A13), optional. Returns {lam, food, comfort, keep,
+    food_units (per member), h (hunger after eating)}: food and comfort in coins, keep = money kept."""
+    tr = np.asarray(members["traits"], float)
+    k = tr.shape[0]
+    hix = np.zeros(k, dtype=np.int64)
+    n = np.array([float(k)])
+    om_h, om_c, om_s, g_d = household_terms(cfg, tr, np.asarray(members["genome"], float),
+                                            np.asarray(members["adult"], bool), hix, n)
+    h = np.asarray(members["h"], float)
+    lam, fc, cu, keep, fu = solve(np.array([float(M)]), n, np.array([float(K)]), np.array([float(a)]),
+                                  om_h, om_c, om_s, g_d, h, hix, cfg, p_food=p_food,
+                                  m_mem=None if m_mem is None else np.asarray(m_mem, float),
+                                  bequest=None if bequest is None else np.array([float(bequest)]))
+    return {"lam": float(lam[0]), "food": float(fc[0]), "comfort": float(cu[0] * cfg.prices.p_comfort),
+            "keep": float(keep[0]), "food_units": fu, "h": hunger_fed(cfg, h, fu)}
+
+
 def run(w):
     p, hh, cfg = w.st.p, w.st.hh, w.cfg
     ids = w.alive
@@ -141,14 +177,8 @@ def run(w):
     hix = pos[p.hh[ids]]
     n = np.bincount(hix, minlength=hids.size).astype(float)
 
-    om = need_weights(cfg, p.traits[ids], genetics.desire(p.genome[ids]),
-                      w.age(ids) >= cfg.life.adult_age)
-    om_h = np.bincount(hix, weights=om["h"], minlength=hids.size) / n
-    om_c = np.bincount(hix, weights=om["c"], minlength=hids.size) / n
-    om_s = np.bincount(hix, weights=om["s"], minlength=hids.size) / n
-    ec = cfg.effort
-    gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * p.traits[ids, T["P"]]
-    g_d = np.bincount(hix, weights=gamma ** (1.0 / 365.0), minlength=hids.size) / n
+    om_h, om_c, om_s, g_d = household_terms(cfg, p.traits[ids], p.genome[ids],
+                                            w.age(ids) >= cfg.life.adult_age, hix, n)
 
     M = hh.m[hids].copy()
     m_mem, bequest = None, None
@@ -158,7 +188,7 @@ def run(w):
         M, n, hh.K[hids], hh.a[hids], om_h, om_c, om_s, g_d, p.h[ids], hix, cfg,
         lam_prev=hh.lam[hids], p_food=w.p_food, m_mem=m_mem, bequest=bequest)
 
-    p.h[ids] = np.clip(p.h[ids] - food_units * cfg.needs.r_h, 0.0, cfg.needs.h_max)
+    p.h[ids] = hunger_fed(cfg, p.h[ids], food_units)
     hh.K[hids] += comfort_units
     hh.m[hids] = keep
     hh.lam[hids] = lam

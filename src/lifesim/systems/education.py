@@ -15,6 +15,7 @@ import numpy as np
 
 from .. import genetics
 from ..state import T
+from .labor import wage
 
 
 def annuity(gamma, years):
@@ -38,7 +39,7 @@ def enrol_utility(cfg, level, lam, lam_bar, alpha_bar, gamma_bar):
     tuition = lam * c_E * annuity(gamma_bar, T_E)
     forgone = 0.0
     if level == 2:
-        w_child = w0 * (1.0 + ec.kappa_S * (cfg.skill.S0 + ed.s_E) + ed.kappa_E) * ed.e_bar
+        w_child = wage(cfg, cfg.skill.S0 + ed.s_E, 1, 1.0) * ed.e_bar   # full-effort wage x mean effort factor
         forgone = alpha_bar * lam_bar * w_child * annuity(gamma_bar, ed.T2)
     return gain - tuition - forgone
 
