@@ -46,7 +46,9 @@ All tables are parquet files (read with `pyarrow.parquet.read_table(path).to_pyd
 `.column(name).to_numpy()`).
 
 ### `config.yaml`, `meta.json`
-Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, invariant_errors.
+Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, invariant_errors,
+and (written by the CLI) commit (`git rev-parse HEAD` or null), dirty (uncommitted changes),
+created (ISO date and time).
 
 ### `daily.parquet` — one row per day
 | column | meaning |
