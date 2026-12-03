@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review board</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<style>
+/* VOICE: the owner's notebook beside the toy box: warm, quick, a little playful.
+   IDEA: a review board of wooden scores; every idea of the three exploration pages gets 0-10 and a note.
+   PICTURE: the page being reviewed, live, on the left; the score cards on the right.
+   COLOUR and TYPE: Wooden World tokens only (tokens.css), Fredoka.
+   LAYOUT: top bar with the three pages as tabs, live page + scrolling panel, notes export at the bottom. */
+html,body{height:100%}
+body{overflow:hidden}
+.rv{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;padding:14px 18px 16px;gap:12px}
+.rv .topbar{margin:0}
+.tabs{display:flex;gap:10px;flex-wrap:wrap}
+.tabs .pill small{opacity:.75;margin-left:6px;font-size:var(--fs-xs)}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;min-height:0}
+.view{position:relative;border-radius:var(--r-stage);overflow:hidden;box-shadow:var(--lip-lg),var(--drop);background:var(--paper)}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.side{display:flex;flex-direction:column;min-height:0;padding:14px 14px 12px}
+.side .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.side .head .title{margin:0;flex:1;font-size:var(--fs-lg)}
+.meter{height:10px;border-radius:var(--r-pill);background:var(--wall-shade);overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;background:var(--work);border-radius:var(--r-pill);transition:width var(--t-change) var(--ease-wood)}
+.sub{font-size:var(--fs-xs);color:var(--ink-muted)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.filters .chip{cursor:pointer}
+.list{overflow-y:auto;min-height:0;flex:1;padding:2px 4px 8px 2px;margin-right:-6px}
+.grp{font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin:14px 0 6px}
+.it{background:var(--card-2);border-radius:var(--r-row);padding:9px 10px 10px;margin-bottom:8px;transition:box-shadow var(--t-hover)}
+.it.here{box-shadow:0 0 0 3px var(--sky)}
+.it .t{display:flex;align-items:baseline;gap:8px}
+.it .t b{flex:1;font-weight:600;font-size:14.5px;line-height:1.25}
+.it .t .mini{flex:none}
+.it p{font-size:12.5px;color:var(--ink-soft);margin-top:3px;line-height:1.35}
+.score{display:flex;gap:3px;margin-top:7px}
+.score button{flex:1;min-width:0;height:26px;border:0;border-radius:7px;background:var(--card);color:var(--ink-soft);font-size:12px;font-weight:600;box-shadow:0 2px 0 var(--lip);transition:transform var(--t-press) var(--ease-wood)}
+.score button:hover{transform:translateY(-2px)}
+.score button.lo{background:var(--happy-1);color:var(--on-accent);box-shadow:0 2px 0 var(--sky-lip)}
+.score button.mid{background:var(--happy-3);color:var(--ink)}
+.score button.hi{background:var(--coral);color:var(--on-accent);box-shadow:0 2px 0 var(--coral-lip)}
+.score button.ghost{opacity:.45}
+.it textarea{display:block;width:100%;margin-top:7px;min-height:34px;resize:vertical;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:13.5px/1.4 var(--font);padding:7px 9px;box-shadow:inset 0 2px 0 var(--lip)}
+.it textarea::placeholder{color:var(--ink-muted)}
+.it.small .t b{font-weight:500;font-size:13.5px}
+.it.small .score button{height:22px;font-size:11px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.foot .spacer{flex:1}
+.status{font-size:var(--fs-xs);color:var(--ink-muted)}
+.notes{position:fixed;inset:0;display:none;place-items:center;background:rgba(var(--shadow-rgb),.35);z-index:20;padding:20px}
+.notes.on{display:grid}
+.notes .panel{width:min(760px,100%);max-height:86vh;display:flex;flex-direction:column;gap:10px}
+.notes textarea{flex:1;min-height:320px;border:0;border-radius:var(--r-card);background:var(--card-2);color:var(--ink);font:13px/1.45 var(--font);padding:12px;resize:none}
+.empty{font-size:var(--fs-sm);color:var(--ink-muted);padding:20px 6px;text-align:center}
+@media (max-width:980px){
+  body{overflow:auto}
+  .rv{height:auto}
+  .body{grid-template-columns:1fr}
+  .view{height:70vh}
+  .list{max-height:none;overflow:visible}
+}
+</style>
+</head>
+<body data-base="">
+<div class="rv">
+  <header class="topbar">
+    <div class="brand">● Review board</div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="spacer"></div>
+    <span class="chip-world">grade every idea from 0 to 10 · add a note · we keep, polish or drop</span>
+  </header>
+  <div class="body">
+    <div class="view"><iframe id="frame" title="Page under review"></iframe></div>
+    <aside class="panel side">
+      <div class="head"><h2 class="title" id="pgTitle">…</h2><span class="chip" id="avg">avg –</span></div>
+      <div class="meter"><i id="bar" style="width:0"></i></div>
+      <div class="sub" id="count">loading the ideas…</div>
+      <div class="filters" id="filters">
+        <button class="chip on" data-f="all">all</button>
+        <button class="chip" data-f="todo">not graded</button>
+        <button class="chip" data-f="done">graded</button>
+        <button class="chip" data-f="best">best first</button>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="foot">
+        <button class="pill" id="notesBtn">My notes</button>
+        <button class="mini" id="dlBtn">download .json</button>
+        <label class="mini" id="impBtn" style="cursor:pointer">import<input type="file" id="imp" accept=".json,application/json" hidden></label>
+        <div class="spacer"></div><span class="status" id="status">saved in this browser</span>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="notes" id="notes">
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:8px"><h2 class="title" style="flex:1;margin:0">My notes</h2>
+      <button class="pill on" id="copyBtn">Copy</button><button class="pill" id="closeBtn">Close</button></div>
+    <p class="sub">Paste this into the chat with Claude: it says what to keep, polish or drop.</p>
+    <textarea id="notesTxt" readonly></textarea>
+  </div>
+</div>
+
+<script>
+{
+const BASE = document.body.dataset.base || '';
+const PAGES = [
+  { id:'pg1', file:'playground.html', name:'Playground', groups:[
+    { name:'The living village', sel:'.hero', title:()=> 'The living village (hero scene)' },
+    { name:'Toys in the world', sel:'.idea', title:el=> txt(el.querySelector('h3')) },
+    { name:'Layout ideas', sel:'.layouts > .card', title:el=> txt(el.querySelector('.section-title')) },
+    { name:'Bag of ideas', sel:'li', bag:true } ] },
+  { id:'pg2', file:'playground-2.html', name:'More toys', groups:[
+    { name:'Toys', sel:'.idea', title:el=> txt(el.querySelector('h3'), '.num') },
+    { name:'Bag of ideas', sel:'li', bag:true } ] },
+  { id:'pg3', file:'layouts-2.html', name:'Layouts, further', groups:[
+    { name:'Layout concepts', sel:'.concept', title:el=> txt(el.querySelector('h3'), '.n, .risk') },
+    { name:'Bag of ideas', sel:'li', bag:true } ] },
+];
+function txt(el, drop){
+  if(!el) return '';
+  const c = el.cloneNode(true);
+  if(drop) c.querySelectorAll(drop).forEach(x=>x.remove());
+  return c.textContent.replace(/★/g,'').replace(/\s+/g,' ').trim();
+}
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+
+/* ---------- storage: artifact database when present, this browser otherwise ---------- */
+const LS = 'ww-review-v1';
+let store = {};
+try{ store = JSON.parse(localStorage.getItem(LS) || '{}') || {}; }catch(e){ store = {}; }
+let db = null; const timers = {};
+const $ = id => document.getElementById(id);
+const setStatus = s => { $('status').textContent = s; };
+function persist(key){
+  store[key].t = Date.now();
+  try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){}
+  if(db){
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(()=>{
+      Promise.resolve().then(()=>db.doc('ratings/'+key).set(store[key]))
+        .then(()=>setStatus('saved'))
+        .catch(()=>setStatus('could not save online; kept in this browser'));
+    }, 500);
+  } else setStatus('saved in this browser');
+}
+async function connect(){
+  if(!(window.claude && typeof window.claude.use === 'function')){ return; }
+  $('dlBtn').hidden = true;
+  try{
+    const d = await window.claude.use('db');
+    if(!d){ setStatus('saved in this browser only'); return; }
+    const snap = await Promise.race([d.collection('ratings').get(), new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
+    const docs = (snap && (snap.docs || snap)) || [];
+    for(const x of docs){
+      const id = x.id; const v = typeof x.data === 'function' ? x.data() : (x.data || x);
+      if(id && v && (!store[id] || (v.t||0) > (store[id].t||0))) store[id] = v;
+    }
+    db = d; setStatus('saved'); render();
+  }catch(e){ setStatus('saved in this browser only'); }
+}
+
+/* ---------- reading the ideas out of each page ---------- */
+const items = {}; // page id -> [{key,title,desc,group,sub,sel,idx,small}]
+async function load(p){
+  if(items[p.id]) return items[p.id];
+  let doc;
+  try{
+    const html = await (await fetch(BASE + p.file)).text();
+    doc = new DOMParser().parseFromString(html, 'text/html');
+  }catch(e){ return items[p.id] = []; }
+  const out = []; const used = {};
+  for(const g of p.groups){
+    if(g.bag){
+      let sub = '';
+      const all = [...doc.querySelectorAll('h3, li')];
+      let idx = -1;
+      for(const el of all){
+        if(el.tagName === 'H3'){ sub = txt(el, '.num, .n, .risk'); continue; }
+        idx++;
+        const full = txt(el); if(!full) continue;
+        const b = el.querySelector('b');
+        const title = b ? txt(b) : (full.length > 70 ? full.slice(0, 68) + '…' : full);
+        add(out, used, p, { title, desc: b ? full.replace(txt(b),'').replace(/^[\s:.,—-]+/,'') : '', group:g.name, sub, sel:'li', idx, small:true });
+      }
+    } else {
+      doc.querySelectorAll(g.sel).forEach((el, idx)=>{
+        const title = g.title(el) || (g.name + ' ' + (idx+1));
+        const why = el.querySelector('.why, .try, .note');
+        add(out, used, p, { title, desc: why ? txt(why) : '', group:g.name, sub:'', sel:g.sel, idx, small:false });
+      });
+    }
+  }
+  return items[p.id] = out;
+}
+function add(out, used, p, it){
+  let k = p.id + '-' + slug(it.title); while(used[k]) k += '-x'; used[k] = 1;
+  it.key = k; out.push(it);
+}
+
+/* ---------- drawing the panel ---------- */
+let cur = PAGES[0], filter = 'all';
+const cls = v => v == null ? '' : v <= 3 ? 'lo' : v <= 6 ? 'mid' : 'hi';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function stats(list){
+  const g = list.filter(i => store[i.key] && store[i.key].s != null);
+  const avg = g.length ? g.reduce((a,i)=>a + store[i.key].s, 0) / g.length : null;
+  return { n:list.length, g:g.length, avg };
+}
+function tabs(){
+  $('tabs').innerHTML = PAGES.map(p=>{
+    const st = items[p.id] ? stats(items[p.id]) : null;
+    return `<button class="pill${p===cur?' on':''}" data-p="${p.id}">${esc(p.name)}<small>${st ? st.g + '/' + st.n : ''}</small></button>`;
+  }).join('');
+}
+function render(){
+  tabs();
+  const list = items[cur.id]; if(!list) return;
+  const st = stats(list);
+  $('pgTitle').textContent = cur.name;
+  $('avg').textContent = st.avg == null ? 'avg –' : 'avg ' + st.avg.toFixed(1);
+  $('bar').style.width = (st.n ? 100 * st.g / st.n : 0) + '%';
+  $('count').textContent = `${st.g} of ${st.n} ideas graded`;
+  let shown = list.slice();
+  if(filter === 'todo') shown = shown.filter(i => !(store[i.key] && store[i.key].s != null));
+  if(filter === 'done') shown = shown.filter(i => store[i.key] && store[i.key].s != null);
+  if(filter === 'best') shown.sort((a,b)=> ((store[b.key]||{}).s ?? -1) - ((store[a.key]||{}).s ?? -1));
+  let lastGroup = null, html = '';
+  for(const it of shown){
+    const r = store[it.key] || {};
+    const head = filter === 'best' ? null : it.group + (it.sub ? ' · ' + it.sub : '');
+    if(head && head !== lastGroup){ html += `<div class="grp">${esc(head)}</div>`; lastGroup = head; }
+    const btns = Array.from({length:11}, (_,v)=>{
+      const on = r.s === v, c = on ? cls(v) : (r.s != null ? 'ghost' : '');
+      return `<button data-v="${v}" class="${c}" aria-pressed="${on}" aria-label="grade ${v}">${v}</button>`;
+    }).join('');
+    html += `<div class="it${it.small?' small':''}" data-k="${it.key}">
+      <div class="t"><b>${esc(it.title)}</b><button class="mini" data-go="1" title="show it on the left">show</button></div>
+      ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
+      <div class="score">${btns}</div>
+      <textarea placeholder="a note: what you like, what to change…" rows="1">${esc(r.c || '')}</textarea></div>`;
+  }
+  $('list').innerHTML = html || `<div class="empty">Nothing here with this filter.</div>`;
+}
+
+/* ---------- events ---------- */
+$('tabs').addEventListener('click', e=>{
+  const b = e.target.closest('[data-p]'); if(!b) return;
+  open(PAGES.find(p=>p.id === b.dataset.p));
+});
+$('filters').addEventListener('click', e=>{
+  const b = e.target.closest('[data-f]'); if(!b) return;
+  filter = b.dataset.f;
+  $('filters').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===b));
+  render();
+});
+$('list').addEventListener('click', e=>{
+  const card = e.target.closest('.it'); if(!card) return;
+  const k = card.dataset.k;
+  const it = items[cur.id].find(i=>i.key===k);
+  const v = e.target.closest('[data-v]');
+  if(v){
+    const n = +v.dataset.v; store[k] = store[k] || {};
+    store[k].s = store[k].s === n ? null : n;
+    persist(k);
+    const y = $('list').scrollTop; render(); $('list').scrollTop = y;
+    return;
+  }
+  if(e.target.closest('[data-go]')) show(it, card);
+});
+$('list').addEventListener('input', e=>{
+  if(e.target.tagName !== 'TEXTAREA') return;
+  const k = e.target.closest('.it').dataset.k;
+  store[k] = store[k] || {}; store[k].c = e.target.value;
+  setStatus('…'); clearTimeout(timers['c'+k]);
+  timers['c'+k] = setTimeout(()=>persist(k), 400);
+});
+
+function show(it, card){
+  document.querySelectorAll('.it.here').forEach(x=>x.classList.remove('here'));
+  card.classList.add('here');
+  try{
+    const w = $('frame').contentWindow, d = w.document;
+    const el = d.querySelectorAll(it.sel)[it.idx];
+    if(el){
+      const r = el.getBoundingClientRect();
+      const top = Math.max(0, w.scrollY + r.top - Math.max(20, (w.innerHeight - r.height) / 2));
+      w.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      flash(el);
+    }
+  }catch(e){ setStatus('scroll the page on the left to find it'); }
+}
+function flash(el){
+  el.animate([{outline:'0 solid transparent'},{outline:'4px solid var(--sky)', outlineOffset:'4px'},{outline:'0 solid transparent'}],{duration:1600});
+}
+
+async function open(p){
+  cur = p;
+  $('frame').src = BASE + p.file;
+  render();
+  await load(p); render();
+}
+
+/* notes */
+function notes(){
+  const day = new Date(); const d = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+  let out = `# Wooden World ideas: my grades (${d})\n`;
+  for(const p of PAGES){
+    const list = items[p.id] || [];
+    const st = stats(list);
+    out += `\n## ${p.name} (${st.g}/${st.n} graded${st.avg==null?'':', avg ' + st.avg.toFixed(1)})\n`;
+    const graded = list.filter(i => store[i.key] && (store[i.key].s != null || (store[i.key].c||'').trim()));
+    graded.sort((a,b)=> ((store[b.key].s ?? -1) - (store[a.key].s ?? -1)));
+    for(const i of graded){
+      const r = store[i.key];
+      out += `- ${r.s==null?'–':r.s}/10 · ${i.title}${i.sub ? ' ('+i.sub+')' : ''}${(r.c||'').trim() ? ' — ' + r.c.trim().replace(/\n+/g,' ') : ''}\n`;
+    }
+    const left = list.length - graded.length;
+    if(left) out += `- (${left} not graded yet)\n`;
+  }
+  return out;
+}
+$('notesBtn').onclick = async ()=>{
+  for(const p of PAGES) await load(p);
+  $('notesTxt').value = notes(); $('notes').classList.add('on'); tabs();
+};
+$('closeBtn').onclick = ()=> $('notes').classList.remove('on');
+$('notes').addEventListener('click', e=>{ if(e.target.id === 'notes') $('notes').classList.remove('on'); });
+$('copyBtn').onclick = async ()=>{
+  try{ await navigator.clipboard.writeText($('notesTxt').value); $('copyBtn').textContent = 'Copied!'; }
+  catch(e){ $('notesTxt').select(); $('copyBtn').textContent = 'Select + Ctrl C'; }
+  setTimeout(()=>$('copyBtn').textContent = 'Copy', 1800);
+};
+$('dlBtn').onclick = ()=>{
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(store, null, 1)], {type:'application/json'}));
+  a.download = 'idea-grades.json'; a.click();
+};
+$('imp').onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    for(const [k,v] of Object.entries(data)){
+      if(v && typeof v === 'object' && (!store[k] || (v.t||0) > (store[k].t||0))){ store[k] = {s: typeof v.s === 'number' ? v.s : null, c: String(v.c||''), t: v.t||0}; persist(k); }
+    }
+    render(); setStatus('imported');
+  }catch(err){ setStatus('that file is not a grades file'); }
+};
+
+open(PAGES[0]);
+Promise.all(PAGES.map(load)).then(render);
+connect();
+}
+</script>
+</body>
+</html>

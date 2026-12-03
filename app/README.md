@@ -14,6 +14,7 @@ A local web app to see the rules, the results and the families of Life Sim, styl
 | [static/design/playground.html](static/design/playground.html) | playground of fun ideas (village, day/night, storks, hiking the curve, tree-T titles…), exploration only |
 | [static/design/playground-2.html](static/design/playground-2.html) | more toys: wedding, wealth tide, worn paths, family tree, twin worlds, bets, Gazette, bread balance |
 | [static/design/layouts-2.html](static/design/layouts-2.html) | bolder layout concepts: sea menu, desk interface, pop-up book, lighthouse, crates… |
+| [static/design/review.html](static/design/review.html) | review board: grade every exploration idea 0–10 with a note, export "My notes" for Claude |
 | [../docs/APP.md](../docs/APP.md) | what the app does: server, run catalog, rooms, milestones |
 
 See the style guide:
