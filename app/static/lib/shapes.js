@@ -12,7 +12,7 @@ export { fmt as number };
  * `data()` = {x, series: [{label, y}], xlabel, ylabel, xlog, ymax, bars, lines: [{x | y, label}]}
  * and a hiker peg on the first curve, following the mouse (or resting at o.rest() = an x value).
  * o.mark() = {x, label} puts a real person on the curve (a peg of another colour).
- * o.color = a token name (the topic's colour). Returns the stage. Canvas: canvas.board (160 x 100).
+ * o.topic = the rule's topic (its colour), or o.color = a token name. Returns the stage. Canvas: canvas.board (160 x 100).
  */
 export function curveBoard(canvas, data, o = {}) {
   const W = 160, H = 100, x0 = 16, x1 = 152, yb = 80, yt = 22;
@@ -30,25 +30,25 @@ export function curveBoard(canvas, data, o = {}) {
     ymax = ymax || 1;
     const X = v => x0 + (lx(v) - xa) / ((xz - xa) || 1) * (x1 - x0), Y = v => yb - Math.max(0, Math.min(1.08, v / ymax)) * (yb - yt);
     c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 4); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
-    toy.label(c, fmt(ymax), x0 - 1.5, yt + 1, { size: 3.2, color: t.inkMuted, align: 'right' });
-    toy.label(c, '0', x0 - 1.5, yb + 1, { size: 3.2, color: t.inkMuted, align: 'right' });
-    toy.label(c, fmt(xs[0]), x0, yb + 5, { size: 3.2, color: t.inkMuted });
-    toy.label(c, fmt(xs[n - 1]), x1, yb + 5, { size: 3.2, color: t.inkMuted, align: 'right' });
-    toy.label(c, d.xlabel, (x0 + x1) / 2, yb + 10, { size: 3.4, color: t.inkSoft, align: 'center' });
+    toy.label(c, fmt(ymax), x0 - 1.5, yt + 1, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, '0', x0 - 1.5, yb + 1, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, fmt(xs[0]), x0, yb + 5.5, { size: 4, color: t.inkMuted });
+    toy.label(c, fmt(xs[n - 1]), x1, yb + 5.5, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, d.xlabel, (x0 + x1) / 2, yb + 11, { size: 4.4, color: t.inkSoft, align: 'center' });
     for (const l of d.lines || []) {                       // reference lines, dashed
       c.strokeStyle = t.inkMuted; c.lineWidth = 0.4; c.setLineDash([1.5, 1.2]); c.beginPath();
       if (l.y != null) { c.moveTo(x0, Y(l.y)); c.lineTo(x1, Y(l.y)); } else { c.moveTo(X(l.x), yt - 2); c.lineTo(X(l.x), yb); }
       c.stroke(); c.setLineDash([]);
-      toy.label(c, l.label, l.y != null ? x1 : X(l.x) + 1, l.y != null ? Y(l.y) - 1.5 : yt, { size: 3, color: t.inkMuted, align: l.y != null ? 'right' : 'left' });
+      toy.label(c, l.label, l.y != null ? x1 : X(l.x) + 1, l.y != null ? Y(l.y) - 1.5 : yt, { size: 3.8, color: t.inkMuted, align: l.y != null ? 'right' : 'left' });
     }
-    const col = t[o.color] || t.coral;
+    const col = o.topic ? toy.topicColor(o.topic) : t[o.color] || t.coral;
     d.series.forEach((se, k) => {
       c.strokeStyle = k ? t.inkMuted : col; c.fillStyle = col; c.lineWidth = k ? 0.8 : 1.3; c.lineJoin = 'round';
       if (k) c.setLineDash([2, 1.5]);
       if (d.bars && !k) { const bw = Math.max(0.6, (x1 - x0) / n * 0.7); se.y.forEach((v, i) => { if (v == null) return; c.fillRect(X(xs[i]) - bw / 2, Y(v), bw, yb - Y(v)); }); }
       else { c.beginPath(); let pen = false; se.y.forEach((v, i) => { if (v == null) { pen = false; return; } pen ? c.lineTo(X(xs[i]), Y(v)) : c.moveTo(X(xs[i]), Y(v)); pen = true; }); c.stroke(); }
       c.setLineDash([]);
-      if (k) toy.label(c, se.label, x1, yt - 6, { size: 3.1, color: t.inkMuted, align: 'right' });
+      if (k) toy.label(c, se.label, x1, yt - 6, { size: 3.8, color: t.inkMuted, align: 'right' });
     });
     /* the value of the first curve at x (between its points: straight line, as drawn) */
     const at = v => { const y = d.series[0].y; let i = 1; while (i < n - 1 && lx(xs[i]) < lx(v)) i++;
@@ -60,7 +60,7 @@ export function curveBoard(canvas, data, o = {}) {
       const mx = Math.max(x0, Math.min(x1, X(mk.x))), my = Y(at(mk.x));
       toy.ring(c, mx, my, 3.2, { selected: true });
       toy.peg(c, mx, my, { fam: 4, k: 1.1 });
-      toy.label(c, mk.label, mx, my - 8, { size: 3.4, weight: 600, color: t.ink, align: 'center' });
+      toy.label(c, mk.label, mx, my - 8, { size: 4.2, weight: 600, color: t.ink, align: 'center' });
     }
     const m = s.mouse, inside = m && m.x > x0 - 4 && m.x < x1 + 4 && m.y > yt - 10;
     const rest = o.rest ? o.rest() : null, target = inside ? inv(Math.max(x0, Math.min(x1, m.x))) : rest ?? xs[Math.floor(n * 0.6)];

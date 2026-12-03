@@ -150,7 +150,7 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .inhead{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-3)}
 .inhead small{display:block;font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
 .roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
-@media (max-width:999px){.roomgrid{grid-template-columns:1fr}}
+@media (max-width:1199px){.roomgrid{grid-template-columns:1fr}}
 
 /* doors of a room: "Fed by" and "Feeds" lead to the neighbouring rooms */
 .doors{display:flex;align-items:flex-end;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-soft)}
@@ -181,7 +181,7 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 
 /* parameters of a room: pegs carrying signs (toy.signCarrier) above normal sliders */
 /* a board of data drawn by shapes.js (160 x 100 logical units) */
-canvas.board{display:block;width:100%;aspect-ratio:160/100}
+canvas.board{display:block;width:100%;max-width:640px;margin:0 auto;aspect-ratio:160/100}
 canvas.signpegs{display:block;width:100%;aspect-ratio:190/46;margin-top:var(--sp-3)}
 .knobs{display:flex;gap:var(--sp-4)}
 .knobs label{flex:1;font-size:var(--fs-xs);color:var(--ink-soft);text-align:center}

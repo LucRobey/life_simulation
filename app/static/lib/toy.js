@@ -251,12 +251,13 @@ export function hut(ctx, x, y, color, o = {}) {
 
 /**
  * A path worn into the grass between two places (what feeds what). It sags a little, like a
- * trail. o = {on (lit: the hand points at one end), dim (faded: the hand points elsewhere), w}.
+ * trail. o = {on (lit: the hand points at one end), dim (faded: the hand points elsewhere), w,
+ * alpha (the resting opacity, 0.55 by default: lower it when there are many paths)}.
  */
 export function path(ctx, x0, y0, x1, y1, o = {}) {
   const t = tokens(), w = o.w || 1.1;
   ctx.save(); ctx.lineCap = 'round';
-  ctx.globalAlpha = o.dim ? 0.15 : o.on ? 1 : 0.55;
+  ctx.globalAlpha = o.dim ? 0.15 : o.on ? 1 : o.alpha ?? 0.55;
   ctx.strokeStyle = o.on ? t.card : t.sand; ctx.lineWidth = o.on ? w * 1.5 : w;
   ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 4, x1, y1); ctx.stroke();
   ctx.restore();
@@ -466,7 +467,8 @@ export function blackboardTeacher(bb, onTerm = () => {}) {
     if (hot) { const a = hot.getBoundingClientRect(), b = bb.getBoundingClientRect(); tx = (a.left + a.width / 2 - b.left) / b.width * 100; ty = (a.bottom - b.top) / b.width * 100 + 1.5; }
     const goal = tx == null ? 14 : Math.max(6, Math.min(90, tx - 7)), walking = Math.abs(goal - px) > 0.4;
     px = s.reduced ? goal : lerp(px, goal, 0.1);
-    teacher(c, px, H - 5, { point: tx == null ? null : { x: tx, y: ty }, walking: walking && !s.reduced, t: s.t });
+    const k = Math.min(1.6, H / 22);                         // a wide, low board gets a smaller teacher
+    teacher(c, px, H - 2.5 * k, { k, point: tx == null ? null : { x: tx, y: ty }, walking: walking && !s.reduced, t: s.t });
   } });
 }
 
