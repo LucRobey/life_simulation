@@ -85,6 +85,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .sign.on{background:var(--coral);box-shadow:0 4px 0 var(--coral-lip)}
 .sign.on small,.sign.on b,.sign.on i{color:var(--on-accent)}
 .sign.bench{margin-top:var(--sp-5);background:var(--card)}
+.sign.bench.on{background:var(--coral)}
 .sign.bench::before,.sign.bench::after{top:-32px;height:32px}
 canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;pointer-events:none;z-index:2;transition:top 0s cubic-bezier(.45,.05,.35,1)}
 @media (max-width:999px){.branchmenu{position:static}.signs{flex-direction:row;flex-wrap:wrap;animation:none}.sign::before,.sign::after,canvas.climber,.branchmenu .trunk,.branchmenu canvas.branch{display:none}}
@@ -185,6 +186,9 @@ canvas.board{display:block;width:100%;max-width:640px;margin:0 auto;aspect-ratio
 /* My workbench: a plain grid of pinned boards, each a card with its title, board and actions */
 .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4);align-items:start}
 .pins .card .title{font-size:var(--fs-md)}
+/* the workbench's own time bar: the year, then a slider with its rider (not wider than a time card) */
+.benchyear{display:grid;grid-template-columns:max-content minmax(0,480px);gap:var(--sp-4);align-items:end;margin-bottom:var(--sp-4)}
+.benchyear b{font-size:var(--fs-md);font-variant-numeric:tabular-nums;padding-bottom:6px}
 .pins .card small{display:block;color:var(--ink-muted);font-size:var(--fs-xs)}
 canvas.signpegs{display:block;width:100%;aspect-ratio:190/46;margin-top:var(--sp-3)}
 .knobs{display:flex;gap:var(--sp-4)}
