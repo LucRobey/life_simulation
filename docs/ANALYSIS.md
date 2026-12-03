@@ -34,6 +34,20 @@ report layout): see `REPORTING.md`.
 - `λ₂` — the second-largest eigenvalue modulus of P: how much of the origin survives one generation.
 - `−1 / ln λ₂` — the number of generations until origin stops mattering.
 
+**Mobility per era** (`analysis/mobility.py`, written to `digest/mobility.json`). A pair is a child
+and the parents' household: the parents' wealth rank is the within-year percentile rank of
+money per member in the year the child is `child_age` = 10; the child's rank is the mean of its
+within-year ranks over ages 35–45 (`load.mobility_pairs`). Pairs are grouped into **eras of
+`era_years` = 100 years of the children's birth year**. In each era, ranks are cut into fifths
+within the era's pairs, and
+  P_qr = n_qr / Σ_r n_qr   (a row with no pair is spread evenly, 0.2),
+so every row sums to 1. λ₂ = the second-largest eigenvalue modulus of P; the memory is
+−1 / ln λ₂ generations (infinite when λ₂ ≥ 1, zero when λ₂ = 0); the **rank slope** is the OLS
+slope of the child's rank on the parents' rank (0 = no memory, 1 = rank fully inherited).
+An era with fewer than `min_pairs` = 200 pairs is reported as "too few families" without
+numbers (25 random pairs per row are not enough to tell λ₂ = 0.3 from 0.5). The whole run is
+also given as one era.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|
