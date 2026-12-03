@@ -152,11 +152,25 @@ export function tree(ctx, x, y, k = 1, sway = 0) {
   ellipse(ctx, x - 0.6 + sway, y - 5.2 * k, 1.4 * k, 1.4 * k, t.leafLight);
 }
 
-/** A grave (a death). Graves stack: pass the stack index as `n` to pile them up. */
-export function grave(ctx, x, y, k = 1) {
+/**
+ * A grave (a death). o.bloom (0..1): flowers grow at its foot when the dead person's line still
+ * lives on (graves that bloom, IDEAS.md tier A). The caller says what bloom means in its legend.
+ */
+export function grave(ctx, x, y, k = 1, o = {}) {
   const t = tokens();
+  shadow(ctx, x + 0.8 * k, y, 2 * k, 0.7 * k, 0.12);
   ctx.fillStyle = t.stone; ctx.beginPath(); ctx.roundRect(x - 1.6 * k, y - 3.8 * k, 3.2 * k, 3.8 * k, [1.6 * k, 1.6 * k, 0, 0]); ctx.fill();
   ctx.fillStyle = t.stoneShade; ctx.fillRect(x - 1.6 * k, y - 0.6 * k, 3.2 * k, 0.6 * k);
+  ctx.fillRect(x + 0.6 * k, y - 3.4 * k, 0.5 * k, 2.6 * k);                     // right face, light from the top-left
+  const b = Math.max(0, Math.min(1, o.bloom || 0));
+  if (b > 0) {                                                                  // up to three flowers, growing in turn
+    [[-2.3, 0.2, t.love], [2.4, 0.4, t.sun], [-1.2, 0.9, t.happy[3]]].forEach(([dx, dy, col], i) => {
+      const g = Math.max(0, Math.min(1, b * 3 - i)); if (!g) return;
+      ctx.strokeStyle = t.leaf; ctx.lineWidth = 0.3 * k; ctx.beginPath(); ctx.moveTo(x + dx * k, y + dy * k); ctx.lineTo(x + dx * k, y + (dy - 1.4 * g) * k); ctx.stroke();
+      ellipse(ctx, x + dx * k, y + (dy - 1.5 * g) * k, 0.75 * k * g, 0.75 * k * g, col);
+      ellipse(ctx, x + dx * k, y + (dy - 1.5 * g) * k, 0.28 * k * g, 0.28 * k * g, t.card);
+    });
+  }
 }
 
 /** A heart (love, a birth). */
@@ -199,6 +213,92 @@ export function island(ctx, cx, cy, r, o = {}) {
 export function flag(ctx, x, y, color) {
   const t = tokens(); ctx.fillStyle = t.woodDark; ctx.fillRect(x, y - 10, 0.6, 10);
   poly(ctx, [[x + 0.6, y - 10], [x + 6, y - 8], [x + 0.6, y - 6]], color || t.coral);
+}
+
+/* ---------------- objects on the island (LAYOUT.md §7) ---------------- */
+/**
+ * A house being built (launching a run = building a house): the walls rise with progress p (0..1),
+ * scaffolding and a pile of logs until the roof goes on at p = 1, then it is a plain house().
+ * size 0 hut, 1 house, 2 manor; (x, y) = front-bottom corner, like house().
+ */
+export function buildingHouse(ctx, x, y, size = 1, p = 0) {
+  if (p >= 1) return house(ctx, x, y, size);
+  const t = tokens(), w = [2.2, 3, 3.8][size], H = [2.2, 3, 3.6][size], h = H * Math.max(0.1, Math.min(1, p));
+  shadow(ctx, x + 1, y - 0.6, w * 1.5, w * 0.6, 0.15);
+  ellipse(ctx, x, y - w / 2, w * 1.25, w * 0.62, t.sand);                       // the plot
+  const fB = [x, y], lB = [x - w, y - w / 2], rB = [x + w, y - w / 2];
+  poly(ctx, [lB, fB, [x, y - h], [x - w, y - w / 2 - h]], t.wall);
+  poly(ctx, [fB, rB, [x + w, y - w / 2 - h], [x, y - h]], t.wallShade);
+  poly(ctx, [[x - w, y - w / 2 - h], [x, y - h], [x + w, y - w / 2 - h], [x, y - w - h]], t.woodLight);  // the top course
+  ctx.fillStyle = t.woodDark;                                                   // scaffolding: two poles and a plank
+  const top = y - w / 2 - H - 1.6;
+  ctx.fillRect(x - w - 0.8, top, 0.4, y - w / 2 - top + 0.4); ctx.fillRect(x + w + 0.4, top, 0.4, y - w / 2 - top + 0.4);
+  ctx.fillRect(x - w - 0.8, top + 1.4, 2 * w + 1.6, 0.35);
+  ctx.fillStyle = t.wood; for (let i = 0; i < 3; i++) ctx.fillRect(x + w + 1.2, y - 0.9 - i * 0.7, 2.6 - i * 0.4, 0.6);  // logs
+}
+
+/** A sign post of a topic (the meadow of The rules): a wooden post with a round plate in the topic colour. */
+export function signPost(ctx, x, y, color, k = 1) {
+  const t = tokens();
+  shadow(ctx, x + 0.6 * k, y, 1.4 * k, 0.6 * k, 0.15);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x - 0.4 * k, y - 9 * k, 0.8 * k, 9 * k);
+  ellipse(ctx, x, y - 9.6 * k, 2.8 * k, 2.8 * k, t.lip);
+  ellipse(ctx, x, y - 10 * k, 2.8 * k, 2.8 * k, t.card);
+  ellipse(ctx, x, y - 10 * k, 1.9 * k, 1.9 * k, color || t.label);
+  ellipse(ctx, x - 0.6 * k, y - 10.6 * k, 0.6 * k, 0.6 * k, alpha(t.highlightRgb, 0.5));
+}
+
+/** The well at the village square. */
+export function well(ctx, x, y, k = 1) {
+  const t = tokens();
+  shadow(ctx, x + 1 * k, y + 1 * k, 6 * k, 2.6 * k);
+  ellipse(ctx, x, y, 5 * k, 2.6 * k, t.stoneShade);
+  ctx.fillStyle = t.stoneShade; ctx.fillRect(x - 5 * k, y - 1.6 * k, 10 * k, 1.6 * k);
+  ellipse(ctx, x, y - 1.6 * k, 5 * k, 2.6 * k, t.stone);
+  ellipse(ctx, x, y - 1.6 * k, 3.4 * k, 1.6 * k, t.seaDeep);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x - 4 * k, y - 7.5 * k, 0.6 * k, 6 * k); ctx.fillRect(x + 3.4 * k, y - 7.5 * k, 0.6 * k, 6 * k);
+  poly(ctx, [[x - 5.2 * k, y - 7 * k], [x, y - 10 * k], [x + 5.2 * k, y - 7 * k]], t.roof);
+  poly(ctx, [[x, y - 10 * k], [x + 5.2 * k, y - 7 * k], [x + 1.5 * k, y - 7 * k]], t.roofShade);
+}
+
+/**
+ * The notice board of a chapter (its plain list, LAYOUT.md rule 5): two posts, a board, n paper notes.
+ * Papers are pinned in a stable order, so the same number always looks the same.
+ */
+export function noticeBoard(ctx, x, y, k = 1, papers = 4) {
+  const t = tokens();
+  shadow(ctx, x + 1 * k, y, 6 * k, 1.4 * k, 0.15);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x - 4.2 * k, y - 8 * k, 0.8 * k, 8 * k); ctx.fillRect(x + 3.4 * k, y - 8 * k, 0.8 * k, 8 * k);
+  card(ctx, x - 5.6 * k, y - 13 * k, 11.2 * k, 7.4 * k, { r: 1.2 * k, lipH: 0.9 * k, fill: t.woodLight, lip: t.wood });
+  ctx.fillStyle = t.wood; ctx.fillRect(x - 6.2 * k, y - 13.6 * k, 12.4 * k, 0.9 * k);       // a little roof plank
+  const slots = [[-4.6, -12, 3, 3.4], [-1.2, -12.2, 2.8, 2.4], [1.9, -12, 2.8, 3.2], [-0.9, -9.4, 2.4, 2.6], [-4.4, -8.3, 2.6, 1.6], [2.2, -8.4, 2.4, 1.8]];
+  slots.slice(0, Math.max(0, Math.min(slots.length, papers))).forEach(([dx, dy, w, h], i) => {
+    ctx.fillStyle = t.card; ctx.fillRect(x + dx * k, y + dy * k, w * k, h * k);
+    ctx.fillStyle = t.wallShade; ctx.fillRect(x + (dx + 0.4) * k, y + (dy + 0.8) * k, (w - 0.8) * k, 0.25 * k);
+    ellipse(ctx, x + (dx + w / 2) * k, y + (dy + 0.2) * k, 0.3 * k, 0.3 * k, i % 2 ? t.coral : t.sky);   // the pin
+  });
+}
+
+/** The dashed cream ring that marks what the hand points at (or a solid ring when selected). */
+export function ring(ctx, x, y, rx, o = {}) {
+  const t = tokens(), ry = o.ry ?? rx * 0.5;
+  ctx.strokeStyle = t.card; ctx.lineWidth = o.width ?? 0.9;
+  ctx.setLineDash(o.selected ? [] : [2, 1.5]); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+}
+
+/**
+ * Need bubbles over a person (what people need, IDEAS.md tier A): one small pie per need,
+ * items = [{value 0..1, color}], filled clockwise from noon. The caller names the needs in its legend.
+ * (x, y) = the point above the head; o.big for a person in hand.
+ */
+export function bubbles(ctx, x, y, items, o = {}) {
+  const t = tokens(), n = items.length, gap = o.big ? 8 : 5, r = o.big ? 3.4 : 2;
+  items.forEach((it, j) => {
+    const bx = x + (j - (n - 1) / 2) * gap, by = y - (n === 3 && j === 1 ? 2.5 : 0) - (o.lift || 0);
+    ellipse(ctx, bx, by + 0.6, r, r, t.lip); ellipse(ctx, bx, by, r, r, t.card);
+    const v = Math.max(0, Math.min(1, it.value));
+    if (v > 0) { ctx.fillStyle = it.color; ctx.beginPath(); ctx.moveTo(bx, by); ctx.arc(bx, by, r - 0.6, -Math.PI / 2, -Math.PI / 2 + v * 2 * Math.PI); ctx.closePath(); ctx.fill(); }
+  });
 }
 
 /* ---------------- isometric ---------------- */

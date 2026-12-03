@@ -95,6 +95,22 @@
   </section>
 
   <section>
+    <h2>On the island <small>toy.js · LAYOUT.md §7</small></h2>
+    <p class="why">The objects of the chapters. Point at one: a ring and a tooltip say what it is. Every object here is drawn from arguments (progress, needs, bloom), so the server's data drives it.</p>
+    <div class="demo">
+      <div class="stage"><canvas id="objects"></canvas></div>
+      <div class="card">
+        <p><b>buildingHouse(p)</b>: a run being computed. The walls rise with year / years; scaffolding and logs until the roof is on.</p>
+        <p><b>signPost(color)</b>: a topic's post in the meadow of The rules (one colour per topic).</p>
+        <p><b>well</b>, <b>noticeBoard(papers)</b>: the square of The years; the notice board is the chapter's plain list.</p>
+        <p><b>bubbles(items)</b>: a person's needs, one pie each (here: hunger, fatigue, love).</p>
+        <p><b>grave(bloom)</b>: flowers grow when the dead person's line still lives on. <b>ring</b>: what the hand points at.</p>
+        <p class="note">Invented values; they cycle so you can see every state.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <h2>God's hand <small>toy.js · DESIGN.md §7</small></h2>
     <p class="why">Every page uses at least one of these. Try them: everything settles back when the mouse leaves.</p>
 
@@ -162,6 +178,39 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   c.strokeStyle = T.coral; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath();
   for (let i = 0; i <= 60; i++) { const x = 140 + i * 2.5, y = 104 - 28 * Math.exp(-Math.pow(i / 40, 4)); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
 }});
+
+/* on the island: the objects of the chapters */
+{
+  const things = [];
+  const objTip = Object.assign(document.createElement('div'), { className: 'tip' }); objTip.style.display = 'none'; document.body.append(objTip);
+  toy.stage(document.getElementById('objects'), { w: 160, h: 100, onFrame(s) {
+    const c = s.ctx, m = s.mouse, cyc = (s.reduced ? 0.7 : (s.t / 10) % 1);
+    toy.sea(c, 160, 100, s.t);
+    toy.island(c, 80, 50 + toy.bob(s.t, 0, 0.4), 74, { side: 6 });
+    things.length = 0;
+    const add = (x, y, r, tipHtml, draw) => things.push({ x, y, r, tipHtml, draw });
+    // three runs being built, at different stages
+    [0, 0.35, 0.8].forEach((d, i) => { const p = Math.min(1, (cyc + d) % 1.15); add(22 + i * 13, 44 + i * 4, 6, `<b>A run being built</b><br>${Math.round(p * 100)} % of its years`, () => toy.buildingHouse(c, 22 + i * 13, 44 + i * 4, i, p)); });
+    // the six topics
+    Object.keys(toy.TOPICS).forEach((k, i) => add(70 + i * 8, 36 + (i % 2) * 3, 4, `<b>${k}</b><br>a sign post of the meadow`, () => toy.signPost(c, 70 + i * 8, 36 + (i % 2) * 3, toy.topicColor(k))));
+    add(76, 62, 6, '<b>The well</b><br>the village square', () => toy.well(c, 76, 62));
+    add(96, 62, 6, '<b>The notice board</b><br>every series of the chapter', () => toy.noticeBoard(c, 96, 62, 1, 5));
+    // people with their needs
+    [[36, 72, 0], [46, 75, 3], [56, 71, 5]].forEach(([x, y, f], i) => {
+      const needs = [0.2 + 0.7 * ((cyc + i * 0.3) % 1), 0.5 + 0.4 * Math.sin(s.t * 0.3 + i), 0.3 + i * 0.25].map(v => Math.max(0, Math.min(1, v)));
+      add(x, y - 3, 4, `<b>A person</b><br>hunger ${Math.round(needs[0] * 100)} % · fatigue ${Math.round(needs[1] * 100)} % · love ${Math.round(needs[2] * 100)} %`, () => {
+        toy.peg(c, x, y, { fam: f, sex: i % 2, k: 1.1 });
+        toy.bubbles(c, x, y - 10, [{ value: needs[0], color: T.food }, { value: needs[1], color: T.work }, { value: needs[2], color: T.love }]);
+      });
+    });
+    // graves that bloom
+    [0, 1, 2, 3].forEach(i => add(112 + i * 7, 62 + (i % 2) * 4, 4, `<b>A grave</b><br>${i % 2 ? 'the line died out' : 'the line lives on: flowers'}`, () => toy.grave(c, 112 + i * 7, 62 + (i % 2) * 4, 1, { bloom: i % 2 ? 0 : Math.min(1, cyc * 1.6) })));
+    let hov = null;
+    for (const o of things) if (m && Math.hypot(m.x - o.x, (m.y - o.y) * 1.6) < o.r) hov = o;
+    things.sort((a, b) => a.y - b.y).forEach(o => { if (o === hov) toy.ring(c, o.x, o.y + 1, o.r + 1); o.draw(); });
+    toy.tip(objTip, m, hov ? hov.tipHtml : null);
+  }});
+}
 
 /* demo 1: lift, wake, tooltip, pin, tilt */
 const tipEl = document.getElementById('tip');
