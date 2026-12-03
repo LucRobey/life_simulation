@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wooden World: layouts, further</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<style>
+/* Exploration page: bolder whole-page and component layouts. Objects drawn here (boats, gears,
+   lighthouse, stamp, jar...) are NOT in toy.js yet. Colors are tokens only. */
+.lx h1{font-size:var(--fs-3xl);font-weight:600;line-height:1.05}
+.lead{font-size:var(--fs-md);color:var(--ink-soft);max-width:860px;margin:var(--sp-3) 0 var(--sp-7)}
+.lx h2{font-size:var(--fs-2xl);font-weight:600;margin:var(--sp-8) 0 var(--sp-2)}
+.concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:var(--sp-7) var(--sp-6)}
+.concept{background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-lg),var(--drop);padding:16px 16px 18px;min-width:0}
+.concept.wide{grid-column:1/-1}
+.concept h3{font-size:var(--fs-lg);font-weight:600;margin:var(--sp-3) 0 2px;display:flex;align-items:center;gap:10px}
+.concept h3 .n{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--wood-light);box-shadow:0 3px 0 var(--wood);font-size:var(--fs-sm);color:var(--ink-soft)}
+.concept .why{font-size:14px;color:var(--ink-soft);margin-bottom:4px}
+.concept .how{font-size:14px;margin-bottom:4px}
+.concept .use{font-size:var(--fs-xs);color:var(--label);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.risk{display:inline-block;background:var(--danger-wash);color:var(--danger);border-radius:var(--r-tag);padding:1px 8px;font-size:var(--fs-xs);font-weight:600}
+.try{display:inline-block;background:var(--coral);color:var(--on-accent);border-radius:var(--r-tag);padding:1px 8px;font-size:var(--fs-xs);font-weight:600;margin-right:6px}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.stage.s-map{aspect-ratio:320/140}
+.stage.s-desk{aspect-ratio:320/180;cursor:default}
+.stage.s-log{aspect-ratio:320/80}
+.stage.s-path{aspect-ratio:320/130}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,160%);transition:transform var(--t-change) var(--ease-wood);z-index:20}
+#toast.show{transform:translate(-50%,0)}
+
+/* 3 · pop-up book */
+.bookwrap{height:330px;perspective:1100px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--paper),var(--paper-2));border-radius:var(--r-stage);overflow:hidden;--tx:0;--ty:0}
+.book{position:relative;width:440px;height:190px;transform-style:preserve-3d;--shift:-110px;
+  transform:translateY(14px) scale(1.18) rotateX(calc(44deg + var(--ty) * 5deg)) rotateZ(calc(var(--tx) * 4deg)) translateX(var(--shift));transition:transform 700ms cubic-bezier(.3,.7,.3,1)}
+.book.open{--shift:0px}
+.book .base{position:absolute;left:220px;top:0;width:220px;height:190px;background:var(--card);border-radius:0 12px 12px 0;box-shadow:0 6px 0 var(--lip);transform-style:preserve-3d;
+  background-image:repeating-linear-gradient(180deg,transparent 0 17px,var(--card-2) 17px 18px)}
+.book .cover{position:absolute;left:220px;top:0;width:220px;height:190px;transform-origin:0 50%;transform-style:preserve-3d;transform:translateZ(3px) rotateY(0);transition:transform 900ms cubic-bezier(.3,.7,.25,1);cursor:pointer}
+.book.open .cover{transform:translateZ(3px) rotateY(-178deg)}
+.cover .front,.cover .back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cover .front{background:var(--earth);border-radius:0 12px 12px 0;box-shadow:inset 14px 0 0 var(--earth-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--wall);text-align:center;padding-left:14px}
+.cover .front b{font-size:var(--fs-xl);font-weight:600;line-height:1.1}
+.cover .front small{font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.cover .back{transform:rotateY(180deg);background:var(--card-2);border-radius:12px 0 0 12px;padding:16px 18px;font-size:var(--fs-sm);color:var(--ink-soft);line-height:1.45}
+.cover .back b{display:block;color:var(--ink);font-size:var(--fs-md);margin-bottom:4px}
+.pop{position:absolute;transform-origin:50% 100%;transform:rotateX(0deg);transition:transform 400ms ease-in}
+.book.open .pop{transform:rotateX(-88deg);transition:transform 750ms var(--ease-wood) calc(450ms + var(--d,0ms))}
+.book:not(.open) .cover{transition-delay:250ms}
+.book.open .pop:hover{transform:rotateX(-66deg);transition-delay:0ms;transition-duration:var(--t-change)}
+.pop canvas{display:block}
+.pop.hill{width:190px;height:46px;left:15px;bottom:128px;background:var(--grass-2);border-radius:95px 95px 6px 6px/46px 46px 6px 6px}
+.pop.hill2{width:120px;height:34px;left:84px;bottom:112px;background:var(--grass);border-radius:60px 60px 6px 6px/34px 34px 6px 6px}
+
+/* 5 · stones and mushrooms */
+.lawn{position:relative;background:linear-gradient(180deg,var(--grass),var(--grass-2));border-radius:var(--r-card);padding:46px 22px 26px;display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap;box-shadow:0 7px 0 var(--earth)}
+.stone{position:relative;border:0;border-radius:48% 52% 44% 56%/62% 56% 44% 38%;background:radial-gradient(circle at 34% 28%,var(--card) 0 7%,var(--stone) 26% 72%,var(--stone-shade) 100%);padding:11px 20px;color:var(--ink);font-weight:600;
+  box-shadow:0 5px 0 var(--stone-shade),5px 10px 6px -3px rgba(var(--shadow-rgb),.22);transition:transform var(--t-press) var(--ease-wood),box-shadow var(--t-press)}
+.stone:hover{transform:translateY(-2px)}
+.stone:active,.stone.on{transform:translateY(4px);box-shadow:0 1px 0 var(--stone-shade),0 3px 0 2px rgba(var(--shadow-rgb),.12)}
+.stone.on{background:radial-gradient(circle at 34% 28%,var(--card) 0 6%,var(--stone) 26% 60%,var(--grass-3) 100%)}
+.sprout{position:relative;border:0;background:none;width:70px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:var(--fs-xs);font-weight:600;color:var(--ink-soft)}
+.sprout .pot{width:44px;height:12px;border-radius:50%;background:var(--earth);box-shadow:0 3px 0 var(--earth-dark)}
+.sprout .stem{position:absolute;z-index:1;bottom:31px;left:50%;width:3px;height:0;margin-left:-1.5px;background:var(--leaf);border-radius:2px;transition:height var(--t-change) var(--ease-wood)}
+.sprout .stem::before,.sprout .stem::after{content:"";position:absolute;top:0;width:12px;height:7px;border-radius:50%;background:var(--leaf-light);transform:scale(0);transition:transform var(--t-change) var(--ease-wood) 120ms}
+.sprout .stem::before{right:2px;transform-origin:100% 100%}
+.sprout .stem::after{left:2px;background:var(--leaf);transform-origin:0 100%}
+.sprout.on .stem{height:24px}
+.sprout.on .stem::before{transform:rotate(-20deg) scale(1)}.sprout.on .stem::after{transform:rotate(20deg) scale(1)}
+.sprout .seed{position:absolute;z-index:1;bottom:31px;width:7px;height:5px;border-radius:50%;background:var(--earth-dark)}
+.sprout span{margin-top:6px}
+.mush{position:relative;border:0;background:none;width:84px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;user-select:none}
+.mush .cap{width:66px;height:34px;border-radius:33px 33px 10px 10px/34px 34px 10px 10px;transform-origin:50% 100%;
+  background:radial-gradient(circle at 28% 45%,var(--card) 0 4px,transparent 5px),radial-gradient(circle at 62% 28%,var(--card) 0 5px,transparent 6px),radial-gradient(circle at 80% 62%,var(--card) 0 3px,transparent 4px),radial-gradient(circle at 45% 75%,var(--card) 0 2.5px,transparent 3.5px),var(--danger);
+  box-shadow:0 4px 0 var(--coral-lip);transition:transform var(--t-change) var(--ease-wood)}
+.mush .stem2{width:26px;height:22px;background:var(--wall);border-radius:6px 6px 10px 10px;box-shadow:inset -6px 0 0 var(--wall-shade);margin-top:-2px}
+.mush em{font-style:normal;font-size:var(--fs-xs);font-weight:600;color:var(--danger);margin-top:4px}
+.mush .ring{position:absolute;left:50%;top:-10px;width:30px;height:30px;margin-left:-15px;border-radius:50%;opacity:0;transition:opacity var(--t-hover);
+  background:conic-gradient(var(--danger) calc(var(--p,0) * 1turn),var(--card) 0);box-shadow:var(--lip-sm)}
+.mush .ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--card)}
+.mush.holding .ring{opacity:1}
+.mush.gone .cap,.mush.gone .stem2{transform:scale(0);transition:transform 300ms ease-in}
+.mush .cap,.mush .stem2{transition:transform var(--t-change) var(--ease-wood)}
+.spore{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--wall-shade);pointer-events:none;animation:spore 1.1s ease-out forwards}
+@keyframes spore{to{transform:translate(var(--sx),var(--sy)) scale(.3);opacity:0}}
+.lawn-say{margin-top:14px;font-size:14px}
+
+/* 6 · crates */
+.crates{display:flex;gap:26px;flex-wrap:wrap;padding:40px 8px 8px;justify-content:center;background:var(--card-2);border-radius:var(--r-stage)}
+.crate{position:relative;width:150px;height:118px;cursor:pointer;border:0;background:none}
+.crate canvas{position:absolute;left:10px;top:-22px;width:130px;height:44px;z-index:1;pointer-events:none}
+.crate .front{position:absolute;left:0;right:0;top:20px;bottom:0;z-index:2;border-radius:6px;
+  background:repeating-linear-gradient(180deg,var(--wood) 0 30px,var(--wood-dark) 30px 32px);box-shadow:0 5px 0 var(--wood-dark),var(--drop);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.crate .front::before,.crate .front::after{content:"";position:absolute;top:0;bottom:0;width:12px;background:var(--wood-dark);border-radius:6px}
+.crate .front::before{left:0}.crate .front::after{right:0}
+.crate .tag{background:var(--card);border-radius:6px;padding:2px 10px;box-shadow:var(--lip-sm);text-align:center;line-height:1.25;position:relative;z-index:1}
+.crate .tag b{display:block;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.crate .tag small{font-size:var(--fs-xs);color:var(--ink-soft)}
+.crate .lid{position:absolute;left:-5px;right:-5px;top:9px;height:14px;z-index:3;background:var(--wood-light);border-radius:5px;box-shadow:0 4px 0 var(--wood);transform-origin:0 100%;transition:transform var(--t-change) var(--ease-wood)}
+.crate:hover .lid,.crate:focus-visible .lid{transform:translateY(-8px) rotate(-10deg)}
+.crate.open .lid{transform:translate(-14px,-26px) rotate(-28deg)}
+.crate.open{outline:0}
+.crate.open .tag{background:var(--coral);box-shadow:0 3px 0 var(--coral-lip)}
+.crate.open .tag b,.crate.open .tag small{color:var(--on-accent)}
+
+/* 11 · photo album */
+.album{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--earth);border-radius:var(--r-card);padding:12px;box-shadow:0 6px 0 var(--earth-dark),var(--drop);perspective:1400px}
+.apage{background:var(--card-2);min-height:290px;padding:18px 14px;display:flex;flex-wrap:wrap;gap:18px 14px;justify-content:center;align-content:center;transform-origin:0 50%}
+.apage:first-child{border-radius:10px 2px 2px 10px;box-shadow:inset -10px 0 12px -10px rgba(var(--shadow-rgb),.35)}
+.apage:last-child{border-radius:2px 10px 10px 2px;box-shadow:inset 10px 0 12px -10px rgba(var(--shadow-rgb),.35)}
+.album.turn .apage:last-child{animation:turn 640ms ease-in-out}
+@keyframes turn{0%{transform:rotateY(0)}50%{transform:rotateY(-90deg)}100%{transform:rotateY(0)}}
+.photo{position:relative;background:var(--card);padding:7px 7px 6px;box-shadow:var(--lip-sm);transform:rotate(var(--r,0deg));transition:transform var(--t-hover) var(--ease-wood),box-shadow var(--t-hover);width:160px}
+.photo canvas{display:block;width:146px;height:97px;border-radius:2px}
+.photo figcaption{font-size:var(--fs-xs);color:var(--ink-soft);text-align:center;margin-top:4px;line-height:1.3}
+.photo figcaption b{color:var(--ink)}
+.photo::before,.photo::after{content:"";position:absolute;width:14px;height:14px}
+.photo::before{left:-3px;top:-3px;background:linear-gradient(135deg,var(--earth-dark) 50%,transparent 50%)}
+.photo::after{right:-3px;bottom:-3px;background:linear-gradient(-45deg,var(--earth-dark) 50%,transparent 50%)}
+.photo:hover{transform:rotate(0) translateY(-6px) scale(1.05);box-shadow:var(--lip-md),var(--drop);z-index:2}
+.photo[hidden]{display:none}
+
+/* more ideas */
+.more{columns:2 360px;column-gap:40px}
+.more li{margin:0 0 8px 18px;font-size:14.5px;break-inside:avoid}
+.more li b{color:var(--ink)}
+</style>
+</head>
+<body class="lx">
+<div class="app">
+  <header class="topbar">
+    <div class="brand">● Life Sim</div>
+    <a class="pill" href="styleguide.html" style="text-decoration:none">Style guide</a>
+    <a class="pill" href="playground.html" style="text-decoration:none">Playground</a>
+    <span class="pill on">Layouts, further</span>
+    <div class="spacer"></div><span class="chip-world">exploration · nothing here is final</span>
+  </header>
+
+  <h1>Layouts, further</h1>
+  <p class="lead">The playground put the world <i>inside</i> the page. These go one step bolder: the page itself becomes a place (a sea to sail, a desk to work on, a book that unfolds) and the components become objects you can press, open and blow on. Each card is a mini-mockup with invented data; some are risky on purpose.</p>
+
+  <div class="concepts">
+
+    <!-- 1 -->
+    <section class="concept wide">
+      <div class="stage s-map"><canvas id="map"></canvas></div>
+      <div class="row-btns" id="mapPills">
+        <button class="pill on" data-i="-1">Overview</button>
+        <button class="pill" data-i="0">Library</button><button class="pill" data-i="1">The Machine</button><button class="pill" data-i="2">The Saga</button>
+        <button class="pill" data-i="3">Atlas</button><button class="pill" data-i="4">Gazette</button><button class="pill" data-i="5">Betting Book</button>
+        <button class="pill" data-i="6">Adopt a Newborn</button><button class="pill" data-i="7">Twin Worlds</button>
+      </div>
+      <p class="readout" id="mapSay" style="margin-top:10px">Bird’s-eye view of the archipelago. Click an island to sail there.</p>
+      <h3><span class="n">1</span>The sea is the menu <span class="risk">risky · whole page</span></h3>
+      <p class="why"><b>Why:</b> rooms are places, not tabs. Changing page is a short voyage: the camera rises while the boat sails, then dives onto the new island.</p>
+      <p class="how"><span class="try">click</span> an island or a pill. <span class="try">hover</span> an island: it lifts and its people wake up.</p>
+      <p class="use">could be used for: the app's home and its page transitions · the Atlas (islands = experiments)</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="concept wide">
+      <div class="stage s-desk"><canvas id="desk"></canvas></div>
+      <h3><span class="n">2</span>The desk is the interface <span class="risk">risky · whole page</span></h3>
+      <p class="why"><b>Why:</b> seen from above, the owner's desk holds objects that <i>are</i> the controls: a notebook is the Gazette, a jar of pegs is the population, a wooden ruler is a slider, a rubber stamp confirms.</p>
+      <p class="how"><span class="try">drag</span> the ruler's clip (the jar fills). <span class="try">click</span> the notebook to open it, the stamp to launch the run on the sheet, the jar to shake it.</p>
+      <p class="use">could be used for: The Machine (ruler sliders + stamp to launch) · a home page · the confirm dialog everywhere</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="concept">
+      <div class="bookwrap" id="bookwrap">
+        <div class="book" id="book">
+          <div class="base" id="bookBase">
+            <div class="pop hill" style="--d:0ms"></div>
+            <div class="pop hill2" style="--d:60ms"></div>
+            <div class="pop" style="left:14px;bottom:110px;--d:120ms"><canvas id="pTree"></canvas></div>
+            <div class="pop" style="left:116px;bottom:74px;--d:180ms"><canvas id="pHouse"></canvas></div>
+            <div class="pop" style="left:24px;bottom:16px;--d:300ms"><canvas id="pFam"></canvas></div>
+          </div>
+          <div class="cover" id="cover">
+            <div class="front"><small>The Saga</small><b id="coverT">Chapter 1</b><small>click to open</small></div>
+            <div class="back" id="coverBack"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row-btns"><div class="switch" id="chapters"><button class="on" data-c="0">Ch. 1</button><button data-c="1">Ch. 2</button><button data-c="2">Ch. 3</button></div><button class="mini" id="bookClose">close the book</button></div>
+      <h3><span class="n">3</span>A pop-up book <span class="risk">risky</span></h3>
+      <p class="why"><b>Why:</b> a story told in chapters. Opening the cover makes the scene stand up, piece by piece, like paper engineering.</p>
+      <p class="how"><span class="try">click</span> the cover. <span class="try">move</span> over the book: it tilts. <span class="try">hover</span> a pop-up piece: it bends back.</p>
+      <p class="use">could be used for: The Saga (one chapter per generation) · Adopt a Newborn (chapters of one life)</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="concept">
+      <div class="stage"><canvas id="posts"></canvas></div>
+      <h3><span class="n">4</span>Tooltips are signposts</h3>
+      <p class="why"><b>Why:</b> a floating box breaks the diorama. A signpost springs out of the ground next to the thing, in the same perspective and light.</p>
+      <p class="how"><span class="try">hover</span> houses, the school, the market, the well, the grave.</p>
+      <p class="use">could be used for: every stage's tooltip (pattern H) · labels on the Atlas map</p>
+    </section>
+
+    <!-- 5 -->
+    <section class="concept">
+      <div class="lawn">
+        <button class="stone" id="stLaunch">launch</button>
+        <button class="stone on" data-toggle>births</button>
+        <button class="stone" data-toggle>deaths</button>
+        <button class="sprout" id="sprout" aria-pressed="false"><i class="seed"></i><i class="stem"></i><i class="pot"></i><span>auto-play</span></button>
+        <button class="mush" id="mush" aria-label="hold to delete"><i class="ring"></i><i class="cap"></i><i class="stem2"></i><em>hold to delete</em></button>
+      </div>
+      <p class="lawn-say readout" id="lawnSay">Stones pressed into the ground stay pressed: that is their "on" state.</p>
+      <h3><span class="n">5</span>Stones, a sprout and a mushroom</h3>
+      <p class="why"><b>Why:</b> buttons as things in a lawn. Pressed stones sink (toggles), a toggle is a seed that sprouts, and danger is a red mushroom you must hold down.</p>
+      <p class="how"><span class="try">click</span> the stones and the pot. <span class="try">hold</span> the mushroom for 1.2 s.</p>
+      <p class="use">could be used for: filters and toggles in the Library · delete everywhere (hold-to-confirm)</p>
+    </section>
+
+    <!-- 6 -->
+    <section class="concept">
+      <div class="crates" id="crates">
+        <button class="crate" data-n="5" data-f="0" data-say="τ 0.3 · seed 7: 2,314 lives in 150 years, Gini 0.31, 5 lineages still alive."><canvas></canvas><div class="front"><div class="tag"><b>τ 0.3</b><small>seed 7 · 150 y</small></div></div><div class="lid"></div></button>
+        <button class="crate" data-n="3" data-f="2" data-say="τ 0.5 · seed 7: 1,620 lives, Gini 0.44, 3 lineages left (two died out in year 80)."><canvas></canvas><div class="front"><div class="tag"><b>τ 0.5</b><small>seed 7 · 150 y</small></div></div><div class="lid"></div></button>
+        <button class="crate" data-n="7" data-f="4" data-say="η 2 · seed 3: 3,012 lives, Gini 0.22, 7 lineages, the biggest village."><canvas></canvas><div class="front"><div class="tag"><b>η 2</b><small>seed 3 · 150 y</small></div></div><div class="lid"></div></button>
+      </div>
+      <p class="readout" id="crateSay" style="margin-top:12px">Each crate is a finished run. Pegs inside = lineages still alive.</p>
+      <h3><span class="n">6</span>Runs are wooden crates</h3>
+      <p class="why"><b>Why:</b> a run is a box of lives you shipped. Hover lifts the lid and the survivors peek out; click opens it.</p>
+      <p class="how"><span class="try">hover</span> a crate, <span class="try">click</span> to open it.</p>
+      <p class="use">could be used for: Library list view · the "compare" tray of Twin Worlds</p>
+    </section>
+
+    <!-- 7 -->
+    <section class="concept">
+      <div class="stage"><canvas id="light"></canvas></div>
+      <div class="row-btns"><button class="pill" id="lightGo">launch a run</button><span class="note" style="margin:0">each boat is a job; the beam turns faster with more work</span></div>
+      <h3><span class="n">7</span>The lighthouse job indicator</h3>
+      <p class="why"><b>Why:</b> "is anything computing?" answered from the corner of the eye: the lamp is lit and its beam turns while runs compute; boats are jobs sailing home.</p>
+      <p class="how"><span class="try">click</span> launch a few times. <span class="try">hover</span> a boat or the lighthouse.</p>
+      <p class="use">could be used for: the job indicator in the top bar (tiny version) · the job queue page</p>
+    </section>
+
+    <!-- 8 -->
+    <section class="concept">
+      <div class="stage s-log"><canvas id="log"></canvas></div>
+      <div class="row-btns"><span class="note" style="margin:0">load a file:</span><button class="chip" data-s="0">12 MB</button><button class="chip" data-s="1">472 MB</button><button class="chip" data-s="2">3.1 GB</button></div>
+      <h3><span class="n">8</span>Loading is carrying a log</h3>
+      <p class="why"><b>Why:</b> a progress bar with a body. The log's length is the file size, the walk is the progress, and the woodpile counts what is loaded.</p>
+      <p class="how"><span class="try">click</span> a size. While they walk, <span class="try">click</span> the path: a friend comes to help (a second worker).</p>
+      <p class="use">could be used for: loading a run's logs · exports · any wait over one second</p>
+    </section>
+
+    <!-- 9 -->
+    <section class="concept">
+      <div class="stage"><canvas id="vane"></canvas></div>
+      <div class="row-btns" id="vaneChips"><button class="chip on" data-m="0">population</button><button class="chip" data-m="1">inequality</button><button class="chip" data-m="2">happiness</button><button class="chip" data-m="3">bread price</button></div>
+      <p class="readout" id="vaneSay" style="margin-top:10px"></p>
+      <h3><span class="n">9</span>A weather vane for trends</h3>
+      <p class="why"><b>Why:</b> a trend is a direction, so show it as one. The vane points to "rising", "steady" or "falling"; the board below keeps it honest with the real curve.</p>
+      <p class="how"><span class="try">pick</span> a measure. <span class="try">swipe</span> the mouse fast near the vane: you blow on it, then it settles back to the data.</p>
+      <p class="use">could be used for: the Gazette front page · the summary of a run · the Betting Book</p>
+    </section>
+
+    <!-- 10 -->
+    <section class="concept wide">
+      <div class="stage s-path"><canvas id="path"></canvas></div>
+      <p class="readout" id="pathSay" style="margin-top:10px">Pinned decades: none yet.</p>
+      <h3><span class="n">10</span>The calendar is a garden path</h3>
+      <p class="why"><b>Why:</b> 150 years as 16 stepping stones. Flowers grow above each stone (births), graves pile up below (deaths): the path is a butterfly chart you can walk.</p>
+      <p class="how"><span class="try">hover</span> a stone: the walker goes there. <span class="try">click</span> to plant a flag (pin). Left alone, they stroll on their own.</p>
+      <p class="use">could be used for: the timeline of a run · the Gazette's decade picker · The Saga's years</p>
+    </section>
+
+    <!-- 11 -->
+    <section class="concept wide">
+      <div class="album" id="album"><div class="apage" id="apL"></div><div class="apage" id="apR"></div></div>
+      <div class="row-btns"><button class="mini" id="albumPrev">← previous page</button><button class="mini" id="albumNext">next page →</button><span class="note" style="margin:0" id="albumPg">page 1 of 2</span></div>
+      <h3><span class="n">11</span>The family photo album</h3>
+      <p class="why"><b>Why:</b> one photo per generation, taken the year they married. Older photos are more faded, married-in partners keep their own color, and the house in the back is their wealth.</p>
+      <p class="how"><span class="try">hover</span> a photo: it lifts off the page and the children jump. <span class="try">turn</span> the page.</p>
+      <p class="use">could be used for: The Saga · Adopt a Newborn (one album per life) · the Gazette's "faces of the decade"</p>
+    </section>
+  </div>
+
+  <h2>More layout ideas, on paper</h2>
+  <div class="card more"><ul>
+    <li><b>The tide is the scrollbar</b>: scrolling a long page lowers the sea, revealing the seabed (older years) under the island.</li>
+    <li><b>Drawers that slide out</b> of the desk edge: advanced settings live in a drawer with a brass knob you pull.</li>
+    <li><b>The clothesline</b>: the charts of a run hang on a line between two trees; drag one off to pin it to the board.</li>
+    <li><b>Scoreboard on a village hall</b>: two runs compared with wooden flip tiles, a peg changes the numbers by hand.</li>
+    <li><b>Modal = a crate lands</b>: dialogs drop from above on a small parachute and dent the grass where they land.</li>
+    <li><b>Breadcrumbs are literal crumbs</b>: Library › Atlas › run 12, and a bird follows behind eating the old ones.</li>
+    <li><b>The search bar is a well</b>: type a name, drop the bucket, and the matching people come up in it.</li>
+    <li><b>Undo is a rewind of the tide</b>: the last change washes back out to sea, with its footprints.</li>
+    <li><b>Settings are a toolbox</b>: each tool is one setting; a hammer for speed, a saw for the seed, scissors to cut a run short.</li>
+    <li><b>Keyboard shortcuts on a wooden keyboard</b> made of tiles that pegs stand on; press a key and its peg jumps.</li>
+    <li><b>The legend is a museum label</b> on a little stand next to the diorama, with a velvet rope.</li>
+    <li><b>Error pages as shipwrecks</b>: "run 12 crashed in year 88", a broken boat with the log floating next to it.</li>
+    <li><b>The equation sits on a seesaw</b>: change a parameter and the two sides tip until they balance again.</li>
+    <li><b>Columns of a table are fence posts</b>; rows are planks; sorting makes the pegs re-queue along the fence.</li>
+    <li><b>Split view is a river</b> through the island; Twin Worlds are its two banks, and a bridge connects the same person in both.</li>
+    <li><b>Zoom is a magnifying glass</b> held by God's hand; under it the pegs show their names and needs.</li>
+    <li><b>Notifications are messages in bottles</b> washing up at the bottom of the screen; click to uncork.</li>
+    <li><b>The top bar is a fence</b>, room pills are gates; the open gate is the current room and swings when you pass.</li>
+    <li><b>Pagination by stepping stones</b> across a stream; the current page is the stone with a peg on it.</li>
+    <li><b>A sundial clock</b>: the shadow on the dial is the run's simulated year, not the real hour.</li>
+    <li><b>Snow globe mode</b>: shake the window to reset a run; the flakes settle as the new seed starts.</li>
+    <li><b>Kite tails for long names</b>: text too long for a pill trails behind it as a kite tail that flutters.</li>
+    <li><b>Theatre stage</b> for presenting a finding: curtains open, pegs act out the decade, a bow at the end.</li>
+  </ul></div>
+  <p class="note" style="margin-top:20px">Exploration page: the objects drawn here are not in toy.js yet. The ones we keep get promoted to toy.js and the style guide (app/DESIGN.md §5). All numbers are invented.</p>
+</div>
+<div class="tip" id="toast"></div>
+
+<script type="module">
+import * as toy from '../lib/toy.js';
+const T = toy.tokens();
+const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue('--' + n).trim();
+const K = { sun: C('sun'), skyDay: C('sky-day'), skyDusk: C('sky-dusk'), autumn: C('leaf-autumn') };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = Math.random;
+let toastTimer;
+function toast(html) { const el = document.getElementById('toast'); el.innerHTML = html; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200); }
+function mkTip() { const d = document.createElement('div'); d.className = 'tip'; d.style.display = 'none'; document.body.appendChild(d); return d; }
+function poly(c, pts, fill) { c.fillStyle = fill; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) c.lineTo(p[0], p[1]); c.closePath(); c.fill(); }
+function ripple(c, x, y, r, a) { c.strokeStyle = toy.alpha(T.highlightRgb, Math.max(0, a)); c.lineWidth = .6; c.beginPath(); c.ellipse(x, y, Math.max(0, r), Math.max(0, r) * .42, 0, 0, 7); c.stroke(); }
+/** a little sailing boat, (x, y) = waterline centre, dir = 1 right / -1 left */
+function boat(c, x, y, k, dir, sail) {
+  c.save(); c.translate(x, y); c.scale(k * dir, k);
+  toy.ellipse(c, .6, .8, 7, 1.6, toy.alpha(T.seaShadowRgb, .22));
+  poly(c, [[-6.5, -2.2], [6.5, -2.2], [4.6, 1.4], [-4.6, 1.4]], T.wood);
+  poly(c, [[-5.6, -.2], [5.6, -.2], [4.6, 1.4], [-4.6, 1.4]], T.woodDark);
+  c.fillStyle = T.woodDark; c.fillRect(-.3, -13, .6, 11);
+  poly(c, [[.5, -12.4], [.5, -3], [6.2, -3]], sail || T.card);
+  poly(c, [[-.5, -11], [-.5, -3.6], [-4.4, -3.6]], toy.shade(sail || T.card, .9));
+  c.restore();
+}
+/** a person seen from straight above (the desk) */
+function pegTop(c, x, y, col, k = 1) {
+  toy.ellipse(c, x + .7 * k, y + .9 * k, 2.3 * k, 2.3 * k, toy.alpha(T.shadowRgb, .18));
+  toy.ellipse(c, x, y, 2.2 * k, 2.2 * k, col);
+  c.save(); c.beginPath(); c.rect(x, y - 3 * k, 3 * k, 6 * k); c.clip(); toy.ellipse(c, x, y, 2.2 * k, 2.2 * k, toy.shade(col, .84)); c.restore();
+  toy.ellipse(c, x - .2 * k, y - .2 * k, 1.35 * k, 1.35 * k, T.woodLight);
+  toy.ellipse(c, x - .6 * k, y - .6 * k, .45 * k, .45 * k, toy.alpha(T.highlightRgb, .7));
+}
+
+/* ================= 1. The sea is the menu ================= */
+(() => {
+  const WW = 900, WH = 540, cv = document.getElementById('map');
+  const R = [
+    { n: 'Library', x: 150, y: 150, r: 50, kind: 'lib', say: 'every run is an island, grouped by its rules' },
+    { n: 'The Machine', x: 430, y: 110, r: 42, kind: 'gear', say: 'the rules as equations, with sliders' },
+    { n: 'The Saga', x: 720, y: 140, r: 46, kind: 'tree', say: 'one family followed over generations' },
+    { n: 'Atlas', x: 520, y: 300, r: 54, kind: 'flags', say: 'the map of every experiment' },
+    { n: 'Gazette', x: 800, y: 380, r: 36, kind: 'paper', say: 'one newspaper per decade' },
+    { n: 'Betting Book', x: 230, y: 370, r: 38, kind: 'coins', say: 'predict first, then check' },
+    { n: 'Adopt a Newborn', x: 660, y: 470, r: 32, kind: 'baby', say: 'follow one life from the cradle' },
+    { n: 'Twin Worlds', x: 380, y: 465, r: 30, kind: 'twin', say: 'same seed, one rule changed' },
+  ];
+  R.forEach((r, i) => { r.lift = toy.spring(0, 160, 12);
+    r.ppl = Array.from({ length: 3 + (i % 3) }, (_, j) => ({ u: Math.cos(j * 2.4 + i) * .55, v: .2 + Math.sin(j * 2.4 + i) * .38, fam: (i + j * 3) % 8, sex: j % 2, ph: j * 1.3 + i, child: r.kind === 'baby' && j > 0 })); });
+  const cam = { x: WW / 2, y: WH / 2, z: .26 };
+  const dock = r => ({ x: r.x + r.r * .3, y: r.y + r.r * .55 + 20 });
+  const b = Object.assign(dock(R[0]), { dir: 1, trail: [], tt: 0 });
+  let mode = 'over', at = 0, hov = -1;
+  const pills = [...document.querySelectorAll('#mapPills button')], say = document.getElementById('mapSay');
+  function sync() {
+    pills.forEach(p => p.classList.toggle('on', mode === 'over' ? p.dataset.i === '-1' : +p.dataset.i === at));
+    say.innerHTML = mode === 'over' ? 'Bird’s-eye view of the archipelago. Click an island to sail there.' : mode === 'sail' ? `Sailing to <b>${R[at].n}</b>…` : `<b>${R[at].n}</b>: ${R[at].say}.`;
+  }
+  function go(i) { if (i < 0) mode = 'over'; else { if (mode === 'room' && at === i) return; at = i; mode = 'sail'; } sync(); }
+  pills.forEach(p => p.onclick = () => go(+p.dataset.i));
+
+  function deco(c, r, i, s, top, awake) {
+    c.save(); c.translate(top.cx, top.cy - top.ry * .12); c.scale(2.2, 2.2);
+    const k = r.kind;
+    if (k === 'lib') { toy.tree(c, -11, -1, .9, toy.bob(s.t, i, .2, 3)); toy.house(c, -4, 0, 1); toy.house(c, 4, -2, 2); toy.house(c, 10, 2, 0); }
+    if (k === 'gear') { toy.shadow(c, 1.5, 0, 6, 1.6); c.fillStyle = T.woodDark; c.fillRect(-.5, -6, 1, 6);
+      c.save(); c.translate(0, -9); c.rotate(s.t * (awake ? 1.6 : .4));
+      for (let j = 0; j < 8; j++) { c.save(); c.rotate(j * Math.PI / 4); c.fillStyle = T.wood; c.fillRect(-1, -6.2, 2, 2.4); c.restore(); }
+      toy.ellipse(c, 0, 0, 4.6, 4.6, T.wood); toy.ellipse(c, 0, 0, 3, 3, toy.shade(T.wood, .86)); toy.ellipse(c, 0, 0, 1.2, 1.2, T.woodDark); c.restore(); }
+    if (k === 'tree') { toy.tree(c, -2, 0, 2.2, toy.bob(s.t, i, .3, 4)); toy.tree(c, 10, 2, .8); }
+    if (k === 'flags') for (let j = 0; j < 6; j++) { const x = -10 + (j % 3) * 9 + (j > 2 ? 3 : 0), y = -3 + (j > 2 ? 5 : 0);
+      toy.shadow(c, x + .6, y, 1.4, .5); c.fillStyle = T.woodDark; c.fillRect(x, y - 6, .4, 6); poly(c, [[x + .4, y - 6], [x + 3.6, y - 5], [x + .4, y - 4]], j === 1 ? T.coral : T.card); }
+    if (k === 'paper') { toy.house(c, 7, 2, 1); toy.shadow(c, -3, 0, 5, 1.2); toy.card(c, -8, -9, 10, 8, { r: 1, lipH: .6 });
+      c.fillStyle = T.inkMuted; for (let j = 0; j < 4; j++) c.fillRect(-7, -7.6 + j * 1.6, j ? 8 : 5, .4); }
+    if (k === 'coins') for (const [x, y, n] of [[-6, 1, 4], [0, -1, 7], [6, 2, 3]]) { toy.shadow(c, x + .6, y, 2.4, .8);
+      for (let j = 0; j < n; j++) { const yy = y - j * .9 - (awake ? toy.hop(s.t, x + j * .3, .3) : 0); toy.ellipse(c, x, yy + .35, 2, .85, toy.shade(T.money, .8)); toy.ellipse(c, x, yy, 2, .85, T.money); } }
+    if (k === 'baby') { toy.house(c, -4, 0, 1); toy.heart(c, 5, -9 + toy.bob(s.t, i, .8, 2), 1.1); }
+    if (k === 'twin') { toy.house(c, -3, 0, 1); toy.house(c, 4, 1, 0); }
+    c.restore();
+  }
+  function drawIsland(c, r, i, s, dt) {
+    const awake = i === hov || (mode === 'room' && i === at);
+    r.lift.target = i === hov ? 4 : 0; r.lift.step(dt);
+    if (r.kind === 'twin') { const t2 = toy.island(c, r.x + r.r * 2.2, r.y + toy.bob(s.t, i + 2, 1.2), r.r * .9, { side: r.r * .16, lift: r.lift.v });
+      c.save(); c.translate(t2.cx, t2.cy - t2.ry * .12); c.scale(2.2, 2.2); toy.house(c, -3, 0, 1); toy.house(c, 4, 1, 2); c.restore(); }
+    const top = toy.island(c, r.x, r.y + toy.bob(s.t, i, 1.2), r.r, { side: r.r * .16, lift: r.lift.v, ring: i === hov ? 'hover' : (mode === 'room' && i === at ? 'select' : null) });
+    deco(c, r, i, s, top, awake);
+    for (const p of [...r.ppl].sort((a, b2) => a.v - b2.v)) toy.peg(c, top.cx + p.u * top.rx, top.cy + p.v * top.ry, { fam: p.fam, sex: p.sex, child: p.child, k: 2, lift: awake ? toy.hop(s.t, p.ph, 2.4) : 0 });
+  }
+  function plank(c, text, x, y, on, lifted) {
+    c.font = `600 4.2px ${T.font}`; const w = c.measureText(text).width + 9, yy = y - (lifted ? 1.4 : 0);
+    toy.card(c, x - w / 2, yy - 4.5, w, 8.4, { r: 2.6, fill: on ? T.coral : T.woodLight, lip: on ? T.coralLip : T.wood, lipH: 1.2 });
+    toy.label(c, text, x, yy + 1.4, { size: 4.2, weight: 600, align: 'center', color: on ? T.onAccent : T.inkSoft });
+  }
+  toy.stage(cv, { w: 320, h: 140, onFrame(s, dt) {
+    const c = s.ctx, m = s.mouse, W = 320, H = 140;
+    if (mode === 'sail') { const d = dock(R[at]), dx = d.x - b.x, dy = d.y - b.y, dist = Math.hypot(dx, dy), stp = s.reduced ? dist : 190 * dt;
+      if (dist <= stp + .5) { b.x = d.x; b.y = d.y; mode = 'room'; sync(); }
+      else { b.x += dx / dist * stp; b.y += dy / dist * stp; if (Math.abs(dx) > 2) b.dir = Math.sign(dx); b.tt += dt; if (b.tt > .09) { b.tt = 0; b.trail.push({ x: b.x, y: b.y + 1, a: .9, r: 2 }); } } }
+    const tx = mode === 'over' ? WW / 2 : mode === 'sail' ? b.x : R[at].x, ty = mode === 'over' ? WH / 2 : mode === 'sail' ? b.y - 12 : R[at].y + 2;
+    const tz = mode === 'over' ? .26 : mode === 'sail' ? .55 : 1.15;
+    const k1 = s.reduced ? 1 : 1 - Math.exp(-dt * 3.2), k2 = s.reduced ? 1 : 1 - Math.exp(-dt * 2.2);
+    cam.x += (tx - cam.x) * k1; cam.y += (ty - cam.y) * k1; cam.z += (tz - cam.z) * k2;
+    const z = cam.z, wm = m && { x: (m.x - W / 2) / z + cam.x, y: (m.y - H / 2) / z + cam.y };
+    c.fillStyle = T.seaBottom; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-cam.x, -cam.y);
+    c.save(); c.translate(-240, -120); toy.sea(c, WW + 480, WH + 240, s.t); c.restore();
+    for (const w of b.trail) { w.r += dt * 10; w.a -= dt * .55; ripple(c, w.x, w.y, w.r, w.a); } b.trail = b.trail.filter(w => w.a > 0);
+    hov = -1; R.forEach((r, i) => { if (wm && toy.inEllipse(wm, r.x, r.y - 8, r.r + 4, r.r * .55 + 16)) hov = i; });
+    const D = R.map((r, i) => [r.y + r.r * .3, () => drawIsland(c, r, i, s, dt)]);
+    D.push([b.y, () => boat(c, b.x, b.y + toy.bob(s.t, 2, .8, 2), 2.4, b.dir)]);
+    D.sort((p, q) => p[0] - q[0]).forEach(d => d[1]());
+    c.restore();
+    R.forEach((r, i) => { const sx = (r.x + (r.kind === 'twin' ? r.r * 1.1 : 0) - cam.x) * z + W / 2, sy = (r.y + r.r * .55 + r.r * .16 + 8 - cam.y) * z + H / 2 + 4;
+      if (sx > -40 && sx < W + 40 && sy > -10 && sy < H - 4) plank(c, r.n, sx, sy, mode !== 'over' && i === at, i === hov); });
+    cv.style.cursor = hov >= 0 ? 'pointer' : 'crosshair';
+  }, onClick() { if (hov >= 0) go(hov); } });
+})();
+
+/* ================= 2. The desk ================= */
+(() => {
+  const cv = document.getElementById('desk'), tipEl = mkTip();
+  let v = .45, drag = false, kick = 0, run = 12;
+  const nb = { x: 88, y: 16, w: 62, h: 90, open: toy.spring(0, 60, 10), lift: toy.spring(0) };
+  const jar = { x: 196, y: 58, r: 28, lift: toy.spring(0) };
+  const ru = { x: 22, y: 140, w: 240, h: 15 };
+  const sh = { x: 244, y: 66, w: 62, h: 54, marked: false, rot: 0, off: 0, phase: null, t: 0 };
+  const home = { x: 290, y: 30 }, st = { x: home.x, y: home.y, phase: 'idle', t: 0, lift: 3 };
+  const local = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 320, y: (e.clientY - r.top) / r.height * 180 }; };
+  const onRuler = p => p.x > ru.x - 4 && p.x < ru.x + ru.w + 4 && p.y > ru.y - 10 && p.y < ru.y + ru.h + 6;
+  const inR = (p, o) => p.x > o.x && p.x < o.x + o.w && p.y > o.y && p.y < o.y + o.h;
+  const onNb = p => inR(p, nb) || (nb.open.target > 0 && inR(p, { x: nb.x - nb.w, y: nb.y, w: nb.w, h: nb.h }));
+  const onStamp = p => Math.hypot(p.x - st.x, p.y - st.y) < 12 || inR(p, sh);
+  const setV = p => { v = clamp((p.x - ru.x - 8) / (ru.w - 16), 0, 1); };
+  cv.addEventListener('pointerdown', e => { const p = local(e); if (onRuler(p)) { drag = true; cv.setPointerCapture(e.pointerId); setV(p); } });
+  cv.addEventListener('pointermove', e => { if (drag) setV(local(e)); });
+  cv.addEventListener('pointerup', () => { drag = false; });
+  cv.addEventListener('click', e => { const p = local(e); if (onRuler(p)) return;
+    if (onStamp(p)) { if (st.phase === 'idle' && !sh.marked && !sh.phase) { st.phase = 'go'; st.t = 0; } return; }
+    if (onNb(p)) { nb.open.target = nb.open.target ? 0 : 1; return; }
+    if (Math.hypot(p.x - jar.x, p.y - jar.y) < jar.r) kick = 1; });
+  const shadowRect = (c, x, y, w, h, r, L) => { c.fillStyle = toy.alpha(T.shadowRgb, .15 - L * .012); c.beginPath(); c.roundRect(x + 2 + L, y + 3 + L * 1.2, w, h, r); c.fill(); };
+  const lines = (c, x, y, w, n, gap = 4.4) => { c.fillStyle = toy.alpha(T.shadowRgb, .16); for (let j = 0; j < n; j++) c.fillRect(x, y + j * gap, w * (j % 3 === 2 ? .6 : 1), .5); };
+  toy.stage(cv, { w: 320, h: 180, onFrame(s, dt) {
+    const c = s.ctx, m = s.mouse;
+    // the desk
+    c.fillStyle = T.woodLight; c.fillRect(0, 0, 320, 180);
+    for (let i = 0; i < 4; i++) { c.fillStyle = toy.alpha(T.shadowRgb, .07); c.fillRect(0, 44 + i * 45, 320, 1.2); }
+    c.strokeStyle = toy.alpha(T.shadowRgb, .05); c.lineWidth = .6;
+    for (let j = 0; j < 14; j++) { const y0 = 5 + j * 13; c.beginPath(); c.moveTo(0, y0); for (let x = 0; x <= 320; x += 16) c.lineTo(x, y0 + Math.sin(x * .03 + j * 1.7) * 2.2); c.stroke(); }
+    const hNb = m && onNb(m), hJar = m && Math.hypot(m.x - jar.x, m.y - jar.y) < jar.r, hRu = m && onRuler(m), hSt = m && onStamp(m);
+    // a pencil (under the notebook's cover when it opens)
+    c.save(); c.translate(40, 60); c.rotate(-.5); toy.ellipse(c, 2, 3, 22, 2, toy.alpha(T.shadowRgb, .12)); c.fillStyle = T.money; c.fillRect(-20, -1.6, 34, 3.2); c.fillStyle = toy.shade(T.money, .85); c.fillRect(-20, 0, 34, 1.6);
+    poly(c, [[14, -1.6], [20, 0], [14, 1.6]], T.woodLight); poly(c, [[18.2, -.5], [20, 0], [18.2, .5]], T.ink); c.fillStyle = T.love; c.fillRect(-23, -1.6, 3, 3.2); c.restore();
+    // notebook = Gazette
+    nb.lift.target = hNb ? 2 : 0; nb.lift.step(dt); nb.open.step(dt);
+    const o = clamp(nb.open.v, 0, 1), L = nb.lift.v, X = nb.x, Y = nb.y - L, w = nb.w, h = nb.h, cw = w * Math.cos(Math.PI * o);
+    shadowRect(c, X, Y, w, h, 3, L); toy.card(c, X, Y, w, h, { r: 3, lipH: 1.6 });
+    toy.label(c, 'YEAR 120', X + 6, Y + 10, { size: 3.4, weight: 600, color: T.label });
+    toy.label(c, 'Bread price', X + 6, Y + 18, { size: 5, weight: 600, color: T.ink }); toy.label(c, 'doubles', X + 6, Y + 24, { size: 5, weight: 600, color: T.ink });
+    lines(c, X + 6, Y + 31, w - 12, 12);
+    if (cw > .5) { shadowRect(c, X, Y, cw, h, 3, L * .5); c.fillStyle = T.earthDark; c.beginPath(); c.roundRect(X, Y + 1.6, cw, h, 3); c.fill(); c.fillStyle = T.earth; c.beginPath(); c.roundRect(X, Y, cw, h, 3); c.fill();
+      c.fillStyle = T.earthDark; c.fillRect(X, Y, Math.min(cw, 5), h);
+      if (cw > w * .7) { toy.label(c, 'GAZETTE', X + cw / 2 + 2, Y + h / 2, { size: 6, weight: 600, align: 'center', color: T.wall }); toy.label(c, 'years 0–150', X + cw / 2 + 2, Y + h / 2 + 7, { size: 3.4, align: 'center', color: T.wallShade }); } }
+    else if (cw < -.5) { shadowRect(c, X + cw, Y, -cw, h, 3, L); toy.card(c, X + cw, Y, -cw, h, { r: 3, fill: T.card2, lipH: 1.6 });
+      if (-cw > w * .8) { toy.label(c, 'YEAR 110', X + cw + 6, Y + 10, { size: 3.4, weight: 600, color: T.label }); toy.label(c, 'Baby boom', X + cw + 6, Y + 18, { size: 5, weight: 600, color: T.ink }); toy.label(c, 'in the south', X + cw + 6, Y + 24, { size: 5, weight: 600, color: T.ink }); lines(c, X + cw + 6, Y + 31, -cw - 12, 12); } }
+    // jar = population
+    jar.lift.target = hJar ? 1.6 : 0; jar.lift.step(dt); kick = Math.max(0, kick - dt * .9);
+    const L2 = jar.lift.v, jx = jar.x, jy = jar.y - L2, N = Math.round(6 + v * 42);
+    toy.ellipse(c, jx + 3 + L2, jy + 4 + L2, jar.r + 1, jar.r + 1, toy.alpha(T.shadowRgb, .14));
+    toy.ellipse(c, jx, jy, jar.r, jar.r, toy.alpha(T.highlightRgb, .4));
+    for (let i = 0; i < N; i++) { const a = i * 2.39996 + kick * Math.sin(i * 1.7) * 3, rr = Math.sqrt((i + .5) / 48) * jar.r * .8, j = s.reduced ? 0 : (hJar ? .5 : .15) * Math.sin(s.t * 3 + i);
+      pegTop(c, jx + Math.cos(a) * rr + j, jy + Math.sin(a) * rr + j * .6, T.fam[i % 8], 1.05); }
+    c.lineWidth = 2.4; c.strokeStyle = toy.alpha(T.highlightRgb, .95); c.beginPath(); c.arc(jx, jy, jar.r, 0, 7); c.stroke();
+    c.lineWidth = .7; c.strokeStyle = toy.alpha(T.seaShadowRgb, .2); c.beginPath(); c.arc(jx, jy, jar.r - 1.5, 0, 7); c.stroke();
+    c.lineWidth = 1.2; c.strokeStyle = toy.alpha(T.highlightRgb, .9); c.beginPath(); c.arc(jx, jy, jar.r - 5, Math.PI * 1.08, Math.PI * 1.38); c.stroke();
+    c.strokeStyle = T.inkMuted; c.lineWidth = .3; c.beginPath(); c.moveTo(jx + 14, jy + 23); c.lineTo(jx + 12, jy + 30); c.stroke();
+    toy.card(c, jx - 9, jy + 30, 42, 10, { r: 2 }); toy.label(c, (N * 26).toLocaleString('en') + ' people', jx + 12, jy + 36.6, { size: 3.6, weight: 600, align: 'center', color: T.ink });
+    // ruler = slider
+    shadowRect(c, ru.x, ru.y, ru.w, ru.h, 2, 0);
+    c.fillStyle = T.woodDark; c.beginPath(); c.roundRect(ru.x, ru.y + 1.6, ru.w, ru.h, 2); c.fill(); c.fillStyle = T.wood; c.beginPath(); c.roundRect(ru.x, ru.y, ru.w, ru.h, 2); c.fill();
+    c.fillStyle = toy.alpha(T.highlightRgb, .25); c.fillRect(ru.x + 2, ru.y + 1, ru.w - 4, 1);
+    for (let i = 0; i <= 40; i++) { const x = ru.x + 8 + i * (ru.w - 16) / 40, th = i % 10 === 0 ? 6 : i % 5 === 0 ? 4 : 2.4; c.fillStyle = toy.alpha(T.shadowRgb, .45); c.fillRect(x - .2, ru.y, .4, th);
+      if (i % 10 === 0) toy.label(c, String(i / 10), x, ru.y + 12.4, { size: 3.6, align: 'center', color: T.ink, weight: 600 }); }
+    const kx = ru.x + 8 + v * (ru.w - 16), kl = drag ? 2.2 : hRu ? 1.2 : 0;
+    shadowRect(c, kx - 4, ru.y - 5 - kl, 8, ru.h + 10, 2.5, kl); toy.card(c, kx - 4, ru.y - 5 - kl, 8, ru.h + 10, { r: 2.5 });
+    c.fillStyle = T.coral; c.fillRect(kx - .3, ru.y - 3.5 - kl, .6, ru.h + 7);
+    toy.card(c, kx - 21, ru.y - 17 - kl, 42, 9, { r: 3 }); toy.label(c, `${(v * 4).toFixed(1)} kids / woman`, kx, ru.y - 11 - kl, { size: 3.5, weight: 600, align: 'center', color: T.ink });
+    // sheet + stamp = confirm
+    if (st.phase !== 'idle') st.t += dt;
+    const sc = { x: sh.x + sh.w / 2, y: sh.y + sh.h / 2 + 2 };
+    if (st.phase === 'go') { const u = clamp(st.t / .3, 0, 1), e2 = u * (2 - u); st.x = toy.lerp(home.x, sc.x, e2); st.y = toy.lerp(home.y, sc.y, e2) - Math.sin(Math.PI * u) * 6; st.lift = 6; if (u >= 1) { st.phase = 'press'; st.t = 0; } }
+    else if (st.phase === 'press') { const u = clamp(st.t / .14, 0, 1); st.lift = 6 * (1 - u); if (u >= 1) { st.phase = 'hold'; st.t = 0; sh.marked = true; sh.rot = (rnd() - .5) * .4; toast(`<b>Run #${run} launched</b> (pretend): η = 2 · 4 seeds.`); } }
+    else if (st.phase === 'hold') { st.lift = 0; if (st.t > .12) { st.phase = 'back'; st.t = 0; } }
+    else if (st.phase === 'back') { const u = clamp(st.t / .4, 0, 1), e2 = u * (2 - u); st.x = toy.lerp(sc.x, home.x, e2); st.y = toy.lerp(sc.y, home.y, e2) - Math.sin(Math.PI * u) * 6; st.lift = 3 + 3 * Math.sin(Math.PI * u); if (u >= 1) { st.phase = 'idle'; st.t = 0; sh.phase = 'wait'; sh.t = 0; } }
+    else st.lift = hSt ? 4.5 : 3;
+    if (sh.phase) { sh.t += dt; if (sh.phase === 'wait' && sh.t > .9) { sh.phase = 'out'; sh.t = 0; }
+      if (sh.phase === 'out') { sh.off = clamp(sh.t / .45, 0, 1); if (sh.off >= 1) { sh.marked = false; run++; sh.phase = 'in'; sh.t = 0; } }
+      if (sh.phase === 'in') { sh.off = 1 - clamp(sh.t / .5, 0, 1); if (sh.off <= 0) sh.phase = null; } }
+    const ox = sh.off * sh.off * 90, sx = sh.x + ox, sy = sh.y;
+    shadowRect(c, sx, sy, sh.w, sh.h, 2, 0); toy.card(c, sx, sy, sh.w, sh.h, { r: 2, lipH: .8 });
+    toy.label(c, `Run #${run}`, sx + 6, sy + 10, { size: 5, weight: 600, color: T.ink }); toy.label(c, 'η = 2 · 4 seeds · 150 y', sx + 6, sy + 17, { size: 3.4, color: T.inkSoft });
+    lines(c, sx + 6, sy + 23, sh.w - 12, 4, 4); c.setLineDash([1.2, 1]); c.strokeStyle = T.inkMuted; c.lineWidth = .3; c.beginPath(); c.moveTo(sx + 6, sy + 46); c.lineTo(sx + sh.w - 6, sy + 46); c.stroke(); c.setLineDash([]);
+    toy.label(c, 'stamp here to launch', sx + 6, sy + 50.5, { size: 2.8, color: T.inkMuted });
+    if (sh.marked) { c.save(); c.translate(sc.x + ox, sc.y); c.rotate(sh.rot); c.globalAlpha = .8; c.strokeStyle = T.coral; c.lineWidth = 1.2; c.beginPath(); c.roundRect(-22, -7, 44, 14, 3); c.stroke();
+      toy.label(c, 'LAUNCHED', 0, 2, { size: 5.4, weight: 700, align: 'center', color: T.coral }); c.restore(); }
+    // the stamp (top view): a square rubber base and a round wooden handle
+    const Ls = st.lift, k = 1 + Ls * .012;
+    toy.ellipse(c, st.x + 1.5 + Ls * 1.1, st.y + 2 + Ls * 1.3, 11 * k, 11 * k, toy.alpha(T.shadowRgb, .2 - Ls * .015));
+    c.fillStyle = T.woodDark; c.beginPath(); c.roundRect(st.x - 10 * k, st.y - 10 * k - Ls + 1.4, 20 * k, 20 * k, 3); c.fill();
+    c.fillStyle = T.wood; c.beginPath(); c.roundRect(st.x - 10 * k, st.y - 10 * k - Ls, 20 * k, 20 * k, 3); c.fill();
+    toy.ellipse(c, st.x, st.y - Ls + 1.2, 6.4 * k, 6.4 * k, T.woodDark); toy.ellipse(c, st.x, st.y - Ls, 6.4 * k, 6.4 * k, T.woodLight);
+    toy.ellipse(c, st.x - 2, st.y - Ls - 2, 2, 2, toy.alpha(T.highlightRgb, .6));
+    // tooltips (pattern H) and cursor
+    const html = hRu ? '<b>The ruler is a slider.</b> Drag the clip: births per woman. The jar follows.' : hJar ? '<b>The jar is the population:</b> one peg per 26 people. Click to shake.' : hNb ? '<b>The notebook is the Gazette.</b> Click to open or close it.' : hSt ? '<b>The stamp confirms.</b> Click it to launch the run on the sheet.' : null;
+    toy.tip(tipEl, m, html); cv.style.cursor = hRu ? (drag ? 'grabbing' : 'grab') : html ? 'pointer' : 'default';
+  } });
+})();
+
+/* ================= 3. Pop-up book ================= */
+(() => {
+  const book = document.getElementById('book'), wrap = document.getElementById('bookwrap');
+  const CH = [
+    { fam: 0, title: 'Chapter 1', h: 'Year 0 · Aldo and Mira', t: 'They arrive with nothing but a hut and a field. Three children in twelve years; bread is cheap.', house: 0, kids: 3 },
+    { fam: 2, title: 'Chapter 2', h: 'Year 40 · Hugo and Lena', t: 'Hugo learns a trade, the family moves into a real house. Two children, one goes to school.', house: 1, kids: 2 },
+    { fam: 4, title: 'Chapter 3', h: 'Year 90 · Rosa alone', t: 'Rosa inherits the manor and never marries. One adopted child; the line hangs by a thread.', house: 2, kids: 1 },
+  ];
+  let ch = 0;
+  function paint(id, cw, chh, lw, lh, fn) { const cv = document.getElementById(id), d = devicePixelRatio || 1; cv.style.width = cw + 'px'; cv.style.height = chh + 'px'; cv.width = cw * d; cv.height = chh * d;
+    const c = cv.getContext('2d'); c.setTransform(cw * d / lw, 0, 0, chh * d / lh, 0, 0); c.clearRect(0, 0, lw, lh); fn(c); }
+  function render() { const C2 = CH[ch];
+    document.getElementById('coverT').textContent = C2.title;
+    document.getElementById('coverBack').innerHTML = `<b>${C2.h}</b>${C2.t}<br><br><span style="color:var(--label);font-size:var(--fs-xs)">invented story</span>`;
+    paint('pTree', 66, 80, 12, 14.5, c => toy.tree(c, 6, 14, 2.2));
+    paint('pHouse', 92, 84, 16, 14.6, c => toy.house(c, 8, 14, C2.house));
+    paint('pFam', 170, 66, 28, 10.9, c => { toy.peg(c, 6, 10, { fam: C2.fam, k: 1.2 }); toy.peg(c, 10, 10, { fam: (C2.fam + 3) % 8, sex: 1, k: 1.2 });
+      for (let i = 0; i < C2.kids; i++) toy.peg(c, 15 + i * 3.6, 10, { fam: C2.fam, child: true, sex: i % 2, k: 1.2 }); });
+  }
+  render();
+  const open = v => book.classList.toggle('open', v);
+  document.getElementById('cover').onclick = () => open(!book.classList.contains('open'));
+  document.getElementById('bookClose').onclick = () => open(false);
+  document.querySelectorAll('#chapters button').forEach(btn => btn.onclick = () => {
+    document.querySelectorAll('#chapters button').forEach(x => x.classList.toggle('on', x === btn)); ch = +btn.dataset.c;
+    if (book.classList.contains('open')) { open(false); setTimeout(() => { render(); open(true); }, 750); } else render(); });
+  wrap.addEventListener('pointermove', e => { const r = wrap.getBoundingClientRect(); wrap.style.setProperty('--tx', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3)); wrap.style.setProperty('--ty', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3)); });
+  wrap.addEventListener('pointerleave', () => { wrap.style.setProperty('--tx', 0); wrap.style.setProperty('--ty', 0); });
+})();
+
+/* ================= 4. Signposts ================= */
+(() => {
+  const O = [
+    { x: 128, y: 112, kind: 'house', size: 2, a: 'The Varga manor', b: '6 people · wealth top 5%' },
+    { x: 158, y: 100, kind: 'house', size: 0, a: 'Pavel’s hut', b: 'alone · savings for 9 days' },
+    { x: 196, y: 108, kind: 'school', size: 1, a: 'The school', b: '14 pupils · fee 0.3 bread/day' },
+    { x: 150, y: 130, kind: 'market', a: 'The market', b: 'bread 1.4 · up 12% this decade' },
+    { x: 214, y: 128, kind: 'grave', a: 'Mira Lind', b: 'year 12 – year 96, 4 grandchildren' },
+    { x: 106, y: 128, kind: 'well', a: 'The well', b: 'decor (not data): no tooltip text' },
+  ];
+  O.forEach(o => { o.g = toy.spring(0, 180, 11); });
+  const ppl = [[118, 118, 0], [172, 120, 2], [184, 98, 4], [140, 140, 1], [200, 136, 5]].map(([x, y, f], i) => ({ x, y, f, ph: i * 1.7 }));
+  const cv = document.getElementById('posts');
+  toy.stage(cv, { onFrame(s, dt) {
+    const c = s.ctx, Z = 2.2, F = [160, 112], m = s.mouse && { x: (s.mouse.x - 160) / Z + F[0], y: (s.mouse.y - 100) / Z + F[1] };
+    toy.sea(c, 320, 200, s.t);
+    c.save(); c.translate(160, 100); c.scale(Z, Z); c.translate(-F[0], -F[1]);
+    toy.island(c, 160, 118, 64, { side: 6 });
+    let hov = null; for (const o of O) if (m && Math.abs(m.x - o.x) < 6 && m.y < o.y + 2 && m.y > o.y - 11) hov = o;
+    const D = [];
+    for (const o of O) {
+      o.g.target = o === hov && o.kind !== 'well' ? 1 : 0; o.g.step(dt);
+      D.push([o.y, () => {
+        if (o.kind === 'house') toy.house(c, o.x, o.y, o.size);
+        if (o.kind === 'school') { toy.house(c, o.x, o.y, 1); c.fillStyle = T.school; c.fillRect(o.x + .5, o.y - 3.4, 2.2, 1.5); c.fillStyle = T.card; c.fillRect(o.x + 1.55, o.y - 3.4, .1, 1.5); c.fillStyle = T.woodDark; c.fillRect(o.x + 4.2, o.y - 9, .3, 3); toy.ellipse(c, o.x + 4.35, o.y - 9.2, .7, .5, T.money); }
+        if (o.kind === 'market') { toy.shadow(c, o.x + 1, o.y, 6, 1.6); c.fillStyle = T.woodDark; c.fillRect(o.x - 5, o.y - 7, .6, 7); c.fillRect(o.x + 4.4, o.y - 7, .6, 7);
+          toy.card(c, o.x - 5.4, o.y - 3.6, 10.8, 2.4, { r: .6, fill: T.wood, lip: T.woodDark, lipH: .8 }); for (let j = 0; j < 3; j++) toy.ellipse(c, o.x - 3 + j * 3, o.y - 4.1, 1.2, .8, T.food);
+          for (let j = 0; j < 5; j++) poly(c, [[o.x - 6 + j * 2.4, o.y - 7], [o.x - 3.6 + j * 2.4, o.y - 7], [o.x - 4.8 + j * 2.4, o.y - 9.4]], j % 2 ? T.card : T.roof); }
+        if (o.kind === 'grave') { toy.grave(c, o.x, o.y, 1); toy.ellipse(c, o.x + 2.6, o.y - .4, .8, .8, T.love); }
+        if (o.kind === 'well') { toy.shadow(c, o.x + 1, o.y, 4, 1.2); toy.ellipse(c, o.x, o.y - 1.4, 3.4, 1.4, T.stoneShade); c.fillStyle = T.stone; c.fillRect(o.x - 3.4, o.y - 3.6, 6.8, 2.6); toy.ellipse(c, o.x, o.y - 3.6, 3.4, 1.4, T.stone); toy.ellipse(c, o.x, o.y - 3.6, 2.4, .9, T.seaDeep); }
+      }]);
+      if (o.g.v > .02) D.push([o.y + .5, () => post(c, o, s)]);
+    }
+    for (const p of ppl) D.push([p.y, () => toy.peg(c, p.x + (s.reduced ? 0 : Math.sin(s.t * .4 + p.ph) * 3), p.y, { fam: p.f, sex: p.ph > 3 ? 1 : 0, k: 1 })]);
+    D.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+    c.restore(); toy.label(c, 'hover a building', 160, 194, { size: 4, align: 'center', weight: 600, color: T.inkSoft });
+    cv.style.cursor = hov ? 'pointer' : 'crosshair';
+  } });
+  // a signpost planted to the right of the object, growing out of the ground with a spring
+  function post(c, o, s) {
+    const g = Math.max(0, o.g.v), px = o.x + 6, py = o.y + 1.5;
+    c.save(); c.translate(px, py); c.scale(.55, .55 * g); c.rotate(Math.sin(s.t * 1.3 + o.x) * .015);
+    toy.shadow(c, 3, 0, 4 + 10 * g, 1.1, .16 * g);
+    c.fillStyle = T.woodDark; c.fillRect(-.6, -22, 1.2, 22);
+    c.font = `600 3.8px ${T.font}`; const w = Math.max(c.measureText(o.a).width, (c.font = `400 3.2px ${T.font}`, c.measureText(o.b).width)) + 8;
+    poly(c, [[-3, -26], [0, -29.5], [w, -29.5], [w, -15.5], [0, -15.5], [-3, -19]], T.wood);
+    poly(c, [[-3, -27.4], [0, -31], [w, -31], [w, -17], [0, -17], [-3, -20.4]], T.woodLight);
+    toy.ellipse(c, 0, -24, .5, .5, T.woodDark);
+    toy.label(c, o.a, 3, -25.6, { size: 3.8, weight: 600, color: T.ink }); toy.label(c, o.b, 3, -20.6, { size: 3.2, color: T.inkSoft });
+    c.restore();
+  }
+})();
+
+/* ================= 5. Stones, sprout, mushroom ================= */
+(() => {
+  const say = document.getElementById('lawnSay');
+  document.getElementById('stLaunch').onclick = () => { say.textContent = 'Launched (pretend). A plain stone pops back up: it is a one-shot button.'; };
+  document.querySelectorAll('.stone[data-toggle]').forEach(b => b.onclick = () => { b.classList.toggle('on'); say.textContent = `Filter “${b.textContent}” is ${b.classList.contains('on') ? 'on: the stone stays pressed into the ground, with moss' : 'off: the stone pops back up'}.`; });
+  const sp = document.getElementById('sprout');
+  sp.onclick = () => { const on = !sp.classList.contains('on'); sp.classList.toggle('on', on); sp.setAttribute('aria-pressed', on); sp.querySelector('.seed').style.display = on ? 'none' : ''; say.textContent = on ? 'Auto-play is on: the seed has sprouted.' : 'Auto-play is off: back to a seed.'; };
+  const mu = document.getElementById('mush'), cap = mu.querySelector('.cap');
+  let p = 0, holding = false, last = 0, busy = false;
+  const loop = now => { if (!holding) return; const dt = (now - last) / 1000; last = now; p = Math.min(1, p + dt / 1.2);
+    mu.style.setProperty('--p', p.toFixed(3)); cap.style.transform = `scale(${1 + p * .14},${1 - p * .3})`;
+    if (p >= 1) { holding = false; boom(); return; } requestAnimationFrame(loop); };
+  const start = e => { if (busy) return; e.preventDefault(); holding = true; p = 0; last = performance.now(); mu.classList.add('holding'); requestAnimationFrame(loop); };
+  const stop = () => { if (!holding) return; holding = false; mu.classList.remove('holding'); cap.style.transform = ''; if (p < 1) say.textContent = 'Let go too early: nothing was deleted. Hold it to the end.'; };
+  function boom() { busy = true; mu.classList.remove('holding'); cap.style.transform = '';
+    for (let i = 0; i < 14; i++) { const d = document.createElement('i'); d.className = 'spore'; const a = rnd() * Math.PI * 2, r = 30 + rnd() * 40;
+      d.style.left = '39px'; d.style.top = '20px'; d.style.setProperty('--sx', Math.cos(a) * r + 'px'); d.style.setProperty('--sy', Math.sin(a) * r * .7 - 20 + 'px'); mu.appendChild(d); setTimeout(() => d.remove(), 1200); }
+    mu.classList.add('gone'); say.textContent = 'Poof. World η = 2 went to the trash (restorable). A new mushroom grows back in 3 s.';
+    setTimeout(() => { mu.classList.remove('gone'); busy = false; mu.style.setProperty('--p', 0); }, 3000); }
+  mu.addEventListener('pointerdown', start); addEventListener('pointerup', stop); mu.addEventListener('pointerleave', stop);
+  mu.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+  mu.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+})();
+
+/* ================= 6. Crates ================= */
+(() => {
+  const say = document.getElementById('crateSay');
+  document.querySelectorAll('.crate').forEach((cr, ci) => {
+    const n = +cr.dataset.n, f = +cr.dataset.f, up = toy.spring(0, 120, 9);
+    const pp = Array.from({ length: n }, (_, i) => ({ x: 8 + i * (49 / Math.max(1, n - 1 || 1)), fam: (f + i) % 8, sex: i % 2, ph: i * 1.3 + ci }));
+    if (n === 1) pp[0].x = 32;
+    cr.onclick = () => { const was = cr.classList.contains('open'); document.querySelectorAll('.crate').forEach(x => x.classList.remove('open')); if (!was) { cr.classList.add('open'); say.textContent = cr.dataset.say; } else say.textContent = 'Each crate is a finished run. Pegs inside = lineages still alive.'; };
+    toy.stage(cr.querySelector('canvas'), { w: 65, h: 22, onFrame(s, dt) {
+      const c = s.ctx; c.clearRect(0, 0, 65, 22);
+      const open = cr.classList.contains('open'), hover = cr.matches(':hover') || cr.matches(':focus-visible');
+      up.target = open ? 1 : hover ? .55 : 0; up.step(dt);
+      for (const p of pp) { const F = 34 - up.v * 14 - (open ? toy.hop(s.t, p.ph, 1.6) : 0); toy.peg(c, p.x, F, { fam: p.fam, sex: p.sex, k: 2 }); }
+    } });
+  });
+})();
+
+/* ================= 7. Lighthouse ================= */
+(() => {
+  const cv = document.getElementById('light'), tipEl = mkTip();
+  let ang = 0, no = 31, boats = [], walkers = [], keeperHop = 0;
+  const TX = 86, TY = 114, TH = 52;
+  document.getElementById('lightGo').onclick = () => { if (boats.length < 6) boats.push({ p: 0, dur: 7 + rnd() * 7, name: 'run #' + (no++), sy: 26 + rnd() * 40, sail: T.fam[no % 8], done: 0, home: false }); };
+  const pathAt = (b, p) => { const u = 1 - p, x0 = 335, y0 = b.sy, cx = 250, cy = 160, x1 = 156, y1 = 150; return [u * u * x0 + 2 * u * p * cx + p * p * x1, u * u * y0 + 2 * u * p * cy + p * p * y1]; };
+  function beams(c, a, front, n) {
+    for (const aa of [a, a + Math.PI]) { if ((Math.sin(aa) >= 0) !== front) continue;
+      const Lx = TX, Ly = TY - TH - 5, len = 150, w = .14, ex = Lx + Math.cos(aa) * len, ey = Ly + Math.sin(aa) * len * .3;
+      const g = c.createLinearGradient(Lx, Ly, ex, ey); g.addColorStop(0, toy.alpha(T.highlightRgb, .5 + n * .04)); g.addColorStop(1, toy.alpha(T.highlightRgb, 0));
+      c.fillStyle = g; c.beginPath(); c.moveTo(Lx, Ly); c.lineTo(Lx + Math.cos(aa - w) * len, Ly + Math.sin(aa - w) * len * .3 - 6); c.lineTo(Lx + Math.cos(aa + w) * len, Ly + Math.sin(aa + w) * len * .3 + 6); c.closePath(); c.fill(); }
+  }
+  function tower(c, n, s) {
+    const x = TX, y = TY, hw = f => 8 - 2.6 * f;
+    const band = (f0, f1, colL, colR) => { const y0 = y - TH * f0, y1 = y - TH * f1; poly(c, [[x - hw(f0), y0], [x - hw(f1), y1], [x, y1], [x, y0]], colL); poly(c, [[x, y0], [x, y1], [x + hw(f1), y1], [x + hw(f0), y0]], colR); };
+    toy.shadow(c, x + 4, y, 12, 3, .18);
+    band(0, 1, T.card, toy.shade(T.card, .86)); band(.22, .38, T.roof, T.roofShade); band(.6, .76, T.roof, T.roofShade);
+    c.fillStyle = T.woodDark; c.beginPath(); c.roundRect(x - 3, y - 7, 3, 7, [1.5, 1.5, 0, 0]); c.fill();
+    toy.card(c, x - 8, y - TH - 2, 16, 2.4, { r: .8, fill: T.woodDark, lip: toy.shade(T.woodDark, .8), lipH: .8 });
+    c.fillStyle = n ? K.sun : T.wallShade; c.fillRect(x - 4, y - TH - 10, 8, 8);
+    c.fillStyle = T.inkSoft; c.fillRect(x - .3, y - TH - 10, .6, 8); c.fillRect(x - 4, y - TH - 10, .5, 8); c.fillRect(x + 3.5, y - TH - 10, .5, 8);
+    poly(c, [[x - 5.4, y - TH - 10], [x, y - TH - 16], [x, y - TH - 10]], T.roof); poly(c, [[x, y - TH - 10], [x, y - TH - 16], [x + 5.4, y - TH - 10]], T.roofShade);
+    toy.ellipse(c, x, y - TH - 16.4, .9, .9, T.woodDark);
+    toy.peg(c, x + 6, y - TH - 2, { fam: 2, k: .8, lift: keeperHop > 0 ? toy.hop(s.t, 0, 1.4) : 0 });
+  }
+  toy.stage(cv, { onFrame(s, dt) {
+    const c = s.ctx, m = s.mouse;
+    toy.sea(c, 320, 200, s.t);
+    const top = toy.island(c, 92, 124, 56, { side: 9 });
+    for (let i = 0; i < 7; i++) { c.fillStyle = T.woodDark; c.fillRect(129 + i * 4.4, 133 + i * 2, .8, 4); }
+    for (let i = 0; i < 7; i++) toy.card(c, 126 + i * 4.4, 130 + i * 2, 5, 3.4, { r: .6, fill: T.wood, lip: T.woodDark, lipH: .9 });
+    const running = boats.filter(b => b.p < 1), n = running.length;
+    if (!s.reduced) ang += (n ? .5 + .45 * n : 0) * dt; keeperHop = Math.max(0, keeperHop - dt);
+    if (n) beams(c, ang, false, n);
+    const D = [[TY, () => tower(c, n, s)]];
+    let hovB = null;
+    for (const b of boats) {
+      if (b.p < 1) b.p = Math.min(1, b.p + dt / b.dur); else b.done += dt;
+      if (b.p >= 1 && !b.home) { b.home = true; keeperHop = 1.2; toast(`<b>${b.name}</b> is home: 150 years computed.`);
+        for (let j = 0; j < 2; j++) walkers.push({ x: 150, y: 146, tx: 60 + rnd() * 50, ty: 118 + rnd() * 16, fam: (no + j * 3) % 8, ph: rnd() * 6 }); walkers = walkers.slice(-10); }
+      const [x, y] = pathAt(b, b.p), k = 1 + b.p * .7;
+      if (m && Math.hypot(m.x - x, m.y - y + 8) < 10) hovB = b;
+      D.push([y, () => { c.save(); if (b.done > .8) c.globalAlpha = clamp(1 - (b.done - .8) / .6, 0, 1); boat(c, x, y + toy.bob(s.t, b.sy, .5, 2), k, -1, b.sail);
+        if (b.p < 1) { toy.card(c, x - 7, y - 26 * k * .55 - 10, 14, 6.4, { r: 2 }); toy.label(c, `${Math.round(b.p * 150)} y`, x, y - 26 * k * .55 - 5.4, { size: 3.4, weight: 600, align: 'center', color: T.ink }); } c.restore(); }]);
+    }
+    boats = boats.filter(b => b.done < 1.5);
+    for (const w of walkers) { const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy); if (d > .5) { w.x += dx / d * .25; w.y += dy / d * .25; } D.push([w.y, () => toy.peg(c, w.x, w.y, { fam: w.fam, k: 1, lift: d > .5 ? toy.hop(s.t, w.ph, .8) : 0 })]); }
+    D.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+    if (n) beams(c, ang, true, n);
+    toy.label(c, n ? `${n} run${n > 1 ? 's' : ''} computing · the beam turns faster with more work` : 'quiet night: the lamp is off', 312, 194, { size: 4, align: 'right', weight: 600, color: T.inkSoft });
+    const hovL = m && Math.abs(m.x - TX) < 10 && m.y > TY - TH - 17 && m.y < TY + 2;
+    toy.tip(tipEl, m, hovB ? `<b>${hovB.name}</b>: ${hovB.p < 1 ? `year ${Math.round(hovB.p * 150)} of 150` : 'home, unloading'}` : hovL ? (n ? `<b>${n} running</b>: ${running.map(b => b.name).join(', ')}` : '<b>Nothing is computing.</b> Launch a run to light the lamp.') : null);
+    cv.style.cursor = hovB || hovL ? 'pointer' : 'crosshair';
+  } });
+})();
+
+/* ================= 8. Log carrier ================= */
+(() => {
+  const SZ = [[.12, '12 MB'], [.55, '472 MB'], [1, '3.1 GB']];
+  let size = .55, lab = '', prog = 0, active = false, helpers = 1, pile = 3;
+  const chips = [...document.querySelectorAll('[data-s]')];
+  chips.forEach(b => b.onclick = () => { if (active) return; [size, lab] = SZ[+b.dataset.s]; active = true; prog = 0; helpers = 1; chips.forEach(x => x.classList.toggle('on', x === b)); });
+  const cv = document.getElementById('log');
+  toy.stage(cv, { w: 320, h: 80, onClick(s) { if (active && helpers < 3) { helpers++; toast(helpers === 2 ? 'A friend comes to help: <b>two workers</b>, twice as fast.' : '<b>Three workers</b> now. That is the limit.'); } }, onFrame(s, dt) {
+    const c = s.ctx;
+    const g = c.createLinearGradient(0, 0, 0, 80); g.addColorStop(0, K.skyDay); g.addColorStop(1, T.paper); c.fillStyle = g; c.fillRect(0, 0, 320, 80);
+    toy.ellipse(c, 160, 120, 240, 66, T.grass); toy.ellipse(c, 60, 118, 120, 64, T.grass2);
+    c.fillStyle = T.sand; c.beginPath(); c.roundRect(14, 61, 292, 6, 3); c.fill();
+    toy.tree(c, 14, 62, 2.4, toy.bob(s.t, 1, .3, 3)); toy.tree(c, 28, 60, 1.8, toy.bob(s.t, 2, .3, 3));
+    c.save(); c.translate(302, 62); c.scale(2.4, 2.4); toy.house(c, 0, 0, 1); c.restore();
+    // the woodpile: one log end per loaded file
+    for (let i = 0; i < pile; i++) { let row = 0, idx = i, cap = 5; while (idx >= cap && cap > 1) { idx -= cap; row++; cap--; }
+      const x = 258 + idx * 5 + row * 2.5, y = 62 - row * 4.2; toy.ellipse(c, x, y - 2, 2.4, 2.4, T.wood); toy.ellipse(c, x, y - 2, 1.4, 1.4, T.woodLight); toy.ellipse(c, x, y - 2, .5, .5, T.wood); }
+    if (active) { prog += dt * helpers * .09 / (.25 + size); if (prog >= 1) { active = false; pile = Math.min(15, pile + 1); prog = 0; chips.forEach(x => x.classList.remove('on')); toast(`<b>${lab}</b> loaded. It is on the woodpile.`); } }
+    const x = 40 + prog * 200, len = Math.max(18 + size * 46, helpers * 12 + 12), r = 1.8 + size * 1.6;
+    const step = active ? 1.2 / (.4 + size) : 0;
+    let hy = 0;
+    for (let h = 0; h < helpers; h++) { const px = x - (helpers - 1) * 6 + h * 12, hp = active ? toy.hop(s.t * step, h * 1.3, 1.1 - size * .5) : 0; hy = Math.max(hy, hp);
+      toy.peg(c, px, 64, { fam: [1, 3, 5][h], sex: h % 2, k: 2.2, lift: hp }); }
+    if (active) { const ly = 64 - 6.5 * 2.2 - r + .8 - hy * .8;
+      c.fillStyle = T.woodDark; c.beginPath(); c.roundRect(x - len / 2, ly - r + .6, len, 2 * r, r); c.fill();
+      c.fillStyle = T.wood; c.beginPath(); c.roundRect(x - len / 2, ly - r, len, 2 * r, r); c.fill();
+      toy.ellipse(c, x + len / 2 - r * .5, ly, r * .55, r, T.woodLight); c.strokeStyle = T.wood; c.lineWidth = .3; c.beginPath(); c.ellipse(x + len / 2 - r * .5, ly, r * .3, r * .55, 0, 0, 7); c.stroke(); }
+    toy.label(c, active ? `carrying run_eta2.parquet · ${lab} · ${Math.round(prog * 100)}%` : `${pile} files on the woodpile · pick a size to load one`, 160, 10, { size: 4.4, align: 'center', weight: 600, color: T.inkSoft });
+    cv.style.cursor = active && helpers < 3 ? 'pointer' : 'default';
+  } });
+})();
+
+/* ================= 9. Weather vane ================= */
+(() => {
+  const MET = [
+    { n: 'population', s: .5, say: 'Population is <b>rising</b> steadily: the vane leans toward “rising”.' },
+    { n: 'inequality (Gini)', s: .92, say: 'Inequality is <b>rising fast</b>: the vane points almost straight at “rising”.' },
+    { n: 'happiness', s: -.4, say: 'Happiness is <b>slipping</b>: the vane leans toward “falling”.' },
+    { n: 'bread price', s: .04, say: 'The bread price is <b>steady</b>: the vane points into the distance.' },
+  ].map((M, k) => Object.assign(M, { data: Array.from({ length: 30 }, (_, i) => 50 + M.s * i * 1.3 + Math.sin(i * 1.3 + k) * 2.6 + Math.sin(i * .37 + k * 2) * 3) }));
+  let mi = 0, a = 0, vel = 0, last = null, gusts = [];
+  const say = document.getElementById('vaneSay'), chips = [...document.querySelectorAll('#vaneChips .chip')];
+  const pick = i => { mi = i; chips.forEach((b, j) => b.classList.toggle('on', j === i)); say.innerHTML = MET[i].say; };
+  chips.forEach((b, i) => b.onclick = () => pick(i)); pick(0);
+  const P = { x: 186, y: 90 }, cv = document.getElementById('vane');
+  const clouds = [{ x: 40, y: 40, k: 1.2 }, { x: 150, y: 24, k: .9 }, { x: 250, y: 52, k: 1 }];
+  toy.stage(cv, { onFrame(s, dt) {
+    const c = s.ctx, m = s.mouse, M = MET[mi];
+    const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, K.skyDay); g.addColorStop(1, T.paper); c.fillStyle = g; c.fillRect(0, 0, 320, 200);
+    toy.ellipse(c, 34, 30, 12, 12, K.sun);
+    for (const cl of clouds) { if (!s.reduced) cl.x = (cl.x + dt * (2 + Math.abs(M.s) * 10)) % 360; for (const [dx, dy, r] of [[-3.4, .6, 2.8], [0, -1.2, 3.6], [3.4, .4, 2.9], [0, 1.2, 3]]) toy.ellipse(c, cl.x - 20 + dx * cl.k * 1.6, cl.y + dy * cl.k * 1.6, r * cl.k * 1.6, r * cl.k * 1.3, T.card); }
+    toy.ellipse(c, 160, 236, 260, 66, T.grass2); toy.ellipse(c, 200, 240, 200, 60, T.grass);
+    c.save(); c.translate(186, 196); c.scale(7, 7); toy.house(c, 0, 0, 2); c.restore();
+    // blowing (God's hand): a fast swipe near the vane pushes it round
+    if (m && last) { const dx = m.x - last.x, dy = m.y - last.y, sp = Math.hypot(dx, dy) / Math.max(dt, .005); if (sp > 120 && Math.hypot(m.x - P.x, m.y - P.y) < 80) { vel += dx * .35; if (gusts.length < 30) gusts.push({ x: m.x, y: m.y, vx: dx / Math.max(dt, .005) * .5, life: 0 }); } }
+    last = m ? { x: m.x, y: m.y } : null;
+    let target = M.s * Math.PI / 2; target += 2 * Math.PI * Math.round((a - target) / (2 * Math.PI));
+    if (s.reduced) { a = target; vel = 0; } else { vel += (26 * (target - a) - 2.6 * vel) * dt; a += vel * dt; }
+    c.strokeStyle = toy.alpha(T.highlightRgb, .9); c.lineWidth = .7; c.lineCap = 'round';
+    for (const q of gusts) { q.life += dt; q.x += q.vx * dt * .4; c.globalAlpha = clamp(1 - q.life / .7, 0, 1); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - Math.sign(q.vx) * 8, q.y); c.stroke(); } c.globalAlpha = 1; gusts = gusts.filter(q => q.life < .7);
+    // pole and compass (a flat cross seen from slightly above)
+    const cy = P.y + 12, RX = 26, RY = 8;
+    c.fillStyle = T.woodDark; c.fillRect(P.x - .7, P.y - 6, 1.4, 196 - 8.9 * 7 - P.y + 6);
+    c.strokeStyle = T.woodDark; c.lineWidth = .8; c.beginPath(); c.moveTo(P.x - RX, cy); c.lineTo(P.x + RX, cy); c.moveTo(P.x, cy - RY); c.lineTo(P.x, cy + RY); c.stroke();
+    toy.label(c, 'falling', P.x - RX - 2, cy + 1.5, { size: 4, weight: 600, align: 'right', color: T.inkSoft });
+    toy.label(c, 'rising', P.x + RX + 2, cy + 1.5, { size: 4, weight: 600, color: T.inkSoft });
+    toy.label(c, 'steady', P.x + 3, cy - RY - 1, { size: 3.4, weight: 600, color: T.inkMuted });
+    // the arrow, rotating in the same flat plane, a little higher on the pole
+    const dx = Math.sin(a) * 24, dy = -Math.cos(a) * 7.5, ay = P.y, hx = P.x + dx, hy = ay + dy, tx = P.x - dx * .8, ty = ay - dy * .8;
+    const l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    poly(c, [[tx + nx * 4, ty + ny * 4], [tx - nx * 4, ty - ny * 4], [tx + dx * .25, ty + dy * .25]], T.card);
+    c.strokeStyle = T.woodDark; c.lineWidth = 1.1; c.beginPath(); c.moveTo(tx, ty); c.lineTo(hx, hy); c.stroke();
+    poly(c, [[hx + dx / l * 4, hy + dy / l * 4], [hx + nx * 2.6, hy + ny * 2.6], [hx - nx * 2.6, hy - ny * 2.6]], T.coral);
+    toy.ellipse(c, P.x, P.y - 7, 1.6, 1.6, T.woodDark);
+    // the honest board: the real curve the vane summarizes
+    toy.board(c, 10, 142, 96, 50, { title: M.n + ' · last 30 y' });
+    const lo = Math.min(...M.data), hi = Math.max(...M.data);
+    c.strokeStyle = T.coral; c.lineWidth = .9; c.lineJoin = 'round'; c.beginPath();
+    M.data.forEach((v, i) => { const x = 16 + i * (84 / 29), y = 186 - (v - lo) / (hi - lo || 1) * 30; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+    cv.style.cursor = 'crosshair';
+  } });
+})();
+
+/* ================= 10. Garden path ================= */
+(() => {
+  const N = 16, yAt = x => 64 + Math.sin(x * .028 + .6) * 9;
+  const S = Array.from({ length: N }, (_, i) => { const x = 18 + i * (284 / (N - 1)); return { x, y: yAt(x), b: Math.round(26 + 16 * Math.sin(i * .55 + .3) + i * .6), d: Math.round(8 + i * 1.5 + 6 * Math.sin(i * .9)), pin: false }; });
+  const u = toy.spring(0, 30, 8); let auto = 0, hov = -1;
+  const say = document.getElementById('pathSay'), cv = document.getElementById('path');
+  const syncPins = () => { const p = S.map((s, i) => s.pin ? `years ${i * 10}–${i * 10 + 9}` : null).filter(Boolean); say.textContent = p.length ? 'Pinned decades: ' + p.join(', ') + '.' : 'Pinned decades: none yet.'; };
+  toy.stage(cv, { w: 320, h: 130, onClick() { if (hov >= 0) { S[hov].pin = !S[hov].pin; syncPins(); } }, onFrame(s, dt) {
+    const c = s.ctx, m = s.mouse;
+    c.fillStyle = T.grass; c.fillRect(0, 0, 320, 130);
+    for (let i = 0; i < 9; i++) toy.ellipse(c, 20 + i * 38, 10 + (i % 2) * 110, 30, 12, T.grass2);
+    hov = -1; if (m) S.forEach((st, i) => { if (Math.abs(m.x - st.x) < 9 && Math.abs(m.y - st.y) < 40) hov = i; });
+    // the sand path behind the stones
+    c.strokeStyle = T.sand; c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); for (let x = 8; x <= 312; x += 4) x === 8 ? c.moveTo(x, yAt(x)) : c.lineTo(x, yAt(x)); c.stroke();
+    // births: flowers growing up from each stone (behind)
+    S.forEach((st, i) => { const nf = Math.round(st.b / 6); for (let j = 0; j < nf; j++) { const fx = st.x + ((j % 3) - 1) * 3.4, fy = st.y - 9 - Math.floor(j / 3) * 4, sw = toy.bob(s.t, i + j, .4, 3);
+      c.strokeStyle = T.leaf; c.lineWidth = .4; c.beginPath(); c.moveTo(fx, fy + 3); c.lineTo(fx + sw, fy); c.stroke(); toy.ellipse(c, fx + sw, fy, 1.2, 1.2, T.love); toy.ellipse(c, fx + sw, fy, .45, .45, T.card); } });
+    // stones
+    S.forEach((st, i) => { const L = i === hov ? .8 : 0; toy.ellipse(c, st.x + 1, st.y + 1.6, 5.4, 2.6, toy.alpha(T.shadowRgb, .15)); toy.ellipse(c, st.x, st.y + .8 - L, 5.2, 2.5, T.stoneShade); toy.ellipse(c, st.x, st.y - L, 5.2, 2.5, T.stone); toy.ellipse(c, st.x - 1.6, st.y - .8 - L, 1.6, .7, toy.alpha(T.highlightRgb, .45)); });
+    // the walker
+    if (hov < 0 && !s.reduced) auto += dt * .55;
+    u.target = hov >= 0 ? hov : Math.floor(auto) % N; if (s.reduced) u.v = u.target; u.step(dt);
+    const uv = clamp(u.v, 0, N - 1), i0 = Math.min(N - 2, Math.floor(uv)), f = uv - i0, wx = toy.lerp(S[i0].x, S[i0 + 1].x, f), moving = Math.abs(u.vel) > .25;
+    S.forEach((st, i) => { if (st.pin) toy.flag(c, st.x + 3.5, st.y - .5); });
+    toy.peg(c, wx, yAt(wx) - .5, { fam: 6, sex: 1, k: 1.5, lift: moving ? toy.hop(s.t, 0, 1.4) : 0 });
+    // deaths: graves piling down from each stone (in front)
+    S.forEach((st, i) => { const ng = Math.round(st.d / 6); for (let j = 0; j < ng; j++) toy.grave(c, st.x + ((j % 2) - .5) * 4.4, st.y + 11 + Math.floor(j / 2) * 4.6, .8); });
+    S.forEach((st, i) => { if (i % 5 === 0 || i === N - 1) toy.label(c, `year ${i * 10}`, st.x, 126, { size: 3.4, align: 'center', weight: 600, color: T.inkSoft }); });
+    const k = Math.round(uv), D = S[k];
+    toy.card(c, 8, 5, 128, 15, { r: 4 }); toy.label(c, `Years ${k * 10}–${k * 10 + 9}`, 13, 11.4, { size: 4, weight: 600, color: T.ink });
+    toy.label(c, `${D.b} births (flowers) · ${D.d} deaths (graves)`, 13, 17, { size: 3.3, color: T.inkSoft });
+    cv.style.cursor = hov >= 0 ? 'pointer' : 'crosshair';
+  } });
+})();
+
+/* ================= 11. Photo album ================= */
+(() => {
+  const G = [
+    { g: 1, y: 0, names: 'Aldo & Mira', kids: 3, house: 0, partner: 3 },
+    { g: 2, y: 24, names: 'Ivo & Dora', kids: 4, house: 1, partner: 5 },
+    { g: 3, y: 51, names: 'Hugo & Lena', kids: 2, house: 1, partner: 1 },
+    { g: 4, y: 78, names: 'Teo & Kira', kids: 2, house: 2, partner: 6 },
+    { g: 5, y: 104, names: 'Pavel & Rosa', kids: 1, house: 2, partner: 7 },
+    { g: 6, y: 129, names: 'Mila & Jon', kids: 3, house: 1, partner: 4 },
+    { g: 7, y: 147, names: 'Nora', kids: 0, house: 0, partner: -1 },
+    { g: 8, y: 150, names: 'the end of the run', kids: 0, house: -1, partner: -1 },
+  ];
+  const L = document.getElementById('apL'), Rp = document.getElementById('apR'), album = document.getElementById('album');
+  let page = 0;
+  const figs = G.map((P, i) => {
+    const fig = document.createElement('figure'); fig.className = 'photo'; fig.style.setProperty('--r', ((i * 37 % 7) - 3) * 1.1 + 'deg');
+    fig.innerHTML = `<canvas></canvas><figcaption><b>Gen ${P.g} · year ${P.y}</b><br>${P.kids ? `${P.names}, ${P.kids} kid${P.kids > 1 ? 's' : ''}` : P.names}</figcaption>`;
+    (i % 4 < 2 ? L : Rp).appendChild(fig);
+    const fade = (150 - P.y) / 150 * .45, kids = Array.from({ length: P.kids }, (_, j) => ({ x: 27 + j * 4.6, ph: j * 1.4 }));
+    toy.stage(fig.querySelector('canvas'), { w: 60, h: 40, onFrame(s) {
+      const c = s.ctx, hover = fig.matches(':hover');
+      const g = c.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, T.seaTop); g.addColorStop(1, T.card); c.fillStyle = g; c.fillRect(0, 0, 60, 40);
+      toy.ellipse(c, 30, 46, 46, 16, T.grass);
+      if (P.house >= 0) { c.save(); c.translate(51, 32); c.scale(1.9, 1.9); toy.house(c, 0, 0, P.house); c.restore(); }
+      if (P.g === 8) { toy.grave(c, 22, 35, 1.8); toy.grave(c, 31, 36, 1.8); toy.tree(c, 12, 34, 2); }
+      else { toy.peg(c, 12, 36, { fam: 2, k: 2 }); if (P.partner >= 0) toy.peg(c, 19.5, 36, { fam: P.partner, sex: 1, k: 2 }); else toy.tree(c, 22, 35, 1.6);
+        for (const kd of kids) toy.peg(c, kd.x, 36, { fam: 2, child: true, sex: kd.ph > 2 ? 1 : 0, k: 2, lift: hover ? toy.hop(s.t, kd.ph, 1.6) : 0 }); }
+      c.globalAlpha = fade; c.fillStyle = T.paper2; c.fillRect(0, 0, 60, 40); c.globalAlpha = 1;
+    } });
+    return fig;
+  });
+  const show = () => { figs.forEach((f, i) => { f.hidden = Math.floor(i / 4) !== page; }); document.getElementById('albumPg').textContent = `page ${page + 1} of 2`; };
+  const turn = d => { const np = clamp(page + d, 0, 1); if (np === page) return; album.classList.remove('turn'); void album.offsetWidth; album.classList.add('turn'); setTimeout(() => { page = np; show(); }, 320); };
+  document.getElementById('albumNext').onclick = () => turn(1); document.getElementById('albumPrev').onclick = () => turn(-1);
+  show();
+})();
+</script>
+</body>
+</html>
