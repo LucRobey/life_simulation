@@ -1,6 +1,6 @@
 """Work: effort choice, wage, skill, fatigue (MODEL.md A3, A6).
 
-READS: p.traits, p.genome (desire), p.S, p.F, p.care, p.birth_day, p.hh, hh.lam
+READS: p.traits, p.genome (desire), p.S, p.edu, p.F, p.care, p.birth_day, p.hh, hh.lam
 WRITES: p.e, p.wage, p.S, p.F, hh.m, hh.acc_income, ledger(wages)
 """
 import numpy as np

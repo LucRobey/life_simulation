@@ -17,9 +17,9 @@ CFG = load(ROOT / "config" / "default.yaml")
 def test_seventeen_notions_in_six_topics():
     assert len(N.NOTIONS) == 17 and len(N.BY_ID) == 17
     assert {n.topic for n in N.NOTIONS} == set(N.TOPICS)
-    assert sum(bool(n.curves) for n in N.NOTIONS) == 11
+    assert sum(bool(n.curves) for n in N.NOTIONS) == 16
     for n in N.NOTIONS:
-        assert n.curves or n.later, n.id            # no curve: say when it comes
+        assert (n.curves or n.board) and not n.later, n.id     # every rule has its board (M6)
 
 
 @pytest.mark.parametrize("n", N.NOTIONS, ids=lambda n: n.id)
@@ -84,7 +84,7 @@ def test_a_slider_changes_only_its_curve():
     assert not np.allclose(y("mortality"), y("mortality", {"mortality.b_G": 0.12}))
     assert np.allclose(y("comfort", {"a": 100})[[0, -1]], [1 / 102, 1001 / 1102])
     with pytest.raises(KeyError):
-        N.curve(N.BY_ID["wage"], None, {})
+        N.curve(N.BY_ID["mobility"], None, {})
 
 
 def test_sections_are_read_from_the_docs():

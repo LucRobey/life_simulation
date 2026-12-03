@@ -11,6 +11,7 @@ Routes (milestone M0):
   GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
+  GET  /api/rules/mobility/matrix?run=   the run's mobility matrix per era (digest/mobility.json, M6)
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -128,7 +129,7 @@ class App:
             return scenes.workbench(run, world, y)
         if chapter["id"] == "rules":
             y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
-            return rules.meadow(run, world, y)
+            return rules.meadow(run, world, y, run_dir)
         if chapter["id"] == "cover":
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
@@ -151,6 +152,8 @@ class App:
                     raise ApiError(409, "There is no run yet to take a person from.")
                 k = int(query.get("k") or 0)
                 return rules.rule_person(notion_id, run_dir, query.get("year"), k)
+            if part == "matrix" and notions.BY_ID[notion_id].board == "matrix":
+                return rules.rule_matrix(run_dir)
         except (KeyError, LookupError) as e:
             raise ApiError(409, str(e).strip("'\"")) from None
         except ValueError:

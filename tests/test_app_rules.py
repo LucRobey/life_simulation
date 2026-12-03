@@ -31,7 +31,7 @@ def test_the_meadow_has_a_hut_per_rule_and_the_registry_paths(app):
     sc = get(app, "/api/scene/rules")
     huts = [o for o in sc["objects"] if o["kind"] == "hut"]
     assert [h["id"] for h in huts] == [n.id for n in N.NOTIONS]
-    assert sum(h["built"] for h in huts) == 11
+    assert sum(h["built"] for h in huts) == 17                    # every hut built (M6)
     assert {o["id"] for o in sc["objects"] if o["kind"] == "sign"} == {f"sign-{t}" for t in N.TOPICS}
     assert {(e["from"], e["to"]) for e in sc["edges"]} == {(e["from"], e["to"]) for e in N.edges()}
     for o in sc["objects"]:
@@ -51,7 +51,7 @@ def test_a_room_has_terms_sliders_doors_and_the_section(app):
     assert {d["id"] for d in r["feeds"]} == {e["to"] for e in N.edges() if e["from"] == "mortality"}
     assert r["section"].startswith("<h4>A7.") and "**" not in r["section"]
     assert r["views"] == [{"id": "main", "title": ""}] and r["person"]
-    assert get(app, "/api/rules/wage")["later"]
+    assert get(app, "/api/rules/wage")["views"] == [{"id": "wage", "title": "Wage and skill"}]
 
 
 def test_the_curve_follows_the_sliders_and_ignores_other_keys(app):
@@ -66,7 +66,7 @@ def test_the_curve_follows_the_sliders_and_ignores_other_keys(app):
 
 
 def test_errors_are_plain_sentences(app):
-    for path, status in (("/api/rules/nope", 404), ("/api/rules/wage/curve", 409),
+    for path, status in (("/api/rules/nope", 404), ("/api/rules/mobility/curve", 409),
                          ("/api/rules/fatigue/curve?D=abc", 400), ("/api/rules/fatigue/x", 404)):
         with pytest.raises(ApiError) as e:
             app.handle("GET", path)

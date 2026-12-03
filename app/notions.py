@@ -10,8 +10,10 @@ Entry fields:
   terms {key: symbol in the Terms list}, inputs / outputs (variables of VARS),
   systems (modules of src/lifesim/systems whose READS / WRITES must contain them),
   params [Param] (config keys, slider ranges), states [State] (a person's or household's state),
-  curves {view: function(cfg, values) -> board}, person(row, cfg) -> what a real person sets.
-A board is {"x": [...], "xlabel", "ylabel", "series": [{"label", "y": [...]}], "xlog", "ymax", "lines"}.
+  curves {view: function(cfg, values) -> board}, person(row, cfg) -> what a real person sets,
+  board (a room drawn from the run instead of a curve: "matrix" = the mobility matrix, B5).
+A board is {"x": [...], "xlabel", "ylabel", "series": [{"label", "y": [...]}], "xlog", "ylog", "ymax",
+"lines", "stack", "colors"}.
 """
 from __future__ import annotations
 
@@ -27,7 +29,7 @@ from . import ROOT
 from lifesim import genetics  # noqa: E402  (src/ is on the path, see app/__init__.py)
 from lifesim.config import load as load_config  # noqa: E402
 from lifesim.state import GI, T  # noqa: E402
-from lifesim.systems import births, education, labor, market, mortality, pairing  # noqa: E402
+from lifesim.systems import births, education, labor, lifecycle, market, mortality, needs, pairing, spending  # noqa: E402
 from lifesim.systems.happiness import happiness, satisfactions  # noqa: E402
 from lifesim.systems.weights import security_satisfaction  # noqa: E402
 
@@ -90,6 +92,7 @@ class Notion:
     curves: dict = field(default_factory=dict)      # view name -> function(cfg, values)
     person: object = None                          # function(row, cfg) -> {"states", "x", "view", "say"}
     later: str = ""                                # why there is no curve yet
+    board: str = ""                                # a room drawn from the run's digest ("matrix")
 
 
 # ------------------------------------------------------------------ helpers
@@ -254,6 +257,111 @@ def genes_child_curve(cfg, v):
                  bars=True, note="20 000 children drawn by the model's own inherit()")
 
 
+def wage_curve(cfg, v):
+    S_ = np.linspace(0, 1, 101)
+    e, E = S(v, "e", 1.0), S(v, "E", 0.0)
+    names = {0: "no diploma", 1: "secondary", 2: "higher"}
+    main = (f"diploma level E = {E:g}" if E not in names else names[int(E)], labor.wage(cfg, S_, E, e))
+    also = [(names[k], labor.wage(cfg, S_, k, e)) for k in names if k != E]
+    return board(S_, [main, *also], "skill S", "wage, coins a day")
+
+
+def skill_path(cfg, e, I, S0):
+    """S each year from 18 to R at constant effort: the work system's daily step S += dS/dt / 365."""
+    ages = np.arange(int(cfg.life.adult_age), int(cfg.life.R) + 1)
+    S_, out = float(S0), [float(S0)]
+    for _ in ages[1:]:
+        for _ in range(365):
+            S_ = min(1.0, max(0.0, S_ + labor.skill_rate(cfg, S_, e, I) / 365.0))
+        out.append(S_)
+    return ages, np.array(out)
+
+
+def skill_curve(cfg, v):
+    e, I = S(v, "e", 0.7), S(v, "I", 0.5)
+    ages, path = skill_path(cfg, e, I, S(v, "S0", float(cfg.skill.S0)))
+    lines = []
+    if float(cfg.skill.alpha) == 0:
+        lines = [{"y": float(labor.skill_star(cfg, e, I)), "label": "S*: where skill settles"}]
+    return board(ages, [("skill S", path)], "age", "skill S", ymax=1.0, xint=True, lines=lines)
+
+
+def hunger_path(cfg, phi, h0, days=60):
+    """Hunger after eating, day by day, for someone fed a share phi of a day of food each day (A3)."""
+    h, out = np.array([float(h0)]), []
+    for _ in range(days + 1):
+        out.append(float(h[0]))
+        h = needs.hunger_fed(cfg, needs.hunger_rise(cfg, h), np.array([float(phi)]))
+    return np.arange(days + 1), np.array(out)
+
+
+def hunger_curve(cfg, v):
+    days, h = hunger_path(cfg, S(v, "phi", 0.8), S(v, "h0", 0.0))
+    return board(days, [("hunger after eating", h)], "day", "hunger h", xint=True, ymax=1.0,
+                 lines=[{"y": 1.0, "label": "1: a day of food missed"},
+                        {"y": float(cfg.needs.h_starve), "label": "h_starve: starving"}])
+
+
+def household(cfg, v, M):
+    """One household on the spending board: n members (two adults at most), every trait 0.5 but
+    patience P, desire and altruism genes 0 (= 0.5), each member one day hungry (h = r_h)."""
+    n = max(1, int(round(S(v, "n", 3))))
+    tr = traits(n, P=S(v, "P", 0.5))
+    mem = {"traits": tr, "genome": np.zeros((n, len(GI))), "adult": np.arange(n) < 2,
+           "h": np.full(n, float(cfg.needs.r_h))}
+    return spending.one_household(cfg, M, mem, S(v, "K", 600.0), S(v, "a", 200.0), S(v, "p_food", 1.0))
+
+
+SPEND_M = np.logspace(0, 3, 49)                     # money of the day M, 1 to 1000 coins
+
+
+def spending_curve(cfg, v):
+    days = [household(cfg, v, M) for M in SPEND_M]
+    share = lambda k: np.array([d[k] / M for d, M in zip(days, SPEND_M)])  # noqa: E731
+    return board(SPEND_M, [("food", share("food")), ("comfort", share("comfort")), ("money kept", share("keep"))],
+                 "money of the day M (coins)", "share of the money", xlog=True, ymax=1.0, stack=True,
+                 colors=["food", "wood", "money"])
+
+
+def lambda_curve(cfg, v):
+    lam = np.array([household(cfg, v, M)["lam"] for M in SPEND_M])
+    return board(SPEND_M, [("value of money λ", lam)], "money of the day M (coins)", "value of money λ",
+                 xlog=True, ylog=True)
+
+
+def gift_curve(cfg, v):
+    a = np.linspace(0, 1, 101)
+    money, goods = lifecycle.leaving_gift(a, S(v, "M", 50.0), S(v, "K", 1000.0), max(1.0, round(S(v, "n", 4))))
+    return board(a, [("goods given (K / n share)", goods), ("money given (M / n share)", money)],
+                 "parents' altruism ᾱ", "gift to the leaver, coins")
+
+
+def kept_money(cfg, v, age, alpha):
+    """Money a household keeps at value of money λ (A5, A13): one adult parent of this age and
+    n - 1 children weighted ᾱ; a kept coin goes to the children with probability π(age)."""
+    n = max(1, int(round(S(v, "n", 4))))
+    tr = traits(n)
+    adult = np.arange(n) < 1
+    om_h, om_c, om_s, g_d = spending.household_terms(cfg, tr, np.zeros((n, len(GI))), adult,
+                                                     np.zeros(n, dtype=np.int64), np.array([float(n)]))
+    pi = spending.death_within_year(cfg, np.asarray(age, float))
+    out = []
+    for p in np.atleast_1d(pi):
+        C = spending._prep(np.array([float(n)]), np.array([S(v, "K", 1000.0)]), np.array([200.0]), om_h, om_c, om_s,
+                           g_d, cfg, None, np.array([1.0 + alpha * (n - 1)]), np.array([alpha * p]))
+        out.append(spending._alloc(np.array([S(v, "lam", 0.1)]), C, np.zeros(n), np.zeros(n, dtype=np.int64),
+                                   np.where(adult, 1.0, alpha))[2][0])
+    return np.array(out)
+
+
+def saving_curve(cfg, v):
+    ages = np.arange(18, 101)
+    alpha = S(v, "alpha", 0.5)
+    return board(ages, [("money kept m′", kept_money(cfg, v, ages, alpha)),
+                        ("if the children did not count (ᾱ = 0)", kept_money(cfg, v, ages, 0.0))],
+                 "the parent's age", "money kept m′, coins", xint=True)
+
+
 # ------------------------------------------------------------------ real people on the board
 def sig(g):
     return float(1 / (1 + math.exp(-g)))
@@ -303,6 +411,41 @@ def person_love(r, cfg):
             "say": f"{who(r)}: wealth gene β = {r['g_b_wealth']:.2f}, pickiness θ = {r['g_theta']:.2f}."}
 
 
+def person_wage(r, cfg):
+    return {"states": {"e": r["effort_mean"], "E": r["edu"]}, "x": r["skill"],
+            "say": f"{who(r)}: skill {r['skill']:.2f}, diploma level {int(r['edu'])}, effort {r['effort_mean']:.2f}, "
+                   f"wage {r['wage_mean']:.2f} coins a day."}
+
+
+def person_skill(r, cfg):
+    start = float(cfg.skill.S0) + float(cfg.education.s_E) * r["edu"]
+    return {"states": {"e": r["effort_mean"], "I": r["I"], "S0": start}, "x": r["age"],
+            "say": f"{who(r)}: skill {r['skill']:.2f} now; the curve starts at {start:.2f} at 18 and keeps "
+                   f"this year's effort {r['effort_mean']:.2f}, intelligence {r['I']:.2f}."}
+
+
+def person_hunger(r, cfg):
+    return {"states": {"h0": r["hunger_mean"]}, "x": 0,
+            "say": f"{who(r)}: mean hunger {r['hunger_mean']:.2f} this year; the curve starts there."}
+
+
+def person_spending(r, cfg):
+    n = max(1.0, r["n_hh"])
+    M = r["money_hh"] + r["hh_income_year"] / 365.0
+    return {"view": "engel", "states": {"n": n, "K": r["K_pc"] * n, "a": r["aspiration"]}, "x": M,
+            "say": f"{who(r)}: a household of {int(n)}, about {M:.1f} coins on a day (money kept + a day's income), "
+                   f"possessions {r['K_pc'] * n:.0f}, λ = {r['lambda_mean']:.3f}."}
+
+
+def person_gifts(r, cfg):
+    n = max(1.0, r["n_hh"])
+    a = sig(r["g_altruism"])
+    return {"view": "gift", "states": {"alpha": a, "M": r["money_hh"], "K": r["K_pc"] * n, "n": n,
+                                       "lam": r["lambda_mean"]}, "x": a,
+            "say": f"{who(r)}: altruism {a:.2f}, a household of {int(n)} with {r['money_hh']:.0f} coins and "
+                   f"{r['K_pc'] * n:.0f} in possessions."}
+
+
 def person_genes(r, cfg):
     return {"view": "trait", "states": {}, "x": r["g_I"],
             "say": f"{who(r)}: intelligence gene {r['g_I']:.2f}, so intelligence {r['I']:.2f}."}
@@ -319,12 +462,21 @@ NOTIONS = [
            rf"\max \sum_i \ln {t('H', 'H_i')} \;\text{{s.t.}}\; {t('pf', 'p_{food}')} \sum_i {t('f', 'f_i')} + {t('pc', 'p_c')}\,{t('c', 'c')} + {t('mp', "m'")} = {t('M', 'M')} \;\Rightarrow\; {t('lam', r'\lambda')}",
            {"H": "H_i", "pf": "p_food", "f": "f_i", "pc": "p_c", "c": "c", "mp": "m'", "M": "M", "lam": "λ"},
            ["money", "possessions", "aspiration", "hunger", "traits", "price"], ["lambda", "possessions", "hunger", "money"],
-           ["spending"], later="its curve needs a one-household version of the spending solver (M6)"),
+           ["spending"],
+           params=[P_("needs.N_sec", "N_sec", 1, 120), P_("needs.s_floor", "s_floor", 0, 1),
+                   P_("needs.delta_K", "δ_K", 0.0005, 0.01, True), P_("prices.p_comfort", "p_c", 0.2, 3)],
+           states=[ST("n", "n", "members of the household", 3, 1, 8), ST("K", "K", "possessions of the household", 600, 0, 5000),
+                   ST("a", "a", "aspiration", 200, 0, 1000), ST("p_food", "p_food", "food price today", 1.0, 0.2, 4.0),
+                   ST("P", "P", "patience", 0.5, 0, 1)],
+           curves={"engel": spending_curve, "lambda": lambda_curve}, person=person_spending),
     Notion("wage", "Wage", "money", (SEC, "## A6."),
            "The outside economy pays a wage that grows with skill, diplomas and effort.",
            rf"{t('w', 'w')} = {t('w0', 'w_0')}\,(1 + {t('kS', r'\kappa_S')} {t('S', 'S')} + {t('kE', r'\kappa_E')} {t('E', 'E')})(0.5 + 0.5\,{t('e', 'e')}),\quad {t('w0', 'w_0')} = {t('Phi', r'\Phi')}\, {t('p0', 'p_0')}",
            {"w": "w", "w0": "w₀", "kS": "κ_S", "S": "S", "kE": "κ_E", "E": "E", "e": "e", "Phi": "Φ", "p0": "p₀"},
-           ["skill", "effort"], ["wage", "money"], ["work"], later="the wage is computed inside the work system; its pure function comes in M6"),
+           ["skill", "effort", "diploma"], ["wage", "money"], ["work"],
+           params=[P_("economy.Phi", "Φ", 0.5, 5), P_("economy.kappa_S", "κ_S", 0, 3), P_("education.kappa_E", "κ_E", 0, 1)],
+           states=[ST("e", "e", "effort", 1.0, 0, 1), ST("E", "E", "diploma level", 0, 0, 2)],
+           curves={"wage": wage_curve}, person=person_wage),
     Notion("security", "Security and savings", "money", (SEC, "## A4."),
            "Money kept feels like security, counted in days of food per member; with nothing saved one still feels half safe.",
            rf"{t('ss', 's_s')} = 1 - (1 - {t('sf', 's_{floor}')})\, e^{{-{t('m', 'm')} / ({t('n', 'n')}\, {t('mref', 'm_{ref}')})}},\quad {t('mref', 'm_{ref}')} = {t('Nsec', 'N_{sec}')}\, {t('pf', 'p_{food}')}",
@@ -337,13 +489,16 @@ NOTIONS = [
            "Not a rule but a measure: how much a child's wealth fifth depends on the parents'.",
            rf"{t('P', 'P_{qr}')} = \Pr(\text{{child in fifth }} r \mid \text{{parents in }} q),\quad \text{{memory}} = {t('mem', r'-1/\ln \lambda_2')},\ {t('l2', r'\lambda_2')}",
            {"P": "P_qr", "mem": "−1 / ln λ₂", "l2": "λ₂"},
-           ["money", "possessions"], [], [], later="mobility is measured on runs; its sheet comes with The years (M6, M10)"),
+           ["money", "possessions"], [], [], board="matrix"),
     # ---- Body
     Notion("hunger", "Hunger and food", "body", (SEC, "## A3."),
            "Hunger rises every day and food brings it down; missed days pile up as a deficit.",
-           rf"{t('h', 'h')} \leftarrow \max\big(0,\ \min({t('hmax', 'h_{max}')}, {t('h', 'h')} + {t('rh', 'r_h')}) - {t('u', 'u')}\, {t('f', 'f')}\big)",
-           {"h": "h", "hmax": "h_max", "rh": "r_h", "u": "u", "f": "f"},
-           ["hunger"], ["hunger"], ["needs"], later="hunger's daily path needs a one-household test tube (M6, T6)"),
+           rf"{t('h', 'h')} \leftarrow \max\big(0,\ \min({t('hmax', 'h_{max}')}, {t('h', 'h')} + {t('rh', 'r_h')}) - {t('u', 'u')}\, {t('f', 'f')}\big),\quad \text{{starving if }} {t('h', 'h')} \ge {t('hs', 'h_{starve}')}",
+           {"h": "h", "hmax": "h_max", "rh": "r_h", "u": "u", "f": "f", "hs": "h_starve"},
+           ["hunger"], ["hunger"], ["needs"],
+           params=[P_("needs.r_h", "r_h", 0.05, 1), P_("needs.h_max", "h_max", 1, 10), P_("needs.h_starve", "h_starve", 0.2, 2)],
+           states=[ST("phi", "φ", "share of a day of food eaten each day", 0.8, 0, 1.5), ST("h0", "h₀", "hunger on the first day", 0.0, 0, 5)],
+           curves={"share": hunger_curve}, person=person_hunger),
     Notion("fatigue", "Fatigue and rest", "body", (SEC, "## A3."),
            "Work and care tire, rest heals: a constant effort leads to a steady fatigue, and efforts that would exhaust are not allowed.",
            rf"{t('Fs', 'F^*')} = \frac{{{t('fw', 'f_{work}')}}}{{{t('rr', 'r_{rest}')}}}\; {t('k', 'k')}\,({t('e', 'e')} + {t('t', 't')}),\quad {t('k', 'k')} = {t('k0', 'k_0')}\,(1.5 - {t('D', 'D')})",
@@ -406,10 +561,13 @@ NOTIONS = [
            curves={"main": children_curve}, person=person_children),
     Notion("gifts", "Gifts and bequests", "family", (SEC, "## A13."),
            "Altruistic parents give their children a share when they leave home and keep more money as death comes closer.",
-           rf"\text{{gift}} = {t('al', r'\bar\alpha')} \cdot {t('m', 'M / n')},\ {t('al', r'\bar\alpha')} \cdot {t('K', 'K / n')};\quad {t('mp', "m'")} \text{{ grows with }} {t('pi', r'\pi')}",
-           {"al": "ᾱ", "m": "M / n", "K": "K / n", "pi": "π", "mp": "m'"},
+           rf"\text{{gift}} = {t('al', r'\bar\alpha')} \cdot {t('m', 'M / n')},\ {t('al', r'\bar\alpha')} \cdot {t('K', 'K / n')};\quad {t('mp', "m'")} \text{{ grows with }} {t('ap', r'\bar\alpha\pi')}",
+           {"al": "ᾱ", "m": "M / n", "K": "K / n", "ap": "ᾱπ", "mp": "m'"},
            ["genome", "money", "possessions"], ["money", "possessions"], ["lifecycle"],
-           later="gifts are handed over inside the life-cycle system; their pure function comes in M6"),
+           states=[ST("alpha", "ᾱ", "parents' altruism", 0.5, 0, 1), ST("M", "M", "money of the household", 50, 0, 1000),
+                   ST("K", "K", "possessions of the household", 1000, 0, 10000), ST("n", "n", "members of the household", 4, 2, 8),
+                   ST("lam", "λ", "the household's value of money", 0.1, 0.003, 3, True)],
+           curves={"gift": gift_curve, "saving": saving_curve}, person=person_gifts),
     # ---- Learning
     Notion("effort", "Work effort", "learning", (SEC, "## A6."),
            "Each worker picks the effort with the best mix of money, future skill, joy and fatigue: the poor value a coin more, so they work harder.",
@@ -425,7 +583,11 @@ NOTIONS = [
            "Skill grows with effort and fades when one coasts: use it or lose it.",
            rf"\frac{{d{t('S', 'S')}}}{{dt}} = {t('L', 'L')}\, S^{{{t('al', r'\alpha')}}}\, {t('e', 'e')}\,(1 - S) - {t('dS', r'\delta_S')}\,(1 - e)\, S,\quad {t('L', 'L')} = {t('L0', 'L_0')}\,(0.5 + {t('I', 'I')})",
            {"S": "S", "L": "L", "al": "α", "e": "e", "dS": "δ_S", "L0": "L₀", "I": "I"},
-           ["effort", "traits"], ["skill"], ["work"], later="skill's path over a career needs its pure function (M6)"),
+           ["effort", "traits"], ["skill"], ["work"],
+           params=[P_("skill.L0", "L₀", 0.05, 1), P_("skill.alpha", "α", 0, 1), P_("skill.delta_S", "δ_S", 0.05, 1)],
+           states=[ST("e", "e", "effort", 0.7, 0, 1), ST("I", "I", "intelligence", 0.5, 0, 1),
+                   ST("S0", "S₀", "skill at 18", 0.1, 0, 1)],
+           curves={"career": skill_curve}, person=person_skill),
     Notion("school", "School", "learning", (SEC, "## A14."),
            "Parents pay tuition if the child's future wage is worth it to them; a student passes each year with a chance set by intelligence.",
            rf"{t('Pp', 'P_{pass}')} = \sigma\!\left(\frac{{{t('I', 'I')} - {t('Ith', 'I_{th}')}}}{{{t('sp', 's_{pass}')}}}\right),\quad {t('dU', r'\Delta U_E')} = {t('al', r'\bar\alpha')}\, {t('lb', r'\bar\lambda')}\, {t('kE', r'\kappa_E')} w_0 \bar e\, A - {t('lam', r'\lambda')}\, {t('cE', 'c_E')}\, A - \dots",
@@ -487,7 +649,10 @@ def column_topic(col: str) -> str:
 def columns(notion: Notion) -> list[str]:
     """The logged columns that belong to a rule (B2, B3, B4)."""
     return [c for c, (_, _, owner) in COLUMNS.items() if owner == notion.id]
-VIEW_TITLES = {"main": "", "pass": "Passing a year", "enrol": "Enrolling", "trait": "Gene → trait", "child": "A couple's children"}
+VIEW_TITLES = {"main": "", "pass": "Passing a year", "enrol": "Enrolling", "trait": "Gene → trait", "child": "A couple's children",
+               "wage": "Wage and skill", "career": "A career", "share": "Eating a share of one's need",
+               "engel": "Where the money goes", "lambda": "Value of money", "gift": "Leaving home",
+               "saving": "Saving for the children"}
 
 
 # ------------------------------------------------------------------ edges and texts
