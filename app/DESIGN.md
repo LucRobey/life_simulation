@@ -192,6 +192,8 @@ topic edge `.topic-money` … `.topic-genes`), `.inside` (room, `.room`) with `.
 `.roomgrid`, `.doors`/`.door`, `.bb` (blackboard, `.term`), `.verdict` (`.ok`, `.no`), `.chips`,
 `canvas.signpegs` + `.knobs`, `.nextrow`, `.hide`. Characters that live on them are drawn by
 `toy.js` (`branch`, `climber`, `rider`, `carrier`, `blackboardTeacher`).
+Added in M2: `table.plain` (a room's table of numbers, `td.n` right-aligned figures) and
+`button.row` (a list row that opens what it names).
 `tests/test_app_kit.py` fails if a `base.css` class or a `toy.js` export is missing from the style guide.
 **A page that needs a new component adds it to `base.css` and the style guide; it does not
 style things locally.**
