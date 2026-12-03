@@ -23,5 +23,15 @@ want to change the app each time runs change. The owner chose from a menu of 42 
 - `docs/APP.md` §8 (sections, views, panels), §9 (old room specs, now panel specs), §10 (new
   build order: Theory comes right after the shell).
 - New pieces to build: `app/notions.py` for all 17 notions, `app/panels/`, `config/views.yaml`,
-  `analysis/insights.py` and `analysis/detectors/`, `app/static/lib/shapes.js`.
+  `analysis/digest.py` and `analysis/detectors/`, `app/static/lib/shapes.js`.
 - Panels T5 (ripple) and T6 (one household in a test tube) need a MODEL.md spec before code.
+
+## Amended after an independent review (same day)
+A reviewer agent found the plan too big and its order wrong for the owner's priorities. Kept:
+- **Version 0 = Theory + Genes + over time** (M0–M3 in `docs/APP.md` §10); launch, delete,
+  Gazette, Atlas and games come later.
+- **Precompute at run end** (`analysis/digest.py`): a long run takes ~36 s to read cold.
+- **Hypothesis tests are the main detectors** (verdict, effect size, against drift and seeds).
+- **No copied prose in the registry:** the notion sheet reads its text from MODEL.md.
+- Owner: the app replaces every old page; old runs deleted (only v1.7 kept); English; baseline later.
+- Still open: KaTeX, household logging for Z5, the four headline numbers (APP.md §12).

@@ -52,10 +52,20 @@ It is a tool for the owner on his own machine. No accounts, no internet, no depl
   read when the owner opens that run.
 - **Every number is a parameter.** App settings (port, workers, burn-in, cache size…) live in
   `config/app.yaml`, mirrored in a new section of `docs/PARAMETERS.md`.
-- **Keep previous behavior working.** `analysis/report.py`, `replay.py`, `sea.py` keep working
-  from the command line. The app links to their output; it does not replace them yet.
+- **The app replaces every old page** (owner, 2026-12-03): `analysis/report.py`, `replay.py`,
+  `sea.py`, `pages/model_page.py`, `pages/life_page.py`, `pages/life_v2.py`. Port their logic
+  into panel functions (reuse, do not rewrite), then delete the old page in the milestone where
+  its last panel exists. Until then they keep working from the command line.
+- **Precompute at the end of a run, not per click.** Reading a long run's yearly table cold
+  takes ~36 s and ~370 MB. So `analysis/digest.py` runs once at the end of each run and writes
+  small files in `runs/<id>/digest/`: per-year quantiles of every yearly column (overall and by
+  wealth fifth, age group, generation), the mobility matrix per era, gene trajectories and
+  selection numbers, the hypothesis results and the insight cards. Panels read the digest; only
+  Zoom panels (one person, one family) read the raw logs.
 - **No build step.** Plain HTML, CSS and JavaScript modules served as static files. Charts are
   hand-drawn SVG or canvas, as in `analysis/replay/template.html`. No CDN (the app works offline).
+  Equations are typeset with KaTeX if the owner approves it (files copied once into
+  `app/static/vendor/katex/`); until then they are shown as text.
 
 ---
 
@@ -83,7 +93,7 @@ app/
   catalog.py               scans runs/, builds runs -> worlds -> experiments (section 4)
   runstore.py              lazy access to one run (wraps analysis.load.Run), LRU cache, per-run JSON cache
   jobs.py                  queue of runs to launch; one subprocess per run (section 6)
-  trash.py                 delete, restore, empty trash, protected runs (section 7)
+  trash.py                 delete, restore, empty trash (section 7)
   notions.py               notion registry: equations, parameters, curves, columns, home-grid texts (§8.5)
   panels/                  one module per section; each panel is panel(ctx) -> list of shapes (§8.3)
     theory.py  bigpicture.py  zoom.py  patterns.py  runs.py  play.py
@@ -97,7 +107,7 @@ app/
 analysis/
   summary.py               writes summary.json for one run (new, section 4.2)
   names.py                 deterministic names for people (new, section 9.3)
-  insights.py              runs the detectors, writes insights.json (new, §8.5)
+  digest.py                runs at the end of a run: precomputed series, genes, hypothesis tests, insight cards (new, §1, §8.5)
   detectors/               one module per detector (new, §8.5)
 config/views.yaml          sections -> views -> panel ids (new, §8.2)
 tests/
@@ -204,8 +214,9 @@ recomputed from the run folders, so a folder copied in by hand just appears.
    of §4.2 (not the copied `meta` fields), compute the z-score of each run across the world's
    runs; the typical run minimises the sum of squared z-scores (observables with zero spread
    or nulls are skipped). With fewer than 3 runs: the lowest seed.
-7. **Comparable** = `version` equals the current `sim.VERSION`. Other runs are kept, in a
-   collapsed "older model versions" section.
+7. **Comparable** = `version` equals the current `sim.VERSION`. The app shows only comparable
+   runs. Older ones are listed in one line ("12 runs from older model versions, 1.4 GB") with
+   a button that sends them to the trash: the owner does not keep old runs (2026-12-03).
 
 ---
 
@@ -215,7 +226,7 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 
 | Method and path | Returns or does |
 |---|---|
-| `GET /catalog` | experiments → worlds → runs, each run with its summary, flags (`protected`, `logs_deleted`, `comparable`, `typical`), disk size |
+| `GET /catalog` | experiments → worlds → runs, each run with its summary, flags (`logs_deleted`, `comparable`, `typical`), disk size |
 | `POST /runs/<id>/summarise` | computes `summary.json` |
 | `GET /runs/<id>/overview` | yearly series for the run page: population, mean H, Gini, food price (one point per year, from `daily` and `yearly`) |
 | `GET /runs/<id>/views` | which classic views exist (`report/report.html`, `replay.html`, `sea.html`); `POST /runs/<id>/views/<name>` builds one by calling the existing script's `build`/`main` |
@@ -236,7 +247,6 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /params` | the launch form: sections, keys, default values, types, help text |
 | `POST /jobs` | queue runs (§6); `GET /jobs` lists them with progress; `POST /jobs/<id>/cancel` |
 | `POST /runs/<id>/delete` | body `{"mode": "logs" \| "all"}` (§7) |
-| `POST /runs/<id>/protect` | body `{"protected": true \| false}` |
 | `GET /trash`, `POST /trash/<name>/restore`, `POST /trash/empty` | §7 |
 
 `runstore.py` keeps at most `server.open_runs` `Run` objects in memory and writes each room's
@@ -303,12 +313,10 @@ these runs cannot be reproduced exactly later") and still allows the launch.
   `runs/_trash/<run_id>__<timestamp>/` (same structure). `restore` moves them back (for a
   `logs` deletion, it merges the files back and clears the flag). `empty` erases the trash
   for good, after a confirmation that states the number of runs and the size.
-- **Protected runs.** A run is protected when (a) its id appears in any `findings/F-*.md`
-  (search for `runs/<id>`, and expand the notation `runs/name_s{42,7,11}` used there), or
-  (b) the owner protected it (an empty file `runs/<id>/.protected`). A protected run cannot
-  be deleted until the owner unprotects it; for case (a) the dialog names the finding.
+- No protection rule: a finding records the commit, seed and config, which is enough to run
+  it again.
 - Bulk actions in the Library: select several runs, or "all scratch runs", "all runs of an
-  older model version", "all non-typical seeds of this world (logs only)".
+  older model version".
 - The Library shows disk use per run, per world, in the trash, and in total.
 
 ---
@@ -405,7 +413,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | Z7 | Casting | families and people picked by detectors, each with why | insights | §9.3 |
 | Z8 | Two fates | two people or families with similar starts and different ends, aligned by age | yearly | — |
 | Z9 | Search | anyone by name or id | names | §9.3 |
-| P1 | Gene fate board | each gene's mean against the drift funnel, z-score, Price split selection / transmission | `analysis/evolution.py` | MODEL C1 |
+| P1 | Gene fate board | each gene's mean against the drift funnel, z-score, Price split selection / transmission, and the joint selection gradients (surviving children regressed on all genes at once, Lande–Arnold) | `analysis/evolution.py` | MODEL C1 |
 | P2 | Fitness landscape | surviving children against each trait (binned), per era; 2-trait map | yearly + births | — |
 | P3 | Winners by criterion | characters with most descendants vs most wealth vs most happiness | yearly | MODEL C5.5 |
 | P4 | Relation explorer | any two columns → binned curve or scatter, any years or group | yearly | — |
@@ -435,20 +443,26 @@ ANALYSIS.md (mobility matrix, λ₂), not a rule.
 The owner does not want to change the app each time a run changes. Rule: **the app never
 knows anything specific to a run.** It reads three things.
 
-1. **Notion registry** (`app/notions.py`): per notion `id, title, topic, model_section,
-   equation, words, terms {symbol: meaning}, params [config keys], inputs, outputs,
-   curve(cfg, sliders)`, optional `prediction(cfg)` for T7, `columns` (logged columns that
-   belong to it, for B2/B3/B4/P4), and `cells {T, B, Z, P}` (the home-grid texts).
-   New notion or new logged variable = one registry entry.
-2. **Insights** (`runs/<id>/insights.json`), written after each run by `analysis/insights.py`,
+1. **Notion registry** (`app/notions.py`, owner's choice 3a): structured facts only, per
+   notion `id, title, topic, model_section, equation (LaTeX), params [config keys], inputs,
+   outputs, curve(cfg, sliders)`, optional `prediction(cfg)` for T7, `columns` (logged columns
+   that belong to it, for B2/B3/B4/P4), and `cells {T, B, Z, P}` (the home-grid texts).
+   **No explanation is copied:** the sheet (T2) shows the text of the `model_section` read
+   from `MODEL.md` at request time, so the words live in one place. `curve` calls the
+   system's own pure function. New notion or new logged variable = one registry entry.
+2. **Insights** (`runs/<id>/digest/insights.json`), written after each run by `analysis/digest.py`,
    which runs every detector of `analysis/detectors/` (one module per detector). A card is
    `{id, detector, detector_version, title, text, why, score, notions, lens, shape, data,
    links}`; `why` says in one line how it was selected; `score` ∈ [0, 1] orders the feed.
    New detector = new cards, no app change. The run card has a "re-analyse" button, and the
-   job queue runs `summary.py` then `insights.py` after each run.
-   First detectors: the casting finders of `analysis/stories.py` (Z7), a gene beating drift
-   (`evolution.py`), records and Gazette rules (B7), a correlation that changed over
-   generations (P7), the hypotheses (P6).
+   job queue runs `summary.py` then `digest.py` after each run.
+   **First and main detectors: the hypothesis tests.** Each prediction of `ANALYSIS.md`
+   (1–9) and `MODEL.md` C5 (1–6) becomes one function returning a verdict (supported /
+   refuted / not testable in this run), an effect size, its size against drift and, when a
+   world has several seeds, against the seed spread, and a shape to draw it (P6, and P5 for
+   the strongest). Start with C5 (evolution), then ANALYSIS 1 and 5. Then: the casting
+   finders of `analysis/stories.py` (Z7), records and Gazette rules (B7), correlations that
+   changed over generations (P7). All of this is written by `digest.py` (§1).
 3. **Shapes** (`app/static/lib/shapes.js`): the only drawing code for data, on top of
    `toy.js`: `curve_sliders`, `line_band`, `strip_hist`, `heatmap`, `binned_scatter`,
    `tree`, `river`, `life_timeline`, `table`, `text_card`. Every panel and every insight card
@@ -496,7 +510,7 @@ the current commit differs from the run's commit).
 The catalog as a tree: experiments → worlds → runs, then "other worlds", "scratch", "older
 model versions". Per world: label, number of seeds, mean ± spread of four headline numbers
 (population, Gini of wealth, mean happiness, λ₂). Per run: seed, years, date, size, flags,
-buttons (open, protect, delete). Buttons: "New run", "Trash". A click on a world makes it the
+buttons (open, delete). Buttons: "New run", "Trash". A click on a world makes it the
 current world; a click on a run opens its page: identity card (version, commit, config diff),
 the overview series, and links to the rooms and to the classic views (report, village replay,
 La Mer des λ), built on demand.
@@ -571,7 +585,7 @@ workbench: sliders that redraw the curve.
   Each card says how the family was selected, in one line.
 - Search box: by name or id, anywhere in the run.
 
-**Done when:** on `runs/edu_s42` (600 years) the casting returns in under 10 s the first time,
+**Done when:** on `runs/fstable_s42` (300 years) the casting returns in under 10 s the first time,
 each family opens as a river, and every person's strand agrees with their yearly rows (test on
 `analysis/fake_run.py` output: ranks, birth and death years).
 
@@ -608,8 +622,7 @@ and every number printed can be recomputed from the logs (tests for three rules)
 - **Tipping points**: for a one-knob experiment with at least 6 values, mark the interval
   where the outcome changes by more than 3 seed-spreads between neighbours.
 
-**Done when:** the F-001 runs (`phi1.6`, `phi2.0`, `phi2.5`) appear as a one-knob experiment
-on Φ without any manual tagging, and a fresh 2×2 sweep launched from the form shows up as a
+**Done when:** a fresh 2×2 sweep launched from the form shows up as a
 heat map when its runs finish.
 
 ### 9.6 The Betting Book
@@ -667,22 +680,28 @@ Each milestone is useful alone, ends with green tests, a Work History entry and 
 Panels marked "needs a spec first" in §8.3 get their MODEL.md section, approved by the owner,
 before any code.
 
+**Version 0 (the first deliverable, owner 2026-12-03) = M0 to M3.** It already answers the
+owner's main wishes — the rules and their math, the genes, the society over time — on the
+reference run `runs/fstable_s42` (current model, default config, 300 years). Launching runs
+stays on the command line until M8.
+
 | # | Milestone | Contents | Commit areas |
 |---|---|---|---|
-| M0 | Foundations | `meta.json` gets `commit`, `dirty`, `created`; `analysis/summary.py`; `config/app.yaml` + PARAMETERS section; `app/catalog.py` with tests on fake runs | `code`, `analysis`, `test`, `spec` |
-| M1 | Shell and Runs | server, top bar, sections and views from `config/views.yaml`, topic buttons, `shapes.js` (first shapes), R1 library, R2 run card with B1 | `code` |
-| M2 | Theory core | notion registry for the 17 notions, home grid, T1, T2, T3 (expose missing pure functions from the systems) | `code` (+ `spec` if a system is refactored) |
-| M3 | Delete and launch | R4 trash, two modes, protected runs; R3 form, queue, progress, sweeps | `code` |
-| M4 | Insights pipeline | `analysis/insights.py`, first detectors, run in the queue, P5 insight feed | `analysis`, `code` |
-| M5 | Big picture | B2, B3, B4, B5, B8, B6 link | `code` |
-| M6 | Zoom | names, Z9, Z7, Z4, Z3, Z1, Z6, Z5, Z8, Z2 | `analysis`, `code` |
-| M7 | Patterns | P1, P2, P3, P4, P7, P8, then P6 | `analysis`, `code` |
-| M8 | Stories and worlds | B7 Gazette, B9 Atlas | `analysis`, `code` |
-| M9 | Theory, part 2 | T7, then T5 and T6 after their spec | `spec`, `code` |
-| M10 | Play | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
-| M11 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
+| M0 | Foundations | `meta.json` gets `commit`, `dirty`, `created`; `analysis/summary.py`; `analysis/digest.py` (first parts); `config/app.yaml` + PARAMETERS section; std-lib server, top bar, views from `config/views.yaml`, topic buttons, a run picker, first shapes | `code`, `analysis`, `test`, `spec` |
+| M1 | Theory core | registry, sheets (T2) with the MODEL.md text, sliders (T3), influence map (T1), home grid, for the notions whose pure function already exists: fatigue, effort, happiness, comfort, security, food price, mortality, children, school, love, genes | `code` |
+| M2 | Genes | P1 gene fate board (with joint gradients), Z2 breeding bench (`genetics.inherit`), P3 winners by criterion; digest: gene trajectories | `analysis`, `code` |
+| M3 | Over time | B1 run overview, B2 notion panels over time (from the digest); retire `report.py`'s overview tab | `code` |
+| M4 | Theory, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their sheets; mobility sheet; retire `model_page.py` | `spec`, `code` |
+| M5 | Hypotheses and insights | the hypothesis tests in the digest, P6 board, P5 feed | `analysis`, `code` |
+| M6 | Zoom | names, Z9, Z7, Z4, Z3, Z1, Z6, Z8 (Z5 waits for the owner, §12); retire `life_page.py`, `life_v2.py`, `replay.py` (B6 becomes a panel) | `analysis`, `code` |
+| M7 | Big picture and patterns, rest | B3, B4, B5, P2, P4, P7, P8; retire the rest of `report.py` and `sea.py` | `code` |
+| M8 | Runs | R1 library, R2 run card, R4 trash, R3 launch, queue, sweeps | `code` |
+| M9 | Stories and worlds | B7 Gazette; B8 and B9 Atlas once the 20-seed baseline exists (later, owner) | `analysis`, `code` |
+| M10 | Theory, part 2 | T7, then T5 and T6 after their spec | `spec`, `code` |
+| M11 | Play | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
+| M12 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
 
-Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `insights.json`) and
+Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `digest/`) and
 `README.md` (how to start the app) in the milestone that makes them true, not before.
 
 ---
@@ -698,12 +717,12 @@ Update `docs/ARCHITECTURE.md` (layout, `meta.json`, `summary.json`, `insights.js
 - What must be tested: catalog grouping and labels (two seeds → one world; one changed key →
   one experiment with the default as reference; older version → not comparable); typical seed;
   summary values against hand-computed numbers on a tiny table; delete `logs` then restore
-  gives back identical files; a protected run refuses deletion; a run id with `..` or a slash
+  gives back identical files; a run id with `..` or a slash
   is rejected; a queued job ends as a run with a summary; a cancelled job leaves no folder;
   names are stable for a given seed and id; river data matches the yearly rows; each Machine
   curve equals the model function it wraps.
 - After each milestone with a visible page, open it in the browser preview and check the
-  "Done when" lines of §9 on a real run (`runs/edu_s42` for long histories, `runs/_found_t`
+  "Done when" lines of §9 on a real run (`runs/fstable_s42` for long histories, `runs/_found_t`
   for a 5-year smoke test).
 
 ---
@@ -719,20 +738,21 @@ Zoom, Patterns, Runs, Play); home = notion × lens grid; every panel of §8.3 ex
 (later); all 17 notions × 4 lenses; preset views + topic buttons so a section never shows all
 its panels; runs write insights and the app only reads them.
 
-**Proposed here and used as defaults until the owner says otherwise:**
+**Answered by the owner after the review (2026-12-03):** version 0 = Theory + Genes + over
+time (§10); notion registry in Python with the explanation read from MODEL.md (§8.5); the app
+replaces every old page; old runs were deleted (only v1.7 runs kept), and the app shows only
+current-version runs; the 20-seed baseline comes later; interface in English.
+
+**Defaults until the owner says otherwise:**
 1. Standard-library server, no new dependency.
-2. Deletion goes through a trash; runs cited in findings are protected; "delete logs, keep
-   summary" is the preselected mode.
+2. Deletion goes through a trash, no protected runs.
 3. Surnames follow the father's line (to match the village replay). It is only a label.
-4. Interface text in English, all strings in one file per room so it can be switched to
-   French (the current report pages are in French).
-5. Build order of §10: Library, delete and launch first, then the Saga.
-6. Bets are stored in Git under `findings/bets.yaml`.
+4. Bets are stored in Git under `findings/bets.yaml`.
+5. Hypothesis tests start with MODEL.md C5, then ANALYSIS 1 and 5.
 
 **Open questions:**
-- Should the three-tab report, the village replay and La Mer des λ later become rooms of the
-  app, or stay as separate pages linked from the run page?
+- KaTeX (typeset equations): copy its files once into `app/static/vendor/katex/`?
+- Z5 "a household's year": add household-level logging (savings, child costs, gifts per
+  year: a spec change and more disk) or drop the panel?
 - Which outcomes are the four "headline numbers" of a world (now: population, Gini of
   wealth, mean happiness, λ₂)?
-- The baseline of `REPORTING.md` §4 (default config × 20 seeds of 150 years: about 2 h of
-  computing, so roughly 15 to 20 min on 8 workers) would give every number a "is this luck?" reading. Launch it once M3 works?
