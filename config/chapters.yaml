@@ -1,0 +1,92 @@
+# The chapters of the app (app/LAYOUT.md §1, D-018) and which object opens what (docs/APP.md §8.2).
+# Texts live here, not in the page code. Order = the order of the signs on the branch.
+# milestone: where the chapter is built (docs/APP.md §10); `built: false` shows the building site.
+# objects: the kinds of objects a chapter's scene may contain and what they open
+#   (depth: sheet | room; go: the chapter that explains it). Chapters not built yet have none.
+
+chapters:
+  - id: cover
+    sign: Cover
+    title: The story so far
+    question: Where were you?
+    todo: This is your world in its last year. Point at anything on the island, click it to read its numbers.
+    bridge: Start where every world starts, with its rules.
+    milestone: M2
+    built: true
+    objects:
+      - {kind: houses,    opens: {depth: sheet, go: years}}
+      - {kind: people,    opens: {depth: sheet, go: people}}
+      - {kind: graveyard, opens: {depth: sheet, go: years}}
+      - {kind: trees,     opens: {depth: sheet, go: years}}
+      - {kind: board,     opens: {depth: sheet}}
+
+  - id: rules
+    sign: Chapter 1
+    title: The rules
+    question: What did you decide, and what does each rule do alone?
+    todo: Nobody lives here yet. Each hut will be a rule, and the paths will show what feeds what.
+    bridge: These rules say nothing about rich and poor. Put people under them and see.
+    milestone: M3
+    built: false
+    soon: one hut per rule on an empty meadow; inside each hut, its equation on a blackboard and its curve, with sliders.
+
+  - id: worlds
+    sign: Chapter 2
+    title: A new world
+    question: Which world do you put under these rules?
+    todo: Each island will be a world and each house a run. Until then, pick a world from the chip under the signs.
+    bridge: The houses are up. Now let the years pass.
+    milestone: M9
+    built: false
+    soon: the sea of worlds, one islet per world and one house per run; launching a run builds a house.
+
+  - id: years
+    sign: Chapter 3
+    title: The years
+    question: What did the whole society do, year after year?
+    todo: The village will follow the year of the time bar; its places will open the series.
+    bridge: The whole society has a shape. Who lived inside it?
+    milestone: M4
+    built: false
+    soon: the village year by year, the time bar, the places (bakery, richest house, graveyard, square, school) and the notice board of every series.
+
+  - id: people
+    sign: Chapter 4
+    title: The people
+    question: What happened to this family, this life?
+    todo: The people alive in the chosen year will stand here; picking one up will show their life and their roots.
+    bridge: One life is a story. Is it a pattern?
+    milestone: M8
+    built: false
+    soon: a sample of the people alive that year, their lives, and the family roots under the lifted island.
+
+  - id: findings
+    sign: Chapter 5
+    title: The findings
+    question: What emerged, and is it real?
+    todo: Flags will be planted where each finding lives, with its verdict.
+    bridge: Some findings hold. What would a different rule do? Bet before you look.
+    milestone: M5
+    built: false
+    soon: flags for the findings (first on genes), the gene fate board and the winners by criterion.
+
+  - id: bets
+    sign: Chapter 6
+    title: The next bet
+    question: Guess first, then change a rule.
+    todo: You will draw your guess on a board before any result is shown.
+    bridge: The bet is written. Change a rule and start again.
+    milestone: M13
+    built: false
+    soon: the betting book, where you draw your trail before a peg hikes what the worlds really did.
+
+  - id: workbench
+    sign: Outside the story
+    title: My workbench
+    question: Your own charts, side by side.
+    todo: Boards pinned from any chapter will wait for you here.
+    bridge: Back to the story.
+    milestone: M4
+    built: false
+    bench: true
+    soon: a plain grid of the boards you pinned, and a form to draw a new chart.

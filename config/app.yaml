@@ -24,3 +24,10 @@ catalog:
   typical_min_runs: 3     # below this many summarised runs, the typical seed is the lowest seed
 gazette:
   years_per_issue: 10
+scene:
+  people_per_house: 40    # the cover: one house per this many people (at least one per wealth fifth)
+  people_per_peg: 40      # one peg per this many people
+  deaths_per_grave: 10    # one grave per this many deaths over the last grave_years
+  grave_years: 10
+  trees_max: 12           # trees = round(trees_max * mean happiness of the year)
+  house_sizes: [0.6, 1.6] # a fifth's mean wealth / everyone's mean wealth: below 0.6 hut, above 1.6 manor
