@@ -11,6 +11,7 @@ A local web app to see the rules, the results and the families of Life Sim, styl
 | [DESIGN.md](DESIGN.md) | every visual and interaction rule |
 | [CLAUDE.md](CLAUDE.md) | the hard rules and read order for agents |
 | [static/design/styleguide.html](static/design/styleguide.html) | living style guide (serve `app/static`, then open `/design/styleguide.html`) |
+| [static/design/playground.html](static/design/playground.html) | playground of fun ideas (village, storks, earthquake, sinking islands, tree-T titles…), exploration only |
 | [../docs/APP.md](../docs/APP.md) | what the app does: server, run catalog, rooms, milestones |
 
 See the style guide:

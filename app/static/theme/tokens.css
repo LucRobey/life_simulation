@@ -30,6 +30,11 @@
   --money:#e6b450; --food:#e3a45a; --love:#f28b82; --school:#8ab4f8; --work:#81c995;
   --happy-1:#8ab4f8; --happy-2:#a6c8f0; --happy-3:#f2d48a; --happy-4:#fbbc6a; --happy-5:#f28b82;
 
+  /* time of day, lights and particles (explored in design/playground.html) */
+  --sky-day:#cdeef3; --sky-dusk:#f6c9a8; --sky-night:#3a3f6b;
+  --sun:#ffd27a; --moon:#f4f1e6; --window-lit:#ffd98a; --firefly:#fff2a8;
+  --smoke:#f4efe8; --leaf-autumn:#e39b54; --fish:#f6a96b; --beak:#f2a65a;
+
   /* families (people only) */
   --fam-1:#f28b82; --fam-2:#fbbc6a; --fam-3:#8ab4f8; --fam-4:#c58af9;
   --fam-5:#81c995; --fam-6:#f6aea9; --fam-7:#78d9ec; --fam-8:#e6c36a;

@@ -36,6 +36,7 @@ app/
     theme/base.css       components
     lib/toy.js           drawing kit and mouse reactions
     design/styleguide.html   living style guide (check your page against it)
+    design/playground.html   exploration of silly ideas (not rules: promote what we keep)
     fonts/               Fredoka (to vendor; falls back to Nunito/Segoe UI until then)
   (server, catalog, rooms: see docs/APP.md §3, not built yet)
 ```

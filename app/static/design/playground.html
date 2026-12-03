@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wooden World: playground of silly ideas</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<style>
+/* Exploration page. Objects drawn here (leaves, birds, storks, clouds...) are NOT in toy.js yet:
+   the ideas we keep get promoted to toy.js + the style guide. Colors are tokens only. */
+.pg h1{font-size:var(--fs-3xl);font-weight:600;line-height:1.05}
+.lead{font-size:var(--fs-md);color:var(--ink-soft);max-width:820px;margin:var(--sp-3) 0 var(--sp-6)}
+.pg h2{font-size:var(--fs-2xl);font-weight:600;margin:var(--sp-8) 0 var(--sp-2)}
+.pg .why{color:var(--ink-soft);max-width:820px;margin-bottom:var(--sp-5)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.hero{grid-template-columns:1fr}}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:var(--sp-6)}
+.idea h3{font-size:var(--fs-lg);font-weight:600;margin:var(--sp-3) 0 4px}
+.idea p{font-size:14px;color:var(--ink-soft);margin-bottom:4px}
+.idea .where{font-size:var(--fs-xs);color:var(--label);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.idea .btns{display:flex;gap:8px;margin-top:8px}
+.try{display:inline-block;background:var(--coral);color:var(--on-accent);border-radius:var(--r-tag);padding:1px 8px;font-size:var(--fs-xs);font-weight:600;margin-right:6px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,140%);transition:transform var(--t-change) var(--ease-wood);z-index:20}
+#toast.show{transform:translate(-50%,0)}
+
+/* layout ideas */
+.layouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:var(--sp-6)}
+.big-title{font-size:var(--fs-3xl);font-weight:600;line-height:1.15;color:var(--ink);position:relative;display:inline-block}
+.treeT{display:inline-block;position:relative;cursor:pointer}
+.treeT svg{height:.92em;width:.78em;vertical-align:-.06em;overflow:visible;transform-origin:50% 100%}
+.treeT .canopy{fill:var(--leaf)}.treeT .canopy2{fill:var(--leaf-light)}.treeT .trunk{fill:var(--trunk)}
+.treeT:hover svg{animation:shake .5s}
+@keyframes shake{20%{transform:rotate(5deg)}45%{transform:rotate(-4deg)}70%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+.leafdrop{position:absolute;width:9px;height:5px;border-radius:50%;pointer-events:none;animation:fall 2.4s ease-in forwards}
+@keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:1}25%{transform:translate(10px,30px) rotate(90deg)}50%{transform:translate(-8px,60px) rotate(200deg)}75%{transform:translate(9px,90px) rotate(290deg);opacity:1}100%{transform:translate(-4px,115px) rotate(380deg);opacity:0}}
+.pegI svg{height:.78em;width:.34em;vertical-align:0;overflow:visible}
+.wordmark{font-size:64px;font-weight:600;color:var(--coral);letter-spacing:.01em}
+.branch{height:14px;border-radius:var(--r-pill);background:linear-gradient(180deg,var(--wood),var(--wood-dark));margin:10px 0 0;position:relative}
+.branch::before,.branch::after{content:"";position:absolute;top:-9px;width:22px;height:14px;border-radius:50%;background:var(--leaf-light)}
+.branch::before{left:12%}.branch::after{right:18%;background:var(--leaf)}
+.signs{display:flex;justify-content:space-around;margin-top:-2px}
+.sign{position:relative;padding-top:26px;transform-origin:50% 0;cursor:pointer;border:0;background:none}
+.sign::before,.sign::after{content:"";position:absolute;top:0;width:2px;height:28px;background:var(--wood-dark)}
+.sign::before{left:22%}.sign::after{right:22%}
+.sign span{display:block;background:var(--wood-light);border-radius:var(--r-tag);padding:8px 16px;font-weight:600;color:var(--ink-soft);box-shadow:0 4px 0 var(--wood)}
+.sign.on span{background:var(--coral);color:var(--on-accent);box-shadow:0 4px 0 var(--coral-lip)}
+.sign:hover{animation:swing 1.3s ease-out}
+@keyframes swing{10%{transform:rotate(9deg)}30%{transform:rotate(-7deg)}50%{transform:rotate(4deg)}70%{transform:rotate(-2deg)}85%{transform:rotate(1deg)}100%{transform:rotate(0)}}
+.sitcard{position:relative;margin-top:34px}
+.sitcard canvas{position:absolute;right:26px;top:-58px;width:120px;height:60px}
+.tiles{display:flex;gap:6px;perspective:300px;margin:8px 0}
+.tile{width:46px;height:60px;border-radius:10px;background:var(--wood-light);box-shadow:0 4px 0 var(--wood);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile.flip{animation:flip .45s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.tabwrap{position:relative;padding-top:44px;display:flex;gap:10px}
+.tabwrap canvas{position:absolute;left:0;top:0;width:100%;height:46px;pointer-events:none}
+#climber{position:fixed;right:8px;top:10vh;height:80vh;width:9.6vh;z-index:5;pointer-events:none}
+.more{columns:2 340px;column-gap:40px}
+.more h3{font-size:var(--fs-sm);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin:14px 0 6px;break-after:avoid}
+.more li{margin:0 0 7px 18px;font-size:14.5px;break-inside:avoid}
+.more li b{color:var(--ink)}
+.star{color:var(--coral)}
+</style>
+</head>
+<body class="pg">
+<canvas id="climber"></canvas>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">● Life Sim</div><a class="pill" href="styleguide.html" style="text-decoration:none">Style guide</a><span class="pill on">Playground</span>
+    <div class="spacer"></div><span class="chip-world">exploration · nothing here is final</span>
+  </header>
+
+  <h1>The toy universe<br>of Life Sim</h1>
+  <p class="lead">Silly, small, alive. Each card is an idea you can play with. Everything reacts to the mouse or moves on its own, and every trick should still say something true about the simulation (a letter means a run finished, a stork means a birth). Keep what makes you smile; the rest goes in the bin.</p>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="stage"><canvas id="hero"></canvas></div>
+    <div class="card">
+      <div class="section-title">The village, all at once</div>
+      <p><span class="try">hover</span> a <b>tree</b>: it shakes and leaves fall.</p>
+      <p><span class="try">hover</span> a <b>house</b>: the door opens and someone waves.</p>
+      <p><span class="try">hover</span> the <b>graves</b>: a ghost rises with its name.</p>
+      <p><span class="try">hold</span> the mouse button: a <b>rain cloud</b>. People run home, and flowers grow where it rains.</p>
+      <p><span class="try">click</span> the <b>sea</b>: ripples, sometimes a fish.</p>
+      <p><span class="try">click</span> the <b>bird</b>: it drops a letter (a run has finished).</p>
+      <p>Chimneys smoke and people wander on their own.</p>
+    </div>
+  </div>
+
+  <h2>Toys in the world</h2>
+  <p class="why">One idea per card. Each one could become a small feature of a room.</p>
+  <div class="ideas">
+    <div class="idea"><div class="stage"><canvas id="daynight"></canvas></div>
+      <h3>Day and night under your hand</h3><p><span class="try">move</span> left and right to set the time of day. At night windows light up, people go to bed and fireflies follow the cursor.</p>
+      <p class="where">could live in: a run's timeline · the Saga · the background of every page (real clock)</p></div>
+    <div class="idea"><div class="stage"><canvas id="quake"></canvas></div>
+      <h3>Earthquake</h3><p><span class="try">shake</span> the mouse hard over the island. People fall over, then get back up one by one.</p>
+      <p class="where">could live in: an easter egg · "shock" experiments (a famine, a crash)</p></div>
+    <div class="idea"><div class="stage"><canvas id="pickup"></canvas></div>
+      <h3>The hand of God picks someone up</h3><p><span class="try">drag</span> a peg: they wriggle in the air. Drop them on the other island, or in the sea, where they swim back.</p>
+      <p class="where">could live in: Adopt a Newborn · Twin Worlds (move a person to the other world)</p></div>
+    <div class="idea"><div class="stage"><canvas id="sink"></canvas></div>
+      <h3>Delete = the island sinks</h3><p><span class="try">click</span> the buttons: deleting sinks the island in bubbles, and restoring fishes it out of the trash.</p>
+      <div class="btns"><button class="mini danger" id="sinkDel">delete this world</button><button class="mini" id="sinkRes">restore from trash</button></div>
+      <p class="where">could live in: Library (delete and trash)</p></div>
+    <div class="idea"><div class="stage"><canvas id="stork"></canvas></div>
+      <h3>The stork</h3><p>Each birth in the run brings a stork with a bundle. <span class="try">click</span> to send one now.</p>
+      <p class="where">could live in: replay of a run · the Gazette · Adopt a Newborn</p></div>
+    <div class="idea"><div class="stage"><canvas id="hike"></canvas></div>
+      <h3>Hiking the curve</h3><p><span class="try">move</span> along the chart: a peg walks the line like a mountain trail, slow uphill and fast downhill, and plants a flag on the summit.</p>
+      <p class="where">could live in: The Machine · any line chart</p></div>
+    <div class="idea"><div class="stage"><canvas id="build"></canvas></div>
+      <h3>Launching a run = building a house</h3><p><span class="try">click</span> to launch. Pegs carry planks, the house rises with the simulated years, and the roof goes on when the run is done.</p>
+      <div class="btns"><button class="mini" id="buildGo">launch a run</button></div>
+      <p class="where">could live in: the job queue (one house per running job)</p></div>
+    <div class="idea"><div class="stage"><canvas id="gossip"></canvas></div>
+      <h3>What people need</h3><p>Small bubbles pop up over people with what they lack right now (bread, love, money, school). <span class="try">hover</span> someone to hear them.</p>
+      <p class="where">could live in: The Machine with real people on the bench · the Saga</p></div>
+  </div>
+
+  <h2>Layout ideas</h2>
+  <p class="why">The world leaks into the page itself: letters, menus, panels and numbers become objects too.</p>
+  <div class="layouts">
+    <div class="card"><div class="section-title">Letters made of the world</div>
+      <div class="wordmark">L<span class="pegI" data-fam="1"></span>fe S<span class="pegI" data-fam="3"></span>m</div>
+      <div class="big-title"><span class="treeT"></span>he Saga</div><br>
+      <div class="big-title"><span class="treeT"></span>he Machine</div>
+      <p class="note">Each "i" is a peg, and each "T" is a tree: hover it and leaves fall.</p></div>
+    <div class="card"><div class="section-title">Menu hanging from a branch</div>
+      <div class="branch"></div>
+      <div class="signs"><button class="sign on"><span>Library</span></button><button class="sign"><span>Machine</span></button><button class="sign"><span>Saga</span></button><button class="sign"><span>Atlas</span></button></div>
+      <p class="note">The rooms are wooden signs on ropes. They swing when you hover them.</p></div>
+    <div class="card sitcard" id="sitcard"><canvas id="sitter"></canvas><div class="section-title">Someone sits on the panel</div>
+      <p id="sitText">A peg sits on the edge of every side panel, swinging their legs. Their head follows your mouse, and they jump when the content changes.</p>
+      <button class="mini" id="sitBtn">change the content</button></div>
+    <div class="card"><div class="section-title">Wooden flip numbers</div>
+      <p>Population in year <b id="flipYear">40</b></p><div class="tiles" id="tiles"></div>
+      <button class="mini" id="flipBtn">+10 years</button><p class="note">Live counters flip like the tiles of an old wooden scoreboard.</p></div>
+    <div class="card"><div class="section-title">The flag-bearer tabs</div>
+      <div class="tabwrap" id="tabwrap"><canvas id="tabpeg"></canvas>
+        <button class="pill on">Library</button><button class="pill">The Machine</button><button class="pill">The Saga</button></div>
+      <p class="note">Click a tab: a little peg carries the coral flag to it.</p></div>
+    <div class="card"><div class="section-title">Empty states with a story</div>
+      <div class="stage" style="aspect-ratio:16/7"><canvas id="fishing"></canvas></div>
+      <p style="margin-top:8px">The trash is empty. <b>Mira went fishing.</b></p>
+      <p class="note">Every empty list gets a tiny scene instead of "No data". And look at the right edge of the screen: a peg climbs a rope as you scroll.</p></div>
+  </div>
+
+  <h2>A bigger bag of ideas</h2>
+  <p class="why"><span class="star">★</span> = playable above. The rest are on paper, waiting.</p>
+  <div class="card more">
+    <h3>The world reacts</h3><ul>
+      <li><span class="star">★</span> <b>Shaking trees</b> drop leaves that pile up on the grass and blow away.</li>
+      <li><span class="star">★</span> <b>Doors</b> open when you hover a house, and someone waves.</li>
+      <li><span class="star">★</span> <b>Rain cloud</b> when you hold the mouse: people run home and flowers grow.</li>
+      <li><b>Sun as a cursor</b> at dawn: shadows of houses and pegs turn with it.</li>
+      <li><b>Footprints in the sand</b> that the waves wash away.</li>
+      <li><b>Seasons</b> follow the run's years: autumn trees, snow on roofs in winter, blossoms in spring.</li>
+      <li><b>Wind</b>: move the mouse fast across the sea and the trees bend, smoke leans and boats sail.</li>
+      <li><b>Pegs look at you</b>: the head highlight turns toward the cursor, so the whole crowd watches God.</li>
+      <li><b>Too close</b>: if the cursor stays still on a peg for 3 s, they get shy and hide behind a tree.</li></ul>
+    <h3>The simulation shows itself</h3><ul>
+      <li><span class="star">★</span> <b>Storks</b> for births and <span class="star">★</span> <b>ghosts</b> for deaths, with names.</li>
+      <li><b>Wedding</b>: two pegs meet, hearts burst, and a new little house pops up on a spring.</li>
+      <li><b>Wealth as house size</b> and <b>happiness as flowers</b> (already in the Library prototype).</li>
+      <li><b>Hunger</b>: hungry pegs get thinner and slower; a famine turns the grass yellow.</li>
+      <li><b>Money as coins</b> that jump between pegs when gifts or bequests happen (MODEL.md A13).</li>
+      <li><b>School</b>: children walk to a little schoolhouse with a bell; the diploma is a tiny scroll.</li>
+      <li><b>Family colors as hats</b>: a married-in partner keeps their own color but gets the family's hat.</li>
+      <li><b>Generations as tree rings</b>: cut a family tree trunk and see one ring per generation.</li></ul>
+    <h3>The app's furniture</h3><ul>
+      <li><span class="star">★</span> <b>Tree "T"</b>, <b>peg "i"</b>, <b>hanging signs</b>, a <b>sitting peg</b>, <b>flip tiles</b>, a <b>flag bearer</b>, a <b>rope climber</b>.</li>
+      <li><span class="star">★</span> <b>Job queue as a building site</b>: one house per running job; failed jobs collapse into a pile of planks.</li>
+      <li><span class="star">★</span> <b>Notifications by bird</b>: a run finished? A bird crosses the screen with a letter.</li>
+      <li><b>Loading</b>: a peg carries a heavy log across the screen; the bigger the file, the bigger the log.</li>
+      <li><b>Tooltips as wooden signposts</b> planted next to the thing you point at.</li>
+      <li><b>Page change</b>: the camera flies over the sea from one island (room) to the next.</li>
+      <li><b>Buttons are stones</b> you press into the ground; "danger" buttons are red mushrooms.</li>
+      <li><b>Slider rider</b>: a peg sits on the slider knob and rides it; at the extremes they hang on for dear life.</li></ul>
+    <h3>Easter eggs and sound</h3><ul>
+      <li><span class="star">★</span> <b>Earthquake</b> when you shake the mouse.</li>
+      <li><b>Double-click the sun</b>: time runs ten times faster for a few seconds.</li>
+      <li><b>Type a name</b> anywhere: the matching peg jumps and waves, wherever they are.</li>
+      <li><b>Midnight mode</b>: open the app after 23:00 and the island sleeps, with fireflies.</li>
+      <li><b>Soft sounds</b> (off by default): wooden clicks, a bell for births, waves, a page-turn for the Gazette.</li>
+      <li><b>Wind chime</b>: each family has a note, and the island plays a tiny melody of who is alive.</li></ul>
+  </div>
+  <p class="note" style="margin-top:20px">Exploration page: the objects drawn here are not in toy.js yet. The ones we keep get promoted to toy.js and the style guide (app/DESIGN.md §5).</p>
+</div>
+<div class="tip" id="toast"></div>
+
+<script type="module">
+import * as toy from '../lib/toy.js';
+const T = toy.tokens();
+const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue('--' + n).trim();
+const K = { skyDay: C('sky-day'), skyDusk: C('sky-dusk'), skyNight: C('sky-night'), sun: C('sun'), moon: C('moon'), lit: C('window-lit'),
+  fly: C('firefly'), smoke: C('smoke'), autumn: C('leaf-autumn'), fish: C('fish'), beak: C('beak') };
+const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const mixHex = (a, b, t) => { const A = hexRgb(a), B = hexRgb(b), m = A.map((v, i) => Math.round(v + (B[i] - v) * t)); return `rgb(${m[0]},${m[1]},${m[2]})`; };
+
+/* ---------- small helpers ---------- */
+// stage with a camera: ex.zoom around ex.focus (world point shown at the centre). s.screen() switches back to screen units for HUD text.
+function stage(id, onFrame, ex = {}) {
+  const z = ex.zoom || 1, F = ex.focus || [160, 100], cv = document.getElementById(id);
+  const tr = (s, m) => m && { x: (m.x - s.W / 2) / z + F[0], y: (m.y - s.H / 2) / z + F[1], cx: m.cx, cy: m.cy };
+  const inWorld = (s, fn) => { const raw = s.mouse; s.mouse = tr(s, raw); try { fn(); } finally { s.mouse = raw; } };
+  const s = toy.stage(cv, Object.assign({ onFrame: (s, dt) => inWorld(s, () => { s.ctx.translate(s.W / 2, s.H / 2); s.ctx.scale(z, z); s.ctx.translate(-F[0], -F[1]); onFrame(s, dt); }) },
+    ex.w ? { w: ex.w, h: ex.h } : {}, ex.onClick ? { onClick: s => inWorld(s, () => ex.onClick(s)) } : {}));
+  s.down = false; s.screen = () => s.ctx.setTransform(s.scale, 0, 0, s.scale, 0, 0);
+  cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); s.mouse = { x: (e.clientX - r.left) / r.width * s.W, y: (e.clientY - r.top) / r.height * s.H, cx: e.clientX, cy: e.clientY }; s.down = true; ex.onDown && inWorld(s, () => ex.onDown(s)); });
+  addEventListener('pointerup', () => { if (s.down) { s.down = false; ex.onUp && inWorld(s, () => ex.onUp(s)); } });
+  return s;
+}
+const crowd = (n, top, seed = 0) => Array.from({ length: n }, (_, i) => { const a = i * 2.39 + seed, r = Math.sqrt((i + .5) / n) * .75;
+  return { x: top.cx + Math.cos(a) * top.rx * r, y: top.cy + Math.sin(a) * top.ry * r, a: i * 1.3, fam: (i + seed) % 8, sex: i % 2, sp: .07 + ((i * 7) % 5) * .012, ph: i }; });
+function keepIn(p, top, k = .85) { const dx = (p.x - top.cx) / (top.rx * k), dy = (p.y - top.cy) / (top.ry * k), d = Math.hypot(dx, dy); if (d > 1) { p.x = top.cx + dx / d * top.rx * k; p.y = top.cy + dy / d * top.ry * k; p.a += Math.PI * .8; } }
+function wander(p, top, s, spd = 1) { if (s.reduced) return; p.a += Math.sin(s.t * .9 + p.ph * 1.7) * .05; p.x += Math.cos(p.a) * p.sp * spd; p.y += Math.sin(p.a) * p.sp * .55 * spd; keepIn(p, top); }
+function pegR(c, x, y, rot, o) { c.save(); c.translate(x, y); c.rotate(rot); toy.peg(c, 0, 0, o); c.restore(); }
+function leaf(c, x, y, rot, col) { c.save(); c.translate(x, y); c.rotate(rot); toy.ellipse(c, 0, 0, 1.1, .5, col); c.restore(); }
+function cloud(c, x, y, k = 1) { for (const [dx, dy, r] of [[-3.4, .6, 2.8], [0, -1.2, 3.6], [3.4, .4, 2.9], [0, 1.2, 3]]) toy.ellipse(c, x + dx * k, y + dy * k, r * k, r * k * .82, T.card); }
+function gull(c, x, y, flap, k = 1) { c.strokeStyle = T.inkSoft; c.lineWidth = .6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 3 * k, y - flap * k); c.quadraticCurveTo(x - 1.4 * k, y - k, x, y); c.quadraticCurveTo(x + 1.4 * k, y - k, x + 3 * k, y - flap * k); c.stroke(); }
+function letter(c, x, y, rot = 0) { c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = T.card; c.fillRect(-2.2, -1.5, 4.4, 3); c.strokeStyle = T.inkMuted; c.lineWidth = .25; c.strokeRect(-2.2, -1.5, 4.4, 3); c.beginPath(); c.moveTo(-2.2, -1.5); c.lineTo(0, .3); c.lineTo(2.2, -1.5); c.stroke(); toy.ellipse(c, 0, .3, .45, .45, T.coral); c.restore(); }
+function ghost(c, x, y, a) { c.save(); c.globalAlpha = a; c.fillStyle = T.card; c.beginPath(); c.moveTo(x - 2.4, y); c.lineTo(x - 2.4, y - 5); c.arc(x, y - 5, 2.4, Math.PI, 0); c.lineTo(x + 2.4, y);
+  for (let i = 0; i < 4; i++) { c.lineTo(x + 2.4 - 1.2 * (i + .5), y - .9); c.lineTo(x + 2.4 - 1.2 * (i + 1), y); } c.fill(); c.restore(); }
+function fishAt(c, x, y, rot) { c.save(); c.translate(x, y); c.rotate(rot); toy.ellipse(c, 0, 0, 2.4, 1.1, K.fish); c.fillStyle = K.fish; c.beginPath(); c.moveTo(-2, 0); c.lineTo(-3.6, -1.2); c.lineTo(-3.6, 1.2); c.fill(); c.restore(); }
+function ripple(c, x, y, r, a) { c.strokeStyle = toy.alpha(T.highlightRgb, a); c.lineWidth = .6; c.beginPath(); c.ellipse(x, y, r, r * .45, 0, 0, 7); c.stroke(); }
+function smokeAt(list, x, y) { list.push({ x, y, r: .8, life: 0 }); }
+function drawSmoke(c, list, dt) { for (const p of list) { p.life += dt; p.y -= dt * 5; p.x += dt * 2.2 + Math.sin(p.life * 3) * .03; p.r += dt * 1.4; c.globalAlpha = clamp(.7 - p.life / 3, 0, 1); toy.ellipse(c, p.x, p.y, p.r, p.r, K.smoke); } c.globalAlpha = 1; return list.filter(p => p.life < 2.1); }
+function chimney(h) { const w = [2.2, 3, 3.8][h.size], hh = [2.2, 3, 3.6][h.size]; return [h.x + w * .45, h.y - w / 2 - hh - w * .5]; }
+let toastTimer;
+function toast(html) { const el = document.getElementById('toast'); el.innerHTML = html; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3500); }
+
+/* ================= HERO: the village ================= */
+(() => {
+  const trees = [[110, 98, 1.3], [206, 92, 1.2], [224, 114, 1.05], [98, 116, 1], [188, 128, .9], [134, 130, .8]].map(([x, y, k], i) => ({ x, y, k, sh: toy.spring(0, 140, 5), last: 0, i }));
+  const houses = [[140, 100, 1], [172, 96, 2], [158, 118, 0], [120, 122, 1]].map(([x, y, size]) => ({ x, y, size, door: toy.spring(0), puff: rnd() }));
+  const graves = [{ x: 206, y: 108, name: 'Aldo Varga, 79', g: 0 }, { x: 213, y: 111, name: 'Mira Lind, 84', g: 0 }];
+  let leaves = [], smoke = [], drops = [], flowers = [], rip = [], fishes = [], falling = null, top = null, people = null, dry = 0;
+  const bird = { x: -30, y: 28, on: false, wait: 3, letter: true };
+  const s = stage('hero', (s, dt) => {
+    const c = s.ctx, m = s.mouse, raining = s.down && m;
+    toy.sea(c, 320, 200, s.t);
+    for (const r of rip) { r.r += dt * 14; r.a -= dt * .6; ripple(c, r.x, r.y, r.r, Math.max(0, r.a)); } rip = rip.filter(r => r.a > 0);
+    for (const f of fishes) { f.t += dt; const u = f.t / 1.1, x = f.x + u * 16, y = f.y - Math.sin(Math.PI * u) * 16; fishAt(c, x, y, Math.atan2(-Math.cos(Math.PI * u) * 16 * Math.PI, 16)); if (f.t > 1.1 && !f.splash) { f.splash = 1; rip.push({ x, y: f.y, r: 1, a: .8 }); } } fishes = fishes.filter(f => f.t < 1.15);
+    top = toy.island(c, 160, 108 + toy.bob(s.t, 0, .5), 86, { side: 8 });
+    if (!people) people = crowd(12, top, 2);
+    for (const f of flowers) { f.g = Math.min(1, f.g + dt * 1.5); c.fillStyle = T.leaf; c.fillRect(f.x - .15, f.y - 2 * f.g, .3, 2 * f.g); toy.ellipse(c, f.x, f.y - 2 * f.g, .9 * f.g, .9 * f.g, f.col); }
+    // hover detection
+    const hTree = m && trees.find(t => Math.hypot(m.x - t.x, m.y - (t.y - 4.6 * t.k)) < 3.4 * t.k);
+    const hHouse = m && houses.find(h => Math.abs(m.x - h.x) < 5 && m.y < h.y + 1 && m.y > h.y - 10);
+    const hGrave = m && graves.find(g => Math.abs(m.x - g.x) < 3 && Math.abs(m.y - g.y + 2) < 4);
+    if (hTree && !s.reduced) { hTree.sh.vel += (rnd() - .5) * 18; if (s.t - hTree.last > .12) { hTree.last = s.t; for (let i = 0; i < 2; i++) leaves.push({ x: hTree.x + (rnd() - .5) * 4 * hTree.k, y: hTree.y - 5 * hTree.k + (rnd() - .5) * 3, vy: 2 + rnd() * 2, ph: rnd() * 6, rot: rnd() * 6, ground: hTree.y + rnd() * 6, life: 0, col: rnd() < .35 ? K.autumn : (rnd() < .5 ? T.leafLight : T.leaf) }); } }
+    for (const h of houses) { h.door.target = h === hHouse ? 1 : 0; h.door.step(dt); h.puff -= dt; if (h.puff < 0) { h.puff = .55 + rnd() * .3; smokeAt(smoke, ...chimney(h)); } }
+    for (const g of graves) g.g = clamp(g.g + (g === hGrave ? dt * 1.5 : -dt * 2), 0, 1);
+    // people: wander, or run home in the rain
+    if (raining) dry = 0; else dry += dt;
+    for (const p of people) {
+      if (raining && !p.hidden) { const h = houses.reduce((b, h) => Math.hypot(h.x - p.x, h.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? h : b); const dx = h.x - 1 - p.x, dy = h.y + 1 - p.y, d = Math.hypot(dx, dy); if (d < 1.5) { p.hidden = h; } else { p.x += dx / d * .45; p.y += dy / d * .45; } }
+      else if (!raining && p.hidden && dry > .4 + p.ph * .12) { p.x = p.hidden.x - 1; p.y = p.hidden.y + 2; p.hidden = null; }
+      else if (!p.hidden) wander(p, top, s);
+    }
+    // draw sorted
+    const D = [];
+    for (const t of trees) D.push([t.y, () => { t.sh.target = 0; t.sh.step(dt); toy.tree(c, t.x, t.y, t.k, t.sh.v * .12 + toy.bob(s.t, t.i, .15, 3)); }]);
+    for (const h of houses) D.push([h.y, () => { toy.house(c, h.x, h.y, h.size); const w = [2.2, 3, 3.8][h.size], hh = [2.2, 3, 3.6][h.size];
+      if (h.door.v > .05) { c.fillStyle = T.ink; c.globalAlpha = .55 * clamp(h.door.v, 0, 1); c.fillRect(h.x - w * .6, h.y - w * .5 - hh * .15, w * .3, hh * .5); c.globalAlpha = 1; }
+      if (h.door.v > .7) toy.peg(c, h.x - w * .3, h.y + 1.6, { fam: h.size + 2, k: .8, lift: toy.hop(s.t * .6, h.x) }); }]);
+    for (const g of graves) D.push([g.y, () => toy.grave(c, g.x, g.y, .9)]);
+    for (const p of people) if (!p.hidden) D.push([p.y, () => toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, k: .9, lift: raining ? toy.hop(s.t, p.ph, 1) : 0 })]);
+    D.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+    smoke = drawSmoke(c, smoke, dt);
+    for (const l of leaves) { l.life += dt; if (l.y < l.ground) { l.y += l.vy * dt * 3; l.x += Math.sin(l.life * 4 + l.ph) * .25; l.rot += dt * 4; } c.globalAlpha = clamp(1 - (l.life - 4) / 2, 0, 1); leaf(c, l.x, l.y, l.rot, l.col); } c.globalAlpha = 1; leaves = leaves.filter(l => l.life < 6);
+    for (const g of graves) if (g.g > 0) { ghost(c, g.x, g.y - 4 - g.g * 8, g.g * .9); toy.label(c, g.name, g.x, g.y - 18 - g.g * 8, { size: 3.6, align: 'center', color: T.inkSoft, weight: 600 }); }
+    // rain
+    if (raining) { cloud(c, m.x, m.y - 6, 1.2); for (let i = 0; i < 3; i++) drops.push({ x: m.x + (rnd() - .5) * 9, y: m.y - 3, vy: 70 + rnd() * 30 }); }
+    c.strokeStyle = toy.alpha(T.seaShadowRgb, .55); c.lineWidth = .4;
+    for (const d of drops) { const ny = d.y + d.vy * dt; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x, ny); c.stroke(); d.y = ny;
+      if (!d.done && m && d.y > m.y + 14) { d.done = 1; if (toy.inEllipse({ x: d.x, y: d.y }, top.cx, top.cy, top.rx, top.ry) && flowers.length < 90 && rnd() < .25) flowers.push({ x: d.x, y: d.y, g: 0, col: [T.love, T.money, T.card, T.school][Math.floor(rnd() * 4)] }); } }
+    drops = drops.filter(d => !d.done);
+    // bird with a letter
+    bird.wait -= dt; if (!bird.on && bird.wait < 0) { bird.on = true; bird.x = -10; bird.y = 54 + rnd() * 8; bird.letter = true; }
+    if (bird.on) { bird.x += dt * 28; const fl = Math.sin(s.t * 10) * 1.6; gull(c, bird.x, bird.y + Math.sin(s.t * 2) * 1.5, fl, 1.4); if (bird.letter) letter(c, bird.x, bird.y + 3.5 + Math.sin(s.t * 2) * 1.5); if (bird.x > 335) { bird.on = false; bird.wait = 7 + rnd() * 5; } }
+    if (falling) { falling.t += dt; falling.y += dt * 22; falling.x += Math.sin(falling.t * 5) * .35; letter(c, falling.x, falling.y, Math.sin(falling.t * 5) * .5);
+      if (falling.y > falling.gy) { falling = null; toast('<b>A letter!</b> Run <b>tau0.3_s7</b> has finished: 150 years, 2,314 lives.'); } }
+    s.screen(); toy.label(c, 'hover trees, houses and graves · hold for rain · click the sea or the bird', 160, 196, { size: 3.4, align: 'center', color: T.inkSoft });
+  }, { onClick(s) { const m = s.mouse; if (!m) return;
+      if (bird.on && bird.letter && Math.hypot(m.x - bird.x, m.y - bird.y) < 10) { bird.letter = false; falling = { x: bird.x, y: bird.y + 4, t: 0, gy: 100 + rnd() * 16 }; return; }
+      if (top && !toy.inEllipse(m, top.cx, top.cy + 6, top.rx / .86 + 2, top.ry / .84 + 8)) { rip.push({ x: m.x, y: m.y, r: 1, a: .9 }, { x: m.x, y: m.y, r: -4, a: 1.1 }); if (rnd() < .6) fishes.push({ x: m.x - 8, y: m.y, t: 0 }); } }, zoom: 1.75, focus: [160, 106] });
+})();
+
+/* ================= Day and night ================= */
+(() => {
+  const houses = [[138, 116, 1], [162, 110, 2], [186, 118, 1], [152, 130, 0]].map(([x, y, size]) => ({ x, y, size }));
+  const stars = Array.from({ length: 50 }, () => ({ x: rnd() * 320, y: rnd() * 90, p: rnd() * 6 }));
+  let ppl = null;
+  stage('daynight', (s, dt) => {
+    const c = s.ctx, m = s.mouse, tod = m ? clamp(m.x / 320, 0, 1) : (s.t * .025 + .35) % 1;
+    const d = Math.sin(2 * Math.PI * (tod - .25));
+    const sky = d > 0 ? mixHex(K.skyDusk, K.skyDay, Math.min(1, d * 2.5)) : mixHex(K.skyDusk, K.skyNight, Math.min(1, -d * 3));
+    c.fillStyle = sky; c.fillRect(0, 0, 320, 200);
+    if (d < .1) for (const st of stars) { c.globalAlpha = clamp(-d * 3, 0, 1) * (.5 + .5 * Math.sin(s.t * 2 + st.p)); toy.ellipse(c, st.x, st.y, .5, .5, T.card); } c.globalAlpha = 1;
+    const a = (tod - .25) * 2 * Math.PI;
+    toy.ellipse(c, 160 - Math.cos(a) * 130, 130 - Math.sin(a) * 105, 8, 8, K.sun);
+    toy.ellipse(c, 160 + Math.cos(a) * 130, 130 + Math.sin(a) * 105, 6, 6, K.moon);
+    c.fillStyle = sky; c.globalAlpha = .35; c.fillRect(0, 120, 320, 80); c.globalAlpha = 1;
+    const top = toy.island(c, 160, 122, 72, { side: 8 });
+    if (!ppl) ppl = crowd(9, top, 5);
+    const awake = d > -.05;
+    const D = [];
+    for (const h of houses) D.push([h.y, () => { toy.house(c, h.x, h.y, h.size); if (d < .15) { const w = [2.2, 3, 3.8][h.size]; c.globalAlpha = clamp((.15 - d) * 3, 0, 1); toy.ellipse(c, h.x - w * .4, h.y - w * .55, 3.5, 3.5, toy.alpha(T.highlightRgb, .25)); c.fillStyle = K.lit; c.fillRect(h.x - w * .5, h.y - w * .75, w * .32, w * .32); c.globalAlpha = 1; } }]);
+    for (const p of ppl) { if (awake) wander(p, top, s); if (awake) D.push([p.y, () => toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, k: .9 })]); }
+    D.sort((x, y) => x[0] - y[0]).forEach(z => z[1]());
+    const night = clamp(-d * 1.6 + .1, 0, .55); c.globalAlpha = night; c.fillStyle = K.skyNight; c.fillRect(0, 0, 320, 200); c.globalAlpha = 1;
+    for (const h of houses) if (d < .15) { const w = [2.2, 3, 3.8][h.size]; c.globalAlpha = clamp((.15 - d) * 3, 0, 1); c.fillStyle = K.lit; c.fillRect(h.x - w * .5, h.y - w * .75, w * .32, w * .32); c.globalAlpha = 1; }
+    if (d < .05 && m) for (let i = 0; i < 9; i++) { const r = 6 + (i % 3) * 4, t = s.t * (1 + i * .13) + i; c.globalAlpha = .5 + .5 * Math.sin(s.t * 6 + i * 2); toy.ellipse(c, m.x + Math.cos(t) * r, m.y + Math.sin(t * 1.3) * r * .6, .8, .8, K.fly); } c.globalAlpha = 1;
+    s.screen(); const hh = Math.floor(tod * 24), mm = Math.floor((tod * 24 % 1) * 60);
+    toy.card(c, 8, 8, 40, 10); toy.label(c, `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, 28, 15.4, { size: 5, weight: 600, align: 'center', color: T.ink });
+    toy.label(c, awake ? '' : 'everyone is asleep', 312, 15, { size: 4, align: 'right', color: T.card });
+  }, { zoom: 1.3, focus: [160, 104] });
+})();
+
+/* ================= Earthquake ================= */
+(() => {
+  let ppl = null, last = null, energy = 0, quake = 0;
+  const houses = [[146, 104, 1], [176, 100, 2], [160, 120, 0]].map(([x, y, size]) => ({ x, y, size }));
+  stage('quake', (s, dt) => {
+    const c = s.ctx, m = s.mouse;
+    if (m && last) energy = energy * .9 + Math.hypot(m.x - last.x, m.y - last.y) / Math.max(dt, .005) * .1; else energy *= .9;
+    last = m ? { x: m.x, y: m.y } : null;
+    quake = clamp(quake + (energy > 260 ? dt * 2.2 : -dt * .7), 0, 1);
+    const ox = s.reduced ? 0 : Math.sin(s.t * 70) * quake * 2.2, oy = s.reduced ? 0 : Math.cos(s.t * 53) * quake * 1;
+    toy.sea(c, 320, 200, s.t);
+    c.save(); c.translate(ox, oy);
+    const top = toy.island(c, 160, 110, 76, { side: 9 });
+    if (!ppl) ppl = crowd(14, top, 1).map(p => Object.assign(p, { rot: toy.spring(0, 90, 9), down: 0 }));
+    for (const p of ppl) {
+      if (quake > .5 && !p.down && rnd() < .06) { p.down = 2 + rnd() * 2.5; p.rot.target = (rnd() < .5 ? -1 : 1) * Math.PI / 2; }
+      if (p.down && quake < .25) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.rot.target = 0; } }
+      p.rot.step(dt); if (!p.down && quake < .2) wander(p, top, s);
+    }
+    const D = [];
+    for (const h of houses) D.push([h.y, () => { c.save(); c.translate(h.x, h.y); c.rotate(Math.sin(s.t * 40 + h.x) * quake * .12); toy.house(c, 0, 0, h.size); c.restore(); }]);
+    for (const p of ppl) D.push([p.y, () => pegR(c, p.x, p.y, p.rot.v, { fam: p.fam, sex: p.sex, k: 1.1, lift: !p.down && Math.abs(p.rot.v) > .05 ? toy.hop(s.t, p.ph) : 0 })]);
+    D.sort((a, b) => a[0] - b[0]).forEach(d => d[1]()); c.restore();
+    s.screen(); toy.board(c, 10, 168, 110, 24, { title: 'Richter (mouse speed)' });
+    c.fillStyle = T.lip; c.beginPath(); c.roundRect(16, 180, 98, 5, 2.5); c.fill(); c.fillStyle = quake > .5 ? T.coral : T.money; c.beginPath(); c.roundRect(16, 180, 98 * clamp(energy / 400, 0, 1), 5, 2.5); c.fill();
+    const fallen = ppl.filter(p => p.down).length; toy.label(c, fallen ? `${fallen} people on the ground` : 'shake the mouse hard!', 312, 190, { size: 4.2, align: 'right', weight: 600, color: T.inkSoft });
+  }, { zoom: 1.6, focus: [160, 112] });
+})();
+
+/* ================= Pick someone up ================= */
+(() => {
+  const isl = [{ x: 92, y: 108, r: 66 }, { x: 238, y: 98, r: 54 }];
+  let tops = [], ppl = null, held = null, rips = [];
+  const s = stage('pickup', (s, dt) => {
+    const c = s.ctx, m = s.mouse;
+    toy.sea(c, 320, 200, s.t);
+    for (const r of rips) { r.r += dt * 12; r.a -= dt * .7; ripple(c, r.x, r.y, r.r, Math.max(0, r.a)); } rips = rips.filter(r => r.a > 0);
+    tops = isl.map((o, i) => toy.island(c, o.x, o.y + toy.bob(s.t, i), o.r, { side: 8 }));
+    if (!ppl) ppl = [...crowd(7, tops[0], 0).map(p => Object.assign(p, { home: 0 })), ...crowd(4, tops[1], 3).map(p => Object.assign(p, { home: 1 }))].map(p => Object.assign(p, { st: 'walk', h: 0, vz: 0 }));
+    for (const p of ppl) {
+      if (p.st === 'walk') wander(p, tops[p.home], s);
+      if (p.st === 'held' && m) { p.x += (m.x - p.x) * .3; p.y += (m.y + 9 - p.y) * .3; }
+      if (p.st === 'fall') { p.vz -= 160 * dt; p.h = Math.max(0, p.h + p.vz * dt); if (p.h === 0) { if (Math.abs(p.vz) > 20) p.vz = -p.vz * .3; else { p.st = 'walk'; } } }
+      if (p.st === 'swim') { const t = tops[p.home], dx = t.cx - p.x, dy = t.cy - p.y, d = Math.hypot(dx, dy); p.x += dx / d * .18; p.y += dy / d * .18;
+        if (s.f % 40 === 0) rips.push({ x: p.x, y: p.y, r: 1, a: .6 }); if (toy.inEllipse(p, t.cx, t.cy, t.rx * .85, t.ry * .85)) p.st = 'walk'; }
+    }
+    const D = [];
+    for (const p of ppl) { if (p.st === 'held' || p.st === 'swim') continue; D.push([p.y, () => toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, k: 1.15, lift: p.h })]); }
+    D.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+    for (const p of ppl) if (p.st === 'swim') { ripple(c, p.x, p.y + .5, 2.2 + Math.sin(s.t * 4) * .3, .8); toy.ellipse(c, p.x, p.y - 1, 1.5, 1.5, T.woodLight); }
+    if (held) { const p = held, ground = tops.find(t => toy.inEllipse(p, t.cx, t.cy, t.rx, t.ry)); toy.shadow(c, p.x, p.y + 10, 2.2, 1, ground ? .2 : .12);
+      pegR(c, p.x, p.y, Math.sin(s.t * 12) * .35 + (m ? (m.x - p.x) * .05 : 0), { fam: p.fam, sex: p.sex, k: 1.15 }); }
+    s.screen(); toy.label(c, held ? 'drop them somewhere!' : 'drag a peg', 160, 194, { size: 4, align: 'center', weight: 600, color: T.inkSoft });
+  }, {
+    onDown(s) { const m = s.mouse; held = ppl && ppl.filter(p => p.st === 'walk').find(p => Math.abs(m.x - p.x) < 3.5 && m.y < p.y + 1.5 && m.y > p.y - 9); if (held) held.st = 'held'; },
+    onUp(s) { if (!held) return; const p = held; held = null; const gy = p.y + 9, gi = tops.findIndex(t => toy.inEllipse({ x: p.x, y: gy }, t.cx, t.cy, t.rx, t.ry));
+      p.y = gy; if (gi >= 0) { p.home = gi; p.st = 'fall'; p.h = 9; p.vz = 0; } else { p.st = 'swim'; rips.push({ x: p.x, y: p.y, r: 1, a: 1 }, { x: p.x, y: p.y, r: -3, a: 1.1 }); p.home = Math.hypot(p.x - isl[0].x, p.y - isl[0].y) < Math.hypot(p.x - isl[1].x, p.y - isl[1].y) ? 0 : 1; } }, zoom: 1.35, focus: [165, 104] });
+})();
+
+/* ================= Delete = sink ================= */
+(() => {
+  let state = 'up', sink = 0, bubbles = [], drips = [], ppl = null;
+  document.getElementById('sinkDel').onclick = () => { if (state === 'up') state = 'sinking'; };
+  document.getElementById('sinkRes').onclick = () => { if (state === 'gone') state = 'rising'; };
+  stage('sink', (s, dt) => {
+    const c = s.ctx, W = 150;
+    if (state === 'sinking') { sink = Math.min(1, sink + dt * .35); if (sink === 1) state = 'gone'; }
+    if (state === 'rising') { sink = Math.max(0, sink - dt * .3); if (s.f % 3 === 0) drips.push({ x: 160 + (rnd() - .5) * 90, y: 130 + sink * 70, vy: 0 }); if (sink === 0) state = 'up'; }
+    toy.sea(c, 320, 200, s.t);
+    const tilt = state === 'sinking' ? sink * .12 : state === 'rising' ? -sink * .05 : 0;
+    c.save(); c.translate(160, 100 + sink * 75); c.rotate(tilt); c.translate(-160, -100);
+    const top = toy.island(c, 160, 100 + toy.bob(s.t, 0), 70, { side: 8 });
+    if (!ppl) ppl = crowd(8, top, 4);
+    toy.house(c, 148, 96, 1); toy.house(c, 172, 93, 2); toy.tree(c, 192, 102, 1); toy.tree(c, 128, 104, .9);
+    for (const p of ppl) { if (state === 'up') wander(p, top, s); toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, lift: state === 'sinking' ? toy.hop(s.t * 1.3, p.ph, 1.4) : 0 }); }
+    c.restore();
+    if (state === 'rising' || state === 'gone') { c.strokeStyle = T.inkSoft; c.lineWidth = .4; c.beginPath(); c.moveTo(300, -5); c.lineTo(160, 70 + sink * 75); c.stroke(); c.strokeStyle = T.woodDark; c.lineWidth = 1.6; c.beginPath(); c.moveTo(330, 30); c.lineTo(292, -6); c.stroke(); }
+    c.globalAlpha = .82; c.fillStyle = T.seaBottom; c.beginPath(); c.moveTo(0, W); for (let x = 0; x <= 320; x += 8) c.lineTo(x, W + Math.sin(x * .08 + s.t * 2) * 1.2); c.lineTo(320, 200); c.lineTo(0, 200); c.fill(); c.globalAlpha = 1;
+    if (state === 'sinking' && s.f % 2 === 0) bubbles.push({ x: 160 + (rnd() - .5) * 100, y: W + 10 + rnd() * 30, r: .6 + rnd() * 1.4 });
+    for (const b of bubbles) { b.y -= dt * 18; b.x += Math.sin(b.y * .3) * .1; c.strokeStyle = toy.alpha(T.highlightRgb, .8); c.lineWidth = .35; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 7); c.stroke(); } bubbles = bubbles.filter(b => b.y > W - 2);
+    for (const d of drips) { d.vy += 120 * dt; d.y += d.vy * dt; toy.ellipse(c, d.x, d.y, .4, .8, toy.alpha(T.seaShadowRgb, .5)); } drips = drips.filter(d => d.y < W + 4);
+    s.screen(); toy.label(c, { up: 'η = 2 · 4 seeds · 472 MB', sinking: 'moving to the trash…', gone: 'in the trash (restorable for 30 days)', rising: 'fishing it back…' }[state], 160, 192, { size: 4.2, align: 'center', weight: 600, color: T.inkSoft });
+  }, { zoom: 1.45, focus: [160, 112] });
+})();
+
+/* ================= Stork ================= */
+(() => {
+  const houses = [[136, 116, 1], [160, 108, 2], [186, 118, 1]].map(([x, y, size]) => ({ x, y, size, heart: 0 }));
+  let st = null, bundle = null, births = 0, wait = 1.5, babies = [];
+  const send = () => { if (!st) st = { x: -20, y: 38, target: houses[Math.floor(rnd() * 3)], dropped: false }; };
+  stage('stork', (s, dt) => {
+    const c = s.ctx;
+    toy.sea(c, 320, 200, s.t);
+    const top = toy.island(c, 160, 118, 74, { side: 8 });
+    wait -= dt; if (wait < 0 && !st) { send(); wait = 6; }
+    const D = [];
+    for (const h of houses) D.push([h.y, () => { toy.house(c, h.x, h.y, h.size); if (h.heart > 0) { h.heart -= dt; toy.heart(c, h.x, h.y - 16 - (1 - h.heart) * 8, 2.2); } }]);
+    for (const b of babies) D.push([b.y, () => toy.peg(c, b.x, b.y, { fam: b.fam, child: true, lift: toy.hop(s.t, b.x) * .6 })]);
+    D.sort((a, b) => a[0] - b[0]).forEach(d => d[1]());
+    if (st) { st.x += dt * 45; const fl = Math.sin(s.t * 9);
+      c.fillStyle = T.card; c.beginPath(); c.moveTo(st.x - 6, st.y); c.quadraticCurveTo(st.x, st.y - 3, st.x + 6, st.y); c.quadraticCurveTo(st.x, st.y + 2, st.x - 6, st.y); c.fill();
+      c.beginPath(); c.moveTo(st.x - 2, st.y - 1); c.lineTo(st.x - 9, st.y - 1 - fl * 7); c.lineTo(st.x + 2, st.y - 1); c.fill();
+      c.strokeStyle = T.card; c.lineWidth = .9; c.beginPath(); c.moveTo(st.x + 5, st.y - .5); c.lineTo(st.x + 8, st.y - 4); c.stroke(); toy.ellipse(c, st.x + 8.4, st.y - 4.4, 1.3, 1.1, T.card);
+      c.strokeStyle = K.beak; c.lineWidth = .7; c.beginPath(); c.moveTo(st.x + 9.4, st.y - 4.4); c.lineTo(st.x + 13, st.y - 3.4); c.stroke();
+      if (!st.dropped) { c.strokeStyle = T.inkMuted; c.lineWidth = .3; c.beginPath(); c.moveTo(st.x + 11, st.y - 3.6); c.lineTo(st.x + 11, st.y + 1); c.stroke(); toy.ellipse(c, st.x + 11, st.y + 2.4, 2, 1.6, T.card); toy.ellipse(c, st.x + 11, st.y + 1.2, .9, .9, T.woodLight); }
+      if (!st.dropped && st.x + 11 > st.target.x) { st.dropped = true; bundle = { x: st.x + 11, y: st.y + 2.4, t: 0, h: st.target }; }
+      if (st.x > 340) st = null; }
+    if (bundle) { bundle.t += dt; bundle.y += dt * 30; bundle.x += Math.sin(bundle.t * 4) * .3; toy.ellipse(c, bundle.x, bundle.y, 2, 1.6, T.card); toy.ellipse(c, bundle.x, bundle.y - 1.2, .9, .9, T.woodLight);
+      if (bundle.y > bundle.h.y - 3) { bundle.h.heart = 1; births++; babies.push({ x: bundle.h.x - 4 + rnd() * 3, y: bundle.h.y + 4 + rnd() * 2, fam: births % 8 }); if (babies.length > 9) babies.shift(); bundle = null; } }
+    s.screen(); toy.card(c, 8, 8, 62, 11); toy.label(c, `births this decade: ${births}`, 39, 15.6, { size: 3.8, weight: 600, align: 'center', color: T.ink });
+  }, { onClick: send, zoom: 1.5, focus: [160, 96] });
+})();
+
+/* ================= Hiking the curve ================= */
+(() => {
+  const f = x => 150 - 78 * Math.exp(-Math.pow((x - 170) / 62, 2)) - 6 * Math.sin(x / 17);
+  let px = 40, prints = [], dir = 1;
+  stage('hike', (s, dt) => {
+    const c = s.ctx, m = s.mouse;
+    const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, T.paper); g.addColorStop(1, T.paper2); c.fillStyle = g; c.fillRect(0, 0, 320, 200);
+    toy.board(c, 14, 12, 292, 172, { title: 'happiness over a life (invented)' });
+    c.beginPath(); c.moveTo(30, 170); for (let x = 30; x <= 296; x += 2) c.lineTo(x, f(x)); c.lineTo(296, 170); c.closePath(); c.fillStyle = toy.alpha(T.highlightRgb, 0); c.fill();
+    c.fillStyle = T.grass; c.globalAlpha = .45; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = T.coral; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); for (let x = 30; x <= 296; x += 2) x === 30 ? c.moveTo(x, f(x)) : c.lineTo(x, f(x)); c.stroke();
+    const target = m ? clamp(m.x, 32, 294) : (dir > 0 ? 294 : 32);
+    const slope = (f(px + 1) - f(px - 1)) / 2, goingUp = (target > px ? -slope : slope) > 0;
+    const sp = (goingUp ? 18 : 42) * (1 + Math.abs(slope) * (goingUp ? -.6 : .8));
+    if (Math.abs(target - px) > 1 && !s.reduced) { const step = Math.sign(target - px) * Math.max(4, sp) * dt; px += step; if (s.f % 6 === 0) prints.push({ x: px, y: f(px), a: 1 }); }
+    else if (!m) dir = -dir;
+    for (const p of prints) { p.a -= dt * .35; toy.ellipse(c, p.x, p.y + .6, .5, .3, toy.alpha(T.shadowRgb, Math.max(0, p.a) * .5)); } prints = prints.filter(p => p.a > 0);
+    const summit = 170 - 3; toy.flag(c, summit, f(summit) - 1, T.money);
+    const atTop = Math.abs(px - summit) < 6;
+    pegR(c, px, f(px), Math.atan(slope) * .6, { fam: 2, k: 1.4, lift: atTop ? toy.hop(s.t, 0, 2) : Math.abs(Math.sin(s.t * 12)) * .5 });
+    toy.label(c, atTop ? 'the summit! (happiest age)' : (goingUp ? 'uphill… slowly' : 'wheee'), px, f(px) - 14, { size: 4, align: 'center', weight: 600, color: T.inkSoft });
+    toy.label(c, 'age →', 296, 180, { size: 3.6, align: 'right', color: T.inkMuted });
+  });
+})();
+
+/* ================= Build a house = launch a run ================= */
+(() => {
+  let prog = 0, running = false, done = 0, conf = [];
+  document.getElementById('buildGo').onclick = () => { if (!running) { running = true; prog = 0; done = 0; } };
+  stage('build', (s, dt) => {
+    const c = s.ctx;
+    toy.sea(c, 320, 200, s.t);
+    const top = toy.island(c, 160, 116, 92, { side: 9 });
+    if (running) { prog = Math.min(1, prog + dt / 9); if (prog === 1) { running = false; done = 3; for (let i = 0; i < 40; i++) conf.push({ x: 210, y: 112, vx: (rnd() - .5) * 60, vy: -30 - rnd() * 40, r: rnd() * 6, c: [T.love, T.money, T.leafLight, T.school][i % 4], life: 0 }); } }
+    for (let i = 0; i < 3; i++) { c.fillStyle = shadePlank(i); c.beginPath(); c.roundRect(96 - i, 122 - i * 2.2, 22, 2, 1); c.fill(); }
+    c.save(); c.translate(210, 134); c.scale(4, 4);
+    if (prog > 0 || done) { const H = 9, p = done ? 1 : prog; c.save(); c.beginPath(); c.rect(-6, -H * p, 12, H * p + 1.2); c.clip(); toy.house(c, 0, 0, 2); c.restore(); }
+    if (running) { c.strokeStyle = T.woodDark; c.lineWidth = .18; for (const x of [-4.4, 4.4]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, -8); c.stroke(); } for (let y = -2; y > -8; y -= 2) { c.beginPath(); c.moveTo(-4.4, y); c.lineTo(4.4, y); c.stroke(); } }
+    c.restore();
+    for (let i = 0; i < 3; i++) { const ph = s.t * .5 + i * 2.1, u = .5 - .5 * Math.cos(ph), x = 112 + u * 82, carrying = Math.sin(ph) > 0, y = 126 + i * 5;
+      if (running) { toy.peg(c, x, y, { fam: i + 1, k: 1.2, lift: Math.abs(Math.sin(s.t * 10 + i)) * .6 }); if (carrying) { c.fillStyle = T.wood; c.beginPath(); c.roundRect(x - 6, y - 9.8, 12, 1.4, .7); c.fill(); } }
+      else toy.peg(c, 126 + i * 12, 136, { fam: i + 1, k: 1.2, lift: done ? toy.hop(s.t, i, 2) : 0 }); }
+    for (const p of conf) { p.life += dt; p.vy += 60 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 6; c.globalAlpha = clamp(1.5 - p.life, 0, 1); leaf(c, p.x, p.y, p.r, p.c); } c.globalAlpha = 1; conf = conf.filter(p => p.life < 1.6);
+    if (done > 0) done = Math.max(.01, done - dt * 0);
+    s.screen(); toy.board(c, 14, 160, 160, 30, { title: running ? 'run tau0.3_s8 · building' : prog === 1 ? 'run ready! click "open"' : 'nothing running' });
+    c.fillStyle = T.lip; c.beginPath(); c.roundRect(20, 176, 148, 6, 3); c.fill(); c.fillStyle = prog === 1 ? T.work : T.wood; c.beginPath(); c.roundRect(20, 176, 148 * prog, 6, 3); c.fill();
+    toy.label(c, `year ${Math.round(prog * 150)} / 150`, 300, 186, { size: 4.2, align: 'right', weight: 600, color: T.inkSoft });
+  }, { zoom: 1.35, focus: [155, 118] });
+  function shadePlank(i) { return [T.wood, T.woodDark, T.woodLight][i]; }
+})();
+
+/* ================= Gossip: what people need ================= */
+(() => {
+  const NEED = [['food', 'hungry: bread costs 1.4 days of work today'], ['love', 'lonely: still looking for someone'], ['money', 'worried: savings for 9 days only'], ['school', 'wants to go to school, parents can’t pay']];
+  const names = ['Dora', 'Ivo', 'Lena', 'Pavel', 'Rosa', 'Teo', 'Kira'];
+  const ppl = names.map((n, i) => ({ n, x: 84 + i * 25, y: 114 + (i % 2) * 14, need: i % 4, ph: i * 1.7, fam: i, sex: i % 2 }));
+  function icon(c, kind, x, y) { if (kind === 0) { toy.ellipse(c, x, y, 2.4, 1.4, T.food); c.strokeStyle = T.woodDark; c.lineWidth = .25; for (const d of [-.8, .4]) { c.beginPath(); c.moveTo(x + d, y - 1); c.lineTo(x + d + .6, y + .4); c.stroke(); } }
+    if (kind === 1) toy.heart(c, x, y - .2, 1.3); if (kind === 2) { toy.ellipse(c, x, y, 1.8, 1.8, T.money); toy.ellipse(c, x, y, 1.1, 1.1, toy.shade(T.money, .85)); }
+    if (kind === 3) { c.fillStyle = T.school; c.fillRect(x - 2, y - 1.4, 4, 2.8); c.fillStyle = T.card; c.fillRect(x - 1.6, y - 1, 1.4, 2); c.fillRect(x + .2, y - 1, 1.4, 2); } }
+  stage('gossip', (s) => {
+    const c = s.ctx, m = s.mouse;
+    const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, T.skyTop || T.seaTop); g.addColorStop(1, T.seaBottom); c.fillStyle = g; c.fillRect(0, 0, 320, 200);
+    toy.island(c, 160, 120, 100, { side: 10 });
+    let hov = null; for (const p of ppl) if (m && Math.abs(m.x - p.x) < 5 && m.y < p.y + 2 && m.y > p.y - 12) hov = p;
+    for (const p of [...ppl].sort((a, b) => a.y - b.y)) {
+      toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, k: 1.5, lift: p === hov ? toy.hop(s.t, p.ph, 1.2) : 0 });
+      const cyc = (s.t * .35 + p.ph * .13) % 1, show = p === hov || (cyc > .1 && cyc < .55);
+      if (show) { const pop = p === hov ? 1 : Math.min(1, (cyc - .1) * 12), bx = p.x + 5, by = p.y - 22;
+        c.save(); c.translate(bx, by); c.scale(pop, pop); toy.card(c, -5, -5, 10, 8, { r: 4 }); c.fillStyle = T.card; c.beginPath(); c.moveTo(-3, 3); c.lineTo(-5.5, 6); c.lineTo(0, 3); c.fill(); icon(c, p.need, 0, -1); c.restore(); }
+      toy.label(c, p.n, p.x, p.y + 6, { size: 3.6, align: 'center', color: T.inkSoft, weight: 600 });
+    }
+    if (hov) { s.screen(); toy.card(c, 60, 14, 200, 16, { r: 8 }); toy.label(c, `${hov.n}: “I’m ${NEED[hov.need][1]}.”`, 160, 24.4, { size: 4.6, align: 'center', weight: 600, color: T.ink }); }
+  }, { zoom: 1.25, focus: [160, 104] });
+})();
+
+/* ================= Layout: tree T and peg i ================= */
+const treeSVG = `<svg viewBox="0 0 40 48"><rect class="trunk" x="15" y="10" width="10" height="38" rx="3"/><ellipse class="canopy" cx="20" cy="9" rx="20" ry="9"/><ellipse class="canopy2" cx="13" cy="6" rx="8" ry="4"/></svg>`;
+document.querySelectorAll('.treeT').forEach(el => { el.innerHTML = treeSVG; el.addEventListener('mouseenter', () => {
+  for (let i = 0; i < 7; i++) { const l = document.createElement('span'); l.className = 'leafdrop'; l.style.left = (4 + Math.random() * 30) + 'px'; l.style.top = (4 + Math.random() * 10) + 'px';
+    l.style.background = ['var(--leaf)', 'var(--leaf-light)', 'var(--leaf-autumn)'][i % 3]; l.style.animationDelay = (Math.random() * .4) + 's'; el.appendChild(l); setTimeout(() => l.remove(), 3000); } }); });
+document.querySelectorAll('.pegI').forEach(el => { const f = 'var(--fam-' + el.dataset.fam + ')';
+  el.innerHTML = `<svg viewBox="0 0 14 40"><path d="M2 40 L4 12 L10 12 L12 40 Z" fill="${f}"/><circle cx="7" cy="6" r="5.5" fill="var(--wood-light)"/></svg>`; });
+document.querySelectorAll('.sign').forEach(b => b.onclick = () => { document.querySelectorAll('.sign').forEach(x => x.classList.toggle('on', x === b)); });
+
+/* ================= Layout: the sitting peg ================= */
+(() => {
+  let gm = null, jump = toy.spring(0, 200, 10);
+  addEventListener('pointermove', e => { gm = { x: e.clientX, y: e.clientY }; });
+  const cv = document.getElementById('sitter');
+  const texts = ['A peg sits on the edge of every side panel, swinging their legs. Their head follows your mouse, and they jump when the content changes.', 'Hugo Varga, generation 5. Born in year 91 into the middle, died at 88.', 'World η = 0.5 · 4 seeds · population 820 · Gini 0.29'];
+  let ti = 0;
+  document.getElementById('sitBtn').onclick = () => { ti = (ti + 1) % texts.length; document.getElementById('sitText').textContent = texts[ti]; jump.vel = -60; };
+  toy.stage(cv, { w: 60, h: 30, onFrame(s, dt) {
+    const c = s.ctx; c.clearRect(0, 0, 60, 30); jump.step(dt);
+    const r = cv.getBoundingClientRect(), hx = r.left + r.width / 2, look = gm ? clamp((gm.x - hx) / 300, -1, 1) : 0;
+    const y = 22 + jump.v * .2, sw = Math.sin(s.t * 3) * 1.6;
+    c.strokeStyle = toy.shade(T.fam[4], .8); c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(28, y + 1); c.lineTo(26.5 + sw, y + 8); c.moveTo(32, y + 1); c.lineTo(33.5 - sw, y + 8); c.stroke();
+    toy.peg(c, 30, y + 2, { fam: 4, k: 3 });
+    toy.ellipse(c, 30 + look * 2.2, y - 15, 1.4, 1.4, toy.alpha(T.highlightRgb, .9));
+  }});
+})();
+
+/* ================= Layout: flip tiles ================= */
+(() => {
+  const tiles = document.getElementById('tiles'); let pop = 1048, year = 40;
+  const render = (old) => { const s = String(pop).padStart(4, '0'), o = String(old ?? pop).padStart(4, '0');
+    tiles.innerHTML = [...s].map((d, i) => `<div class="tile ${old != null && d !== o[i] ? 'flip' : ''}">${d}</div>`).join(''); };
+  render(); document.getElementById('flipBtn').onclick = () => { const old = pop; pop = Math.max(100, pop + Math.round((Math.random() - .45) * 160)); year += 10; document.getElementById('flipYear').textContent = year; render(old); };
+})();
+
+/* ================= Layout: flag-bearer tabs ================= */
+(() => {
+  const wrap = document.getElementById('tabwrap'), cv = document.getElementById('tabpeg'); const pos = toy.spring(0, 60, 11); let first = true;
+  const pills = [...wrap.querySelectorAll('.pill')];
+  const target = () => { const on = wrap.querySelector('.pill.on'), r = wrap.getBoundingClientRect(), b = on.getBoundingClientRect(); return (b.left + b.width / 2 - r.left) / r.width * 200; };
+  pills.forEach(p => p.onclick = () => { pills.forEach(x => x.classList.toggle('on', x === p)); });
+  toy.stage(cv, { w: 200, h: 23, onFrame(s, dt) { const c = s.ctx; c.clearRect(0, 0, 200, 23); pos.target = target(); if (first) { pos.v = pos.target; first = false; } pos.step(dt);
+    const moving = Math.abs(pos.vel) > 2, x = pos.v; const hp = moving ? toy.hop(s.t * 1.5, 0, 1.6) : 0; toy.peg(c, x, 19, { fam: 2, k: 1.9, lift: hp });
+    const y0 = 19 - hp; c.fillStyle = T.woodDark; c.fillRect(x + 2.4, y0 - 17, .6, 13); c.fillStyle = T.coral; c.beginPath(); c.moveTo(x + 3, y0 - 17); c.lineTo(x + 10 + (moving ? Math.sin(s.t * 20) : 0), y0 - 15); c.lineTo(x + 3, y0 - 13); c.fill(); } });
+})();
+
+/* ================= Layout: fishing empty state ================= */
+stage('fishing', (s) => {
+  const c = s.ctx; toy.sea(c, 320, 140, s.t);
+  const top = toy.island(c, 120, 80, 28, { side: 6 });
+  toy.peg(c, top.cx + 6, top.cy + 2, { fam: 5, sex: 1, k: 1.6 });
+  const fy = 104 + Math.sin(s.t * 2) * 1.2 + (Math.sin(s.t * .7) > .95 ? 3 : 0);
+  c.strokeStyle = T.woodDark; c.lineWidth = .9; c.beginPath(); c.moveTo(top.cx + 8, top.cy - 6); c.lineTo(top.cx + 40, top.cy - 26); c.stroke();
+  c.strokeStyle = T.inkMuted; c.lineWidth = .3; c.beginPath(); c.moveTo(top.cx + 40, top.cy - 26); c.quadraticCurveTo(top.cx + 48, top.cy, 190, fy); c.stroke();
+  toy.ellipse(c, 190, fy, 1.4, 1.4, T.coral); ripple(c, 190, fy + 1.4, 3 + Math.sin(s.t * 2), .7);
+}, { w: 320, h: 140 });
+
+/* ================= Layout: the rope climber ================= */
+(() => { const cv = document.getElementById('climber'); let f = 0;
+  toy.stage(cv, { w: 24, h: 200, onFrame(s) { const c = s.ctx; c.clearRect(0, 0, 24, 200);
+    const target = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); const moving = Math.abs(target - f) > .002; f += (target - f) * .08;
+    c.strokeStyle = T.woodDark; c.lineWidth = .8; c.setLineDash([1.6, 1]); c.beginPath(); c.moveTo(12, 0); c.lineTo(12, 200); c.stroke(); c.setLineDash([]);
+    const y = 18 + f * 170; c.save(); c.translate(12, y); c.rotate(moving ? Math.sin(s.t * 14) * .2 : 0); toy.peg(c, 0, 0, { fam: 0, k: 2.4 }); c.restore();
+    if (f > .97) toy.heart(c, 12, y - 20, 1.8); } });
+})();
+</script>
+</body>
+</html>
