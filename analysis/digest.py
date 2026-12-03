@@ -21,6 +21,8 @@ takes ~36 s). First part (milestone M0):
       the genes generation by generation (Price split, z, drift funnel, pooled Z), the joint
       Lande-Arnold gradients, one row per person, the winners by criterion (MODEL.md C1.1, C5.5);
       written by analysis/selection.py, whose doc lists the columns.
+  digest/insights.json              {detectors: {name: version}, cards: [...]}: the findings, one card
+      each, written by the detectors of analysis/detectors/ (format in detectors/cards.py, APP.md 8.5).
   digest/meta.json                  digest_version, groups, columns, quantiles.
 
 Later parts (mobility per era, hypothesis tests) add files here.
@@ -174,6 +176,7 @@ def write(run_dir, settings: dict | None = None) -> Path:
     totals = yearly_totals(run.daily, run.yearly, events, float((settings or app_settings())["summary"]["edu_age"]))
     pq.write_table(pa.table(totals), out_dir / "yearly_totals.parquet")
     write_selection(run, out_dir, settings or app_settings())
+    write_insights(run_dir, settings or app_settings())
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -192,6 +195,21 @@ def write_selection(run: Run, out_dir: Path, settings: dict) -> None:
     tables = selection.compute(run, settings["digest"], burn_years(years, sm), float(sm["adult_age"]))
     for name in SELECTION_PARTS:
         pq.write_table(pa.table(tables[name]), out_dir / f"{name}.parquet")
+
+
+def write_insights(run_dir, settings: dict) -> list[dict]:
+    """Run every detector of analysis/detectors/ on the digest's tables -> digest/insights.json."""
+    import detectors  # analysis/detectors/
+    tables = {name: read_part(run_dir, name) for name in SELECTION_PARTS}
+    cards = detectors.run_all(tables, settings)
+    detectors.write(Path(run_dir) / "digest" / "insights.json", cards)
+    return cards
+
+
+def read_insights(run_dir) -> list[dict]:
+    """The cards of digest/insights.json (none when the digest is older than v4)."""
+    path = Path(run_dir) / "digest" / "insights.json"
+    return json.loads(path.read_text(encoding="utf-8"))["cards"] if path.exists() else []
 
 
 def read_part(run_dir, name: str, filters=None) -> dict[str, np.ndarray]:

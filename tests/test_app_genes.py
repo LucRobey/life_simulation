@@ -161,3 +161,72 @@ def test_the_digest_writes_version_4(tmp_path):
         assert (out / f"{name}.parquet").exists()
     g = digest.read_part(path, "genes", [("gene", "=", "d_child")])
     assert len(g["gen"]) == 3 and set(g["gene"]) == {"d_child"}
+
+
+# ---------------------------------------------------------------- the detectors (insights.json)
+import detectors  # noqa: E402
+from detectors.cards import CARD_KEYS, VERDICTS  # noqa: E402
+
+
+def valid(c):
+    assert set(c) == set(CARD_KEYS), c
+    assert c["verdict"] in VERDICTS and 0 <= c["score"] <= 1 and c["title"] and c["text"] and c["why"]
+    assert c["id"].startswith(c["detector"] + ":") and isinstance(c["detector_version"], int)
+    assert c["links"] and all("panel" in x for x in c["links"]) and c["lens"] in {"P1", "P3"}
+
+
+def test_one_card_per_flagged_gene_and_one_for_the_rest(fam):
+    _, truth, tab = fam
+    s = app_settings()
+    s["digest"] = dict(s["digest"], gen_years=L, min_cohort=MIN, z_flag=1.0)
+    cards = detectors.run_all(tab, s)
+    for c in cards:
+        valid(c)
+    Z = {g: tab["genes"]["Z"][tab["genes"]["gene"] == g][0] for g in truth["genes"]}
+    flagged = {g for g, z in Z.items() if abs(z) >= 1.0}
+    genes = [c for c in cards if c["detector"] == "gene_selection"]
+    assert {c["data"]["gene"] for c in genes if "gene" in c["data"]} == flagged
+    drift = [c for c in genes if c["id"] == "gene_selection:drift"]
+    assert (len(drift) == 1) == (len(flagged) < len(Z))
+    if drift:
+        assert set(drift[0]["data"]["genes"]) == set(Z) - flagged
+    assert [c["score"] for c in cards] == sorted((c["score"] for c in cards), reverse=True)
+    w = [c for c in cards if c["detector"] == "winners"]
+    assert len(w) == 1 and w[0]["verdict"] in ("supported", "refuted")
+
+
+def test_too_few_generations_is_not_testable(fam):
+    _, _, tab = fam
+    s = app_settings()
+    first = tab["genes"]["gen"] == 0
+    short = {k: v[first] for k, v in tab["genes"].items()}
+    short["K"] = np.ones(int(first.sum()), int)
+    empty = S.winners_table(tab["people"], 0.1, 0, 10_000)
+    cards = detectors.run_all(dict(tab, genes=short, winners=empty), s)
+    assert {c["verdict"] for c in cards} == {"not testable yet"} and len(cards) == 2
+    for c in cards:
+        valid(c)
+
+
+def test_the_winners_verdict_follows_the_overlap():
+    import detectors.winners as W
+    s = app_settings()
+    n = 20
+    w = np.arange(n, dtype=float)
+    base = {"eligible": np.ones(n, bool), "w": w, "wealth": -w, "g_I": np.linspace(-1, 1, n)}
+    same = S.winners_table(base | {"H": w}, 0.1, 0, 5)              # the same people win both
+    other = S.winners_table(base | {"H": -w}, 0.1, 0, 5)            # never the same
+    assert W.detect({"winners": same}, s)[0]["verdict"] == "refuted"
+    assert W.detect({"winners": other}, s)[0]["verdict"] == "supported"
+
+
+def test_the_digest_writes_its_insights(tmp_path):
+    import json
+    path, _ = family_run(tmp_path / "fam_s3")
+    s = app_settings()
+    s["digest"] = dict(s["digest"], min_cohort=MIN)
+    digest.write(path, s)
+    cards = digest.read_insights(path)
+    assert cards and all(set(c) == set(CARD_KEYS) for c in cards)
+    doc = json.loads((path / "digest" / "insights.json").read_text(encoding="utf-8"))
+    assert doc["detectors"] == {"gene_selection": 1, "winners": 1}
