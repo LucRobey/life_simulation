@@ -150,129 +150,6 @@ def logaxis(ax, which="x"):
     axis.set_minor_formatter(NullFormatter())
 
 
-# ---------------------------------------------------------------------------- time series
-def fig_population(ctx: Ctx):
-    d = ctx.run.daily
-    need(d, "year", "n_children", "n_workers", "n_retired")
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.8))
-    yrs, c = ctx.daily_by_year("n_children")
-    _, w = ctx.daily_by_year("n_workers")
-    _, r = ctx.daily_by_year("n_retired")
-    a1.stackplot(yrs, c, w, r, colors=[AQUA, BLUE, YELLOW], labels=["enfants (< 18 ans)", "actifs", "retraités"],
-                 edgecolor="white", linewidth=0.6)
-    a1.set(title="Population par âge de la vie", xlabel="année simulée", ylabel="personnes (moyenne annuelle)")
-    a1.legend(loc="upper left", fontsize=8)
-    b = de = ds = np.zeros_like(c)
-    if "births" in d and "deaths" in d:
-        _, b = ctx.daily_by_year("births", "sum")
-        _, de = ctx.daily_by_year("deaths", "sum")
-        ds = ctx.daily_by_year("deaths_starvation", "sum")[1] if "deaths_starvation" in d else np.zeros_like(de)
-        a2.bar(yrs - 0.2, b, width=0.4, color=AQUA, label="naissances")
-        a2.bar(yrs + 0.2, de - ds, width=0.4, color=INK2, label="décès : vieillesse")
-        a2.bar(yrs + 0.2, ds, width=0.4, bottom=de - ds, color=RED, label="décès : famine")
-        a2.set(title="Naissances et décès par an", xlabel="année simulée", ylabel="événements par an")
-        a2.legend(loc="upper left", fontsize=8)
-    else:
-        a2.set_visible(False)
-    fig.tight_layout()
-    pop = c + w + r
-    voit = (f"{fr(pop[0], 0)} personnes à l'année {yrs[0]}, {fr(pop[-1], 0)} à la fin (maximum {fr(pop.max(), 0)} "
-            f"en année {int(yrs[int(np.argmax(pop))])}) ; pic d'enfants en année {int(yrs[int(np.argmax(c))])}. "
-            f"Au total {fr(b.sum(), 0)} naissances et {fr(de.sum(), 0)} décès, dont {fr(ds.sum(), 0)} de famine.")
-    return fig, G("À gauche, le nombre de personnes vivantes chaque année, empilé par âge de la vie (enfants, "
-                  "actifs de 18 à 64 ans, retraités). À droite, une barre = les naissances (vert) ou les décès "
-                  "(gris : vieillesse, rouge : famine) de l'année.",
-                  "La forme en vagues et l'équilibre naissances / décès. " + ECHO, voit)
-
-
-def fig_wellbeing(ctx: Ctx):
-    panels = [("mean_H", "Bonheur moyen H", "H (0–1)", BLUE),
-              ("__gini", "Gini de l'argent par personne", "Gini (0 = égalité parfaite)", ORANGE),
-              ("mean_effort", "Effort moyen (actifs)", "effort e (0–1)", VIOLET),
-              ("mean_skill", "Compétence moyenne (actifs)", "compétence S (0–1)", AQUA),
-              ("mean_wage", "Salaire journalier moyen (actifs)", "argent par jour", GREEN),
-              ("mean_lambda", "Prix fictif de l'argent λ (moyenne)", "λ (bonheur par pièce)", MAGENTA)]
-    fig, axes = plt.subplots(2, 3, figsize=(12, 6.2))
-    series = {}
-    for ax, (col, title, ylab, color) in zip(axes.flat, panels):
-        try:
-            if col == "__gini":
-                y = ctx.run.yearly
-                need(y, "year", "money_pc")
-                u = np.unique(y["year"])
-                v = np.array([gini(y["money_pc"][y["year"] == k]) for k in u])
-            else:
-                u, v = ctx.daily_by_year(col)
-        except Skip as s:
-            ax.text(0.5, 0.5, f"{title}\n(absent : {s})", ha="center", va="center", transform=ax.transAxes,
-                    color=MUTED)
-            ax.set_axis_off()
-            continue
-        ctx.shade_burn(ax)
-        ax.plot(u, v, color=color)
-        ax.set(title=title, xlabel="année simulée", ylabel=ylab)
-        series[col] = (u, v)
-    if not series:
-        raise Skip("aucune série de bien-être")
-    fig.tight_layout()
-
-    def after(col):
-        u, v = series[col]
-        return v[u >= ctx.y0 + ctx.burn]
-
-    parts = []
-    if "mean_H" in series and len(after("mean_H")):
-        h = after("mean_H")
-        parts.append(f"après rodage, le bonheur moyen oscille entre {fr(h.min())} et {fr(h.max())}")
-    if "__gini" in series:
-        g = series["__gini"][1]
-        parts.append(f"Gini final {fr(g[-1])} (maximum {fr(np.nanmax(g))})")
-    if "mean_effort" in series:
-        parts.append(f"effort moyen final {fr(series['mean_effort'][1][-1])}")
-    if "mean_lambda" in series:
-        lv = series["mean_lambda"][1]
-        parts.append(f"λ entre {fr(np.nanmin(lv), 3)} et {fr(np.nanmax(lv), 3)}")
-    return fig, G("Six moyennes annuelles au cours du temps. λ = « prix fictif de l'argent » : ce que vaut une "
-                  "pièce de plus pour le ménage, en unités de bonheur (λ élevé = ménage pauvre). " + BURN_TXT,
-                  "Les mouvements communs : quand λ monte (plus de ménages pauvres), l'effort monte et le bonheur "
-                  "baisse. " + ECHO,
-                  ("Ici : " + " ; ".join(parts) + ".") if parts else "")
-
-
-def fig_money(ctx: Ctx):
-    d = ctx.run.daily
-    need(d, "year", "total_money")
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.8))
-    u, tm = ctx.daily_by_year("total_money")
-    ctx.shade_burn(a1)
-    a1.plot(u, tm, color=BLUE)
-    a1.set(title="Argent total des ménages", xlabel="année simulée", ylabel="argent (stock, moyenne annuelle)")
-    a1.set_ylim(bottom=0)
-    flows = [("wages", "salaires (entrée)", GREEN), ("pensions", "retraites (entrée)", AQUA),
-             ("food_spend", "dépenses de nourriture", ORANGE), ("comfort_spend", "dépenses de confort", VIOLET),
-             ("estate_lost", "héritages perdus", RED)]
-    ctx.shade_burn(a2)
-    last = {}
-    for col, lab, c in flows:
-        if col in d:
-            uu, v = ctx.daily_by_year(col, "sum")
-            last[col] = v[-2] if len(v) > 1 else v[-1]  # last complete year
-            if col == "estate_lost" and not np.any(v):
-                continue
-            a2.plot(uu, v, color=c, label=lab)
-    a2.set(title="Flux d'argent par an", xlabel="année simulée", ylabel="argent par an")
-    a2.legend(fontsize=8, loc="upper left")
-    fig.tight_layout()
-    inn = last.get("wages", 0) + last.get("pensions", 0)
-    out = last.get("food_spend", 0) + last.get("comfort_spend", 0)
-    return fig, G("À gauche, la somme de l'argent de tous les ménages. À droite, l'argent qui entre chaque année "
-                  "(salaires et retraites, payés de l'extérieur) et qui sort (achats de nourriture et de confort).",
-                  "Entrées > sorties : l'argent total monte (épargne) ; sinon il baisse. " + BURN_TXT,
-                  f"Argent total : {fr(tm[0], 0)} au début, {fr(tm[-1], 0)} à la fin. Dernière année complète : "
-                  f"entrées {fr(inn, 0)}, sorties {fr(out, 0)} (dont nourriture {fr(last.get('food_spend', 0), 0)}).")
-
-
-# ---------------------------------------------------------------------------- demography
 def fig_pyramid(ctx: Ctx):
     y = ctx.run.yearly
     need(y, "year", "age", "sex")
@@ -652,8 +529,6 @@ def guide_html(g: dict) -> str:
 
 
 SECTIONS = [
-    ("La population au fil du temps", [("population", fig_population), ("money", fig_money)]),
-    ("Bien-être, inégalités et travail au fil du temps", [("wellbeing", fig_wellbeing)]),
     ("Démographie", [("pyramid", fig_pyramid), ("survival", fig_survival)]),
     ("Coupes transversales (adultes 18–64 ans, après rodage)",
      [("money_dist", fig_money_dist), ("engel", fig_engel), ("money_happiness", fig_money_happiness),
@@ -682,9 +557,6 @@ color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px}
 .tabs a[aria-selected=true]{background:var(--card);border-color:var(--line);color:var(--accent);
 margin-bottom:-1px;padding-bottom:10px}
 .tab{display:none}.tab.active{display:block}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.kpi b{display:block;font-size:20px}.kpi span{color:var(--ink2);font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(480px,100%),1fr));gap:14px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
@@ -733,26 +605,10 @@ JS = """
 """
 
 
-def kpis(ctx: Ctx) -> str:
-    run = ctx.run
-    items = []
-    y = run.yearly
-    if y:
-        last = y["year"] == ctx.y1
-        items += [(fr(ctx.y1 - ctx.y0 + 1, 0), "années simulées"),
-                  (fr(last.sum(), 0), f"vivants à la fin (année {ctx.y1})"),
-                  (fr(len(np.unique(y["id"])), 0), "personnes observées en tout"),
-                  (fr(gini(y["money_pc"][last]), 3), "Gini argent/personne (dernière année)"),
-                  (fr(np.mean(y["H_mean"][last]), 3), "bonheur moyen (dernière année)")]
-    if run.death_of:
-        a = np.array([v[1] for v in run.death_of.values()])
-        c = np.array([v[2] for v in run.death_of.values()])
-        items += [(fr(a.mean(), 1), "âge moyen au décès"), (pct((c == "starvation").mean(), 1), "décès de famine")]
-    ie = run.meta.get("invariant_errors")
-    if ie is not None:
-        items.append((str(ie), "erreurs d'invariants" + (" ⚠" if ie else "")))
-    return '<div class="kpis">' + "".join(f'<div class="kpi"><b>{html.escape(v)}</b><span>{html.escape(k)}</span></div>'
-                                          for v, k in items) + "</div>"
+def invariant_warning(ctx: Ctx) -> str:
+    """The headline numbers moved to the app (The years, M4); only a broken invariant is still said here."""
+    ie = ctx.run.meta.get("invariant_errors")
+    return f'<p class="skip">⚠ {ie} erreurs d\'invariants dans ce run.</p>' if ie else ""
 
 
 def stories_html(ctx: Ctx, outdir: str, max_stories: int) -> str:
@@ -801,7 +657,7 @@ def dashboard_html(ctx: Ctx, outdir: str, max_stories: int) -> str:
         anchor = f"s{si}"
         nav.append(f'<a href="#{anchor}">{html.escape(title)}</a>')
         body.append(f'<h2 id="{anchor}">{html.escape(title)}</h2>')
-        if si == 3 and ctx.cs_note:
+        if title.startswith("Coupes transversales") and ctx.cs_note:
             body.append(f'<p class="skip">{html.escape(ctx.cs_note)}</p>')
         body.append('<div class="grid">')
         for name, fn in panels:
@@ -829,7 +685,7 @@ def dashboard_html(ctx: Ctx, outdir: str, max_stories: int) -> str:
     except Exception as ex:
         traceback.print_exc()
         body.append(f'<p class="skip">échec des biographies : {html.escape(str(ex))}</p>')
-    return (f'<nav class="toc">{"".join(nav)}</nav><h2>En un coup d\'œil</h2>{kpis(ctx)}' + "".join(body))
+    return f'<nav class="toc">{"".join(nav)}</nav>{invariant_warning(ctx)}' + "".join(body)
 
 
 def build(run_path: str, burn: int = 30, max_stories: int = 5) -> str:

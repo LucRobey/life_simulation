@@ -89,3 +89,10 @@ def test_every_logged_column_has_a_title():
     assert not [c for c in set(cols) | set(tiny) if c not in N.COLUMNS]
     for col in N.COLUMNS:
         assert N.column_topic(col) in N.TOPICS
+
+
+def test_the_report_no_longer_draws_what_the_years_show():
+    import report  # analysis/report.py
+    titles = [t for t, _ in report.SECTIONS]
+    assert not [t for t in titles if t.startswith(("La population au fil", "Bien-être, inégalités"))]
+    assert not hasattr(report, "kpis") and not hasattr(report, "fig_population")
