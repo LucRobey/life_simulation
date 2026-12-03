@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App menu — choose the sections</title>
+<link rel="stylesheet" href="../../app/static/theme/tokens.css">
+<link rel="stylesheet" href="../../app/static/theme/base.css">
+<style>
+  body{background:var(--paper);color:var(--ink);font-family:var(--font);margin:0}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 80px}
+  h1{font-size:var(--fs-2xl);font-weight:600;color:var(--coral);margin:0 0 6px}
+  h2{font-size:var(--fs-xl);font-weight:600;margin:42px 0 4px}
+  h3{font-size:var(--fs-md);font-weight:600;margin:0 0 4px}
+  p{line-height:1.5;max-width:860px}
+  .lead{color:var(--ink-soft);font-size:var(--fs-md)}
+  .how{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:var(--fs-sm);color:var(--ink-soft)}
+  .st{display:inline-block;border-radius:var(--r-pill);padding:3px 10px;font-size:var(--fs-xs);font-weight:600}
+  .st.yes{background:var(--work);color:var(--on-accent)} .st.later{background:var(--money);color:var(--on-accent)}
+  .st.no{background:var(--stone);color:var(--on-accent)} .st.none{background:var(--card-2);color:var(--ink-muted)}
+  .sec{background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-lg),var(--drop);padding:20px;margin-top:18px}
+  .sec-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  .sec-head .q{color:var(--ink-muted);font-size:var(--fs-sm)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+  .opt{background:var(--card-2);border-radius:var(--r-card);padding:12px 14px;cursor:pointer;border:3px solid transparent;
+       transition:transform var(--t-hover) var(--ease-wood);user-select:none;position:relative}
+  .opt:hover{transform:translateY(-2px)}
+  .opt[data-s="yes"]{border-color:var(--work)} .opt[data-s="later"]{border-color:var(--money)}
+  .opt[data-s="no"]{opacity:.45}
+  .opt .st{position:absolute;top:10px;right:10px}
+  .opt h3{padding-right:58px;font-size:var(--fs-body)}
+  .opt p{margin:4px 0 0;font-size:var(--fs-sm);color:var(--ink-soft)}
+  .opt .ex{margin-top:6px;font-size:var(--fs-xs);color:var(--ink-muted)}
+  .opt .ex b{color:var(--ink-soft);font-weight:600}
+  .tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;border-radius:var(--r-tag);padding:2px 7px;background:var(--card);color:var(--ink-muted)}
+  .tag.auto{background:var(--sky-wash);color:var(--sky-lip)}
+  .tag.rec{background:var(--danger-wash);color:var(--coral-lip)}
+  .choice .opt{cursor:pointer}
+  .choice .opt[data-s="yes"]{border-color:var(--coral)}
+  /* matrix */
+  .mx{width:100%;border-collapse:separate;border-spacing:6px;margin-top:10px}
+  .mx th{font-size:var(--fs-sm);font-weight:600;color:var(--label);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:4px}
+  .mx td{vertical-align:top}
+  .mx td.n{width:170px;font-weight:600;font-size:var(--fs-sm)}
+  .mx td.n small{display:block;color:var(--ink-muted);font-weight:400}
+  .cell{background:var(--card-2);border-radius:var(--r-row);padding:8px 10px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;
+        border:3px solid transparent;min-height:44px;line-height:1.35}
+  .cell[data-s="yes"]{border-color:var(--work)} .cell[data-s="later"]{border-color:var(--money)} .cell[data-s="no"]{opacity:.4}
+  .rowbtn{margin-top:6px}
+  .scroll{overflow-x:auto}
+  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+  .flow .card b{display:block;margin-bottom:4px}
+  .flow .card{font-size:var(--fs-sm);color:var(--ink-soft)}
+  .bar{position:sticky;bottom:0;background:var(--paper-2);border-top:3px solid var(--lip);padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+  .bar .count{font-size:var(--fs-sm);color:var(--ink-soft);flex:1}
+  textarea{width:100%;min-height:200px;border-radius:var(--r-row);border:2px solid var(--lip);background:var(--card);color:var(--ink);font:13px/1.45 ui-monospace,Consolas,monospace;padding:10px;box-sizing:border-box}
+  @media (max-width:700px){.mx td.n{width:110px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The app, as a menu</h1>
+  <p class="lead">Every card is one thing the app could show. Click a card to cycle
+    <span class="st yes">yes</span> → <span class="st later">later</span> → <span class="st no">no</span> → <span class="st none">–</span>.
+    Then press <b>Copy my choices</b> at the bottom and paste the text to Claude. Your clicks are kept in this browser.</p>
+  <div class="how">
+    <span class="tag auto">works on any run</span> = needs no app change when runs change ·
+    <span class="tag rec">recommended</span> = my pick ·
+    S / M / L = rough build size
+  </div>
+
+  <!-- ===================== STRUCTURE ===================== -->
+  <h2>1 · Two structural choices</h2>
+  <p>These decide the skeleton. Pick one card in each box (clicking one clears the others).</p>
+  <div id="structure"></div>
+
+  <!-- ===================== SECTIONS ===================== -->
+  <h2>2 · The big sections and their subsections</h2>
+  <p>The four lenses you asked for — <b>Theory</b>, <b>Big picture</b>, <b>Zoom</b>, <b>Patterns</b> — plus
+    the <b>Runs</b> toolbox and an optional <b>Play</b> section. Each card is a subsection.</p>
+  <div id="sections"></div>
+
+  <!-- ===================== MATRIX ===================== -->
+  <h2>3 · Every notion through every lens</h2>
+  <p>You said you want "something like that for every notion". Here is the full grid: one row per notion of
+    the model (MODEL.md Part A), one column per lens. Each cell says what that view would show. Click cells to
+    choose; the button under a notion's name sets the whole row.</p>
+  <div class="scroll"><table class="mx" id="matrix"></table></div>
+
+  <!-- ===================== CONTRACT ===================== -->
+  <h2>4 · How the app avoids changing every time a run changes</h2>
+  <p>This is how I would keep the app generic, whichever data choice you pick above.</p>
+  <div class="flow">
+    <div class="card"><b>1. A notion registry</b>One entry per notion in Python: equation, plain words, its
+      parameters, its curve function (calling the model's own code), and the logged columns that belong to it.
+      The app draws every page from this list. <i>New notion = one new entry.</i></div>
+    <div class="card"><b>2. Standard run outputs</b>Every run writes the same kinds of files: yearly table per
+      person, events, yearly aggregates, <code>summary.json</code>. Any new column tagged with a notion appears
+      in the Big picture by itself.</div>
+    <div class="card"><b>3. Detectors write insights</b>After a run, small "detector" functions look for
+      remarkable things (a gene that beat drift, a record year, a family that fell, a strong correlation) and
+      write <code>insights.json</code>: a list of cards with a title, why it was chosen, a score and the data
+      to draw. <i>New detector = new cards, no app change.</i></div>
+    <div class="card"><b>4. A few card shapes</b>The app knows ~8 ways to draw: curve with sliders, line with
+      band, histogram over time, heat map, scatter/binned curve, family river/tree, life timeline, table.
+      Every view and every insight is one of these shapes.</div>
+  </div>
+  <p class="note">So: changing parameters or running longer → nothing to change. Adding a notion or a variable →
+    one registry entry (and maybe a detector). Only a truly new kind of picture needs app code.</p>
+
+  <h2>5 · Your choices</h2>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<div class="bar">
+  <span class="count" id="count"></span>
+  <button class="pill" id="reset">Clear all</button>
+  <button class="pill on" id="copy">Copy my choices</button>
+</div>
+
+<script>
+const STRUCTURE = [
+  {id:"nav", title:"How do you move around the app?", opts:[
+    {id:"nav-lens", t:"Lens first", d:"Top bar = Theory · Big picture · Zoom · Patterns · Runs. Inside each, a notion picker (Food, Happiness…) filters the view.", ex:"You open Patterns, choose “Love”, see what evolved in mating."},
+    {id:"nav-notion", t:"Notion first", d:"Top bar = the notions. Each notion page has four tabs: Theory · Big picture · Zoom · Patterns.", ex:"You open Food, flip from its equation to its history to a starving family."},
+    {id:"nav-both", t:"Both, with the grid as home", rec:true, d:"Home page = the notion × lens grid of section 3. Click a cell to land on that view; lens rooms and notion pages are two doors into the same views.", ex:"Costs little extra: each cell is one generated view."},
+  ]},
+  {id:"data", title:"Who finds the interesting things?", opts:[
+    {id:"data-app", t:"The app computes everything", d:"The app reads raw logs and computes every chart when you open it. Simple, but each new analysis is new app code.", ex:"Fine for a few charts, grows heavy."},
+    {id:"data-run", t:"The run writes insights, the app only reads", rec:true, d:"After each run an analysis step writes standard files plus insights.json (section 4). The app just draws them.", ex:"Change the run, rerun the analysis: the app shows the new findings untouched."},
+    {id:"data-mix", t:"Mix", d:"Standard views (series, distributions) computed by the app on open; discoveries (patterns, casting, headlines) written by detectors.", ex:"More live flexibility, two places where logic lives."},
+  ]},
+];
+
+const S = (o)=>o; // readability
+const SECTIONS = [
+ {id:"T", title:"Theory — the rules and their math", q:"How does each function react to each parameter? How do functions feed each other?", items:[
+  S({id:"T1", t:"Influence map", size:"M", auto:true, rec:true, d:"Graph of all notions: arrows say what feeds what (from each system's READS/WRITES). Click a notion to open its sheet.", ex:"Food price → λ → effort → fatigue → happiness."}),
+  S({id:"T2", t:"Notion sheet", size:"S", auto:true, rec:true, d:"The equation, each term explained on hover, why that shape, steady states and limits, link to MODEL.md.", ex:"<b>F*(e) = (f_work/r_rest)·k·e</b>, hover k: “effort cost, falls with discipline D”."}),
+  S({id:"T3", t:"Parameter workbench (1 knob)", size:"M", auto:true, rec:true, d:"Sliders for every parameter and input of the notion; the curve redraws live, computed by the model's own Python.", ex:"Slide λ up and watch the chosen effort rise."}),
+  S({id:"T4", t:"Two-knob map", size:"M", auto:true, d:"Heat map of a function's output over two parameters or inputs at once, to see regions and thresholds.", ex:"Birth probability over (money, care fatigue)."}),
+  S({id:"T5", t:"Ripple / cascade", size:"L", d:"Move one parameter and see every downstream notion shift along the arrows, using steady-state formulas.", ex:"Raise food abundance: price ↓, λ ↓, effort ↓, rest ↑, H ↑ — shown as a chain of small curves."}),
+  S({id:"T6", t:"One household in a test tube", size:"L", d:"Simulate a single household for a few years with your parameters (no society, fixed prices) to see the daily loop work.", ex:"Hunger, fatigue, money and H day by day, like an oscilloscope."}),
+  S({id:"T7", t:"Theory vs simulation", size:"M", rec:true, d:"Where a prediction exists, draw the formula next to what runs actually did.", ex:"Neutral gene variance V* = N_e·μ·σ_m² vs observed; Malthus N* vs population."}),
+  S({id:"T8", t:"Person on the bench", size:"M", d:"Load a real person's values from a run into the sliders; the curve shows where their actual choice sits.", ex:"This 34-year-old worked e = 0.71: here is why."}),
+  S({id:"T9", t:"Which parameters matter", size:"M", d:"From experiments in the catalog: for each parameter, how much each headline outcome moved.", ex:"A ranking: Φ moves population a lot, τ barely moves Gini."}),
+ ]},
+ {id:"B", title:"Big picture — the society over time", q:"What did the whole world do, year after year?", items:[
+  S({id:"B1", t:"Run overview", size:"S", auto:true, rec:true, d:"A few headline series: population, births and deaths, food price, Gini, mean happiness, mobility λ₂.", ex:"One screen to know if a run is healthy."}),
+  S({id:"B2", t:"Notion panels over time", size:"M", auto:true, rec:true, d:"For each notion, its logged variables over time: mean and quantile band, generated from the registry.", ex:"Fatigue: median and 10–90% band by year."}),
+  S({id:"B3", t:"Distributions moving", size:"M", auto:true, d:"Histogram of any variable as a strip per year (or animated), to see shapes split, stretch or drift.", ex:"Wealth turning into two humps = poverty trap."}),
+  S({id:"B4", t:"By class / age / generation", size:"M", auto:true, d:"Split any series by wealth fifth, age group, or generation.", ex:"Happiness of the bottom fifth vs the top fifth."}),
+  S({id:"B5", t:"Mobility", size:"M", d:"Parent → child quintile matrix, λ₂ and “generations until origin stops mattering”, over time.", ex:"Does mobility fall as dynasties form?"}),
+  S({id:"B6", t:"The village replay", size:"S", d:"Existing replay (houses, people) inside the app.", ex:"Already built, just linked."}),
+  S({id:"B7", t:"The Gazette", size:"M", d:"A front page per decade with headlines chosen by rules, each saying why it was chosen.", ex:"“Food price at record; 41 die of hunger.”"}),
+  S({id:"B8", t:"Seeds of one world", size:"M", auto:true, d:"Same config, many seeds: band of outcomes, to tell a law from luck.", ex:"Gini 0.41 ± 0.03 over 10 seeds."}),
+  S({id:"B9", t:"Worlds compared (Atlas)", size:"L", auto:true, d:"Experiments across parameter values: line with band (1 knob) or heat map (2 knobs).", ex:"Mobility vs inheritance tax."}),
+ ]},
+ {id:"Z", title:"Zoom — families, lives and genes", q:"If I have these genes, what happens to the next generation?", items:[
+  S({id:"Z1", t:"Family tree with genes", size:"M", rec:true, d:"A classic tree where each person shows their 7 traits as small bars; parents' genes and what each child copied.", ex:"Mother high D, father low D: child copied the father's D."}),
+  S({id:"Z2", t:"Breeding bench", size:"M", rec:true, d:"Pick two parents (real or made up): see the distribution of their children's genomes (Mendelian copy + mutation) and, from the theory sheets, what lives those traits tend to lead.", ex:"The theory of inheritance, playable."}),
+  S({id:"Z3", t:"Family river", size:"L", d:"A family over time: x = year, y = wealth rank, colour = happiness; strands split when children leave.", ex:"See a lineage climb and fall."}),
+  S({id:"Z4", t:"A life", size:"M", auto:true, rec:true, d:"One person: needs, money, happiness, effort over their life, with events (pairing, births, diploma, death) and the told story.", ex:"A timeline you can read like a biography."}),
+  S({id:"Z5", t:"A household's year", size:"M", d:"Where the money went (food, comfort, savings, children), λ, who worked how much.", ex:"Why this family saved nothing in 2140."}),
+  S({id:"Z6", t:"Gene through a lineage", size:"M", d:"Follow one founder's gene copies down the generations: how many carriers each year.", ex:"Founder #12's patience is in 30% of people after 200 years."}),
+  S({id:"Z7", t:"Casting", size:"M", auto:true, rec:true, d:"Families and people picked automatically by detectors: the fall, the climb, the biggest family, the extinct line, the spread gene… each with why.", ex:"You never have to search: interesting cases come to you."}),
+  S({id:"Z8", t:"Two fates side by side", size:"M", d:"Two people or families with similar starts and different endings, aligned by age.", ex:"Same class at birth, one rich at 50: what differed?"}),
+  S({id:"Z9", t:"Search", size:"S", auto:true, d:"Find anyone by name or id.", ex:""}),
+ ]},
+ {id:"P", title:"Patterns — what emerged, what wins", q:"Where did the genes go? Which behaviour is better — for what?", items:[
+  S({id:"P1", t:"Gene fate board", size:"M", auto:true, rec:true, d:"Each gene's mean over generations against the drift funnel; z-score; Price split into selection and transmission.", ex:"Altruism α rose 4.2 s.d. beyond drift."}),
+  S({id:"P2", t:"Fitness landscape", size:"M", auto:true, rec:true, d:"Number of surviving children against each trait (binned), per era; 2-trait map for pairs.", ex:"Children peak at medium ambition."}),
+  S({id:"P3", t:"Winners by criterion", size:"M", rec:true, d:"Which characters have the most descendants vs the most wealth vs the most happiness, side by side.", ex:"Tests prediction C5.5: the fittest is not the happiest."}),
+  S({id:"P4", t:"Relation explorer", size:"M", auto:true, rec:true, d:"Pick any two variables → binned curve or scatter, for any year range or group. Generic, so every new variable works.", ex:"Money vs happiness: does it flatten (log)?"}),
+  S({id:"P5", t:"Insight feed", size:"M", auto:true, rec:true, d:"All cards written by the run's detectors, best first, each with how it was found and a link to the view.", ex:"“Wealth correlation within couples rose from 0.05 to 0.31.”"}),
+  S({id:"P6", t:"Hypothesis board", size:"M", d:"The predictions of ANALYSIS.md and MODEL.md C5 with their status from the data: supported, refuted, not testable yet.", ex:"6 predictions, 3 green, 1 red, 2 grey."}),
+  S({id:"P7", t:"Emerging customs", size:"M", d:"Social regularities over generations: assortative mating, birth spacing, who does the care, inheritance size.", ex:"Things nobody coded, measured."}),
+  S({id:"P8", t:"Personality map", size:"L", d:"People placed in trait space (2D projection), coloured by an outcome; clusters = “types”.", ex:"The disciplined-patient corner is rich but childless."}),
+ ]},
+ {id:"R", title:"Runs — the toolbox", q:"Manage what exists.", items:[
+  S({id:"R1", t:"Library", size:"M", auto:true, rec:true, d:"All runs grouped into experiments → worlds → seeds, with headline numbers.", ex:""}),
+  S({id:"R2", t:"Run card", size:"S", auto:true, rec:true, d:"Version, commit, config differences from default, size, links to every view.", ex:""}),
+  S({id:"R3", t:"Launch", size:"M", rec:true, d:"Form with parameters, queue, progress; sweeps over 1–2 knobs.", ex:""}),
+  S({id:"R4", t:"Delete / trash", size:"S", rec:true, d:"Free disk space safely: trash, protected runs, keep summary only.", ex:""}),
+ ]},
+ {id:"G", title:"Play — optional games", q:"Predict first, then check.", items:[
+  S({id:"G1", t:"Betting Book", size:"M", d:"Draw your expected curve before seeing an experiment's result; scored against the simulation and the theory.", ex:""}),
+  S({id:"G2", t:"Adopt a Newborn", size:"M", d:"Pick the baby you think will do best; then see their life and how simple strategies would have scored.", ex:""}),
+  S({id:"G3", t:"Twin Worlds", size:"L", d:"Same founders, one rule changed. Needs an engine change (one random stream per system).", ex:""}),
+ ]},
+];
+
+const LENSES = [["T","Theory"],["B","Big picture"],["Z","Zoom"],["P","Patterns"]];
+const NOTIONS = [
+ ["genes","Genome & traits","A2",["σ(g) and mutation spread; drift funnel V* = N_e μ σ_m²","Mean and spread of each gene by year","Parents' genes → children's draws","Which genes beat drift (Price)"]],
+ ["food","Hunger & food","A3",["Hunger day cycle; deficit piling up under a ration","Food per head, hunger deaths per year","A household through a famine","Who starves: by wealth, traits, family size"]],
+ ["rest","Fatigue & rest","A3",["F*(e) = (f_work/r_rest)·k·e, k falls with D","Mean fatigue by age and class","A worker's fatigue over a career","Burnout vs discipline gene"]],
+ ["comfort","Comfort & aspiration","A3–A4",["s_c vs possessions for several aspirations; treadmill speed by A","Gap possessions − aspiration over time","An heir adapting to wealth","Does ambition buy happiness?"]],
+ ["security","Security & savings","A4",["s_s vs savings in days of food","Share of households with no savings","A household's savings path","Savers vs spenders: who has more children"]],
+ ["happy","Happiness","A4",["Weighted geometric mean: move the weights, see H","Mean H and its spread, by class","A life's happiness with its events","Happiest character vs most descendants"]],
+ ["lambda","Money value λ & spending","A5",["Budget split vs λ and income; model's Engel curve","Distribution of λ over time","One household's budget each year","Engel's law across households"]],
+ ["effort","Work effort","A6",["Effort utility vs λ, D, G","Mean effort by class","A person's effort over life","Do the poor work harder?"]],
+ ["wage","Wage","A6",["Wage vs skill and diploma","Wage distribution, income Gini","A career's wage path","Returns to education (Mincer)"]],
+ ["skill","Skill","A6",["Steady skill S* vs I and effort","Mean skill by cohort","A skill path","Matthew effect: does skill compound?"]],
+ ["death","Mortality","A7",["Gompertz hazard + starvation; life table","Life expectancy, deaths by cause","When and why this person died","Who lives long"]],
+ ["price","Food price & Malthus","A10",["Price vs population, equilibrium N*","Price and population, cycles","A family through a price spike","Population at N*? theory vs runs"]],
+ ["love","Love market","A11",["Attraction vs a candidate's features; pickiness θ","Pairing rate, partners' wealth correlation","A couple: who chose whom and why","Did the wealth preference β evolve?"]],
+ ["kids","Children & care","A12",["Birth probability vs desire, money, care fatigue","Fertility, birth spacing","A family's births and care load","Who has the most children"]],
+ ["altru","Gifts & bequests","A13",["Sacrifice and gift rule vs altruism α","Total transfers, inheritances","A dynasty's inheritance chain","Did α rise? lines with α≈0 die out?"]],
+ ["school","School","A14",["Enrolment utility and pass probability vs I, money","Share with a diploma over time","First diploma in a family","Wasted talent: bright poor children"]],
+ ["mob","Inequality & mobility","derived",["Markov matrix, λ₂ → generations to forget origin","Gini and λ₂ over time","A lineage's rank across generations","Do dynasties form?"]],
+];
+
+const CYCLE = ["", "yes", "later", "no"];
+let state = {};
+try { state = JSON.parse(localStorage.getItem("app-menu-v1") || "{}"); } catch(e) { state = {}; }
+const save = ()=>{ try { localStorage.setItem("app-menu-v1", JSON.stringify(state)); } catch(e){} render(); };
+const next = s => CYCLE[(CYCLE.indexOf(s||"")+1) % CYCLE.length];
+const badge = s => `<span class="st ${s||"none"}">${s||"–"}</span>`;
+const esc = s => s; // content is ours
+
+function optHTML(o){
+  const s = state[o.id]||"";
+  return `<div class="opt" data-id="${o.id}" data-s="${s}">${badge(s)}<h3>${o.id} · ${o.t}</h3><p>${o.d}</p>`+
+    (o.ex?`<div class="ex">${o.ex}</div>`:"")+
+    `<div class="tags">${o.size?`<span class="tag">${o.size}</span>`:""}${o.auto?'<span class="tag auto">works on any run</span>':""}${o.rec?'<span class="tag rec">recommended</span>':""}</div></div>`;
+}
+
+function build(){
+  document.getElementById("structure").innerHTML = STRUCTURE.map(g=>
+    `<div class="sec choice" data-group="${g.id}"><div class="sec-head"><h3>${g.title}</h3></div><div class="grid">`+
+    g.opts.map(o=>{const s=state[g.id]===o.id?"yes":""; return `<div class="opt" data-pick="${g.id}" data-id="${o.id}" data-s="${s}">${badge(s)}<h3>${o.t}</h3><p>${o.d}</p><div class="ex">${o.ex}</div><div class="tags">${o.rec?'<span class="tag rec">recommended</span>':""}</div></div>`}).join("")+
+    `</div></div>`).join("");
+  document.getElementById("sections").innerHTML = SECTIONS.map(sec=>
+    `<div class="sec"><div class="sec-head"><h3 style="font-size:var(--fs-lg)">${sec.title}</h3><span class="q">${sec.q}</span></div><div class="grid">`+
+    sec.items.map(optHTML).join("")+`</div></div>`).join("");
+  let h = `<tr><th>Notion</th>${LENSES.map(l=>`<th>${l[1]}</th>`).join("")}</tr>`;
+  for(const [id,name,ref,cells] of NOTIONS){
+    h += `<tr><td class="n">${name}<small>MODEL ${ref}</small><button class="mini rowbtn" data-row="${id}">whole row</button></td>`+
+      cells.map((c,i)=>{const k=`${id}.${LENSES[i][0]}`; return `<td><div class="cell" data-id="${k}" data-s="${state[k]||""}">${c}</div></td>`}).join("")+`</tr>`;
+  }
+  document.getElementById("matrix").innerHTML = h;
+}
+
+function render(){ build(); writeOut(); }
+
+document.addEventListener("click", e=>{
+  const row = e.target.closest("[data-row]");
+  if(row){ const id=row.dataset.row; const first=state[`${id}.T`]; const v=next(first);
+    LENSES.forEach(l=>{ if(v) state[`${id}.${l[0]}`]=v; else delete state[`${id}.${l[0]}`]; }); return save(); }
+  const pick = e.target.closest("[data-pick]");
+  if(pick){ const g=pick.dataset.pick; state[g] = state[g]===pick.dataset.id ? undefined : pick.dataset.id; if(!state[g]) delete state[g]; return save(); }
+  const el = e.target.closest(".opt[data-id], .cell[data-id]");
+  if(el){ const v=next(state[el.dataset.id]); if(v) state[el.dataset.id]=v; else delete state[el.dataset.id]; save(); }
+});
+
+function writeOut(){
+  const L=[]; const by = s => k => state[k]===s;
+  L.push("APP MENU — my choices");
+  for(const g of STRUCTURE){ const o=g.opts.find(o=>o.id===state[g.id]); L.push(`${g.title} → ${o?o.t:"(not chosen)"}`); }
+  for(const s of ["yes","later","no"]){
+    L.push("", `== ${s.toUpperCase()} ==`);
+    for(const sec of SECTIONS){ const it=sec.items.filter(o=>state[o.id]===s); if(it.length) L.push(`${sec.title.split(" —")[0]}: `+it.map(o=>`${o.id} ${o.t}`).join("; ")); }
+    for(const [id,name,,cells] of NOTIONS){ const ls=LENSES.filter(l=>state[`${id}.${l[0]}`]===s).map(l=>l[1]); if(ls.length) L.push(`  ${name}: ${ls.join(", ")}`); }
+  }
+  const n = Object.keys(state).length;
+  document.getElementById("out").value = L.join("\n");
+  document.getElementById("count").textContent = `${Object.values(state).filter(v=>v==="yes").length} yes · ${Object.values(state).filter(v=>v==="later").length} later · ${Object.values(state).filter(v=>v==="no").length} no`;
+}
+
+document.getElementById("copy").onclick = async ()=>{
+  const t=document.getElementById("out"); try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand("copy"); }
+  document.getElementById("copy").textContent="Copied ✓"; setTimeout(()=>document.getElementById("copy").textContent="Copy my choices",1500);
+};
+document.getElementById("reset").onclick = ()=>{ if(confirm("Clear all choices?")){ state={}; save(); } };
+render();
+</script>
+</body>
+</html>
