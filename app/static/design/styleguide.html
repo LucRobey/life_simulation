@@ -157,6 +157,28 @@
   </section>
 
   <section>
+    <h2>Characters with a job <small>toy.js · IDEAS.md tier A</small></h2>
+    <p class="why">A peg lives on a normal control and does its job; the control stays standard. Move a slider: its sign carrier hops and the rider rides it. Point at a term on the blackboard: the teacher walks under it. Move along the board: the hiker walks the curve.</p>
+    <div class="comps">
+      <div class="card"><div class="section-title">Sign carriers · rider</div>
+        <canvas class="signpegs" id="chsigns"></canvas>
+        <div class="knobs" id="chknobs"><label>g<input type="range" min="0.04" max="0.17" step="0.001" value="0.085"></label><label>a₀<input type="range" min="0.5" max="2" step="0.01" value="1"></label></div>
+        <p class="note">signCarrier(text) · rider(input): the rider rides the first slider.</p></div>
+      <div class="card"><div class="section-title">Teacher at the blackboard</div>
+        <div class="bb" id="chbb">μ(a) = <span class="term" data-say="a_G: the risk of dying at birth, per year.">a<sub>G</sub></span> · e<sup><span class="term" data-say="b_G: how fast the risk grows with age; it doubles every ln 2 / b_G years.">b<sub>G</sub></span> · <span class="term" data-say="a: the age in years.">a</span></sup></div>
+        <div class="readout" id="chsay">Point at a term on the blackboard.</div>
+        <p class="note">blackboardTeacher(.bb, onTerm) · teacher(point). Invented sentences.</p></div>
+      <div class="card"><div class="section-title">Builders · fisherman · job indicator</div>
+        <div class="stage"><canvas id="chsite"></canvas></div>
+        <p><button class="jobs"><canvas id="chjob"></canvas>2 runs computing</button></p>
+        <p class="note">pegWithLog · fisher · carrier(canvas). Builders with nothing to do fish from the shore.</p></div>
+      <div class="card"><div class="section-title">The hiker on a board</div>
+        <div class="stage"><canvas id="chboard"></canvas></div>
+        <p class="note">hiker(text): it rests on the shared year and follows the mouse. Invented curve.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>God's hand <small>toy.js · DESIGN.md §7</small></h2>
     <p class="why">Every page uses at least one of these. Try them: everything settles back when the mouse leaves.</p>
 
@@ -293,6 +315,40 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
     toy.house(c, top.cx - 30, top.cy - 6, 2); toy.house(c, top.cx + 4, top.cy - 14, 1); toy.house(c, top.cx + 30, top.cy + 4, 0);
     toy.tree(c, top.cx - 50, top.cy + 8, 1.1, toy.bob(s.t, 1, 0.3, 3)); toy.tree(c, top.cx + 54, top.cy - 6, 1, toy.bob(s.t, 2, 0.3, 3));
     for (let k = 0; k < 6; k++) toy.peg(c, top.cx - 24 + k * 9, top.cy + 20 + (k % 2) * 3, { fam: k, sex: k % 2, k: 1.2 });
+  }});
+}
+
+/* characters with a job */
+{
+  const $ = id => document.getElementById(id);
+  const knobs = [...document.querySelectorAll('#chknobs input')], moved = knobs.map(() => 0), last = knobs.map(k => +k.value), names = ['g', 'a₀'];
+  toy.rider(knobs[0], 2);
+  toy.stage($('chsigns'), { w: 190, h: 46, onFrame(s, dt) {
+    const c = s.ctx; c.clearRect(0, 0, 190, 46);
+    knobs.forEach((k, i) => { if (+k.value !== last[i]) { last[i] = +k.value; moved[i] = 1; } moved[i] = Math.max(0, moved[i] - dt * 2);
+      const lift = s.reduced ? 0 : moved[i] ? toy.hop(s.t, i, 2.5) * moved[i] : toy.bob(s.t, i, 0.4);
+      toy.signCarrier(c, (i + 0.5) / knobs.length * 190 - 4, 44, `${names[i]} = ${(+k.value).toFixed(i ? 2 : 3)}`, { fam: i + 1, lift }); });
+  }});
+  toy.blackboardTeacher($('chbb'), e => { $('chsay').textContent = e ? e.dataset.say : 'Point at a term on the blackboard.'; });
+  toy.carrier($('chjob'));
+  toy.stage($('chsite'), { w: 160, h: 100, onFrame(s) {
+    const c = s.ctx; toy.sea(c, 160, 100, s.t);
+    const top = toy.island(c, 70, 46 + toy.bob(s.t, 0, 0.4), 56, { side: 6 });
+    toy.buildingHouse(c, 60, 46, 2, s.reduced ? 0.6 : (s.t / 12) % 1);
+    const w = s.reduced ? 0 : Math.sin(s.t * 0.8) * 8;
+    toy.pegWithLog(c, 36 + w, 58, { fam: 4, k: 1.3, lift: s.reduced ? 0 : toy.hop(s.t * 0.6, 0, 0.8) });
+    toy.pegWithLog(c, 84 - w, 60, { fam: 1, k: 1.3, lift: s.reduced ? 0 : toy.hop(s.t * 0.6, 1.5, 0.8) });
+    toy.fisher(c, 120, 66, s.t, { fam: 6, k: 1.4 });
+  }});
+  let cur = 0.6;
+  toy.stage($('chboard'), { w: 160, h: 100, onFrame(s) {
+    const c = s.ctx, x0 = 14, x1 = 150, yb = 82, yt = 24, fn = f => 0.25 + 0.5 * f * f * (3 - 2 * f), X = f => x0 + f * (x1 - x0), Y = v => yb - v * (yb - yt);
+    c.clearRect(0, 0, 160, 100); toy.board(c, 2, 2, 156, 94, { title: 'Gini of wealth · year →' });
+    c.strokeStyle = T.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 4); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    c.strokeStyle = T.coral; c.lineWidth = 1.3; c.beginPath(); for (let i = 0; i <= 60; i++) c.lineTo(X(i / 60), Y(fn(i / 60))); c.stroke();
+    const m = s.mouse, target = m && m.x > x0 - 4 && m.x < x1 + 4 ? Math.max(0, Math.min(1, (m.x - x0) / (x1 - x0))) : 0.6, moving = Math.abs(target - cur) > 0.004;
+    cur = s.reduced ? target : toy.lerp(cur, target, 0.18);
+    toy.hiker(c, X(cur), Y(fn(cur)), { fam: 0, moving: moving && !s.reduced, t: s.t, text: `year ${Math.round(cur * 300)}: ${fn(cur).toFixed(2)}`, x0: 6, x1: 154 });
   }});
 }
 

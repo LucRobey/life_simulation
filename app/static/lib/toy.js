@@ -361,3 +361,110 @@ export function climber(signsEl, fam = 6) {
   new ResizeObserver(place).observe(signsEl); place();
   return cv;
 }
+
+/* ---------------- characters with a job (IDEAS.md: what the owner likes most) ---------------- */
+/** A peg carrying a log on its head (loading, a job running, a builder). o = peg options + {lift}. */
+export function pegWithLog(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, l = o.lift || 0;
+  peg(ctx, x, y, o);
+  const top = y - l - 6.6 * k;
+  ctx.fillStyle = t.wood; ctx.beginPath(); ctx.roundRect(x - 3.4 * k, top - 1.7 * k, 6.8 * k, 1.7 * k, 0.8 * k); ctx.fill();
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x + 2.4 * k, top - 1.7 * k, 0.9 * k, 1.7 * k);
+  ellipse(ctx, x - 3.4 * k, top - 0.85 * k, 0.5 * k, 0.85 * k, t.woodLight);
+}
+
+/** The job indicator: a peg carrying a log, pacing on the spot (canvas 22 x 13). Stands still with reduced motion. */
+export function carrier(canvas, fam = 4) {
+  return stage(canvas, { w: 22, h: 13, onFrame(s) {
+    const c = s.ctx; c.clearRect(0, 0, 22, 13);
+    pegWithLog(c, 11 + Math.sin(s.t * 1.4) * 5, 12, { fam, k: 1.1, lift: s.reduced ? 0 : hop(s.t * 0.6, 0, 0.8) });
+  } });
+}
+
+/**
+ * The slider rider: a peg standing on a normal range input, hopping while it moves (the control
+ * stays a standard slider). Inserts canvas.rider before the input and returns it.
+ */
+export function rider(input, fam = 0) {
+  const cv = document.createElement('canvas'); cv.className = 'rider'; cv.setAttribute('aria-hidden', 'true'); input.before(cv);
+  let last = +input.value, move = 0;
+  stage(cv, { w: 100, h: 9, onFrame(s, dt) {
+    s.ctx.clearRect(0, 0, 100, 9);
+    const f = (input.value - input.min) / ((input.max - input.min) || 1);
+    move = Math.max(0, move - dt * 2.5); if (+input.value !== last) { last = +input.value; move = 1; }
+    peg(s.ctx, 3.5 + f * 93, 8.6, { fam, k: 0.95, lift: move && !s.reduced ? hop(s.t, 0, 1.2) * move : 0 });
+  } });
+  return cv;
+}
+
+/**
+ * A peg carrying a parameter sign ("g = 0.085") above its slider (the schoolroom's parameters).
+ * (x, y) = the peg's feet; o = {fam, k, lift}. Returns the sign's width, to space several.
+ */
+export function signCarrier(ctx, x, y, text, o = {}) {
+  const t = tokens(), k = o.k || 2.6, l = o.lift || 0;
+  peg(ctx, x, y, { fam: o.fam ?? 1, k });
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x + 1.3 * k, y - 12.4 * k - l, 0.35 * k, 8.6 * k);   // the pole in its hand
+  const size = 2.5 * k; ctx.font = `600 ${size}px ${t.font}`; const w = ctx.measureText(text).width + 4 * k, cx = x + 1.45 * k;
+  card(ctx, cx - w / 2, y - 16.6 * k - l, w, 4.6 * k, { r: 1.2 * k, lipH: 0.55 * k, fill: t.woodLight, lip: t.wood });
+  label(ctx, text, cx, y - 13.4 * k - l, { size, weight: 600, color: t.ink, align: 'center' });
+  return w;
+}
+
+/**
+ * The teacher at the blackboard: an old peg with a pointer. o.point = {x, y} the term it points at
+ * (null = it rests, pointer up); o.walking = true while it walks to the term.
+ */
+export function teacher(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 2, l = o.walking ? hop(o.t || 0, 0, 1) : 0;
+  peg(ctx, x, y, { fam: o.fam ?? 4, k, old: true, lift: l });
+  ctx.strokeStyle = t.woodLight; ctx.lineWidth = 0.35 * k; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(x + 1 * k, y - 4 * k - l);
+  if (o.point) ctx.lineTo(o.point.x, o.point.y); else ctx.lineTo(x + 3.5 * k, y - 7.5 * k + bob(o.t || 0, 0, 0.3));
+  ctx.stroke();
+}
+
+/**
+ * Wire a teacher to a .bb blackboard: it walks under the .term the mouse points at and points to it.
+ * onTerm(termEl | null) lets the page write the term's sentence. Returns the stage.
+ */
+export function blackboardTeacher(bb, onTerm = () => {}) {
+  const cv = document.createElement('canvas'); cv.className = 'teacher'; cv.setAttribute('aria-hidden', 'true'); bb.append(cv);
+  let hot = null, px = 14; const H = bb.clientWidth ? 100 * bb.clientHeight / bb.clientWidth : 50;   // hidden: assume 2:1
+  bb.querySelectorAll('.term').forEach(e => {
+    e.addEventListener('mouseenter', () => { hot = e; e.classList.add('hot'); onTerm(e); });
+    e.addEventListener('mouseleave', () => { e.classList.remove('hot'); if (hot === e) { hot = null; onTerm(null); } });
+  });
+  return stage(cv, { w: 100, h: H, onFrame(s) {
+    const c = s.ctx; c.clearRect(0, 0, 100, H);
+    let tx = null, ty = 0;
+    if (hot) { const a = hot.getBoundingClientRect(), b = bb.getBoundingClientRect(); tx = (a.left + a.width / 2 - b.left) / b.width * 100; ty = (a.bottom - b.top) / b.width * 100 + 1.5; }
+    const goal = tx == null ? 14 : Math.max(6, Math.min(90, tx - 7)), walking = Math.abs(goal - px) > 0.4;
+    px = s.reduced ? goal : lerp(px, goal, 0.1);
+    teacher(c, px, H - 5, { point: tx == null ? null : { x: tx, y: ty }, walking: walking && !s.reduced, t: s.t });
+  } });
+}
+
+/** A fisherman on the shore (builders with nothing to do fish, A new world). t = idle time. */
+export function fisher(ctx, x, y, time = 0, o = {}) {
+  const t = tokens(), b = bob(time, x, 0.6, 2.5);
+  peg(ctx, x, y, { fam: o.fam ?? 2, k: o.k || 1.2 });
+  ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 1, y - 4); ctx.lineTo(x + 10, y - 10); ctx.stroke();
+  ctx.strokeStyle = t.inkMuted; ctx.lineWidth = 0.25; ctx.beginPath(); ctx.moveTo(x + 10, y - 10); ctx.lineTo(x + 10, y + 7 + b); ctx.stroke();
+  ellipse(ctx, x + 10, y + 7 + b, 0.9, 0.9, t.coral);
+}
+
+/**
+ * The hiker: the peg that stands on the curve of every board (at the shared year, or at the mouse).
+ * o = {fam, k, moving, t, text}: text = the readout in a sky tag above it, kept inside [x0, x1].
+ */
+export function hiker(ctx, x, y, o = {}) {
+  const t = tokens();
+  peg(ctx, x, y, { fam: o.fam ?? 0, k: o.k || 1.1, lift: o.moving ? hop(o.t || 0, 0, 1) : 0 });
+  if (!o.text) return;
+  const size = 3.8; ctx.font = `500 ${size}px ${t.font}`;
+  const w = ctx.measureText(o.text).width + 6, lo = o.x0 ?? -Infinity, hi = (o.x1 ?? Infinity) - w;
+  const bx = Math.max(lo, Math.min(hi, x - w / 2)), by = y - 18;
+  card(ctx, bx, by, w, 7, { r: 2.5, lipH: 0.8, fill: t.skyWash });
+  label(ctx, o.text, bx + 3, by + 5, { size, color: t.ink });
+}

@@ -170,3 +170,9 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 /* under the stage: one sentence that leads to the next chapter, one pill */
 .nextrow{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-4);background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-md);padding:var(--sp-3) var(--sp-4)}
 .nextrow p{flex:1;color:var(--ink-soft)}
+
+/* parameters of a room: pegs carrying signs (toy.signCarrier) above normal sliders */
+canvas.signpegs{display:block;width:100%;aspect-ratio:190/46;margin-top:var(--sp-3)}
+.knobs{display:flex;gap:var(--sp-4)}
+.knobs label{flex:1;font-size:var(--fs-xs);color:var(--ink-soft);text-align:center}
+.knobs input{margin-top:6px}
