@@ -1,7 +1,14 @@
 # Life Sim — the app: build plan
 
 Status: **plan, nothing built yet** ([D-015](../Work%20History/decisions/D-015-local-app.md);
-sections and views: [D-017](../Work%20History/decisions/D-017-app-sections.md)).
+sections and views: [D-017](../Work%20History/decisions/D-017-app-sections.md);
+story, page layout and navigation: [D-018](../Work%20History/decisions/D-018-world-is-the-page.md)).
+
+**Story and layout (D-018): read [`app/LAYOUT.md`](../app/LAYOUT.md) and play with
+`app/static/design/proposal-b4.html` before building any page.** The app is one story on one
+island; the sections of this file are its chapters (table in §8.1). This file keeps the panels,
+the data contract, the server and the milestones. Where it describes how a page looks or is
+navigated (top bar, home grid, view and topic buttons, stage + panel), `app/LAYOUT.md` wins.
 This file is written so that an agent who was not in the design discussion can build the app
 milestone by milestone. Read `CLAUDE.md` first (math first, Git, Work History), then this file.
 
@@ -328,6 +335,25 @@ The owner chose from the menu `docs/design/app-menu.html`. This section is the s
 app; §9 gives the detailed specs of the panels that come from the first room ideas.
 
 ### 8.1 The six sections and the home page
+
+**Names and navigation changed by D-018.** The sections are the chapters of one story, shown as
+signs hanging from a branch, and each chapter is one big stage (the island) whose objects open
+sheets and rooms. The panels below are unchanged; `app/LAYOUT.md` §4 says where each one lives.
+
+| Section here | Chapter in the app | Home of its panels |
+|---|---|---|
+| Home | **The story so far** (cover) | the village today; the notion × lens grid is no longer a page: its rows are the huts, places and lists of the chapters |
+| Theory | **1 · The rules** | a meadow of 17 huts; each hut's schoolroom = T2 + T3; paths = T1 |
+| Runs | **2 · A new world** | the sea of worlds (R1, R2), building houses (R3), the Atlas (B9) |
+| Big picture | **3 · The years** | the village over time, places and the notice board (B1–B8) |
+| Zoom | **4 · The people** | people alive in the chosen year, family roots under the lifted island (Z1–Z9) |
+| Patterns | **5 · The findings** | flags and the findings list (P1–P3, P5–P8) |
+| Play | **6 · The next bet** | G1–G3 |
+| – | **My workbench** | pinned boards and the relation explorer (P4) |
+
+Views (§8.2) become what a chapter's notice board and objects open; topics colour the huts,
+sheets and chips. `config/views.yaml` still maps chapter → panels, and each entry also names the
+object that opens it. The text below is the original D-017 wording.
 Top bar: **Home · Theory · Big picture · Zoom · Patterns · Runs · Play**, plus the current
 world and seed, and the job indicator.
 
@@ -738,6 +764,11 @@ first and a cheaper agent builds it.
 Zoom, Patterns, Runs, Play); home = notion × lens grid; every panel of §8.3 except T4, T8, T9
 (later); all 17 notions × 4 lenses; preset views + topic buttons so a section never shows all
 its panels; runs write insights and the app only reads them.
+
+**Story and layout decided by the owner (2026-12-03, D-018):** one experiment as six chapters on
+one island (The rules, A new world, The years, The people, The findings, The next bet, plus a
+cover and a workbench); the world is the page; every object has an inside; menu = signs hanging
+from a branch; family tree = roots under the lifted island. Source of truth: `app/LAYOUT.md`.
 
 **Answered by the owner after the review (2026-12-03):** version 0 = Theory + Genes + over
 time (§10); notion registry in Python with the explanation read from MODEL.md (§8.5); the app

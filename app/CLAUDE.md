@@ -7,10 +7,21 @@ The root `CLAUDE.md` still applies (Git, Work History, math first). In addition:
 2. [`DESIGN.md`](DESIGN.md): the Wooden World rules (color, type, shape, cast, motion, mouse, layout).
 3. [`../docs/APP.md`](../docs/APP.md): what the app does (server, catalog, rooms, milestones).
 4. [`IDEAS.md`](IDEAS.md): the owner's grades of every explored idea: what to build, what never to do.
-5. [`LAYOUT.md`](LAYOUT.md): the layout plan: page skeleton, three registers, titles, writing,
-   and where each kept idea lives (proposal until the owner approves it).
+5. [`LAYOUT.md`](LAYOUT.md): **the decided story and layout (D-018)**: six chapters on one island,
+   the seven rules, the page skeleton, each chapter, where every panel lives, what must never
+   happen. Then play with the reference mockup `/design/proposal-b4.html`.
 6. Open the style guide: start the `styleguide` server from `.claude/launch.json` (or run
    `python -m http.server 8767 --directory app/static`) and go to `/design/styleguide.html`.
+
+## The direction (owner, 2026-12-03: "follow this for the rest of our work")
+- **One story on one island.** Chapters: The rules, A new world, The years, The people, The
+  findings, The next bet (+ cover and workbench). Do not rename, reorder or add chapters.
+- **The world is the page.** Never a picture above a dashboard. You find things in the world and
+  read them on paper. Every object has an inside: tooltip, sheet, room.
+- **It is a research tool.** Every chapter has a plain list of everything it holds; world, seed
+  and year are always shown; any board can be pinned to the workbench.
+- **Standard controls stay standard; a peg does the job on them.**
+- A new page idea that does not fit `LAYOUT.md` is shown to the owner as a mockup first.
 
 ## Hard rules (the style stays the same everywhere because of these)
 - **No color, font, radius or shadow value outside `static/theme/tokens.css`.** Use
@@ -39,6 +50,9 @@ app/
     theme/base.css       components
     lib/toy.js           drawing kit and mouse reactions
     design/styleguide.html   living style guide (check your page against it)
+    design/proposal-b4.html  THE REFERENCE MOCKUP of the app (with proposal-b4.js, proposal-kit.js,
+                             proposal.css). Invented data; exploration code, not app code.
+    design/proposal-*.html   the earlier steps (a, b, b2, b3), kept for history
     design/playground.html   exploration of silly ideas (not rules: promote what we keep)
     fonts/               Fredoka (to vendor; falls back to Nunito/Segoe UI until then)
     vendor/katex/        KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,

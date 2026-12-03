@@ -19,7 +19,8 @@
 | [D-014](D-014-stable-founders.md) | 2026-12-02 | Founders from the stationary age pyramid, in viable families, still equal in endowment | Accepted |
 | [D-015](D-015-local-app.md) | 2026-12-03 | One local app (rules, results, families, games; launch and delete runs), planned in `docs/APP.md` | Accepted (plan only) |
 | [D-016](D-016-wooden-world.md) | 2026-12-03 | The app looks like "Wooden World"; its design rules, tokens, drawing kit and style guide live in `app/` | Accepted |
-| [D-017](D-017-app-sections.md) | 2026-12-03 | App = six sections (Theory, Big picture, Zoom, Patterns, Runs, Play), notion × lens grid as home, preset views; runs write insights, the app only reads | Accepted |
+| [D-017](D-017-app-sections.md) | 2026-12-03 | App = six sections (Theory, Big picture, Zoom, Patterns, Runs, Play), notion × lens grid as home, preset views; runs write insights, the app only reads | Accepted (names and navigation changed by D-018) |
+| [D-018](D-018-world-is-the-page.md) | 2026-12-03 | The app is one story on one island (six chapters in a loop); the world is the page, every object has an inside; `app/LAYOUT.md` is the source of truth | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

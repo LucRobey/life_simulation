@@ -65,6 +65,11 @@ is wrong.
 | death, age | `--stone-shade` | `#9c9488` | graves |
 | happiness | `--happy-1` … `--happy-5` | `#8ab4f8` `#a6c8f0` `#f2d48a` `#fbbc6a` `#f28b82` | strands and pegs colored by H, sad → happy |
 
+### 2.4b Topics
+A topic colours the sign post of its huts, the edge of its sheets and its chips:
+Money `--money` · Body `--food` · Mind `--happy-4` · Family `--love` · Learning `--school` ·
+Genes `--gene` (to add; a soft violet).
+
 ### 2.5 Families
 Eight peg colors, `--fam-1` … `--fam-8`: `#f28b82 #fbbc6a #8ab4f8 #c58af9 #81c995 #f6aea9 #78d9ec #e6c36a`.
 A family keeps its color in every room (index = founder lineage id mod 8). **Family colors are
@@ -141,6 +146,8 @@ the mouse leaves, things settle back within 300 ms. Reactions never change data.
 | F | **Attention** | pegs near the cursor drift toward it (radius ≈ 130 logical px) | a crowd following God's hand |
 | G | **Tilt** | the diorama leans ≤ 2° and its layers shift ≤ 6 px with the mouse (parallax) | the Library sea |
 | H | **Tooltip card** | a small card follows the cursor at (+16, +12) with the object's story in one or two lines | world stats |
+| I | **Walk in** | a click on a hut or a sign zooms the stage into the object (≈ 400 ms) and its room fades in; "Back to the island" zooms out | a rule's schoolroom |
+| J | **Lift the island** | with someone in hand the island rises and shrinks to the top of the stage; what is under it (the family roots) grows in | the family roots |
 
 - The cursor over a stage is a crosshair. Clickable objects show `pointer`.
 - A reaction must answer "what is this?" or "what is related?" (A, B, D, H), or let the owner
@@ -150,18 +157,25 @@ the mouse leaves, things settle back within 300 ms. Reactions never change data.
   chart.
 
 ## 8. Layout
-- **Top bar:** peg logo, room pills (active = coral with its lip), then on the right the
-  current-world chip and the job indicator. Pills are 99 radius on `--card`.
-- **Main:** a **stage** (the canvas world, aspect 16:10, radius 30, lip + drop) on the left
-  and a **panel** (340 px, radius 26) on the right that explains what the stage shows: title,
-  stats, legend, actions. Under 1000 px wide, the panel goes below.
+The layout is decided in [`LAYOUT.md`](LAYOUT.md) (D-018); this section only fixes its measures.
+The older "top bar of pills + stage + 340 px panel" layout is replaced.
+
+- **Branch menu** on the left (210 px, sticky): chapter signs hanging from a branch
+  (`--wood-light` on a `--wood` lip, active = coral), the climber peg on the active sign, then
+  the workbench sign, the search box, the current-world chip and the job indicator.
+- **Stage** on the right: one canvas, aspect 16:10, radius 30, lip + drop. It is the page.
+- **On the stage:** the caption card (top-left, max 300 px), the time bar (bottom-left; a slim
+  strip in The people), the **sheet** (right, 380 px, radius 26, slides in), and the **room**
+  (covers the stage after a zoom).
+- **Under the stage:** the "next chapter" row: one sentence and one pill.
 - Max width 1400 px, page padding 22 px. Spacing scale (`--sp-*`): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48.
 - **Canvas coordinates:** draw in **logical units 320 × 200** (the stage is 16:10).
   `toy.stage` scales to the real size × devicePixelRatio, so drawing code never deals with
   pixels. Text on canvas uses `toy.label` (Fredoka).
-- The panel always contains a **legend sentence** for every mapping on the stage (law 4), for
-  example "houses follow the wealth distribution, flowers follow happiness".
-- Invented or placeholder data is labelled "invented" in the panel's footnote.
+- **A chart is always on a board** with one peg standing on the curve.
+- Every mapping on the stage has a **legend sentence** (law 4) in the caption, the sheet or the
+  room, for example "houses follow the wealth shares, deeper roots are older".
+- Invented or placeholder data is labelled "invented".
 
 ## 9. Components (in `base.css`; see the style guide)
 `.pill` (tabs and buttons, `.on` = coral), `.switch` (segmented toggle, `.on` = sky),
@@ -184,6 +198,8 @@ style things locally.**
 2. Pegs, houses, trees, graves, islands and boards are drawn through `toy.js`.
 3. Idle motion exists and stops with reduced motion.
 4. At least one God's-hand pattern from A–E, and it settles back on leave.
-5. The panel has a legend sentence for every visual mapping, and invented data is labelled.
-6. It works at 1000 px and at 1400 px wide; the panel stacks below on narrow screens.
+4b. The page follows `LAYOUT.md`: the island is the page, every object has an inside, a plain
+   list reaches everything, and the caption says which world, seed and year is shown.
+5. The caption, sheet or room has a legend sentence for every visual mapping, and invented data is labelled.
+6. It works at 1000 px and at 1400 px wide; the menu and the sheet stack on narrow screens.
 7. A screenshot of the page sits next to the style guide and looks like the same toy.
