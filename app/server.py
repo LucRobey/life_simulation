@@ -123,6 +123,9 @@ class App:
                 return scenes.years_scene(run_dir, run, world, self.settings, year)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
+        if chapter["id"] == "workbench":
+            y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
+            return scenes.workbench(run, world, y)
         if chapter["id"] == "rules":
             y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
             return rules.meadow(run, world, y)

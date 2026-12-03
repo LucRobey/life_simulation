@@ -84,9 +84,9 @@ chapters:
     sign: Outside the story
     title: My workbench
     question: Your own charts, side by side.
-    todo: Boards pinned from any chapter will wait for you here.
+    todo: Every board you pinned waits here, side by side. Drag the year and every peg follows it.
     bridge: Back to the story.
     milestone: M4
-    built: false
+    built: true
     bench: true
     soon: a plain grid of the boards you pinned, and a form to draw a new chart.

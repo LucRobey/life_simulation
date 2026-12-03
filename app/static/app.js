@@ -9,12 +9,13 @@ import * as cover from './chapters/cover.js';
 import * as building from './chapters/building.js';
 import * as rules from './chapters/rules.js';
 import * as years from './chapters/years.js';
+import * as workbench from './chapters/workbench.js';
 import * as shapes from './lib/shapes.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
-const MODULES = { cover, rules, years };
+const MODULES = { cover, rules, years, workbench };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
@@ -185,6 +186,41 @@ function benchSign() {
   if (b) b.textContent = n ? `${n} chart${n > 1 ? 's' : ''}` : 'no chart yet';
 }
 
+/* ---------------- my workbench: the pinned boards, side by side (a room that opens at once) ---------------- */
+function openBench() {
+  const room = $('room'), ctx = scene.context || {}; room.replaceChildren(); room.className = 'inside room';
+  const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the story'), t = el('div');
+  back.onclick = () => go('cover');
+  t.append(el('small', null, 'Outside the story'), el('div', 'title', 'My workbench')); head.append(back, t); room.append(head);
+  const bar = el('div', 'card benchyear'), say = el('b'), r = el('input'), rw = el('div');
+  r.type = 'range'; r.min = 0; r.max = Math.max(0, (ctx.years || 1) - 1); r.setAttribute('aria-label', 'Year');
+  const show = () => { say.textContent = `Year ${curYear}`; r.value = curYear; };
+  r.oninput = () => { curYear = +r.value; ctx.year = curYear; ctxLine(ctx); store.set({ year: curYear }); write({ ...address(), year: String(curYear) }); show(); };
+  rw.append(r); bar.append(say, rw); room.append(bar); toy.rider(r);
+  if (curYear == null) curYear = +r.max;
+  show();
+  const grid = el('div', 'pins'); room.append(grid);
+  const render = () => {
+    const list = pins.all(); grid.replaceChildren();
+    if (!list.length) { grid.append(el('p', 'note', 'Nothing here yet. Open a place in The years and press "Pin to my workbench": its board waits here.')); return; }
+    for (const p of list) {
+      const card = el('div', 'card'), cv = el('canvas', 'board'), acts = el('p');
+      card.append(el('small', null, `The years · ${p.world} · seed ${p.seed}${p.split ? ' · rich and poor' : ''}`), el('div', 'title', p.title), cv);
+      let data = null;
+      seriesData(p.series, p.run).then(d => { data = d; }).catch(e => card.append(el('p', 'note', e.message)));
+      shapes.seriesBoard(cv, () => p.split ? data : onlyAll(data), { year: () => curYear });
+      const open = el('button', 'mini', 'Open in The years'), rm = el('button', 'mini', 'Remove');
+      open.onclick = () => go('years', { run: p.run, open: 'series:' + p.series });
+      rm.onclick = () => { pins.remove(p); render(); };
+      acts.append(open, ' ', rm); card.append(acts); grid.append(card);
+    }
+  };
+  render();
+  room.append(el('p', 'note', 'A pinned board keeps its run; its peg stands at the year above, which is the year of every chapter.'));
+  room.style.setProperty('--zx', '50%'); room.style.setProperty('--zy', '50%');
+  closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in');
+}
+
 function message(title, text, action) {
   const sh = sheetFrame();
   sh.append(el('div', 'title', title), el('p', 'claim', text));
@@ -270,7 +306,7 @@ const st = toy.stage($('stage'), {
     const h = view.hover(s);
     if (h) { view.click && view.click(s, h); openObject(h.id); } else if ($('sheet').classList.contains('open')) closeSheet();
   } });
-addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('room').classList.contains('open')) closeRoom(); else closeSheet(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('room').classList.contains('open')) { if (!(view && view.bench)) closeRoom(); } else closeSheet(); } });
 
 /* ---------------- routing ---------------- */
 let token = 0;
@@ -296,7 +332,8 @@ async function route() {
   if (sc.context.run) store.set({ run: sc.context.run });
   worldChip(sc.context);
   closeSheet(true);
-  if (a.open.startsWith('room:') && objects[a.open.slice(5)]) openRoom(objects[a.open.slice(5)]);
+  if (view.bench) openBench();
+  else if (a.open.startsWith('room:') && objects[a.open.slice(5)]) openRoom(objects[a.open.slice(5)]);
   else if (a.open === 'worlds') pickWorld();
   else if (a.open.startsWith('series:') && view.timeline) openSeries(a.open.slice(7));
   else if (objects[a.open]) openObject(a.open);

@@ -262,6 +262,13 @@ def building(chapter: dict, chapters: list[dict], run=None, world=None, year=Non
                 {"label": site["label"], "value": site["tip"], "open": "site"}]}]}
 
 
+def workbench(run=None, world=None, year=None) -> dict:
+    """My workbench (M4, LAYOUT.md 4): no island, a plain grid. The pins live in the browser
+    (localStorage), so the scene only says which run and year are current."""
+    return {"context": context(run, world, year), "status": "", "objects": [], "lists": [],
+            "legend": "Each board is a copy of one pinned in a chapter; its peg stands at the shared year."}
+
+
 def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
     """The years (M4, LAYOUT.md 4.3): the village of every year as a timeline the time bar plays,
     the seven places and the notice board of every series."""
