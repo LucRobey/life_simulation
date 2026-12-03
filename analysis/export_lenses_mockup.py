@@ -1,0 +1,100 @@
+"""Export a real sample of one run for the lenses mockup (app/static/design/lenses/).
+
+Usage: python analysis/export_lenses_mockup.py runs/fstable_s42 [--every 10]
+
+Writes app/static/design/lenses/<run>.json:
+- `people`: {id: [sex, birth year, I, D, A, W, P, C, G]} for everyone of the sampled households
+  (traits as sigmoid values x 100);
+- `years`: one row per year: the sampled households alive that year, each [hh, r, smoke, members],
+  r = wealth (money_pc + K_pc) / that year's median, smoke = every member ate enough all year
+  (hunger_mean == 0), members = [[id, H x 100, hunger x 1000], ...];
+- `lenses`: for the whole population (not the sample), per lens and year, the head count of each
+  of the three classes and the moves between classes from the year before (3 x 3, by person id),
+  plus births into and deaths out of each class.
+A household is sampled when its id is a multiple of --every, so it is followed for its whole life.
+Exploration only (a mockup's data): the app itself will get these numbers from the digest.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pyarrow.parquet as pq
+
+TRAITS = ["I", "D", "A", "W", "P", "C", "G"]
+CUTS = {"money": (0.5, 2.0), "happiness": (0.6, 0.75), "hunger": (1e-9, 0.1)}   # the lens' class lines
+
+
+def classes(v, lo, hi):
+    return np.where(v < lo, 0, np.where(v >= hi, 2, 1))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run")
+    ap.add_argument("--every", type=int, default=10)
+    a = ap.parse_args()
+    run = Path(a.run)
+    cols = ["year", "id", "sex", "age", "hh", "money_pc", "K_pc", "H_mean", "hunger_mean", *TRAITS]
+    t = {k: np.asarray(v) for k, v in pq.read_table(run / "yearly.parquet", columns=cols).to_pydict().items()}
+    year, pid, hh = t["year"].astype(int), t["id"].astype(int), t["hh"].astype(int)
+    wealth = t["money_pc"].astype(float) + t["K_pc"].astype(float)
+    r = np.empty_like(wealth)
+    for y in np.unique(year):
+        m = year == y
+        r[m] = wealth[m] / np.median(wealth[m])
+    H, hun = t["H_mean"].astype(float), t["hunger_mean"].astype(float)
+
+    # ---- the sample: whole households, followed for their whole life
+    years_out, people = [], {}
+    for y in np.unique(year):
+        m = (year == y) & (hh % a.every == 0)
+        rows = []
+        for h in np.unique(hh[m]):
+            k = np.flatnonzero(m & (hh == h))
+            mem = [[int(pid[i]), round(float(H[i]) * 100), round(float(hun[i]) * 1000)] for i in k]
+            rows.append([int(h), round(float(r[k[0]]), 3), int(bool((hun[k] == 0).all())), mem])
+            for i in k:
+                if int(pid[i]) not in people:
+                    people[int(pid[i])] = [int(t["sex"][i]), int(y - round(float(t["age"][i]))),
+                                           *[round(float(t[g][i]) * 100) for g in TRAITS]]
+        years_out.append({"year": int(y), "households": rows})
+
+    # ---- the lenses, over everyone
+    first = year == year.min()
+    gene_cuts = {g: tuple(np.quantile(t[g][first].astype(float), [1 / 3, 2 / 3]).round(4).tolist()) for g in TRAITS}
+    values = {"money": r, "happiness": H, "hunger": hun, **{"gene_" + g: t[g].astype(float) for g in TRAITS}}
+    cuts = {**CUTS, **{"gene_" + g: gene_cuts[g] for g in TRAITS}}
+    lenses = {}
+    for name, v in values.items():
+        cl = classes(v, *cuts[name])
+        prev, rows = {}, []
+        for y in np.unique(year):
+            m = year == y
+            now = dict(zip(pid[m].tolist(), cl[m].tolist()))
+            moves = np.zeros((3, 3), int)
+            born, died = [0, 0, 0], [0, 0, 0]
+            for i, c in now.items():
+                if i in prev:
+                    moves[prev[i], c] += 1
+                else:
+                    born[c] += 1
+            for i, c in prev.items():
+                if i not in now:
+                    died[c] += 1
+            rows.append({"year": int(y), "n": np.bincount(cl[m], minlength=3).tolist(),
+                         "moves": moves.tolist(), "in": born, "out": died})
+            prev = now
+        lenses[name] = {"cuts": list(cuts[name]), "rows": rows}
+
+    out = Path(__file__).resolve().parents[1] / "app" / "static" / "design" / "lenses" / f"{run.name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"run": run.name, "every": a.every, "traits": TRAITS, "people": people,
+                               "years": years_out, "lenses": lenses}, separators=(",", ":")), encoding="utf-8")
+    print(f"wrote {out} ({out.stat().st_size / 1e6:.2f} MB): {len(people)} people sampled")
+
+
+if __name__ == "__main__":
+    main()
