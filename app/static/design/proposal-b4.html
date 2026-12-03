@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout proposal B4: roots under the island</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="proposal.css">
+<script src="../vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <div class="story">
+    <h1>Proposal B4 · Roots under the island, and more to click</h1>
+    <p class="lead">Same world as B3, after an independent review. The family tree is no longer a separate flat page: <b>you lift the island and the roots hang under it.</b> The other changes make it more of a tool.</p>
+    <div class="cols">
+      <div class="card"><div class="section-title" style="margin-top:0">4 · The people: lift the island</div>
+        <ul><li>Pick someone up, then <b>Lift the island: the family roots</b>.</li><li>Deeper is older (soil lines every 50 years); a root has its family's colour, so marriages show as another colour joining.</li><li>Children stand on the edge of the island. Click anyone, or use the arrow keys, to take them in hand.</li><li><b>Follow a gene</b>: one thread lights down to its founder.</li><li>Chips "Show me" light up the people worth following.</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">3 · The years: more places, more questions</div>
+        <ul><li>New places: the market, the nursery, and a <b>notice board</b> by the square that lists every series of the run.</li><li>On the time bar: <b>compare with</b> another world (dashed line) and show the <b>3 seeds</b> (faint lines).</li><li>On every sheet: <b>Rich and poor</b> splits the curve.</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">Everywhere</div>
+        <ul><li>The caption card always says which world, seed and year you are looking at.</li><li>It shrinks to a title the second time you visit a chapter ("?" opens it again).</li><li>The workbench has its own time bar and its sign lights up.</li><li>The people on the island are now the ones alive in the chosen year.</li></ul></div>
+    </div>
+    <p class="other">Earlier versions: <a href="proposal-b3.html">B3</a> · <a href="proposal-b2.html">B2</a> · <a href="proposal-b.html">B</a> · <a href="proposal-a.html">A</a>. All data and equations are invented placeholders.</p>
+  </div>
+
+  <div class="mocklabel">Mockup</div>
+  <div class="frame world">
+    <aside class="branchmenu">
+      <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
+      <div class="signs" id="signs"></div>
+      <div class="foot">
+        <div class="findwrap"><input class="find" placeholder="Find a rule, a person, a place"><div class="results hide" id="results"></div></div>
+        <span class="chip-world">default · seed 42 ▾</span>
+        <button class="jobs" data-go="2"><canvas></canvas><span id="jobtxt"></span></button>
+      </div>
+    </aside>
+    <main>
+      <div class="stagewrap">
+        <div class="stage"><canvas id="stage"></canvas></div>
+        <div class="cap2"><button class="mini" id="capbtn">?</button><small id="num"></small><h2 id="title"></h2><p class="ctxline" id="ctxline"></p><p id="question"></p><p class="do" id="todo"></p></div>
+        <div class="timecard hide" id="timecard"><div class="say" id="say"></div><input type="range" id="year" min="0" max="300" value="180"><div class="barrow" id="cmprow"><label>Compare with <select id="cmp"><option value="">nothing</option><option>τ = 0.1</option><option>τ = 0.3</option></select></label><label><input type="checkbox" id="seeds"> show the 3 seeds</label></div><div class="barrow hide" id="castrow"><span>Show me</span><button class="chip" data-cast="rich">the richest</button><button class="chip" data-cast="fall">the biggest fall</button><button class="chip" data-cast="long">the longest line</button><button class="chip" data-cast="hungry">the hungry</button><div id="castsay">Each peg is one real person: a sample of about 1 in 90 of those alive that year.</div></div></div>
+        <div class="inside" id="inside"></div>
+        <div class="sheetbox" id="sheet"><button class="mini x" id="close">Close</button><div id="sheetbody"></div></div>
+      </div>
+      <div class="nextrow"><p id="bridge"></p><button class="pill" id="next"></button></div>
+    </main>
+  </div>
+</div>
+<script type="module" src="proposal-b4.js"></script>
+</body>
+</html>

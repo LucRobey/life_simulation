@@ -22,6 +22,15 @@ curve); a picked person can be turned over into a family tree and river; the yea
 chapters; any board can be pinned to a workbench where charts sit side by side and new ones are
 drawn; search zooms to any rule, person or place.
 
+**After an independent review: `/design/proposal-b4.html`.** The family tree is no longer a
+separate page: with someone in hand you lift the island and the roots hang under it (depth = birth
+year, root colour = family, children on the island's edge, a gene thread, arrow keys). Also: more
+places carrying data in The years plus a notice board listing every series, compare-with-world and
+seeds on the time bar, a rich/poor split on each sheet, casting chips in The people, people alive
+in the chosen year, world/seed/year always in the caption, captions that shrink after a first visit.
+Reviewer points still open: where each of the ~35 planned panels lives, findings as a list beside
+the flags, rooms generated from the notion registry, layouts computed by the server.
+
 This file joins two things decided separately:
 - the **structure** (`docs/APP.md` §8, D-017): six sections, views, topics, panels;
 - the **art direction** (`VISION.md`, `DESIGN.md`, D-016) and the owner's grades (`IDEAS.md`).
