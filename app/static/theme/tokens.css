@@ -1,0 +1,54 @@
+/* Wooden World design tokens: the ONLY file where colors, fonts and radii are written.
+   Explained in app/DESIGN.md. Canvas code reads them with toy.tokens().
+   tests/test_app_style.py fails if a hex or rgb() color appears anywhere else in app/static. */
+
+@font-face{font-family:"Fredoka";font-weight:300 700;font-display:swap;
+  src:local("Fredoka"),url("../fonts/Fredoka.woff2") format("woff2")}
+
+:root{
+  /* surfaces and ink */
+  --paper:#fbf3e6; --paper-2:#f3e2c8;
+  --card:#fffdf8; --card-2:#fbf3e6; --lip:#e7d3b8;
+  --ink:#4a3b31; --ink-soft:#7a5f4e; --ink-muted:#a8826a; --label:#c69a7e;
+
+  /* accents */
+  --coral:#e0796b; --coral-lip:#b85d50;
+  --sky:#8ab4f8; --sky-lip:#6f96d6; --sky-wash:#eef6ff;
+  --danger:#b85d50; --danger-wash:#fde2dc;
+  --on-accent:#ffffff;
+
+  /* the world */
+  --sea-top:#cdeef3; --sea-bottom:#a3d6e2; --sea:#9fd3e0; --sea-deep:#5f95a8; --foam:#ffffff;
+  --grass:#b5dc8f; --grass-2:#9fd27f; --grass-3:#86c272; --sand:#f3dfae;
+  --earth:#b08b68; --earth-dark:#95724f;
+  --leaf:#5fa86a; --leaf-light:#78bf7c; --trunk:#a77b55;
+  --wood-light:#f6d7b0; --wood:#c79a6b; --wood-dark:#a5765a;
+  --wall:#fff4e0; --wall-shade:#ead9bd; --roof:#e0796b; --roof-shade:#c6604f;
+  --stone:#c9c3b8; --stone-shade:#9c9488; --hair-old:#ece5da;
+
+  /* meaning colors: one meaning, one color */
+  --money:#e6b450; --food:#e3a45a; --love:#f28b82; --school:#8ab4f8; --work:#81c995;
+  --happy-1:#8ab4f8; --happy-2:#a6c8f0; --happy-3:#f2d48a; --happy-4:#fbbc6a; --happy-5:#f28b82;
+
+  /* families (people only) */
+  --fam-1:#f28b82; --fam-2:#fbbc6a; --fam-3:#8ab4f8; --fam-4:#c58af9;
+  --fam-5:#81c995; --fam-6:#f6aea9; --fam-7:#78d9ec; --fam-8:#e6c36a;
+
+  /* shadows: "r,g,b" triplets so code can choose the alpha */
+  --shadow-rgb:80,60,40; --sea-shadow-rgb:40,90,110; --highlight-rgb:255,255,255;
+  --drop:0 24px 40px -24px rgba(160,120,85,.45);
+  --lip-sm:0 3px 0 var(--lip); --lip-md:0 4px 0 var(--lip); --lip-lg:0 6px 0 var(--lip);
+
+  /* type */
+  --font:"Fredoka","Nunito","Segoe UI",system-ui,sans-serif;
+  --fs-xs:12px; --fs-sm:13px; --fs-body:15px; --fs-md:18px; --fs-lg:22px; --fs-xl:26px; --fs-2xl:34px; --fs-3xl:48px;
+
+  /* shape and space */
+  --r-tag:8px; --r-row:14px; --r-card:18px; --r-panel:26px; --r-stage:30px; --r-pill:99px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px; --sp-8:48px;
+  --focus:3px solid var(--coral);
+
+  /* motion */
+  --t-press:150ms; --t-hover:250ms; --t-change:400ms;
+  --ease-wood:cubic-bezier(.34,1.56,.64,1);
+}

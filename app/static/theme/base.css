@@ -1,0 +1,54 @@
+/* Wooden World components. Values come from tokens.css only. Rules: app/DESIGN.md §9. */
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper-2)}
+body{min-height:100vh;background:linear-gradient(180deg,var(--paper),var(--paper-2)) fixed;color:var(--ink);font:var(--fs-body)/1.5 var(--font)}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* layout */
+.app{max-width:1400px;margin:0 auto;padding:18px 22px 40px}
+.topbar{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.topbar .spacer{flex:1}
+.brand{display:flex;align-items:center;gap:10px;font-size:var(--fs-xl);font-weight:600;color:var(--coral)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.main{grid-template-columns:1fr}}
+.stage{position:relative;width:100%;aspect-ratio:16/10;border-radius:var(--r-stage);overflow:hidden;box-shadow:var(--lip-lg),var(--drop);cursor:crosshair;background:var(--sea-top)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{font-size:var(--fs-sm);color:var(--ink-soft);margin-top:var(--sp-3)}
+
+/* objects */
+.panel{background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-lg),var(--drop);padding:18px 18px 20px}
+.card{background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:var(--sp-4)}
+.section-title{font-size:var(--fs-sm);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin:var(--sp-4) 0 var(--sp-2)}
+.title{font-size:var(--fs-xl);font-weight:600;line-height:1.1;margin-bottom:6px}
+.pill{border:0;border-radius:var(--r-pill);background:var(--card);color:var(--ink-soft);padding:8px 18px;font-weight:500;box-shadow:var(--lip-md);transition:transform var(--t-hover) var(--ease-wood)}
+.pill:hover{transform:translateY(-2px)}
+.pill:active{transform:translateY(2px);box-shadow:none}
+.pill.on{background:var(--coral);color:var(--on-accent);box-shadow:0 4px 0 var(--coral-lip)}
+.switch{display:inline-flex;background:var(--card);border-radius:var(--r-pill);padding:4px;box-shadow:var(--lip-md)}
+.switch button{border:0;background:none;border-radius:var(--r-pill);padding:6px 14px;color:var(--ink-soft)}
+.switch button.on{background:var(--sky);color:var(--on-accent)}
+.chip-world{background:var(--card);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--fs-sm);box-shadow:var(--lip-sm)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin:var(--sp-3) 0}
+.stat{background:var(--card-2);border-radius:var(--r-card);padding:8px 10px}
+.stat small{display:block;color:var(--ink-muted);font-size:var(--fs-xs)}
+.stat b{font-size:var(--fs-lg);font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:var(--sp-2);background:var(--card-2);border-radius:var(--r-row);padding:7px 8px;margin-bottom:6px;font-size:14px}
+.row > span{flex:1}
+.mini{border:0;border-radius:var(--r-pill);background:var(--card);color:var(--ink-soft);font-size:var(--fs-xs);padding:3px 9px;box-shadow:0 2px 0 var(--lip)}
+.mini.danger{background:var(--danger-wash);color:var(--danger)}
+.chip{display:inline-block;border:0;border-radius:var(--r-pill);background:var(--card-2);color:var(--ink-soft);font-size:var(--fs-xs);padding:4px 10px}
+.chip.on{background:var(--coral);color:var(--on-accent)}
+.eq{background:var(--card-2);border-radius:var(--r-row);padding:10px 12px;margin:var(--sp-2) 0;color:var(--ink-soft)}
+.readout{background:var(--sky-wash);border-radius:var(--r-row);padding:10px 12px;font-size:14px}
+.tip{position:fixed;pointer-events:none;z-index:9;background:var(--card);border-radius:var(--r-card);padding:9px 12px;font-size:var(--fs-sm);max-width:240px;box-shadow:var(--lip-md),var(--drop)}
+.tip b{color:var(--coral);font-weight:600}
+.legend{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--ink-soft)}
+.legend i{display:inline-block;width:16px;height:10px;border-radius:3px}
+.note{font-size:12.5px;color:var(--ink-muted);margin-top:var(--sp-4)}
+
+/* the wooden knob slider */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:var(--r-pill);background:var(--wall-shade)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--wood-light),var(--wood));box-shadow:0 3px 0 var(--wood-dark)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--wood-light),var(--wood));box-shadow:0 3px 0 var(--wood-dark)}

@@ -4,8 +4,26 @@
     {
       "name": "report",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "runs"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "runs"
+      ],
       "port": 8765
+    },
+    {
+      "name": "styleguide",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8767",
+        "--directory",
+        "app/static"
+      ],
+      "port": 8767
     }
   ]
 }

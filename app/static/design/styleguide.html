@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wooden World: style guide</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<style>
+/* page-only layout; every value is a token */
+.sg h1{font-size:var(--fs-3xl);font-weight:600;color:var(--coral);line-height:1}
+.sg .lead{font-size:var(--fs-md);color:var(--ink-soft);max-width:760px;margin:var(--sp-3) 0 var(--sp-7)}
+.sg section{margin-bottom:var(--sp-8)}
+.sg h2{font-size:var(--fs-xl);font-weight:600;margin-bottom:var(--sp-2)}
+.sg h2 small{font-size:var(--fs-sm);color:var(--label);font-weight:500;margin-left:var(--sp-2)}
+.sg .why{color:var(--ink-soft);max-width:820px;margin-bottom:var(--sp-4)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.sw{background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);overflow:hidden;font-size:var(--fs-xs)}
+.sw i{display:block;height:54px}
+.sw span{display:block;padding:6px 9px;color:var(--ink-soft)}
+.sw b{display:block;color:var(--ink);font-weight:600}
+.group{font-size:var(--fs-sm);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin:var(--sp-4) 0 var(--sp-2)}
+.types p{margin:4px 0}
+.comps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--sp-5)}
+.comps .card > * + *{margin-top:var(--sp-3)}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--sp-5);align-items:start;margin-bottom:var(--sp-6)}
+@media (max-width:1000px){.demo{grid-template-columns:1fr}}
+.tag{display:inline-block;background:var(--coral);color:var(--on-accent);border-radius:var(--r-tag);padding:1px 8px;font-size:var(--fs-xs);font-weight:600;margin-right:6px}
+.static-tip{position:static;display:inline-block}
+</style>
+</head>
+<body class="sg">
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span>●</span> Life Sim</div>
+    <button class="pill on">Style guide</button><button class="pill">Library</button><button class="pill">The Machine</button>
+    <div class="spacer"></div><span class="chip-world">world: η = 1 · default</span>
+  </header>
+
+  <h1>Wooden World</h1>
+  <p class="lead">A toy world on your desk. This page is the living version of <code>app/DESIGN.md</code>: every color, component, character and reaction an app page may use. If you need something that is not here, add it here first.</p>
+
+  <section>
+    <h2>Color <small>tokens.css · DESIGN.md §2</small></h2>
+    <p class="why">Warm cream paper, one coral accent, matte pastel world. Read live from the tokens, so this page can never drift from them.</p>
+    <div id="palette"></div>
+  </section>
+
+  <section class="types">
+    <h2>Type <small>Fredoka · DESIGN.md §3</small></h2>
+    <p style="font-size:var(--fs-3xl);font-weight:600;color:var(--coral)">The Varga family</p>
+    <p style="font-size:var(--fs-xl);font-weight:600">Hugo Varga, generation 5</p>
+    <p style="font-size:var(--fs-md)">Hugo was born in year 91 into the middle. Married Ada Lind at 26.</p>
+    <p>Body 15. Write like a storyteller: what happened to whom, then the number.</p>
+    <p class="section-title">Section title · 13 · uppercase</p>
+    <p style="font-size:var(--fs-sm);color:var(--ink-muted)">Caption 13 · axes and footnotes · 0 20 40 60 80 100</p>
+  </section>
+
+  <section>
+    <h2>Components <small>base.css · DESIGN.md §9</small></h2>
+    <div class="comps">
+      <div class="card">
+        <div class="section-title">Pills · switch · chips</div>
+        <div><button class="pill on">Library</button> <button class="pill">The Saga</button></div>
+        <div class="switch"><button class="on">Islands</button><button>Table</button></div>
+        <div><span class="chip on">the climb</span> <span class="chip">the fall</span> <span class="chip">the floor</span></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Stats · rows</div>
+        <div class="stats"><div class="stat"><small>population</small><b>610</b></div><div class="stat"><small>Gini of wealth</small><b>0.33</b></div></div>
+        <div class="row"><span>seed 2 · <b>typical</b><br><small>150 y · 27 MB</small></span><button class="mini">open</button><button class="mini danger">delete</button></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Equation · slider · readout</div>
+        <div class="eq">S(x) = exp(−(a_G / b_G)(e^{b_G·x} − 1))</div>
+        <label style="display:flex;justify-content:space-between;font-size:14px"><span>b_G · slope /yr</span><b>0.085</b></label>
+        <input type="range" min="0" max="1" step=".01" value=".5">
+        <div class="readout"><b>At 59:</b> 84 % of a cohort is still alive.</div>
+      </div>
+      <div class="card">
+        <div class="section-title">Legend · tooltip</div>
+        <div class="legend" id="legend">happiness</div>
+        <div class="tip static-tip"><b>η = 0.5</b><br>The price of bread · 4 seeds · pop 820</div>
+        <p class="note">Invented data is always labelled like this.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The cast <small>toy.js · DESIGN.md §5</small></h2>
+    <p class="why">People are wooden pegs (8 family colors; women flared; children small; pale head after 60). Houses come in three sizes (hut, house, manor = share of wealth). Trees, graves and hearts each have one meaning. Worlds are islands, and charts live on boards.</p>
+    <div class="stage" style="aspect-ratio:16/6"><canvas id="cast"></canvas></div>
+  </section>
+
+  <section>
+    <h2>God's hand <small>toy.js · DESIGN.md §7</small></h2>
+    <p class="why">Every page uses at least one of these. Try them: everything settles back when the mouse leaves.</p>
+
+    <div class="demo">
+      <div class="stage"><canvas id="demo1"></canvas></div>
+      <div class="card"><p><span class="tag">A</span><b>Lift</b>: the island under the mouse rises on a wooden spring.</p>
+        <p><span class="tag">B</span><b>Wake</b>: its villagers hop.</p><p><span class="tag">H</span><b>Tooltip</b> card next to the cursor.</p>
+        <p><span class="tag">E</span><b>Pin</b>: click to select (ring + flag), click the sea to release.</p>
+        <p><span class="tag">G</span><b>Tilt</b>: the whole archipelago leans with the mouse.</p></div>
+    </div>
+    <div class="demo">
+      <div class="stage"><canvas id="demo2"></canvas></div>
+      <div class="card"><p><span class="tag">C</span><b>Scrub</b>: left and right is time, and it auto-plays when untouched.</p>
+        <p><span class="tag">D</span><b>Bloodline</b>: point at a life and its relatives stay, while the rest fade to 35 %.</p>
+        <p class="note">Five invented lives: a mother, her two children and a grandchild.</p></div>
+    </div>
+    <div class="demo">
+      <div class="stage"><canvas id="demo3"></canvas></div>
+      <div class="card"><p><span class="tag">F</span><b>Attention</b>: the crowd drifts toward God's hand. Leave and they wander off again.</p>
+        <p class="note">Idle motion (waves, bobbing, wandering) stops when the system asks for reduced motion.</p></div>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip" style="display:none"></div>
+
+<script type="module">
+import * as toy from '../lib/toy.js';
+const T = toy.tokens();
+
+/* palette, read from the tokens */
+const groups = {
+  'Surfaces & ink': ['paper','paper-2','card','lip','ink','ink-soft','ink-muted','label'],
+  'Accents': ['coral','coral-lip','sky','sky-wash','danger','danger-wash'],
+  'The world': ['sea-top','sea','sea-deep','grass','grass-3','sand','earth','leaf','wood-light','wood','wall','roof','stone','stone-shade'],
+  'Meaning': ['money','food','love','school','work'],
+  'Happiness (sad → happy)': ['happy-1','happy-2','happy-3','happy-4','happy-5'],
+  'Families (people only)': ['fam-1','fam-2','fam-3','fam-4','fam-5','fam-6','fam-7','fam-8'] };
+const cs = getComputedStyle(document.documentElement);
+document.getElementById('palette').innerHTML = Object.entries(groups).map(([g, ns]) =>
+  `<div class="group">${g}</div><div class="swatches">${ns.map(n => `<div class="sw"><i style="background:var(--${n})"></i><span><b>--${n}</b>${cs.getPropertyValue('--' + n).trim()}</span></div>`).join('')}</div>`).join('');
+document.getElementById('legend').innerHTML += [1,2,3,4,5].map(i => ` <i style="background:var(--happy-${i})"></i>`).join('') + ' high';
+
+/* the cast */
+toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
+  const c = s.ctx;
+  const g = c.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, T.paper); g.addColorStop(1, T.paper2); c.fillStyle = g; c.fillRect(0, 0, 320, 120);
+  for (let i = 0; i < 8; i++) { toy.peg(c, 14 + i * 9, 30, { fam: i, sex: i % 2 }); }
+  toy.label(c, 'families · man / woman', 14, 40, { size: 3.6 });
+  toy.peg(c, 110, 30, { fam: 2, sex: 1 }); toy.peg(c, 115, 30, { fam: 2, child: true }); toy.peg(c, 122, 30, { fam: 2, old: true });
+  toy.label(c, 'child · old', 108, 40, { size: 3.6 });
+  toy.house(c, 150, 30, 0); toy.house(c, 162, 30, 1); toy.house(c, 178, 30, 2); toy.label(c, 'hut · house · manor', 146, 40, { size: 3.6 });
+  toy.tree(c, 210, 30, 1, toy.bob(s.t, 0, 0.3, 3)); toy.grave(c, 222, 30); toy.grave(c, 222, 26); toy.heart(c, 232, 25, 1.2);
+  toy.label(c, 'tree · graves · heart', 204, 40, { size: 3.6 });
+  const top = toy.island(c, 60, 82 + toy.bob(s.t, 0), 26);
+  toy.house(c, top.cx - 6, top.cy - 2, 1); toy.tree(c, top.cx + 10, top.cy - 1, 0.8); toy.peg(c, top.cx + 2, top.cy + 4, { fam: 4 });
+  toy.label(c, 'a world = an island', 60, 114, { size: 3.6, align: 'center' });
+  toy.board(c, 130, 58, 170, 52, { title: 'a chart lives on a board' });
+  c.strokeStyle = T.coral; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath();
+  for (let i = 0; i <= 60; i++) { const x = 140 + i * 2.5, y = 104 - 28 * Math.exp(-Math.pow(i / 40, 4)); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+}});
+
+/* demo 1: lift, wake, tooltip, pin, tilt */
+const tipEl = document.getElementById('tip');
+const isl = [{ x: 80, y: 90, r: 34, n: 'η = 0', pop: 1180 }, { x: 170, y: 120, r: 26, n: 'η = 1', pop: 610 }, { x: 250, y: 80, r: 22, n: 'η = 2', pop: 390 }]
+  .map((o, i) => Object.assign(o, { lift: toy.spring(0), i }));
+let pinned = null, tilt = { x: toy.spring(0), y: toy.spring(0) };
+const s1 = toy.stage(document.getElementById('demo1'), {
+  onClick(s) { const h = isl.find(o => toy.inEllipse(s.mouse, o.x + tilt.x.v, o.y + tilt.y.v, o.r, o.r * 0.6)); pinned = h ? h.i : null; },
+  onFrame(s, dt) { const c = s.ctx, m = s.mouse;
+    tilt.x.target = m ? (m.x - 160) / 160 * -4 : 0; tilt.y.target = m ? (m.y - 100) / 100 * -3 : 0; tilt.x.step(dt); tilt.y.step(dt);
+    toy.sea(c, 320, 200, s.t);
+    let hov = null;
+    for (const o of isl) { if (toy.inEllipse(m, o.x + tilt.x.v, o.y + tilt.y.v, o.r, o.r * 0.6)) hov = o; }
+    for (const o of isl) {
+      o.lift.target = o === hov ? 5 : o.i === pinned ? 3 : 0; o.lift.step(dt);
+      const top = toy.island(c, o.x + tilt.x.v, o.y + tilt.y.v + toy.bob(s.t, o.i), o.r, { lift: o.lift.v, ring: o.i === pinned ? 'select' : o === hov ? 'hover' : null });
+      const n = Math.round(o.pop / 200);
+      toy.house(c, top.cx - top.rx * 0.4, top.cy - top.ry * 0.2, 1); toy.house(c, top.cx + top.rx * 0.2, top.cy - top.ry * 0.35, o.i === 2 ? 2 : 0);
+      toy.tree(c, top.cx + top.rx * 0.6, top.cy, 0.7, toy.bob(s.t, o.i, 0.25, 3));
+      for (let k = 0; k < n; k++) toy.peg(c, top.cx - top.rx * 0.6 + k * (top.rx * 1.2 / n), top.cy + top.ry * 0.4 + (k % 2), { fam: k, sex: k % 2, k: 0.85, lift: o === hov && !s.reduced ? toy.hop(s.t, k) : 0 });
+      if (o.i === pinned) toy.flag(c, top.cx + top.rx * 0.5, top.cy - top.ry);
+      toy.label(c, o.n, o.x + tilt.x.v, o.y + tilt.y.v + o.r * 0.55 + 14, { size: 4, align: 'center', color: T.inkSoft });
+    }
+    toy.tip(tipEl, m, hov ? `<b>${hov.n}</b><br>The price of bread · pop ${hov.pop}` : null);
+  }});
+
+/* demo 2: scrub + bloodline */
+const lives = [{ id: 0, name: 'Mira', from: 0, to: 70, y0: 140, kids: [1, 2], fam: 0, sex: 1 }, { id: 1, name: 'Hugo', from: 25, to: 95, y0: 140, kids: [3], fam: 0, parent: 0 },
+  { id: 2, name: 'Ada', from: 30, to: 80, y0: 140, kids: [], fam: 0, parent: 0, sex: 1 }, { id: 3, name: 'Teo', from: 55, to: 100, y0: 70, kids: [], fam: 0, parent: 1 },
+  { id: 4, name: 'Nils', from: 10, to: 60, y0: 60, kids: [], fam: 3 }];
+const rankAt = (l, yr) => Math.max(34, Math.min(176, l.y0 - 28 * Math.sin((yr - l.from) / 22 + l.id) * (l.id === 3 ? -1 : 1) - (yr - l.from) * (l.id === 1 ? 0.6 : 0.15)));
+const X = yr => 30 + yr / 100 * 270;
+const rel = l => { const s = new Set([l.id]); let p = lives[l.parent]; while (p && l.parent != null) { s.add(p.id); p = p.parent != null ? lives[p.parent] : null; } const st = [l]; while (st.length) { const c = st.pop(); for (const k of c.kids) { s.add(k); st.push(lives[k]); } } return s; };
+let year = 0;
+toy.stage(document.getElementById('demo2'), { onFrame(s) {
+  const c = s.ctx, m = s.mouse;
+  const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, T.paper); g.addColorStop(1, T.paper2); c.fillStyle = g; c.fillRect(0, 0, 320, 200);
+  toy.board(c, 18, 14, 290, 172, { title: 'five lives · year →' });
+  if (m && m.x > 30 && m.x < 300) year = (m.x - 30) / 270 * 100; else if (!s.reduced) year = (year + 0.15) % 100;
+  let hov = null, bd = 6;
+  if (m) for (const l of lives) { const yr = (m.x - 30) / 270 * 100; if (yr < l.from || yr > l.to) continue; const d = Math.abs(rankAt(l, yr) - m.y); if (d < bd) { bd = d; hov = l; } }
+  const R = hov ? rel(hov) : null;
+  for (const l of lives) { const on = !R || R.has(l.id); c.globalAlpha = on ? 1 : 0.35; c.strokeStyle = hov === l ? T.coral : toy.happyColor(0.3 + l.id * 0.15); c.lineWidth = hov === l ? 1.8 : 1.1; c.lineCap = 'round';
+    c.beginPath(); for (let yr = l.from; yr <= l.to; yr++) { const x = X(yr), y = rankAt(l, yr); yr === l.from ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
+    if (l.to < 100) toy.grave(c, X(l.to), rankAt(l, l.to) + 2, 0.7);
+    if (year >= l.from && year <= l.to) toy.peg(c, X(year), rankAt(l, year) + 0.6, { fam: l.fam, sex: l.sex, child: year - l.from < 14, k: 0.85 });
+    c.globalAlpha = 1; }
+  c.strokeStyle = toy.alpha(T.shadowRgb, 0.4); c.setLineDash([1.5, 1.5]); c.lineWidth = 0.35; c.beginPath(); c.moveTo(X(year), 24); c.lineTo(X(year), 180); c.stroke(); c.setLineDash([]);
+  toy.card(c, X(year) - 14, 18, 28, 8); toy.label(c, `year ${Math.round(year)}`, X(year), 24, { size: 4, weight: 600, align: 'center' });
+  if (hov) toy.label(c, `${hov.name} · ${R.size - 1} relatives`, 300, 182, { size: 4, weight: 600, align: 'right', color: T.coral });
+}});
+
+/* demo 3: attention */
+const crowd = Array.from({ length: 28 }, (_, i) => ({ x: 60 + (i * 37) % 200, y: 70 + (i * 23) % 90, a: i, fam: i % 8, sex: i % 2 }));
+toy.stage(document.getElementById('demo3'), { onFrame(s) {
+  const c = s.ctx, m = s.mouse;
+  toy.sea(c, 320, 200, s.t);
+  const top = toy.island(c, 160, 100 + toy.bob(s.t), 112, { side: 10 });
+  for (const p of crowd) {
+    if (!s.reduced) { p.a += (Math.sin(s.t * 0.7 + p.fam) * 0.2); p.x += Math.cos(p.a) * 0.12; p.y += Math.sin(p.a) * 0.06; }
+    toy.attend(p, m, 110, 0.6);
+    const dx = (p.x - top.cx) / (top.rx * 0.92), dy = (p.y - top.cy) / (top.ry * 0.92), d = Math.hypot(dx, dy);
+    if (d > 1) { p.x = top.cx + dx / d * top.rx * 0.92; p.y = top.cy + dy / d * top.ry * 0.92; p.a += Math.PI; }
+  }
+  [...crowd].sort((a, b) => a.y - b.y).forEach(p => toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, k: 1.4 }));
+  if (m) { c.strokeStyle = toy.alpha(T.highlightRgb, 0.7); c.lineWidth = 0.6; c.setLineDash([2, 2]); c.beginPath(); c.arc(m.x, m.y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
+}});
+</script>
+</body>
+</html>
