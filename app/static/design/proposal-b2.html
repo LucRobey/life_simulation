@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout proposal B2: the world is the page</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="proposal.css">
+<script src="../vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <div class="story">
+    <h1>Proposal B2 · The world is the page</h1>
+    <p class="lead">Same story as proposal B (one experiment, six chapters in a loop), but the island is no longer a picture above a dashboard. <b>The island is the page.</b> You find things in the world, you read them on paper: a sheet opens only when something on the island calls it.</p>
+    <div class="cols">
+      <div class="card"><div class="section-title" style="margin-top:0">What changed from B</div>
+        <ul><li>One big stage per chapter; no cards underneath.</li><li>The chapters are <b>signs hanging from a branch</b>.</li><li>Every sheet (chart, equation, form) opens from an object you click.</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">Try this</div>
+        <ul><li><b>2 · A new world</b>: houses go up with the run's progress. Click the empty plot to launch. Idle builders fish.</li>
+          <li><b>3 · The years</b>: drag the year. Click the bakery, the manor, the graveyard, the square, the school.</li>
+          <li><b>4 · The people</b>: pick someone up: needs, family, roots.</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">Sketched only</div>
+        <p>Chapters 1, 5 and 6 follow the same rule but are lighter: a meadow of notion huts (only Mortality has its full sheet), flags planted on the findings, and the bet.</p>
+        <p>All data is invented.</p></div>
+    </div>
+    <p class="other">Earlier versions: <a href="proposal-b.html">B</a> · <a href="proposal-a.html">A</a>.</p>
+  </div>
+
+  <div class="mocklabel">Mockup</div>
+  <div class="frame world">
+    <aside class="branchmenu">
+      <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
+      <div class="signs" id="signs"></div>
+      <div class="foot">
+        <input class="find" placeholder="Find a person or a family">
+        <span class="chip-world">default · seed 42 ▾</span>
+        <button class="jobs" data-go="2"><canvas></canvas><span id="jobtxt"></span></button>
+      </div>
+    </aside>
+    <main>
+      <div class="stagewrap">
+        <div class="stage"><canvas id="stage"></canvas></div>
+        <div class="cap2"><small id="num"></small><h2 id="title"></h2><p id="question"></p><p class="do" id="todo"></p></div>
+        <div class="timecard hide" id="timecard"><div class="say" id="say"></div><input type="range" id="year" min="0" max="300" value="180"></div>
+        <div class="sheetbox" id="sheet"><button class="mini x" id="close">Close</button><div id="sheetbody"></div></div>
+      </div>
+      <div class="nextrow"><p id="bridge"></p><button class="pill" id="next"></button></div>
+    </main>
+  </div>
+</div>
+<script type="module" src="proposal-b2.js"></script>
+</body>
+</html>

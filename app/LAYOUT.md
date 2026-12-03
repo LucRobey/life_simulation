@@ -9,6 +9,12 @@ home = notion x lens grid); `/design/proposal-b.html` = the alternative (the exp
 chapters in a loop: rules, a new world, the years, the people, the findings, the next bet; a
 chapter rail, the island strip on every page, a "next chapter" sentence at the bottom).
 
+**Owner's direction (2026-12-03): B, and the world must be the page**, not a picture above a
+dashboard. `/design/proposal-b2.html` shows it: chapters as signs hanging from a branch, one big
+stage per chapter, and every sheet (chart, equation, form) opens from an object clicked on the
+island. Rule: *you find things in the world, you read them on paper.* §2-§5 below still describe
+proposal A and will be rewritten once B2 is approved.
+
 This file joins two things decided separately:
 - the **structure** (`docs/APP.md` §8, D-017): six sections, views, topics, panels;
 - the **art direction** (`VISION.md`, `DESIGN.md`, D-016) and the owner's grades (`IDEAS.md`).

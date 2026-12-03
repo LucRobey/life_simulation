@@ -57,7 +57,7 @@ export function village(canvas, o = {}) {
   const trees = Array.from({ length: o.nTrees ?? 6 }, () => ({ ...spot(), ph: r() * 6, k: 0.8 + r() * 0.4, shake: 0 }));
   const graves = Array.from({ length: o.nGraves ?? 5 }, () => { const a = r() * 0.9 - 0.2; return { x: cx + Math.cos(a) * rx * 0.8 - r() * 6, y: cy + Math.sin(a) * ry * 0.8 + r() * 3 }; });
   const pegs = Array.from({ length: o.nPegs ?? 16 }, (_, i) => { const p = spot(), q = spot(), fam = Math.floor(r() * 8), age = Math.floor(r() * 80);
-    return { ...p, tx: q.x, ty: q.y, i, fam, sex: i % 2, age, child: age < 14, old: age > 60, ph: r() * 6, sp: 1.5 + r() * 2, lift: 0,
+    return { ...p, tx: q.x, ty: q.y, i, fam, sex: +[1, 2, 4, 6, 8, 10, 12, 14].includes(i % 16), age, child: age < 14, old: age > 60, ph: r() * 6, sp: 1.5 + r() * 2, lift: 0,
       name: FIRST[i % 16] + ' ' + SUR[fam], born: 300 - age, cls: Math.floor(r() * 5), kids: age > 25 ? Math.floor(r() * 4) : 0, H: 0.35 + r() * 0.55, hunger: r() * 0.6, tired: r() * 0.7 }; });
   let hover = null, picked = null; const tipE = tipEl();
   canvas.addEventListener('pointerleave', () => { tipE.style.display = 'none'; });
