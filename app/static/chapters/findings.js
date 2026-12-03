@@ -12,7 +12,7 @@ import * as years from './years.js';
 
 const VERDICT = { supported: ['work', 'ok'], refuted: ['danger', 'no'], 'not testable yet': ['stoneShade', 'wait'] };
 const CLS = { supported: 'ok', refuted: 'no', 'not testable yet': 'wait' };
-const FLAG_K = 1.6;
+const FLAG_K = 2.6;                  // taller than the roofs, as in the mockup
 /* where the flags of one place stand around it (logical units from the place's foot), first ones first */
 const SPOTS = [[9, 2], [-10, 3], [14, -5], [-14, -4], [4, 8], [-5, 9], [18, 4], [-18, 5]];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -37,10 +37,10 @@ export function make(scene) {
       const [dx, dy] = SPOTS[f.n % SPOTS.length], x = h.x + dx, y = h.y + 6 + dy;
       const on = (hover && hover.f === f) || view.selected === f.o.id;
       f.lift = toy.lerp(f.lift, on && !s.reduced ? 2 : 0, 0.2);
-      hits.push({ f, id: f.o.id, x: x + 3, y: y - 13, r: 6 });
+      hits.push({ f, id: f.o.id, x: x + 2 * FLAG_K, y: y - 8 * FLAG_K, r: 4 * FLAG_K });
       const [col, mark] = VERDICT[f.o.verdict] || VERDICT['not testable yet'];
       items.push({ y, d() {
-        if (view.selected === f.o.id) toy.ring(c, x + 0.4, y + bob, 4, { selected: true });
+        if (view.selected === f.o.id) toy.ring(c, x + 0.4, y + bob, 2.5 * FLAG_K, { selected: true });
         toy.flag(c, x, y + bob, t[col], { k: FLAG_K, t: s.t, phase: f.i * 1.7, mark, lift: f.lift, word: on ? f.o.verdict : null });
       } });
     }
