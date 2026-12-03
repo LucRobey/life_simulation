@@ -182,6 +182,10 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 /* parameters of a room: pegs carrying signs (toy.signCarrier) above normal sliders */
 /* a board of data drawn by shapes.js (160 x 100 logical units) */
 canvas.board{display:block;width:100%;max-width:640px;margin:0 auto;aspect-ratio:160/100}
+/* My workbench: a plain grid of pinned boards, each a card with its title, board and actions */
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4);align-items:start}
+.pins .card .title{font-size:var(--fs-md)}
+.pins .card small{display:block;color:var(--ink-muted);font-size:var(--fs-xs)}
 canvas.signpegs{display:block;width:100%;aspect-ratio:190/46;margin-top:var(--sp-3)}
 .knobs{display:flex;gap:var(--sp-4)}
 .knobs label{flex:1;font-size:var(--fs-xs);color:var(--ink-soft);text-align:center}

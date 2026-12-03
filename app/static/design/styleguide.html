@@ -201,6 +201,12 @@
         <input type="range" id="mdyear" min="0" max="299" value="180" aria-label="Year">
         <p class="note">shapes.seriesBoard(canvas, data, {topic, year}): the median, its band (middle 80 %), the poorest and richest fifth; the peg stands at the shared year and follows the mouse. Invented series.</p></div>
     </div>
+    <div class="section-title">My workbench: pinned boards</div>
+    <div class="pins">
+      <div class="card"><small>The years · seed 7</small><div class="title">Food price</div><canvas class="board" id="mdpin1"></canvas><p><button class="mini">Remove</button></p></div>
+      <div class="card"><small>The years · seed 7 · rich and poor</small><div class="title">Happiness</div><canvas class="board" id="mdpin2"></canvas><p><button class="mini">Remove</button></p></div>
+    </div>
+    <p class="note"><code>.pins</code>: a grid of <code>.card</code>s, each a pinned board with its source line, its title and its actions. Invented series.</p>
   </section>
 
   <section>
@@ -531,6 +537,9 @@ toy.stage(document.getElementById('demo3'), { onFrame(s) {
     series: [{ label: 'median', y: mid, role: 'main' }, ...(split ? [{ label: 'the poorest fifth', y: mid.map(v => v - 0.08), role: 'poor' },
       { label: 'the richest fifth', y: mid.map(v => v + 0.05), role: 'rich' }] : [])] });
   shapes.seriesBoard($('mdseries'), series, { topic: 'mind', year: () => +$('mdyear').value });
+  const price = () => ({ x: yrs, xlabel: 'year', ylabel: 'coins for a day of food (invented)', series: [{ label: 'food price', y: yrs.map(y => 1 + y / 500), role: 'main' }] });
+  shapes.seriesBoard($('mdpin1'), price, { topic: 'body', year: () => +$('mdyear').value });
+  shapes.seriesBoard($('mdpin2'), series, { topic: 'mind', year: () => +$('mdyear').value });
   $('mdall').onclick = () => { split = false; $('mdall').classList.add('on'); $('mdsplit').classList.remove('on'); };
   $('mdsplit').onclick = () => { split = true; $('mdsplit').classList.add('on'); $('mdall').classList.remove('on'); };
 }
