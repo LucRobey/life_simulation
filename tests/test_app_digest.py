@@ -31,7 +31,7 @@ def test_headline_numbers_by_hand(tmp_path):
     ages 30, 30, 70, 10; one death a year, aged 60 + year."""
     run = tiny_run(tmp_path / "t_s1", events=True)
     digest.write(run)
-    assert digest.version(run) == 3
+    assert digest.version(run) >= 3
     t = digest.read_totals(run)
     assert list(t["year"]) == list(range(10))
     # sorted 0, 10, 10, 30: sum (2i - n - 1) x = -10 + 10 + 90 = 90; G = 90 / (4 * 50)

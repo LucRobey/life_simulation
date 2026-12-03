@@ -21,8 +21,9 @@ analysis/                  report.py (3-tab HTML: model page, one life explained
                            pages/ (model_page.py, life_page.py), biography.py, stories.py,
                            family_tree.py, compare.py (runs side by side), leslie.py (demography),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
-                           summary.py (summary.json), digest.py (digest/), mobility.py (mobility per era),
-                           settings.py (config/app.yaml)
+                           summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),
+                           mobility.py (mobility per era), selection.py (genes per generation, winners),
+                           detectors/ (one module per finding detector: digest/insights.json)
 app/                       the local app (docs/APP.md): python -m app; catalog.py, server.py, static/
 config/app.yaml            app settings (docs/PARAMETERS.md Part C)
 runs/<run_name>/           outputs of one run (not tracked in git)
@@ -129,4 +130,14 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   λ₂ ≥ 1), `rank_slope`, `n_pairs`, for the whole run (`all`) and per era of `mobility.era_years` of the
   children's birth years (`eras`: `from`, `to`); an era with fewer than `mobility.min_pairs` pairs has
   `too_few: true` and a `say` sentence instead of numbers (docs/ANALYSIS.md "Mobility per era").
+- Digest v4 (M5, written by `analysis/selection.py`, MODEL.md C1.1 and C5.5; columns in its doc):
+  - `genes.parquet`: one row per (generation, gene): n, w̄, Var w, N_e, mean, V, selection S,
+    transmission T, Δz̄ = S + T, se and z of S, the drift funnel D and σ_k, and the gene's pooled
+    Z, r_drift (|D| / 2σ at the last generation) and K;
+  - `gradients.parquet`: one row per (generation, gene): joint Lande–Arnold β, se, t, R²;
+  - `people.parquet`: one row per person: sex, birth, reached 18, children who reached 18, mean
+    wealth rank and happiness over the adult years, in the C5.5 population, first genome (g_*);
+  - `winners.parquet`: winners by criterion (trait shifts in SDs, overlaps, Spearman ρ);
+  - `insights.json`: `{detectors, cards}`, one card per finding, written by the detectors of
+    `analysis/detectors/` (card format in `detectors/cards.py`, docs/APP.md §8.5).
 - `meta.json`: digest_version, groups, columns, quantiles.

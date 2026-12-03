@@ -17,9 +17,15 @@ takes ~36 s). First part (milestone M0):
           with a diploma, edu >= 1);
       from events.parquet: age_death_mean, age_death_median (age of the year's deaths).
       A number that cannot be computed (no source column, no death that year) is NaN.
+  digest/genes.parquet, gradients.parquet, people.parquet, winners.parquet   (digest v4, M5):
+      the genes generation by generation (Price split, z, drift funnel, pooled Z), the joint
+      Lande-Arnold gradients, one row per person, the winners by criterion (MODEL.md C1.1, C5.5);
+      written by analysis/selection.py, whose doc lists the columns.
+  digest/insights.json              {detectors: {name: version}, cards: [...]}: the findings, one card
+      each, written by the detectors of analysis/detectors/ (format in detectors/cards.py, APP.md 8.5).
   digest/meta.json                  digest_version, groups, columns, quantiles.
 
-Later parts (gene trajectories, mobility per era, hypothesis tests, insights) add files here.
+Later parts (mobility per era, hypothesis tests) add files here.
 """
 from __future__ import annotations
 
@@ -36,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 3
+DIGEST_VERSION = 4
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -179,10 +185,47 @@ def write(run_dir, settings: dict | None = None) -> Path:
     totals = yearly_totals(run.daily, run.yearly, events, float((settings or app_settings())["summary"]["edu_age"]))
     pq.write_table(pa.table(totals), out_dir / "yearly_totals.parquet")
     write_mobility(run, out_dir, settings)
+    write_selection(run, out_dir, settings or app_settings())
+    write_insights(run_dir, settings or app_settings())
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return out_dir
+
+
+SELECTION_PARTS = ("genes", "gradients", "people", "winners")
+
+
+def write_selection(run: Run, out_dir: Path, settings: dict) -> None:
+    """Digest v4 (M5): genes per generation, joint gradients, people, winners (MODEL.md C1.1, C5.5)."""
+    import selection  # analysis/selection.py
+    from summary import burn_years
+    sm = settings["summary"]
+    years = float(run.meta.get("years") or run.daily["year"][-1])
+    tables = selection.compute(run, settings["digest"], burn_years(years, sm), float(sm["adult_age"]))
+    for name in SELECTION_PARTS:
+        pq.write_table(pa.table(tables[name]), out_dir / f"{name}.parquet")
+
+
+def write_insights(run_dir, settings: dict) -> list[dict]:
+    """Run every detector of analysis/detectors/ on the digest's tables -> digest/insights.json."""
+    import detectors  # analysis/detectors/
+    tables = {name: read_part(run_dir, name) for name in SELECTION_PARTS}
+    cards = detectors.run_all(tables, settings)
+    detectors.write(Path(run_dir) / "digest" / "insights.json", cards)
+    return cards
+
+
+def read_insights(run_dir) -> list[dict]:
+    """The cards of digest/insights.json (none when the digest is older than v4)."""
+    path = Path(run_dir) / "digest" / "insights.json"
+    return json.loads(path.read_text(encoding="utf-8"))["cards"] if path.exists() else []
+
+
+def read_part(run_dir, name: str, filters=None) -> dict[str, np.ndarray]:
+    """One table of the digest (genes, gradients, people, winners...) as {column: array}."""
+    t = pq.read_table(Path(run_dir) / "digest" / f"{name}.parquet", filters=filters or None)
+    return {c: t.column(c).to_numpy(zero_copy_only=False) for c in t.column_names}
 
 
 def read_quantiles(run_dir, column: str | None = None, group: str | None = None) -> dict:

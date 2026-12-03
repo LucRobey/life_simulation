@@ -471,47 +471,6 @@ def fig_traits(ctx: Ctx):
                   ("Ici, " + " ; ".join(parts) + ".") if parts else "")
 
 
-# ---------------------------------------------------------------------------- evolution
-def fig_evolution(ctx: Ctx):
-    from evolution import NAMES, generations, genes_in
-    if "g_I" not in ctx.run.yearly:
-        raise Skip("pas de génome dans cette simulation (version antérieure à l'ADN)")
-    rows, G_, births = generations(ctx.run)
-    if len(rows) < 2:
-        raise Skip("moins de deux générations complètes : lancez une simulation plus longue")
-    x = np.array([0.5 * (r["from"] + r["to"]) for r in rows])
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-    GENES = genes_in(ctx.run)
-    for g in GENES:
-        axes[0].plot(x, [r[g]["mean"] for r in rows], marker="o", lw=1.6, label=f"{g} {NAMES[g]}")
-        axes[1].plot(x, [r[g]["z"] for r in rows], marker="o", lw=1.2)
-    axes[0].axhline(0, color="#bbb", lw=0.8)
-    axes[0].set_title("Gène moyen de chaque génération", loc="left", fontweight="bold")
-    axes[0].set_xlabel("génération (née autour de l'année)")
-    axes[0].set_ylabel("gène moyen (0 = départ)")
-    axes[0].legend(frameon=False, fontsize=8, ncol=2)
-    axes[1].axhspan(-2, 2, color="#eeeeee")
-    axes[1].axhline(3, color="#d9822b", ls="--", lw=1)
-    axes[1].axhline(-3, color="#d9822b", ls="--", lw=1)
-    axes[1].set_title("Force de la sélection (z-score de Price)", loc="left", fontweight="bold")
-    axes[1].set_xlabel("génération (née autour de l'année)")
-    axes[1].set_ylabel("z = sélection / son erreur type")
-    fig.tight_layout()
-    zs = np.array([[r[g]["z"] for g in GENES] for r in rows])
-    big = [(GENES[j], rows[i]["from"]) for i, j in zip(*np.where(np.abs(zs) > 3))]
-    voit = (f"{len(rows)} générations, {zs.size} tests : écart-type des z = {fr(np.nanstd(zs), 2)} (1 attendu sans "
-            f"sélection), {fr(100 * (np.abs(zs) > 2).mean(), 0)} % au-delà de 2 (5 % attendus). ")
-    voit += ("Aucun gène n'est sélectionné : les moyennes errent par pur hasard (dérive)." if not big else
-             "Sélection détectée : " + ", ".join(f"{g} (génération née vers {t:.0f})" for g, t in big) + ".")
-    return fig, G("Chaque génération = les personnes nées dans une fenêtre de 30 ans et devenues adultes. À gauche, "
-                  "la moyenne de chaque gène (échelle logit : trait = sigmoïde du gène). À droite, pour chaque gène, "
-                  "le terme de sélection de l'équation de Price (Cov(enfants arrivés à 18 ans, gène) / moyenne) divisé "
-                  "par son erreur type s'il n'y avait aucune sélection.",
-                  "Zone grise (|z| < 2) : compatible avec le hasard. Au-delà des tirets (|z| > 3) : ce caractère "
-                  "donne réellement plus (ou moins) de descendants.",
-                  voit)
-
-
 # ---------------------------------------------------------------------------- html
 def fig_to_b64(fig, path):
     fig.savefig(path, bbox_inches="tight")
@@ -535,7 +494,6 @@ SECTIONS = [
       ("effort_lambda", fig_effort_lambda)]),
     ("Mobilité entre générations", [("mobility", fig_mobility)]),
     ("Personnalité : qui est heureux, qui est riche ?", [("traits", fig_traits)]),
-    ("Évolution : quels caractères se reproduisent le plus ?", [("evolution", fig_evolution)]),
 ]
 
 TABS = [("monde", "1. Le monde et ses règles"), ("vie", "2. Une vie racontée"), ("tableau", "3. Tableau de bord")]

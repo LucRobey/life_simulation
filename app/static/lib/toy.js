@@ -209,10 +209,33 @@ export function island(ctx, cx, cy, r, o = {}) {
   return { cx, cy: y, rx: r * 0.86, ry: ry * 0.84 };
 }
 
-/** A little flag: marks a selected thing (color is never the only code). */
-export function flag(ctx, x, y, color) {
-  const t = tokens(); ctx.fillStyle = t.woodDark; ctx.fillRect(x, y - 10, 0.6, 10);
-  poly(ctx, [[x + 0.6, y - 10], [x + 6, y - 8], [x + 0.6, y - 6]], color || t.coral);
+/**
+ * A little flag: marks a selected thing (color is never the only code). (x, y) = the foot of the pole.
+ * o = {k (scale), lift, t (idle time: the cloth flutters), phase, mark, word}: a finding's flag
+ * carries its verdict twice besides the colour: mark 'ok' (a tick), 'no' (a cross) or 'wait'
+ * (a dot) on the cloth, and word = a paper tag at the foot of the pole ("supported").
+ * With no o it is the plain marker of the cover.
+ */
+export function flag(ctx, x, y, color, o = {}) {
+  const t = tokens(), k = o.k || 1, l = o.lift || 0, top = y - (10 + l) * k;
+  const fl = o.t != null ? Math.sin(o.t * 2.2 + (o.phase || 0)) * 0.7 * k : 0;
+  if (o.k || o.mark || o.word) shadow(ctx, x + 1.2 * k, y, 2.2 * k, 0.8 * k, 0.15);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x, top, 0.6 * k, (10 + l) * k);
+  poly(ctx, [[x + 0.6 * k, top], [x + 6 * k, top + 2 * k + fl], [x + 0.6 * k, top + 4 * k]], color || t.coral);
+  if (o.mark) {
+    const cx = x + 2.6 * k, cy = top + 2 * k + fl * 0.4, r = 0.85 * k;
+    ctx.strokeStyle = t.card; ctx.fillStyle = t.card; ctx.lineWidth = 0.45 * k; ctx.lineCap = 'round'; ctx.beginPath();
+    if (o.mark === 'ok') { ctx.moveTo(cx - r, cy); ctx.lineTo(cx - r * 0.2, cy + r * 0.8); ctx.lineTo(cx + r, cy - r * 0.8); ctx.stroke(); }
+    else if (o.mark === 'no') { ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke(); }
+    else ellipse(ctx, cx, cy, r * 0.55, r * 0.55, t.card);
+    ctx.lineCap = 'butt';
+  }
+  if (o.word) {
+    const size = 3; ctx.font = `600 ${size}px ${t.font}`;
+    const w = ctx.measureText(o.word).width + 3;
+    card(ctx, x - w / 2 + 0.3, y + 1, w, 4.6, { r: 1.2, lipH: 0.6 });
+    label(ctx, o.word, x + 0.3, y + 4.4, { size, weight: 600, color: t.ink, align: 'center' });
+  }
 }
 
 /* ---------------- objects on the island (LAYOUT.md §7) ---------------- */

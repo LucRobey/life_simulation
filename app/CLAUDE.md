@@ -63,12 +63,14 @@ app/
                            plain text inside as fallback (see the style guide). Never edit vendor/.
     index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
     lib/shapes.js          the only drawing code for data (curve board with stacks and log axes, series
-                           board, matrix board: M3, M4, M6)
+                           board, matrix board, the findings' boards: M3, M4, M5, M6)
     chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom + mobility room),
-                           years.js (village + time bar), workbench.js, building.js (not built yet)
+                           years.js (village + time bar), findings.js (flags, evidence cards, rooms
+                           Gene fate, Winners, Breeding bench), workbench.js, building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   notions.py rules.py      the notion registry and the rules chapter's routes (M3, docs/APP.md §8.5)
-  panels/                  one module per chapter's panels (years.py: series B1 B2, M4)
+  panels/                  one module per chapter's panels (years.py: series B1 B2, M4;
+                           findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5)
 ```
 
 ## Starting the build

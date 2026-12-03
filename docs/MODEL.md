@@ -631,6 +631,62 @@ First term = **selection** (do carriers of high z have more surviving children?)
 **transmission** (mutation, and the partner's gene: with random mating it is ≈ 0 on average).
 The identity is exact; the code checks it. Selection gradient (Lande–Arnold): β_z = Cov(w/w̄, z)/Var(z).
 
+### C1.1 What the digest measures, generation by generation (app milestone M5)
+Written once per run by `analysis/digest.py` (files `digest/genes.parquet`, `gradients.parquet`),
+with the functions of `analysis/evolution.py` (one place for the math). Parameters: `digest.*`
+in `config/app.yaml` (PARAMETERS.md Part C).
+
+**Generations.** Cohort k = the people born in [t_k, t_k + L) (L = `gen_years` = 30) who reached
+18 (a `leave_home` event, or already 18 when first seen); t_0 = the first birth year, so the
+founders are generation 0. A cohort counts only if its children had time to reach 18
+(t_k + L ≤ end − 60) and it holds at least `min_cohort` people. Within cohort k, for parent i:
+- w_i = number of i's children who reached 18 (fitness);
+- n = cohort size, w̄ = mean of w, Var w = (1/n) Σ (w_i − w̄)²;
+- for a gene z: z̄ = mean of z, V = (1/n) Σ (z_i − z̄)² (moments of the cohort itself, not estimates
+  of a larger population: the cohort *is* the population).
+
+**Price split, term by term.** With Δz_i = (mean gene of i's counted children) − z_i (0 if w_i = 0):
+  S = Cov(w, z)/w̄  (selection),   T = E(w · Δz)/w̄  (transmission),   Δz̄ = S + T,
+and Δz̄ = (Σ_i Σ_{c child of i} z_c)/(Σ_i w_i) − z̄ (a child whose two parents are both in the
+cohort is counted twice, once per parent). The identity holds to rounding error.
+
+**Is S more than chance?** If w were independent of z (no selection), S would be a mean of n
+products with standard error
+  se = √(Var w · V / n) / w̄,   so   z = S / se   (a z-score for this generation).
+Over the K generations the S_k are nearly independent (different parents), so they add up:
+  Z_g = Σ_k S_k / √(Σ_k se_k²).
+|Z_g| ≥ `z_flag` (= 3, owner's choice) flags gene g as selected: three standard errors happen by
+chance about once in 370 genes.
+
+**Drift funnel.** Under pure drift each parent passes a given gene copy to c_i ~ Binomial(w_i, ½)
+of its counted children, so the effective size of generation k is (haploid Wright–Fisher with
+variable family size)
+  N_e = n · E[c]² / Var c = n · (w̄/2)² / (w̄/4 + Var w/4),
+and the mean of a neutral gene walks with Var(z̄_{k+1} − z̄_k) ≈ V_k / N_e,k. After k generations
+  D_g(k) = z̄_k − z̄_0   stays within ±2σ_k,   σ_k = √(Σ_{j<k} V_j / N_e,j),
+about 95 % of the time (σ_0 = 0: the funnel opens from the founders). The **effect against
+drift** of gene g is r_g = |D_g(K−1)| / (2σ_{K−1}), "times the drift band": above 1, the mean left
+the funnel.
+
+**Joint gradients (Lande & Arnold 1983).** Genes travel together (drift, assortative mating), so a
+gene can look selected only because it rides with a selected one. In each generation, regress
+relative fitness on every gene at once:
+  w_i / w̄ = a + Σ_g β_g x_ig + e_i,   x_ig = (z_ig − z̄_g) / √V_g   (standardised in the cohort),
+by ordinary least squares. β_g = change of relative fitness for one standard deviation of gene g,
+the other genes held fixed (direct selection); its standard error comes from s²(XᵀX)⁻¹ with
+s² = RSS / (n − G − 1) (G genes, one intercept); t_g = β_g / se_g; R² = share of the variance of
+w/w̄ that all genes together explain. A gene with V_g = 0 is left out of that generation's fit.
+
+**Verdicts (the findings' flags).** A gene with |Z_g| ≥ `z_flag` gets the claim "gene g was
+selected (for or against)", *supported*; the others share one claim, "they stay within drift",
+also *supported* when each |Z_g| < `z_flag`. Both are *not testable yet* when fewer than 2
+generations count.
+
+**Breeding bench (app Z2).** No new rule: the children of two chosen parents are `breed_n` draws of
+A2's own `genetics.inherit` with the run's μ and σ_m, from a generator seeded with `breed_seed`
+(the same parents always give the same children). The look-alikes are the 5 people of the C5.5
+population whose 7 traits are nearest (Euclidean distance) to the children's median traits.
+
 ## C2. Malthusian limit (step 2) — implemented, see A10.
 
 ## C3. Children (step 3)
@@ -649,6 +705,32 @@ The identity is exact; the code checks it. Selection gradient (Lande–Arnold): 
 5. The character with the most descendants is not the happiest.
 6. With care fatigue: births get spaced, couples are worth more than singles, and the
    partner with the lower wage takes more of the care.
+
+### C5.5 How prediction 5 is tested (digest `winners.parquet`, app panel P3)
+**Who.** People born in [burn, end − 60] who reached 18 (burn = the summary's burn-in, so their
+lives and their children's childhoods are inside the run): n people. For each:
+- descendants w_i = children who reached 18 (as in C1.1);
+- wealth R_i = mean over i's adult years (age ≥ 18) of i's within-year rank of money_pc + K_pc
+  among everyone alive (0 = poorest, 1 = richest; the wealth of the Gini, A9);
+- happiness H̄_i = mean of H over i's adult years.
+
+**Winners.** For each criterion c the winners W_c are the m = round(q·n) people with the highest
+value (q = `winners_top` = 10 %); ties at the cut are broken at random (seed `tie_seed`), so a
+tie never favours an id.
+
+**Their character.** For each trait T = σ(g) (I, D, A, W, P, C, G), the winners' shift in standard
+deviations of everyone:
+  d_c,T = (mean of T over W_c − mean of T over all) / sd(T over all),
+  se = √((n − m) / (m (n − 1)))   (the s.e. of the mean of m people drawn at random from the n, in sd units).
+|d| > 2 se says the winners of c have a different character from the rest.
+
+**Are the winners the same people?** Overlap O_c,c' = |W_c ∩ W_c'| / m: about q if the two criteria
+were independent, 1 if the same people win both. Spearman ρ between the criteria (correlation of
+ranks, ties sharing their mean rank) says the same over everyone, not only the top.
+
+**Verdict.** Prediction 5 is *supported* when O_descendants,happiness < `winners_same` (½): most of
+the people with the most descendants are not among the happiest; *refuted* otherwise; *not
+testable yet* when n < `min_cohort`.
 
 ---
 

@@ -152,6 +152,10 @@ These never enter the model: they only change how the app reads, summarises and 
 | summary | adult_age, retire_age | 18, 65 | adults (age ≥ 18) for happiness, λ and food share; workers (18 ≤ age < 65) for effort |
 | summary | hunger_threshold, unhappy_threshold, edu_age | 0.5, 0.5, 25 | a hungry person-year; an unhappy adult person-year; age from which edu_share counts |
 | digest | quantiles, wealth_groups | 0.1/0.5/0.9, 5 | per-year quantiles of every yearly column; wealth fifths (rank of money + possessions) |
+| digest | gen_years, min_cohort | 30, 50 | genes (MODEL C1.1): a generation = parents born in a 30-year window who reached 18; a generation (or the C5.5 population) needs 50 people |
+| digest | z_flag | 3 | a gene is flagged as selected when its pooled \|Z\| ≥ 3 (owner's choice) |
+| digest | winners_top, winners_same, tie_seed | 0.1, 0.5, 0 | winners (MODEL C5.5) = top 10 % of a criterion, ties broken at random with this seed; prediction 5 is refuted if half the most-descendant people are also among the happiest |
+| digest | breed_seed, breed_n, breed_bins | 7, 400, 24 | breeding bench (Z2): seed of the children drawn by `genetics.inherit`, how many, bars of each gene's histogram |
 | mobility | era_years | 100 | an era of the mobility matrix = 100 years of the children's birth years (ANALYSIS.md) |
 | mobility | min_pairs | 200 | an era with fewer parent–child pairs says "too few families" and gives no numbers |
 | mobility | child_age, adult_ages | 10, 35–45 | parents' wealth rank when the child is 10; the child's rank = mean over ages 35–45 |

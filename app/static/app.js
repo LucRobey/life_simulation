@@ -10,12 +10,13 @@ import * as building from './chapters/building.js';
 import * as rules from './chapters/rules.js';
 import * as years from './chapters/years.js';
 import * as workbench from './chapters/workbench.js';
+import * as findings from './chapters/findings.js';
 import * as shapes from './lib/shapes.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
-const MODULES = { cover, rules, years, workbench };
+const MODULES = { cover, rules, years, workbench, findings };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
@@ -94,6 +95,7 @@ function openObject(id) {
   sh.append(el('div', 'section-title', o.label), el('div', 'title', d.title));
   sh.lastChild.id = 'sheettitle';
   if (d.claim) sh.append(el('p', 'claim', d.claim));
+  if (view && view.sheetPart) view.sheetPart(sh, o, chapterShell());      // a chapter's own part of a sheet (an evidence card)
   if (d.tex) { const eq = el('div', 'eq'); sh.append(eq); try { katex.render(d.tex, eq, { throwOnError: false, trust: true, strict: false }); } catch { eq.textContent = d.tex; } }
   if (d.rows) {
     const st = el('div', 'stats');
@@ -113,9 +115,10 @@ function openObject(id) {
   const target = o.opens && o.opens.go && chapters.find(c => c.id === o.opens.go);
   if (target) { const b = el('button', 'pill', `Go to ${target.title} →`); b.onclick = () => go(target.id); row.append(b); }
   if (room && row.childNodes.length) sh.append(row);                 // a room is the main way on: show it first
-  if (d.list) for (const it of d.list) {
-    const r = el('button', 'row'), sp = el('span', null, it.label); sp.append(el('br'), el('small', null, it.value)); r.append(sp);
-    r.onclick = () => openObject(it.open); sh.append(r);
+  if (d.list) for (const it of d.list) {                              // a row opens an object's sheet, or walks into a room
+    const r = el('button', 'row'), sp = el('span', null, it.label);
+    sp.append(el('br'), it.verdict ? el('span', 'verdict ' + (VERDICT_CLS[it.verdict] || 'wait'), it.verdict) : el('small', null, it.value)); r.append(sp);
+    r.onclick = () => it.room && objects[it.open] ? openRoom(objects[it.open]) : openObject(it.open); sh.append(r);
   }
   if (d.note) sh.append(el('p', 'note', d.note));
   if (!room && row.childNodes.length) sh.append(row);
@@ -235,14 +238,21 @@ function table(tb) {
   for (const r of tb.rows) { const tr = el('tr'); r.forEach((v, i) => tr.append(el('td', i ? 'n' : null, v))); t.append(tr); }
   return t;
 }
+const VERDICT_CLS = { supported: 'ok', refuted: 'no', 'not testable yet': 'wait' };
+/* what a chapter module may ask of the shell (its rooms and its sheet parts) */
+function chapterShell() {
+  const ctx = scene.context || {}, room = $('room');
+  const own = p => ({ ...p, split: false, run: ctx.run, world: ctx.world, seed: ctx.seed });
+  return { api, run: ctx.run, year: ctx.year, back: closeRoom,
+    open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
+    room: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
+    pin: p => pins.add(own(p)), pinned: p => pins.has(own(p)) };
+}
 let roomToken = 0;
 function openRoom(o) {
   const room = $('room'), mine = ++roomToken; room.replaceChildren(); room.className = 'inside room';
   if (o.opens && o.opens.depth === 'room' && view && view.room) {       // a chapter draws its own rooms
-    const ctx = scene.context || {};
-    const shell = { api, run: ctx.run, year: ctx.year, back: closeRoom,
-      open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } } };
-    view.room(room, o, shell).catch(e => { if (mine === roomToken) room.append(el('p', 'claim', e.message)); });
+    view.room(room, o, chapterShell()).catch(e => { if (mine === roomToken) room.append(el('p', 'claim', e.message)); });
   } else {
     const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the island');
     back.onclick = closeRoom;

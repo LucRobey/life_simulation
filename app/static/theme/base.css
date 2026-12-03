@@ -170,6 +170,19 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .verdict{display:inline-block;border-radius:var(--r-tag);padding:1px 9px;font-size:var(--fs-xs);font-weight:600;background:var(--card-2);color:var(--ink-soft)}
 .verdict.ok{background:var(--work);color:var(--ink)}
 .verdict.no{background:var(--danger-wash);color:var(--danger)}
+.verdict.wait{background:var(--stone);color:var(--ink)}
+/* a finding's evidence card in a sheet: verdict, board, effect against drift, why this flag */
+.evidence{background:var(--card-2);border-radius:var(--r-card);padding:var(--sp-3);margin:var(--sp-2) 0}
+.evidence .verdict{margin-bottom:var(--sp-2)}
+.evidence dl{margin-top:var(--sp-2);font-size:14px}
+.evidence dt{font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label);margin-top:var(--sp-2)}
+.evidence dd{color:var(--ink-soft)}
+/* three boards side by side (Winners by criterion); one column under 1000 px */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);align-items:start}
+@media (max-width:999px){.trio{grid-template-columns:1fr}}
+/* the breeding bench: the two parents and the buttons in one row */
+.bench2{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0}
+.bench2 input{width:110px;border:0;border-radius:var(--r-pill);background:var(--card);box-shadow:inset 0 2px 0 var(--lip);padding:6px 12px;font:inherit;font-size:var(--fs-sm);color:var(--ink)}
 
 /* a row of chips (Show me, follow a gene); a chip with a topic dot */
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp-2) 0}
@@ -183,6 +196,9 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 /* parameters of a room: pegs carrying signs (toy.signCarrier) above normal sliders */
 /* a board of data drawn by shapes.js (160 x 100 logical units) */
 canvas.board{display:block;width:100%;max-width:640px;margin:0 auto;aspect-ratio:160/100}
+canvas.board.tall{aspect-ratio:160/130}
+/* one strip of a board (the breeding bench: one gene per strip, 160 x 18) */
+canvas.strip{display:block;width:100%;max-width:640px;margin:0 auto 4px;aspect-ratio:160/18}
 /* My workbench: a plain grid of pinned boards, each a card with its title, board and actions */
 .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-4);align-items:start}
 .pins .card .title{font-size:var(--fs-md)}

@@ -1,0 +1,373 @@
+"""The findings (M5, docs/APP.md 8.3 P1, P3, Z2, LAYOUT.md 4.5): what emerged, and is it real.
+
+Everything is read from the digest v4 (analysis/selection.py, analysis/detectors/): the island is
+the village of the shared year with a flag where each finding lives; a flag's sheet is the
+evidence card of one insight; three rooms: Gene fate (P1), Winners (P3), the Breeding bench (Z2).
+The page never computes a number: every board below is sent whole.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from .. import notions as N
+from ..scenes import context, marks, n_, pick_year, plural, village, x_
+
+# Where each finding lives on the island (LAYOUT.md 4.5; owner, M5): gene -> place.
+PLACE_OF_GENE = {"d_child": "nursery", "altruism": "nursery", "I": "school", "D": "market", "G": "market",
+                 "A": "manor", "C": "manor", "W": "square", "P": "square", "theta": "square",
+                 **{g: "square" for g in ("b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar")}}
+PLACE_OF_DETECTOR = {"winners": "graveyard"}
+DRIFT_PLACE = "board"
+PLACES = {"bakery": "The bakery", "manor": "The richest house", "graveyard": "The graveyard", "square": "The square",
+          "school": "The school", "market": "The market", "nursery": "The nursery", "board": "The notice board"}
+PLACE_TOPIC = {"bakery": "body", "manor": "money", "graveyard": "body", "square": "mind", "school": "learning",
+               "market": "money", "nursery": "family", "board": "genes"}
+WHY_HERE = {"bakery": "the bakery holds the price of food; no gene lives here",
+            "nursery": "the nursery holds what decides children: the desire for them and altruism",
+            "school": "the school holds intelligence, the speed of learning",
+            "market": "the market holds discipline and engagement, what makes work cost less or please more",
+            "manor": "the richest house holds ambition and contentment, what makes people want more",
+            "square": "the square is where people meet: warmth, patience and the tastes of the love market",
+            "graveyard": "the graveyard is where lives are counted whole: descendants, wealth and happiness",
+            "board": "the genes not flagged have no place of their own: they stay on the notice board"}
+ROOMS = [("fate", "Gene fate", "P1", "Every gene, generation by generation: its mean against the drift funnel, its "
+          "z-scores, the Price split and the joint gradients."),
+         ("winners", "Winners by criterion", "P3", "The people with the most descendants, the richest and the happiest: "
+          "their character and how often they are the same people."),
+         ("bench", "The breeding bench", "Z2", "Pick two parents: the model's own inheritance draws their children, "
+          "then the people of the run who look like them.")]
+CRITERIA_TITLES = {"descendants": "Most descendants", "wealth": "Richest", "happiness": "Happiest"}
+WHO = {"descendants": "people with the most descendants", "wealth": "richest", "happiness": "happiest"}
+CRITERIA_SAY = {"descendants": "children who reached 18", "wealth": "mean wealth rank over the adult years",
+                "happiness": "mean happiness over the adult years"}
+TRAITS = list("IDAWPCG")
+SIGMOID_GENES = set(TRAITS) | {"d_child", "altruism"}
+
+
+def short_name(g: str) -> str:
+    """A gene's name short enough for a board's row: its symbol (β_age, δ) or its trait name."""
+    from selection import GENE_NAMES, GENE_SYMBOLS
+    return GENE_SYMBOLS.get(g) or GENE_NAMES.get(g, g)
+
+
+def gene_name(g: str) -> str:
+    from selection import GENE_NAMES, GENE_SYMBOLS
+    sym = GENE_SYMBOLS.get(g)
+    return GENE_NAMES.get(g, g) + (f" ({sym})" if sym else "")
+
+
+def cap(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
+def _digest():
+    import digest  # analysis/digest.py
+    return digest
+
+
+def need_v4(run_dir, run_id: str) -> None:
+    if _digest().version(run_dir) < 4:
+        raise LookupError(f"The run '{run_id}' has a digest from an older version of the app: compute it again.")
+
+
+# ---------------------------------------------------------------- the findings and where they live
+def place_of(c: dict) -> str:
+    if c["id"] == "gene_selection:drift":
+        return DRIFT_PLACE
+    if c["detector"] in PLACE_OF_DETECTOR:
+        return PLACE_OF_DETECTOR[c["detector"]]
+    return PLACE_OF_GENE.get((c.get("data") or {}).get("gene"), DRIFT_PLACE)
+
+
+def board_of(c: dict) -> dict:
+    """What the evidence card draws: a gene's fate, the winners, or the z of the drifting genes."""
+    data = c.get("data") or {}
+    if c["detector"] == "winners":
+        return {"kind": "winners"}
+    if c["id"] == "gene_selection:drift":
+        genes = data.get("genes", [])
+        return {"kind": "drift", "genes": genes, "Z": data.get("Z", {}), "names": {g: gene_name(g) for g in genes},
+                "short": {g: short_name(g) for g in genes}}
+    return {"kind": "fate", "gene": data.get("gene")}
+
+
+def status(cards: list[dict]) -> str:
+    """The sign's line: '8 supported · 9 within drift'."""
+    if not cards:
+        return "no finding yet"
+    count = {v: 0 for v in ("supported", "refuted", "not testable yet")}
+    drift = 0
+    for c in cards:
+        if c["id"] == "gene_selection:drift" and c["verdict"] == "supported":
+            drift = len((c.get("data") or {}).get("genes", []))
+        else:
+            count[c["verdict"]] += 1
+    parts = [f"{k} {v}" for v, k in count.items() if k]
+    if drift:
+        parts.append(f"{drift} within drift")
+    return " · ".join(parts)
+
+
+def run_status(run_dir) -> str:
+    return status(_digest().read_insights(run_dir)) if _digest().version(run_dir) >= 4 else "digest too old"
+
+
+def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
+    """The findings (LAYOUT.md 4.5): the village of the shared year, a flag per finding, the places
+    (each lists its findings), the notice board (every finding and the three rooms) and the rooms."""
+    from ..scenes import digest_years
+    need_v4(run_dir, run["id"])
+    cards = _digest().read_insights(run_dir)
+    y = pick_year(digest_years(run_dir), year)
+    v = village(run_dir, y, settings)
+    objects, at = [], {p: [] for p in PLACES}
+    for c in cards:
+        p = place_of(c)
+        at[p].append(c)
+        subject = gene_name(c["data"]["gene"]) if (c.get("data") or {}).get("gene") else (
+            "Winners by criterion" if c["detector"] == "winners" else "The genes within drift")
+        objects.append({
+            "id": c["id"], "kind": "flag", "place": p, "verdict": c["verdict"], "label": cap(subject),
+            "tip": f"{c['verdict']}: {c['title']}",
+            "sheet": {"topic": "genes", "title": cap(subject), "claim": c["title"],
+                      "evidence": {"verdict": c["verdict"], "effect": c["text"], "why": c["why"],
+                                   "here": f"Planted at {PLACES[p].lower()}: {WHY_HERE[p]}.",
+                                   "board": board_of(c) | {"flag": float(settings["digest"]["z_flag"])},
+                                   "lens": c["lens"]},
+                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5)."},
+            "opens": {"depth": "sheet"}})
+    for p, title in PLACES.items():
+        if p == "board":
+            continue
+        mine = at[p]
+        objects.append({"id": p, "kind": p, "label": title,
+                        "tip": plural(len(mine), "finding") + " here" if mine else "No finding lives here yet",
+                        "sheet": {"topic": PLACE_TOPIC[p], "title": title,
+                                  "claim": (f"{plural(len(mine), 'finding')} planted here: {WHY_HERE[p]}." if mine else
+                                            f"No finding lives here yet; {WHY_HERE[p]}."),
+                                  "list": [{"label": c["title"], "value": c["verdict"], "open": c["id"], "verdict": c["verdict"]}
+                                           for c in mine]},
+                        "opens": {"depth": "sheet"}})
+    for rid, title, panel, text in ROOMS:
+        objects.append({"id": rid, "kind": "room", "label": title, "tip": text, "panel": panel,
+                        "sheet": {"topic": "genes", "title": title, "claim": text}, "opens": {"depth": "room"}})
+    findings = [{"label": c["title"], "value": c["verdict"], "open": c["id"], "verdict": c["verdict"]} for c in cards]
+    rooms = [{"label": title, "value": text, "open": rid, "room": True} for rid, title, _, text in ROOMS]
+    objects.append({"id": "board", "kind": "board", "label": "The notice board",
+                    "tip": f"Every finding of this run ({len(cards)}) and the three rooms",
+                    "sheet": {"topic": "genes", "title": "The notice board",
+                              "claim": f"{plural(len(cards), 'finding')} of this run, the strongest first ({status(cards)}). "
+                                       f"Below, the rooms where they come from.",
+                              "list": findings + rooms},
+                    "opens": {"depth": "sheet"}})
+    mk = marks(v, settings)
+    s = settings["scene"]
+    legend = (f"The village of year {y}, the shared year: one house per {s['people_per_house']} people, one peg per "
+              f"{s['people_per_peg']} people coloured by its fifth's happiness, one grave per {s['deaths_per_grave']} deaths "
+              f"of the last {s['grave_years']} years, trees for mean happiness. One flag per finding, planted where it "
+              f"lives; its colour, the mark on its cloth and its word give the verdict: green with a tick \"supported\", "
+              f"red with a cross \"refuted\", grey with a dot \"not testable yet\". Click a flag for its evidence, a place for "
+              f"what lives there; the notice board lists every finding and opens the rooms.")
+    return {"context": context(run, world, y), "status": status(cards), "legend": legend, "objects": objects,
+            "village": {"year": y, "pop": v["pop"], **mk, "say": f"{n_(v['pop'])} alive in year {y}"},
+            "lists": [{"title": "Findings", "topic": "genes", "items": findings},
+                      {"title": "Rooms", "topic": "genes", "items": rooms}]}
+
+
+# ---------------------------------------------------------------- P1: a gene's fate
+def genes_of(run_dir) -> list[dict]:
+    g = _digest().read_part(run_dir, "genes")
+    out = []
+    for gene in dict.fromkeys(g["gene"].tolist()):
+        Z = float(g["Z"][g["gene"] == gene][0])
+        out.append({"id": gene, "name": gene_name(gene), "short": short_name(gene), "Z": Z,
+                    "place": PLACE_OF_GENE.get(gene, DRIFT_PLACE)})
+    return out
+
+
+def fate(run_dir, gene: str, settings: dict, year=None) -> dict:
+    """P1 board of one gene: the mean per generation in its drift funnel, z per generation, S/T split."""
+    g = _digest().read_part(run_dir, "genes", [("gene", "=", gene)])
+    if not len(g["gen"]):
+        raise KeyError(gene)
+    flag = float(settings["digest"]["z_flag"])
+    o = np.argsort(g["gen"])
+    g = {k: v[o] for k, v in g.items()}
+    mid = ((g["from"] + g["to"]) / 2).round().astype(int).tolist()
+    z0, sigma = float(g["mean"][0]), g["sigma"]
+    gens = [{"k": int(k), "from": float(a), "to": float(b), "n": int(n), "Ne": float(ne), "wbar": float(w)}
+            for k, a, b, n, ne, w in zip(g["gen"], g["from"], g["to"], g["n"], g["Ne"], g["wbar"])]
+    peg = None
+    if year not in (None, ""):
+        yv = float(year)
+        inside = [i for i, r in enumerate(gens) if r["from"] <= yv < r["to"]]
+        peg = inside[0] if inside else (0 if yv < gens[0]["from"] else len(gens) - 1)
+    Z, K, r = float(g["Z"][0]), int(g["K"][0]), float(g["r_drift"][0])
+    name = gene_name(gene)
+    scale = "the gene itself (the trait is σ of it)" if gene in SIGMOID_GENES else "the gene, used as it is"
+    say = (f"{cap(name)}: pooled Z = {Z:+.1f} over {K} generations"
+           + (f", the mean at {r:.1f}× the drift band." if np.isfinite(r) else "."))
+    clean = N.clean
+    return {
+        "gene": gene, "name": name, "flag": flag, "Z": Z, "K": K, "r_drift": r, "selected": bool(abs(Z) >= flag),
+        "say": say, "peg": peg, "gens": gens,
+        "funnel": {"x": mid, "xlabel": "generation (middle birth year)", "ylabel": f"mean {name}", "xint": True,
+                   "series": [{"label": "mean of the generation", "y": clean(g["mean"]), "role": "main"}],
+                   "band": {"lo": clean(z0 - 2 * sigma), "hi": clean(z0 + 2 * sigma), "label": "±2σ drift funnel"},
+                   "lines": [{"y": z0, "label": "founders"}],
+                   "note": f"The mean of {name} in each generation of parents (born in the same {settings['digest']['gen_years']} "
+                           f"years); the shaded funnel is where chance alone keeps it 95 % of the time (±2σ_k from the "
+                           f"founders' mean). Scale: {scale}."},
+        "z": {"x": mid, "labels": [f"{int(a)}–{int(b)}" for a, b in zip(g["from"], g["to"])], "z": clean(g["z"]),
+              "flag": flag, "grey": 2.0,
+              "note": f"z = selection / its standard error in each generation: grey when |z| < 2, dashes at ±{flag:g}."},
+        "price": {"x": mid, "S": clean(g["S"]), "T": clean(g["T"]), "dz": clean(g["dz"]),
+                  "note": "Price: the change of the mean (Δz̄) = selection S + transmission T, exactly. S: parents with "
+                          "a higher gene had more children who reached 18; T: what the children's genes add (mutation, "
+                          "the partner's gene)."},
+        "genes": genes_of(run_dir)}
+
+
+# ---------------------------------------------------------------- P1: joint gradients
+def gradients(run_dir) -> dict:
+    gr = _digest().read_part(run_dir, "gradients")
+    genes = list(dict.fromkeys(gr["gene"].tolist()))
+    gens = sorted(set(gr["gen"].tolist()))
+    B = np.full((len(gens), len(genes)), np.nan)
+    T, R2, info = B.copy(), [], []
+    for i, k in enumerate(gens):
+        m = gr["gen"] == k
+        for j, gene in enumerate(genes):
+            mm = m & (gr["gene"] == gene)
+            if mm.any():
+                B[i, j], T[i, j] = gr["beta"][mm][0], gr["t"][mm][0]
+        R2.append(float(gr["r2"][m][0]))
+        info.append({"k": int(k), "from": float(gr["from"][m][0]), "to": float(gr["to"][m][0]), "n": int(gr["n"][m][0])})
+    Z = {g["id"]: g["Z"] for g in genes_of(run_dir)}
+    return {"genes": [{"id": g, "name": gene_name(g), "short": short_name(g), "Z": Z.get(g)} for g in genes], "gens": info,
+            "rows": [f"{int(r['from'])}–{int(r['to'])}" for r in info], "beta": [N.clean(r) for r in B],
+            "t": [N.clean(r) for r in T], "r2": N.clean(R2),
+            "note": "Joint selection gradients β: relative fitness (children who reached 18 ÷ the generation's mean) "
+                    "regressed on every gene at once, each in standard deviations of its generation. Colour: the sign of β "
+                    "(warm = more children); strength: |t| = |β| / its standard error, pale below 2. R² = the share of "
+                    "fitness all genes together explain."}
+
+
+# ---------------------------------------------------------------- P3: winners by criterion
+def winners(run_dir, settings: dict) -> dict:
+    t = _digest().read_part(run_dir, "winners")
+    q = float(settings["digest"]["winners_top"])
+    if not len(t["kind"]):
+        return {"testable": False, "say": "Not testable yet: too few people lived a whole life after the burn-in."}
+    n, m = int(t["n"][0]), int(t["m"][0])
+    from selection import GENE_NAMES
+    cols = []
+    for c, title in CRITERIA_TITLES.items():
+        k = (t["kind"] == "trait") & (t["a"] == c)
+        rows = [{"trait": tr, "label": cap(GENE_NAMES[tr]), "value": float(v), "se": float(s)}
+                for tr, v, s in zip(t["b"][k], t["value"][k], t["se"][k])]
+        cols.append({"id": c, "title": title, "by": CRITERIA_SAY[c], "rows": rows})
+    pairs = []
+    for kind in ("overlap", "spearman"):
+        k = t["kind"] == kind
+        for a, b, v, ch in zip(t["a"][k], t["b"][k], t["value"][k], t["chance"][k]):
+            pairs.append({"kind": kind, "a": str(a), "b": str(b), "value": float(v), "chance": float(ch)})
+    words = []
+    for p in pairs:
+        if p["kind"] == "overlap":
+            words.append(f"{p['value'] * 100:.0f} % of the {WHO[p['a']]} are also among the "
+                         f"{WHO[p['b']]} ({p['chance'] * 100:.0f} % by chance).")
+    rho = {(p["a"], p["b"]): p["value"] for p in pairs if p["kind"] == "spearman"}
+    words.append("Rank correlations over everyone: " + ", ".join(
+        f"{a} and {b} ρ = {v:.2f}" for (a, b), v in rho.items()) + ".")
+    o = next((p["value"] for p in pairs if p["kind"] == "overlap" and {p["a"], p["b"]} == {"descendants", "happiness"}), None)
+    claim = (f"{o * 100:.0f} % of the {WHO['descendants']} are also among the {q * 100:.0f} % happiest; "
+             f"{q * 100:.0f} % would be by chance." if o is not None else "")
+    return {"testable": True, "n": n, "m": m, "q": q, "claim": claim, "columns": cols, "pairs": pairs, "words": words,
+            "note": f"{n_(n)} people born after the burn-in who reached 18 and whose children could reach 18 in the run; "
+                    f"the winners of each criterion are its top {q * 100:.0f} % ({n_(m)} people). A dot is the winners' "
+                    f"mean trait minus everyone's, in standard deviations; the bar is ±2 standard errors (what a random "
+                    f"group of {n_(m)} would give)."}
+
+
+# ---------------------------------------------------------------- Z2: the breeding bench
+def _person(people: dict, pid: int) -> int:
+    hit = np.flatnonzero(people["id"] == pid)
+    if not hit.size:
+        raise LookupError(f"There is nobody with the id {pid} in this run.")
+    return int(hit[0])
+
+
+def random_couple(run_dir, year: int, seed: int, draw: int) -> tuple[int, int]:
+    """A couple alive at the end of the year (woman, man), drawn with a seeded generator."""
+    import pyarrow.parquet as pq
+    t = pq.read_table(run_dir / "yearly.parquet", columns=["id", "partner", "sex"], filters=[("year", "=", int(year))])
+    ids, partner, sex = (t.column(c).to_numpy() for c in ("id", "partner", "sex"))
+    women = (partner >= 0) & (sex == 0)
+    if not women.any():
+        raise LookupError(f"Nobody lived in a couple in year {year}.")
+    i = np.random.default_rng([seed, int(year), int(draw)]).integers(int(women.sum()))
+    return int(ids[women][i]), int(partner[women][i])
+
+
+def breed(run_dir, settings: dict, mother="random", father="random", year=None, n=None, draw=0) -> dict:
+    """Z2: the children of two parents drawn by the model's own genetics.inherit (MODEL.md C1.1)."""
+    from lifesim import genetics
+    from ..rules import base_config
+    from ..scenes import digest_years
+    s = settings["digest"]
+    n = int(n or s["breed_n"])
+    if not 1 <= n <= 20000:
+        raise ValueError("n")
+    people = _digest().read_part(run_dir, "people")
+    genes = [c[2:] for c in people if c.startswith("g_")]
+    if not genes:
+        raise LookupError("This run logged no genes.")
+    y = pick_year(digest_years(run_dir), year)
+    picked = "random" in (str(mother), str(father))
+    if picked:
+        mother, father = random_couple(run_dir, y, int(s["breed_seed"]), int(draw or 0))
+    im, iff = _person(people, int(mother)), _person(people, int(father))
+    G = np.column_stack([people["g_" + g] for g in genes])
+    cfg = base_config(run_dir)
+    rng = np.random.default_rng(int(s["breed_seed"]))
+    kids = genetics.inherit(rng, cfg, np.tile(G[im], (n, 1)), np.tile(G[iff], (n, 1)))
+    show = lambda j, x: genetics.sigmoid(x) if genes[j] in SIGMOID_GENES else x   # noqa: E731
+    bins = int(s["breed_bins"])
+    strips = []
+    for j, g in enumerate(genes):
+        vals, pm, pf = show(j, kids[:, j]), float(show(j, G[im, j])), float(show(j, G[iff, j]))
+        lo, hi = min(vals.min(), pm, pf), max(vals.max(), pm, pf)
+        if hi - lo < 1e-9:
+            lo, hi = lo - 0.05, hi + 0.05
+        hist, edges = np.histogram(vals, bins=bins, range=(lo, hi))
+        q10, q50, q90 = np.quantile(vals, [0.1, 0.5, 0.9])
+        strips.append({"gene": g, "name": cap(gene_name(g)), "trait": g in SIGMOID_GENES, "lo": float(lo), "hi": float(hi),
+                       "counts": hist.tolist(), "mother": pm, "father": pf, "q10": float(q10), "q50": float(q50),
+                       "q90": float(q90), "gene_mother": float(G[im, j]), "gene_father": float(G[iff, j]),
+                       "gene_mean": float(kids[:, j].mean()), "gene_se": float(kids[:, j].std() / np.sqrt(n))})
+    # the look-alikes: people of the C5.5 population nearest to the children's median traits
+    tcols = [g for g in TRAITS if g in genes]
+    med = np.array([np.median(genetics.sigmoid(kids[:, genes.index(g)])) for g in tcols])
+    ok = np.asarray(people["eligible"], bool)
+    look = []
+    if ok.any() and tcols:
+        X = genetics.sigmoid(np.column_stack([people["g_" + g][ok] for g in tcols]))
+        d = np.sqrt(((X - med) ** 2).sum(axis=1))
+        idx = np.flatnonzero(ok)[np.argsort(d, kind="mergesort")[:5]]
+        for i, dist in zip(idx, np.sort(d, kind="mergesort")[:5]):
+            look.append({"id": int(people["id"][i]), "sex": int(people["sex"][i]), "birth": float(people["birth"][i]),
+                         "distance": float(dist), "w": int(people["w"][i]), "wealth": float(people["wealth"][i]),
+                         "H": float(people["H"][i]),
+                         "traits": {g: float(genetics.sigmoid(people["g_" + g][i])) for g in tcols}})
+
+    def who(i):
+        sx = "woman" if people["sex"][i] == 0 else "man" if people["sex"][i] == 1 else "person"
+        return f"{sx} {int(people['id'][i])}, born in year {people['birth'][i]:.0f}"
+    return {"year": y, "n": n, "seed": int(s["breed_seed"]), "random": picked, "draw": int(draw or 0),
+            "mother": {"id": int(people["id"][im]), "say": who(im)}, "father": {"id": int(people["id"][iff]), "say": who(iff)},
+            "strips": strips, "median": dict(zip(tcols, med.tolist())), "lookalikes": look,
+            "note": f"{n_(n)} children drawn by the model's own inheritance (each gene copied from one parent, a mutation "
+                    f"now and then), always with the seed {s['breed_seed']}: the same parents give the same children. "
+                    f"Traits and δ, α are shown as σ(gene) between 0 and 1; tastes and pickiness as the gene itself. "
+                    f"Coral mark: the mother; sky mark: the father; ticks: the children's 10th, 50th and 90th percentiles."}

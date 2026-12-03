@@ -13,7 +13,7 @@ from app.server import App, serve
 from settings import app_settings
 
 IDS = ["cover", "rules", "worlds", "years", "people", "findings", "bets", "workbench"]
-KINDS = {"houses", "people", "graveyard", "trees", "board", "site"}   # what static/chapters/ can draw
+KINDS = {"houses", "people", "graveyard", "trees", "board", "site", "flag"}   # what static/chapters/ can draw
 
 
 def test_chapters_file_is_complete():
