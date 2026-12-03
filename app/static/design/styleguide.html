@@ -304,7 +304,7 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   const $ = id => document.getElementById(id);
   const CH = [['Cover', 'The story so far'], ['Chapter 1', 'The rules'], ['Chapter 2', 'A new world'], ['Chapter 3', 'The years'],
     ['Chapter 4', 'The people'], ['Chapter 5', 'The findings'], ['Chapter 6', 'The next bet'], ['Outside the story', 'My workbench']];
-  const seen = new Set([0]);
+  const seen = new Set();
   toy.branch($('skbranch')); toy.climber($('sksigns'));
   const go = i => {
     document.querySelectorAll('#sksigns .sign').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
@@ -316,6 +316,7 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   document.querySelectorAll('#sksigns .sign').forEach(b => b.onclick = () => go(+b.dataset.i));
   $('sknext').onclick = () => go((+document.querySelector('#sksigns .sign.on').dataset.i + 1) % 7);
   $('skq').onclick = () => $('skcap').classList.toggle('small');
+  go(0);
   $('skrange').oninput = e => { $('sksay').textContent = $('skyear').textContent = e.target.value; };
   const open = () => { $('sksheet').classList.add('open'); $('skwrap').classList.add('has-sheet'); };
   const close = () => { $('sksheet').classList.remove('open'); $('skwrap').classList.remove('has-sheet'); };

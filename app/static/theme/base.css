@@ -58,7 +58,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 
 /* page skeleton: the branch menu on the left, the stage on the right; menu above under 1000px */
 .shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--sp-5);align-items:start}
-@media (max-width:1000px){.shell{grid-template-columns:1fr}}
+@media (max-width:999px){.shell{grid-template-columns:1fr}}
 
 /* the branch menu: chapter signs hanging from a branch (toy.branch draws the branch) */
 .branchmenu{position:sticky;top:var(--sp-3)}
@@ -80,7 +80,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .sign.bench{margin-top:var(--sp-5);background:var(--card)}
 .sign.bench::before,.sign.bench::after{top:-32px;height:32px}
 canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;pointer-events:none;z-index:2;transition:top 0s cubic-bezier(.45,.05,.35,1)}
-@media (max-width:1000px){.branchmenu{position:static}.signs{flex-direction:row;flex-wrap:wrap;animation:none}.sign::before,.sign::after,canvas.climber,.branchmenu .trunk{display:none}}
+@media (max-width:999px){.branchmenu{position:static}.signs{flex-direction:row;flex-wrap:wrap;animation:none}.sign::before,.sign::after,canvas.climber,.branchmenu .trunk,.branchmenu canvas.branch{display:none}}
 
 /* search box and its results; the job indicator (toy.carrier draws the peg) */
 .findwrap{position:relative;width:100%}
@@ -120,7 +120,7 @@ canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;poin
 .timecard.slim .barrow{margin-top:0}
 .stagewrap.has-sheet .timecard.slim{right:404px}
 canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
-@media (max-width:1000px){.timecard,.timecard.slim{position:static;width:auto;grid-template-columns:1fr;border-radius:0}}
+@media (max-width:999px){.timecard,.timecard.slim{position:static;width:auto;grid-template-columns:1fr;border-radius:0}}
 
 /* sheet: slides in from the right; its edge has the topic colour (set --edge, or a .topic-* class) */
 .sheetbox{position:absolute;top:var(--sp-3);right:var(--sp-3);bottom:var(--sp-3);width:380px;overflow:auto;background:var(--card);border-radius:var(--r-panel);border-left:6px solid var(--edge,var(--card));box-shadow:var(--lip-lg),var(--drop);padding:var(--sp-4);transform:translateX(115%);transition:transform var(--t-change) var(--ease-wood)}
@@ -129,7 +129,7 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .sheetbox .x{float:right}
 .sheetbox p{color:var(--ink-soft);font-size:14px;margin:6px 0}
 .sheetbox p.claim{color:var(--ink);font-size:var(--fs-md);font-weight:500;line-height:1.3}
-@media (max-width:1000px){.sheetbox,.sheetbox.wide{position:static;width:auto;transform:none;display:none;border-radius:0}.sheetbox.open{display:block}}
+@media (max-width:999px){.sheetbox,.sheetbox.wide{position:static;width:auto;transform:none;display:none;border-radius:0}.sheetbox.open{display:block}}
 .topic-money{--edge:var(--money)}.topic-body{--edge:var(--food)}.topic-mind{--edge:var(--happy-4)}
 .topic-family{--edge:var(--love)}.topic-learning{--edge:var(--school)}.topic-genes{--edge:var(--gene)}
 
@@ -142,7 +142,7 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .inhead{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-3)}
 .inhead small{display:block;font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
 .roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
-@media (max-width:1000px){.roomgrid{grid-template-columns:1fr}}
+@media (max-width:999px){.roomgrid{grid-template-columns:1fr}}
 
 /* doors of a room: "Fed by" and "Feeds" lead to the neighbouring rooms */
 .doors{display:flex;align-items:flex-end;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-soft)}

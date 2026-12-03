@@ -185,8 +185,14 @@ The older "top bar of pills + stage + 340 px panel" layout is replaced.
 `.mini` (small button; `.danger` for delete), `.chip` (filter tag), `.eq` (equation box),
 `.readout` (live sentence, sky wash), `.tip` (cursor tooltip), `input[type=range]` (wooden
 knob), `.legend` (color ramp + words), `.section-title`.
-The components of the decided layout (`.sign`, `.sheetbox`, the room, the caption, the time bar,
-`.door`, the blackboard, `.verdict`…) are listed in `LAYOUT.md` §7 and join this list in milestone M1.
+The components of the decided layout (milestone M1): `.shell` (menu + stage), `.branchmenu` with
+`.signs` and `.sign` (`.on`, `.bench`), `.find`/`.results` (search), `.jobs`, `.stagewrap`,
+`.cap2` (caption, `.small`), `.timecard` (`.slim`) with `.barrow`, `.sheetbox` (`.open`, `.wide`,
+topic edge `.topic-money` … `.topic-genes`), `.inside` (room, `.room`) with `.inhead` and
+`.roomgrid`, `.doors`/`.door`, `.bb` (blackboard, `.term`), `.verdict` (`.ok`, `.no`), `.chips`,
+`canvas.signpegs` + `.knobs`, `.nextrow`, `.hide`. Characters that live on them are drawn by
+`toy.js` (`branch`, `climber`, `rider`, `carrier`, `blackboardTeacher`).
+`tests/test_app_kit.py` fails if a `base.css` class or a `toy.js` export is missing from the style guide.
 **A page that needs a new component adds it to `base.css` and the style guide; it does not
 style things locally.**
 
