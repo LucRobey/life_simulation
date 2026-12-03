@@ -28,11 +28,15 @@ TRAIT_NAMES = {"I": "Intelligence", "D": "Discipline", "A": "Ambition", "W": "Wa
 
 
 # ----------------------------------------------------------------------------- reading
-def read_table(path: str) -> dict[str, np.ndarray]:
-    """Read a parquet file into {column: numpy array}. Missing file -> {}."""
+def read_table(path: str, columns=None) -> dict[str, np.ndarray]:
+    """Read a parquet file into {column: numpy array}. Missing file -> {}.
+    ``columns``: read only these (those absent from the file are skipped)."""
     if not os.path.exists(path):
         return {}
-    t = pq.read_table(path)
+    if columns is not None:
+        have = set(pq.read_schema(path).names)
+        columns = [c for c in columns if c in have]
+    t = pq.read_table(path, columns=columns)
     out = {}
     for name in t.column_names:
         col = t.column(name)
@@ -72,9 +76,11 @@ def find_key(cfg, key, default=None):
 class Run:
     """Lazy loader for one run folder. Tables load on first access."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, yearly_columns=None):
+        """``yearly_columns``: load only these yearly columns (faster on long runs)."""
         if isinstance(path, Run):  # allow Run(Run(...))
             path = path.path
+        self.yearly_columns = yearly_columns
         self.path = os.path.abspath(path)
         if not os.path.isdir(self.path):
             raise FileNotFoundError(f"run folder not found: {path}")
@@ -88,7 +94,7 @@ class Run:
     def yearly(self):
         """Yearly snapshots. ``age`` is normalised to completed years (int, floor) so that
         "age == 10" works; the engine's exact (float) age is kept as ``age_exact``."""
-        y = read_table(os.path.join(self.path, "yearly.parquet"))
+        y = read_table(os.path.join(self.path, "yearly.parquet"), self.yearly_columns)
         for c in ("money_pc", "money_hh"):
             if c in y:  # floating-point dust (e.g. 1e-9 left after spending everything) -> 0
                 y[c] = np.where(np.abs(y[c]) < MONEY_EPS, 0.0, y[c])
