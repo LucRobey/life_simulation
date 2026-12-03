@@ -104,7 +104,8 @@ Chapter number, title, **the context line** (world · seed · year), the questio
 
 ### 3.3 The time bar (bottom-left of the stage)
 A normal slider over the run's years with its rider and a live sentence. In The years it
-plays slowly when untouched and also carries **Compare with** (another world, drawn dashed on
+plays when you press **Play** (never by itself: motion must not pull the eye while you read;
+owner, M4) and also carries **Compare with** (another world, drawn dashed on
 every board) and **show the seeds** (faint lines). In The people it is a slim strip along the
 bottom with the **Show me** chips, so it does not hide the island. Seasons follow the year.
 Hidden while the island is lifted.
@@ -160,12 +161,15 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 
 ### 3 · The years
 - **The village is the data (B1, B6):** houses appear with the population and their sizes
-  follow the wealth shares; paths wear into the grass; graves fill the graveyard and bloom when
-  the line lives on; trees turn with the seasons; the time bar's sentence gives the headline
-  numbers of that year.
+  follow the wealth shares; graves fill the graveyard; pegs take the happiness of their fifth;
+  trees follow mean happiness; the time bar's sentence gives the headline numbers of that year.
+  *In the reserve (owner, M4: decoration, no milestone yet):* paths that wear into the grass,
+  graves that bloom when the line lives on, trees that turn with the seasons.
 - **Places are shortcuts to series (B2):** the bakery (food price), the richest house
-  (inequality, and the mobility matrix **B5** in its sheet), the graveyard (mortality), the
-  square (happiness), the school, the market (wages, value of money), the nursery (births).
+  (Gini of wealth, and the mobility matrix **B5** in its sheet from M10), the graveyard (age at
+  death, deaths of hunger), the square (happiness), the school (share of adults with a
+  diploma), the market (wage, value of money), the nursery (births). A series that differs
+  between people has the "Rich and poor" switch (bottom and top wealth fifth).
 - **The notice board** by the square lists **every** series by topic (**B2**), with the
   distribution strips (**B3**) and the splits by class, age and generation (**B4**; the
   "Rich and poor" switch is the first of them).
