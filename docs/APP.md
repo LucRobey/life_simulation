@@ -4,6 +4,10 @@ Status: **plan, nothing built yet** ([D-015](../Work%20History/decisions/D-015-l
 This file is written so that an agent who was not in the design discussion can build the app
 milestone by milestone. Read `CLAUDE.md` first (math first, Git, Work History), then this file.
 
+**Look and feel:** the app follows the Wooden World design system in `app/` (read
+`app/CLAUDE.md`, `app/VISION.md`, `app/DESIGN.md`; decision D-016). Where this file and
+`app/DESIGN.md` disagree on visuals, `app/DESIGN.md` wins.
+
 Clickable mockups of every room: open `docs/mockups/idea-gallery.html` in a browser. The
 mockups show the intended interaction. Their data is invented, except "The Machine", whose
 equations and values come from `MODEL.md` Part A.
@@ -79,7 +83,9 @@ app/
   rooms/                   one module per room, each exposes functions returning JSON-ready dicts
     saga.py  gazette.py  atlas.py  bets.py  newborn.py  twins.py
   static/
-    index.html  app.css  app.js (router, top bar, fetch helper)
+    index.html  app.js (router, top bar, fetch helper)
+    theme/tokens.css  theme/base.css   design system (exists, see app/DESIGN.md)
+    lib/toy.js         drawing kit and mouse reactions (exists)
     rooms/library.js  machine.js  saga.js  gazette.js  atlas.js  betting.js  newborn.js  twins.js
     lib/plot.js            shared SVG line plot, heat map, river (from the mockup)
 analysis/

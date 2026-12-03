@@ -18,6 +18,7 @@
 | [D-013](D-013-indexed-pension.md) | 2026-12-01 | Pension indexed on the food price (1.2 days of food), so old-age starvation does not set the population | Accepted |
 | [D-014](D-014-stable-founders.md) | 2026-12-02 | Founders from the stationary age pyramid, in viable families, still equal in endowment | Accepted |
 | [D-015](D-015-local-app.md) | 2026-12-03 | One local app (rules, results, families, games; launch and delete runs), planned in `docs/APP.md` | Accepted (plan only) |
+| [D-016](D-016-wooden-world.md) | 2026-12-03 | The app looks like "Wooden World"; its design rules, tokens, drawing kit and style guide live in `app/` | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

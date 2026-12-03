@@ -1,0 +1,189 @@
+# Wooden World: the design rules of the app
+
+The source of truth for how the app looks, moves and reacts. Every page follows it. If a page
+needs something this file does not cover, **add the rule here first** (with a demo in the style
+guide), then build the page: the same "spec first" habit as `docs/MODEL.md`.
+
+- Values live in [`static/theme/tokens.css`](static/theme/tokens.css). This file explains them.
+- Components live in [`static/theme/base.css`](static/theme/base.css).
+- Drawing (pegs, houses, islands, boards) and reactions live in [`static/lib/toy.js`](static/lib/toy.js).
+- The living style guide is [`static/design/styleguide.html`](static/design/styleguide.html):
+  open it to see every rule below in action.
+- `tests/test_app_style.py` fails if a color is written outside `tokens.css`.
+
+---
+
+## 1. The idea in five words
+**Warm · tactile · cozy · playful · alive.** A wooden toy island on a cream desk, lit from the
+top-left by a soft window, that you can poke.
+
+## 2. Color
+Every color is a CSS variable in `tokens.css`. **Never write a hex or `rgb(…)` value anywhere
+else** (pages, components, canvas code). Canvas code reads tokens through `toy.tokens()`.
+
+### 2.1 Surfaces and ink
+| Token | Value | Use |
+|---|---|---|
+| `--paper` / `--paper-2` | `#fbf3e6` → `#f3e2c8` | page background (vertical gradient) |
+| `--card` | `#fffdf8` | cards, panels, pills |
+| `--card-2` | `#fbf3e6` | inset areas inside a card (stats, list rows) |
+| `--lip` | `#e7d3b8` | the solid "thickness" under every raised object (see §4) |
+| `--ink` | `#4a3b31` | body text, numbers |
+| `--ink-soft` | `#7a5f4e` | secondary text, labels on wood |
+| `--ink-muted` | `#a8826a` | axes, captions |
+| `--label` | `#c69a7e` | small uppercase section titles |
+
+### 2.2 Accents
+| Token | Value | Use |
+|---|---|---|
+| `--coral` / `--coral-lip` | `#e0796b` / `#b85d50` | the one accent: active tab, primary button, selected thing, key curve |
+| `--sky` | `#8ab4f8` | second accent: toggles, "now" markers, the readout box tint (`--sky-wash` `#eef6ff`) |
+| `--danger-wash` / `--danger` | `#fde2dc` / `#b85d50` | destructive buttons (delete) |
+
+Coral is the only strong color in the chrome. If two things on screen are coral, one of them
+is wrong.
+
+### 2.3 The world
+| Token | Value | | Token | Value |
+|---|---|---|---|---|
+| `--sea-top` / `--sea-bottom` | `#cdeef3` / `#a3d6e2` | | `--grass` | `#b5dc8f` |
+| `--sea` | `#9fd3e0` | | `--grass-2` / `--grass-3` | `#9fd27f` / `#86c272` |
+| `--sea-deep` | `#5f95a8` | | `--sand` | `#f3dfae` |
+| `--earth` / `--earth-dark` | `#b08b68` / `#95724f` | | `--leaf` / `--leaf-light` | `#5fa86a` / `#78bf7c` |
+| `--wood-light` / `--wood` / `--wood-dark` | `#f6d7b0` / `#c79a6b` / `#a5765a` | | `--trunk` | `#a77b55` |
+| `--wall` / `--wall-shade` | `#fff4e0` / `#ead9bd` | | `--roof` / `--roof-shade` | `#e0796b` / `#c6604f` |
+| `--stone` / `--stone-shade` | `#c9c3b8` / `#9c9488` | | `--hair-old` | `#ece5da` |
+
+### 2.4 Meaning colors (law 5: one meaning, one color)
+| Meaning | Token | Value | Object it appears on |
+|---|---|---|---|
+| money, wealth | `--money` | `#e6b450` | coins, gold rings, the "richest" terrace |
+| food | `--food` | `#e3a45a` | loaves, baskets, the food price |
+| love, couples | `--love` | `#f28b82` | hearts, marriage rings |
+| school, skill | `--school` | `#8ab4f8` | books, diplomas |
+| work, effort | `--work` | `#81c995` | tools, fields |
+| death, age | `--stone-shade` | `#9c9488` | graves |
+| happiness | `--happy-1` … `--happy-5` | `#8ab4f8` `#a6c8f0` `#f2d48a` `#fbbc6a` `#f28b82` | strands and pegs colored by H, sad → happy |
+
+### 2.5 Families
+Eight peg colors, `--fam-1` … `--fam-8`: `#f28b82 #fbbc6a #8ab4f8 #c58af9 #81c995 #f6aea9 #78d9ec #e6c36a`.
+A family keeps its color in every room (index = founder lineage id mod 8). **Family colors are
+only for people** (pegs, life strands). In a chart that colors by family, do not also color by
+meaning: pick one.
+
+## 3. Type
+- **One family: Fredoka** (400, 500, 600). Fallback stack in `--font`. The font files are
+  served from `static/fonts/` (the app works offline: no Google Fonts link in app pages).
+- Scale (`--fs-*`): 12 · 13 · 15 · 18 · 22 · 26 · 34 · 48 px. Body is 15.
+- Section titles: 13 px, weight 600, uppercase, letter-spacing .08em, color `--label`.
+- Page and card titles: 26 px, weight 600, `--ink`. Coral titles are allowed at 22 px or more only.
+- Numbers: `font-variant-numeric: tabular-nums` when they change live.
+- Body text is always `--ink` on `--card` or `--paper`. Never put body text in coral or on a
+  colored fill (the contrast is too low).
+- Write like a storyteller, not a report: "Hugo was born in year 91 into the middle" rather
+  than "birth_year=91 rank_q=3".
+
+## 4. Shape, light and depth (the "toy" look)
+- **Everything is a physical object.** Raised things (cards, pills, buttons, tags) have a
+  **lip**: a solid shadow straight down, `0 4px 0 var(--lip)` (6px for big panels), plus,
+  for floating panels only, a soft drop `var(--drop)`. Pressed buttons lose the lip and move
+  down 2px.
+- **Radius scale** (`--r-*`): 8 (tags) · 14 (rows, inset boxes) · 18 (small cards) · 26 (panels)
+  · 30 (the stage) · 99 (pills). There are no sharp corners in the chrome.
+- **Light comes from the top-left, always.** In drawings, the left face of a box is the base
+  color × 0.86 and the right face × 0.74; highlights are top-left white at 55 %; shadows fall
+  down-right with the shadow token `--shadow-rgb` at 15–20 %.
+- **Matte, never glossy.** No glows, no neon, no pure black (`#000`) and no pure white
+  shadows. The darkest color on screen is `--ink`.
+- **Isometric** when the world is shown in space: 2:1 tiles, projection
+  `sx = ox + (gx − gy)·tw/2`, `sy = oy + (gx + gy)·th/2 − elevation`, draw in order of `gx + gy`
+  (back to front). Use `toy.iso()`.
+
+## 5. The cast (drawn only through `toy.js`)
+- **People are wooden pegs** (`toy.peg`): a tapered body in the family color, a darker right
+  half, a round wooden head with a highlight. Women have a flared body, men a straight one.
+  Children are 0.62× size, and people over 60 get a pale head (`--hair-old`). No faces, arms or
+  text on pegs. A peg's size never encodes data (data goes into color, position or count).
+- **Houses** (`toy.house`) in three sizes: hut, house and manor. Size = share of wealth when a
+  village shows inequality.
+- **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
+  **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
+  histogram.
+- **Islands** (`toy.island`) are worlds (runs grouped by config). **Boards** (`toy.board`)
+  hold charts, so a chart is always an object on the desk, never a bare plot.
+- Drawing a new kind of object? Add it to `toy.js` and to the style guide first, then use it.
+
+## 6. Motion: the world is alive
+- **Idle motion on every page** (law 1): islands bob (±0.8 px, ~4 s period, phase per
+  object), waves drift, pegs wander slowly, trees can sway. Idle motion is slow and small, and
+  must never pull the eye away from what the owner reads.
+- **Durations:** 150 ms (press), 250 ms (hover lift, fade), 400 ms (panel change, page
+  change). Lift and settle use a spring (`toy.spring`), so objects overshoot slightly, like wood.
+- **Time** in a world runs on its own when nobody touches it (slow auto-play) and is
+  taken over by the mouse when the owner scrubs.
+- **`prefers-reduced-motion`:** idle motion stops, auto-play stops, and state changes become
+  instant. `toy.stage` exposes `reduced`.
+- **Performance:** one `requestAnimationFrame` loop per page (`toy.stage`), paused when the
+  stage is off-screen or the tab is hidden; static layers (terrain, board) are drawn once on an
+  offscreen canvas; aim for under 4 ms per frame.
+
+## 7. God's hand: how the world reacts to the mouse
+Every page uses at least one pattern from **A–E** (law 3). All reactions are reversible: when
+the mouse leaves, things settle back within 300 ms. Reactions never change data.
+
+| | Pattern | What happens | Example |
+|---|---|---|---|
+| A | **Lift** | the hovered object rises 3–5 px, its shadow widens and fades, a dashed cream ring appears | an island in the Library |
+| B | **Wake** | the pegs on the hovered object hop (`toy.hop`, staggered phases) | villagers of a hovered island |
+| C | **Scrub** | the horizontal mouse position is time; pegs move along their paths | the Saga's years, the Machine's crowd aging |
+| D | **Bloodline** (relate) | pointing at one thing highlights everything related to it; the rest fades to 35 % but never disappears | ancestors and descendants of a life |
+| E | **Pin** | a click freezes D or selects A; a click on empty space releases it | pinning a person |
+| F | **Attention** | pegs near the cursor drift toward it (radius ≈ 130 logical px) | a crowd following God's hand |
+| G | **Tilt** | the diorama leans ≤ 2° and its layers shift ≤ 6 px with the mouse (parallax) | the Library sea |
+| H | **Tooltip card** | a small card follows the cursor at (+16, +12) with the object's story in one or two lines | world stats |
+
+- The cursor over a stage is a crosshair. Clickable objects show `pointer`.
+- A reaction must answer "what is this?" or "what is related?" (A, B, D, H), or let the owner
+  **act** on the world (C, E, F, G). Pure decoration with no meaning is not allowed.
+- **Originality:** for each new page, invent at least one physical metaphor of its own (a
+  market whose crowd grows with N, graves stacking into a curve…) before reaching for a plain
+  chart.
+
+## 8. Layout
+- **Top bar:** peg logo, room pills (active = coral with its lip), then on the right the
+  current-world chip and the job indicator. Pills are 99 radius on `--card`.
+- **Main:** a **stage** (the canvas world, aspect 16:10, radius 30, lip + drop) on the left
+  and a **panel** (340 px, radius 26) on the right that explains what the stage shows: title,
+  stats, legend, actions. Under 1000 px wide, the panel goes below.
+- Max width 1400 px, page padding 22 px. Spacing scale (`--sp-*`): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48.
+- **Canvas coordinates:** draw in **logical units 320 × 200** (the stage is 16:10).
+  `toy.stage` scales to the real size × devicePixelRatio, so drawing code never deals with
+  pixels. Text on canvas uses `toy.label` (Fredoka).
+- The panel always contains a **legend sentence** for every mapping on the stage (law 4), for
+  example "houses follow the wealth distribution, flowers follow happiness".
+- Invented or placeholder data is labelled "invented" in the panel's footnote.
+
+## 9. Components (in `base.css`; see the style guide)
+`.pill` (tabs and buttons, `.on` = coral), `.switch` (segmented toggle, `.on` = sky),
+`.panel`, `.card`, `.stat` (small label + big number), `.row` (list item with actions),
+`.mini` (small button; `.danger` for delete), `.chip` (filter tag), `.eq` (equation box),
+`.readout` (live sentence, sky wash), `.tip` (cursor tooltip), `input[type=range]` (wooden
+knob), `.legend` (color ramp + words), `.section-title`.
+**A page that needs a new component adds it to `base.css` and the style guide; it does not
+style things locally.**
+
+## 10. Accessibility
+- Text contrast ≥ 4.5:1 (ink on card or paper is fine; coral is for fills and big titles).
+- Every action is a real `<button>`, keyboard reachable, with a visible focus ring
+  (`--focus`: 3 px coral outline, 2 px offset).
+- Canvas content is summarized in text in the panel, so nothing is *only* on the canvas.
+- Color is never the only code: a selected island also has a flag, and a dead peg also has a grave.
+
+## 11. Checklist before committing a page
+1. No color, font or radius written outside `tokens.css` (`python -m pytest -q` checks colors).
+2. Pegs, houses, trees, graves, islands and boards are drawn through `toy.js`.
+3. Idle motion exists and stops with reduced motion.
+4. At least one God's-hand pattern from A–E, and it settles back on leave.
+5. The panel has a legend sentence for every visual mapping, and invented data is labelled.
+6. It works at 1000 px and at 1400 px wide; the panel stacks below on narrow screens.
+7. A screenshot of the page sits next to the style guide and looks like the same toy.
