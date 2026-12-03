@@ -220,18 +220,25 @@
       <div class="card"><div class="section-title">An evidence card</div>
         <p class="claim">Desire for children was selected for</p>
         <div class="evidence"><span class="verdict ok">supported</span>
-          <div id="fdboardslot"></div>
+          <canvas class="board" id="fdfunnel"></canvas>
           <dl><dt>Effect against drift</dt><dd>Z = +5.2 over 9 generations; the mean moved 2.2× the drift band.</dd>
             <dt>Why this flag</dt><dd>|Z| is at least 3, the flag for selection.</dd></dl></div>
         <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict wait">not testable yet</span></p>
+        <p class="note">shapes.funnelBoard(canvas, data, {at}): the mean of each generation in its drift funnel (±2σ, grey); the peg stands at the shared year's generation.</p>
         <p class="note"><code>.evidence</code> holds a finding's verdict, its board and two plain lines (a <code>dl</code>). <code>.verdict.wait</code>: not testable yet. Invented numbers.</p></div>
+      <div class="card"><div class="section-title">z-scores and joint gradients</div>
+        <canvas class="board" id="fdz"></canvas>
+        <p class="note">shapes.zBars(canvas, data, {at}): grey below |z| = 2, dashes at ±3 (the flag).</p>
+        <canvas class="board tall" id="fdheat"></canvas>
+        <p class="note">shapes.heatTable(canvas, data, {valueName, strengthName}): warm for positive, cool for negative, pale while |t| &lt; 2. Invented gradients.</p></div>
     </div>
     <div class="section-title">Three boards side by side, a breeding bench</div>
     <div class="trio" id="fdtrio">
-      <div class="card"><b>Most descendants</b></div><div class="card"><b>Richest</b></div><div class="card"><b>Happiest</b></div>
+      <div class="card"><canvas class="board" id="fdw0"></canvas></div><div class="card"><canvas class="board" id="fdw1"></canvas></div><div class="card"><canvas class="board" id="fdw2"></canvas></div>
     </div>
     <div class="bench2"><span>Mother</span><input type="number" value="4120" aria-label="Mother's id"><span>Father</span><input type="number" value="3987" aria-label="Father's id"><button class="pill on">Breed 400 children</button><button class="pill">A random couple of year 180</button></div>
     <div id="fdstrips"></div>
+    <p class="note">shapes.dotWhisker(canvas, data): each trait's shift in standard deviations, ±2 se. shapes.stripHist(canvas, data): one gene, the children's histogram, the mother's and the father's pegs, ticks at the 10th, 50th and 90th percentiles. Invented values.</p>
     <p class="note"><code>.trio</code>: three boards in a row (one column under 1000 px). <code>.bench2</code>: the two parents and the buttons of the breeding bench. <code>canvas.strip</code>: one strip of a board (160 × 18); <code>canvas.board.tall</code> (<code>.tall</code>): a board of 160 × 130 for long tables.</p>
   </section>
 
@@ -586,6 +593,25 @@ toy.stage($('fdflags'), { w: 160, h: 100, onFrame(s) {
   });
   toy.flag(c, 130, 62);
 } });
+import * as shapes from '../lib/shapes.js';
+const gens = [-25, 5, 35, 65, 95, 125, 155, 185, 215], sig = gens.map((_, k) => 0.11 * Math.sqrt(k));
+const mean = gens.map((_, k) => 0.06 * k * k / 8 + 0.02 * Math.sin(k));
+shapes.funnelBoard($('fdfunnel'), () => ({ x: gens, xlabel: 'generation (middle birth year)', ylabel: 'mean desire for children (invented)',
+  series: [{ label: 'mean', y: mean, role: 'main' }], band: { lo: sig.map(v => -2 * v), hi: sig.map(v => 2 * v) }, lines: [{ y: 0, label: 'founders' }] }), { at: () => 155 });
+const zs = [0.8, 2.4, 1.1, 3.6, -0.4, 2.2, 1.9, 0.3, 2.8];
+shapes.zBars($('fdz'), () => ({ labels: gens.map(String), z: zs, flag: 3, grey: 2, ylabel: 'z of selection, per generation (invented)' }), { at: () => 6 });
+const G = ['intelligence', 'discipline', 'ambition', 'warmth', 'patience', 'β_age', 'δ', 'α'];
+shapes.heatTable($('fdheat'), () => ({ title: 'joint gradients β (invented)', rows: G, cols: gens.map(String),
+  value: G.map((_, i) => gens.map((_, j) => Math.sin(i * 1.7 + j) * 0.06)), strength: G.map((_, i) => gens.map((_, j) => Math.sin(i * 1.7 + j) * 4)),
+  foot: gens.map((_, j) => 0.08 + 0.01 * j), footLabel: 'R²' }), { valueName: 'β', strengthName: 't' });
+const TR = ['Intelligence', 'Discipline', 'Ambition', 'Warmth', 'Patience', 'Contentment', 'Engagement'];
+['Most descendants', 'Richest', 'Happiest'].forEach((title, c) => shapes.dotWhisker($('fdw' + c), () => ({ title: title + ' (invented)',
+  rows: TR.map((label, i) => ({ label, value: Math.sin(i * 2.1 + c) * 0.4, se: 0.06 })) })));
+for (const [i, name] of ['Intelligence', 'Desire for children (δ)', 'Pickiness (θ)'].entries()) {
+  const cv = document.createElement('canvas'); cv.className = 'strip'; $('fdstrips').append(cv);
+  const counts = Array.from({ length: 24 }, (_, b) => Math.round(40 * Math.exp(-((b - 8 - 6 * i) ** 2) / 18)) + (b === 5 ? 30 : 0));
+  shapes.stripHist(cv, () => ({ name, lo: 0, hi: 1, counts, mother: 0.25, father: 0.35 + 0.25 * i, q10: 0.22, q50: 0.36 + 0.1 * i, q90: 0.6 + 0.1 * i }));
+}
 </script>
 </body>
 </html>

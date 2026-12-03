@@ -14,7 +14,8 @@ export { fmt as number };
  * mouse (or resting at o.rest() = an x value). role: "main" (the first), "also" (dashed),
  * "poor" / "rich" (thin lines of the poorest and richest fifth). band = a shaded strip around
  * the first curve (the middle 80 %). o.mark() = {x, label} puts a real person on the curve.
- * o.topic = the rule's topic (its colour), or o.color = a token name. Returns the stage.
+ * o.topic = the rule's topic (its colour), or o.color = a token name; o.bandColor = a token name for
+ * the band (default: the curve's colour). Returns the stage.
  * Canvas: canvas.board (160 x 100).
  */
 export function curveBoard(canvas, data, o = {}) {
@@ -49,7 +50,7 @@ export function curveBoard(canvas, data, o = {}) {
     }
     const col = o.topic ? toy.topicColor(o.topic) : t[o.color] || t.coral;
     if (d.band) {                                          // the middle of the people: a shaded strip
-      c.save(); c.globalAlpha = 0.2; c.fillStyle = col; c.beginPath(); let started = false;
+      c.save(); c.globalAlpha = 0.2; c.fillStyle = o.bandColor ? t[o.bandColor] : col; c.beginPath(); let started = false;
       d.band.hi.forEach((v, i) => { if (v == null) return; started ? c.lineTo(X(xs[i]), Y(v)) : c.moveTo(X(xs[i]), Y(v)); started = true; });
       for (let i = n - 1; i >= 0; i--) if (d.band.lo[i] != null) c.lineTo(X(xs[i]), Y(d.band.lo[i]));
       c.closePath(); c.fill(); c.restore();
@@ -95,4 +96,170 @@ export function curveBoard(canvas, data, o = {}) {
 export function seriesBoard(canvas, data, o = {}) {
   return curveBoard(canvas, () => { const d = data(); return d && { ...d, xint: true }; },
     { get topic() { const d = data(); return o.topic || (d && d.topic); }, rest: o.year, waiting: 'reading the run…' });
+}
+
+/* ---------------- the findings (M5) ---------------- */
+/** The readout tag of a hovered mark: a sky card with one line, kept inside the board. */
+function tag(c, text, x, y, W) {
+  const t = toy.tokens(), size = 3.8; c.font = `500 ${size}px ${t.font}`;
+  const w = c.measureText(text).width + 6, bx = Math.max(3, Math.min(W - 3 - w, x - w / 2)), by = Math.max(1, y - 10);
+  toy.card(c, bx, by, w, 7, { r: 2.5, lipH: 0.8, fill: t.skyWash });
+  toy.label(c, text, bx + 3, by + 5, { size, color: t.ink });
+}
+
+/**
+ * A gene's fate (P1): the mean of each generation inside its drift funnel. data() = the `funnel`
+ * part of /api/genes/fate/<gene>: {x (middle birth year of each generation), series: [{label, y}],
+ * band: {lo, hi} (the founders' mean ± 2σ_k), lines: [{y: founders' mean}], xlabel, ylabel}.
+ * The peg stands at o.at() (an x value: the shared year's generation) and follows the mouse.
+ * The funnel is grey (stone), the mean is in the Genes colour. Canvas: canvas.board.
+ */
+export function funnelBoard(canvas, data, o = {}) {
+  return curveBoard(canvas, () => { const d = data(); return d && { ...d, xint: true }; },
+    { topic: o.topic || 'genes', bandColor: 'stoneShade', rest: o.at, waiting: 'reading the run…' });
+}
+
+/**
+ * z-scores as bars (P1): data() = {labels, z, flag, grey, ylabel, names?}. A bar is grey when
+ * |z| < grey (chance alone), in the Genes colour otherwise; dashes at ±flag (the flag for selection).
+ * The peg stands on the bar under the mouse, or on bar o.at() (an index). Canvas: canvas.board.
+ */
+export function zBars(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 16, x1 = 154, yt = 18, yb = 82;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.ylabel || 'z-score' : '' });
+    if (!d || !d.z || !d.z.length) { toy.label(c, 'reading the run…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const n = d.z.length, top = Math.max(d.flag * 1.25, ...d.z.filter(v => v != null).map(v => Math.abs(v) * 1.1));
+    const Y = v => (yt + yb) / 2 - v / top * (yb - yt) / 2, bw = (x1 - x0) / n, mid = Y(0);
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 2); c.lineTo(x0, yb); c.moveTo(x0, mid); c.lineTo(x1, mid); c.stroke();
+    c.strokeStyle = t.inkMuted; c.lineWidth = 0.4; c.setLineDash([1.5, 1.2]);
+    for (const v of [d.flag, -d.flag]) { c.beginPath(); c.moveTo(x0, Y(v)); c.lineTo(x1, Y(v)); c.stroke(); }
+    c.setLineDash([]);
+    toy.label(c, `+${d.flag}`, x0 - 1.5, Y(d.flag) + 1.3, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, `−${d.flag}`, x0 - 1.5, Y(-d.flag) + 1.3, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, '0', x0 - 1.5, mid + 1.3, { size: 3.6, color: t.inkMuted, align: 'right' });
+    const m = s.mouse, hot = m && m.x > x0 && m.x < x1 && m.y > yt - 8 ? Math.floor((m.x - x0) / bw) : o.at ? o.at() : null;
+    const col = toy.topicColor(o.topic || 'genes'), every = Math.ceil(n / 12);
+    d.z.forEach((v, i) => {
+      const x = x0 + i * bw + bw * 0.15, w = bw * 0.7;
+      if (i % every === 0) toy.label(c, d.labels[i], x + w / 2, yb + 5, { size: 3.2, color: t.inkMuted, align: 'center' });
+      if (v == null) return;
+      c.fillStyle = Math.abs(v) < d.grey ? t.stone : col;
+      c.fillRect(x, Math.min(mid, Y(v)), w, Math.abs(Y(v) - mid));
+    });
+    if (hot != null && hot >= 0 && hot < n && d.z[hot] != null) {
+      const v = d.z[hot], x = x0 + hot * bw + bw / 2, yv = v >= 0 ? Y(v) : mid;
+      toy.peg(c, x, yv, { fam: 0, k: 1 });
+      tag(c, `${(d.names || d.labels)[hot]}: z = ${fmt(v)}`, x, yv - 7, W);
+    }
+  } });
+}
+
+/**
+ * Winners' character (P3): one row per trait, a dot at the winners' shift in standard deviations
+ * (data().rows = [{label, value, se}]) with a bar of ±2 se; a dot outside its bar is in the Genes
+ * colour, inside it is grey. data().title is written on the board. The hovered row gets a peg and
+ * its numbers. Canvas: canvas.board.
+ */
+export function dotWhisker(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 40, x1 = 152, yt = 16, yb = 82;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d || !d.rows || !d.rows.length) { toy.label(c, 'reading the run…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const k = d.k || 2, rows = d.rows, n = rows.length;
+    const span = Math.max(o.span || 0.5, ...rows.filter(r => r.value != null).map(r => Math.abs(r.value) + k * (r.se || 0))) * 1.08;
+    const X = v => (x0 + x1) / 2 + v / span * (x1 - x0) / 2, dy = (yb - yt) / n, col = toy.topicColor(o.topic || 'genes');
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(X(0), yt - 3); c.lineTo(X(0), yb); c.stroke();
+    toy.label(c, fmt(-span), x0, yb + 5, { size: 3.4, color: t.inkMuted });
+    toy.label(c, '0', X(0), yb + 5, { size: 3.4, color: t.inkMuted, align: 'center' });
+    toy.label(c, '+' + fmt(span), x1, yb + 5, { size: 3.4, color: t.inkMuted, align: 'right' });
+    toy.label(c, d.xlabel || 'standard deviations from everyone', (x0 + x1) / 2, yb + 10, { size: 3.6, color: t.inkSoft, align: 'center' });
+    const m = s.mouse, hot = m && m.y > yt && m.y < yb ? Math.floor((m.y - yt) / dy) : null;
+    rows.forEach((r, i) => {
+      const y = yt + (i + 0.5) * dy;
+      toy.label(c, r.label, x0 - 3, y + 1.3, { size: 3.6, color: i === hot ? t.ink : t.inkSoft, align: 'right' });
+      if (r.value == null) return;
+      const big = Math.abs(r.value) > k * (r.se || 0);
+      c.strokeStyle = big ? col : t.stoneShade; c.lineWidth = 0.6; c.beginPath();
+      c.moveTo(X(r.value - k * r.se), y); c.lineTo(X(r.value + k * r.se), y); c.stroke();
+      toy.ellipse(c, X(r.value), y, 1.5, 1.5, big ? col : t.stone);
+    });
+    if (hot != null && hot >= 0 && hot < n && rows[hot].value != null) {
+      const r = rows[hot], y = yt + (hot + 0.5) * dy;
+      toy.peg(c, X(r.value), y - 1.5, { fam: 0, k: 0.9 });
+      tag(c, `${r.label}: ${r.value >= 0 ? '+' : ''}${fmt(r.value)} SD (± ${fmt(k * r.se)})`, X(r.value), y - 6, W);
+    }
+  } });
+}
+
+/**
+ * One gene on the breeding bench (Z2): the children's histogram (data() = {name, lo, hi, counts,
+ * mother, father, q10, q50, q90}) with the mother's peg (fam 0) and the father's peg (fam 2) at
+ * their values, and small ticks at the children's 10th, 50th and 90th percentiles (the median
+ * longer). The name is written on the left. Canvas: canvas.strip (160 x 18).
+ */
+export function stripHist(canvas, data, o = {}) {
+  const W = 160, H = 18, x0 = 50, x1 = 152, yb = 13, yt = 3;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.card(c, 1, 0.5, W - 2, H - 2, { r: 3, lipH: 0.8 });
+    if (!d) return;
+    const X = v => x0 + (v - d.lo) / ((d.hi - d.lo) || 1) * (x1 - x0), most = Math.max(1, ...d.counts), bw = (x1 - x0) / d.counts.length;
+    toy.label(c, d.name, 4, 9.5, { size: 3.6, weight: 600, color: t.ink });
+    toy.label(c, fmt(d.lo), x0, yb + 3, { size: 2.6, color: t.inkMuted, align: 'center' });
+    toy.label(c, fmt(d.hi), x1, yb + 3, { size: 2.6, color: t.inkMuted, align: 'center' });
+    c.fillStyle = toy.topicColor(o.topic || 'genes');
+    d.counts.forEach((k, i) => { const h = k / most * (yb - yt); c.fillRect(x0 + i * bw + 0.15, yb - h, bw - 0.3, h); });
+    c.fillStyle = t.ink;
+    for (const q of [d.q10, d.q50, d.q90]) c.fillRect(X(q) - 0.2, yb, 0.4, q === d.q50 ? 1.8 : 1);
+    toy.peg(c, X(d.mother), yb, { fam: 0, k: 0.75, sex: 1 });
+    toy.peg(c, X(d.father), yb, { fam: 2, k: 0.75 });
+  } });
+}
+
+/**
+ * A heat table (P1 joint gradients): rows x columns of numbers. data() = {title, rows (labels), cols
+ * (labels), value[row][col], strength[row][col], foot: [one number per column] | null, footLabel}.
+ * A cell is warm (coral) for a positive value and cool (sky) for a negative one; its opacity grows
+ * with |strength| and stays pale below o.pale (2). The hovered cell is ringed and shows its numbers
+ * (o.valueName, o.strengthName). Canvas: canvas.board.tall (160 x 130).
+ */
+export function heatTable(canvas, data, o = {}) {
+  const W = 160, H = 130, x0 = 40, x1 = 154, yt = 18;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title || '' : '' });
+    if (!d || !d.rows || !d.rows.length) { toy.label(c, 'reading the run…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const nr = d.rows.length + (d.foot ? 1 : 0), nc = d.cols.length, cw = (x1 - x0) / nc, ch = Math.min(7, (H - 10 - yt) / nr);
+    const pale = o.pale ?? 2, every = Math.ceil(nc / 9);
+    d.cols.forEach((lab, j) => { if (j % every === 0) toy.label(c, lab, x0 + (j + 0.5) * cw, yt - 2, { size: 2.8, color: t.inkMuted, align: 'center' }); });
+    const m = s.mouse, hr = m ? Math.floor((m.y - yt) / ch) : -1, hc = m ? Math.floor((m.x - x0) / cw) : -1;
+    d.rows.forEach((lab, i) => {
+      const y = yt + i * ch;
+      toy.label(c, lab, x0 - 2, y + ch * 0.72, { size: 3.3, color: i === hr ? t.ink : t.inkSoft, align: 'right' });
+      d.cols.forEach((_, j) => {
+        const v = d.value[i][j], st = d.strength[i][j];
+        c.fillStyle = t.card2; c.fillRect(x0 + j * cw + 0.2, y + 0.2, cw - 0.4, ch - 0.4);
+        if (v == null) return;
+        c.save(); c.globalAlpha = Math.abs(st ?? 0) < pale ? 0.15 : Math.min(1, 0.3 + Math.abs(st) / 8);
+        c.fillStyle = v >= 0 ? t.coral : t.sky; c.fillRect(x0 + j * cw + 0.2, y + 0.2, cw - 0.4, ch - 0.4); c.restore();
+      });
+    });
+    if (d.foot) {
+      const y = yt + d.rows.length * ch + 1;
+      toy.label(c, d.footLabel || '', x0 - 2, y + ch * 0.72, { size: 3.3, color: t.inkSoft, align: 'right' });
+      d.foot.forEach((v, j) => toy.label(c, v == null ? '–' : fmt(v), x0 + (j + 0.5) * cw, y + ch * 0.72, { size: 2.8, color: t.inkMuted, align: 'center' }));
+    }
+    if (hr >= 0 && hr < d.rows.length && hc >= 0 && hc < nc && d.value[hr][hc] != null) {
+      const x = x0 + (hc + 0.5) * cw, y = yt + hr * ch;
+      toy.ring(c, x, y + ch / 2, cw / 2, { ry: ch / 2, selected: true });
+      tag(c, `${d.rows[hr]}, ${d.cols[hc]}: ${o.valueName || 'value'} ${fmt(d.value[hr][hc])}, ${o.strengthName || 'strength'} ${fmt(d.strength[hr][hc])}`, x, y, W);
+    }
+  } });
 }
