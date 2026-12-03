@@ -547,8 +547,9 @@ workbench: sliders that redraw the curve.
   and `need_weights`, `systems.spending.solve`, `systems.market.food_price`,
   `systems.mortality.hazard`, `systems.births.birth_utility_terms` and `birth_probability`,
   `systems.education.enrol_utility` and `pass_probability`, `systems.pairing.attraction`.
-  Skill's S* and the wage have no standalone function today: expose them from
-  `systems/labor.py` (or `work.py`) and use them in the system itself.
+  Since M6 also `systems.labor.wage`, `skill_rate` and `skill_star`, `systems.needs.hunger_rise`
+  and `hunger_fed`, `systems.spending.one_household`, `systems.lifecycle.leaving_gift`: the
+  systems themselves call them.
 - **Edges** come from the registry's inputs and outputs. A test checks them against the
   `READS:` / `WRITES:` lines in each system's docstring: every state variable a notion's
   system reads must be explained by an incoming edge or be listed as "context" in the entry.
@@ -704,7 +705,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M3 | The rules | registry for the notions whose pure function exists (fatigue, effort, happiness, comfort, security, food price, mortality, children, school, love, genes); the meadow and its paths (T1); **the schoolroom generated from the registry** (T2, T3, doors, a person on the board); `terms` lists added to MODEL.md where missing | `spec`, `code` |
 | M4 | The years | digest v3 (food price, Gini, age at death, diploma share, couples per year); the registry's `columns`; the village driven by the digest from one scene with a per-year `timeline`, the time bar with Play, seven places and the notice board (B1, B2) via `/api/series/<id>`, `shapes.seriesBoard` with its peg at the shared year, pin and a first workbench (grid of pins, its own year); retire `report.py`'s headline numbers and its two time-series sections | `analysis`, `code` |
 | M5 | First findings: genes | P1 gene fate board (with joint gradients), P3 winners by criterion, Z2 breeding bench (`genetics.inherit`); digest: gene trajectories; flags and the findings list | `analysis`, `code` |
-| M6 | The rules, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their rooms; mobility sheet; retire `model_page.py` | `spec`, `code` |
+| M6 | The rules, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their rooms; mobility matrix per era in the mobility hut's room (`digest/mobility.json`); retire `model_page.py` §5 and §6 (owner: only what the app covers), its list of mechanisms moves to the meadow's notice board | `spec`, `code` |
 | M7 | Hypotheses | the hypothesis tests in the digest, P6 board, P5 feed and its flags | `analysis`, `code` |
 | M8 | The people | names, search (Z9), the sample alive in a year, casting (Z7), a life (Z4), the family roots under the lifted island (Z1, Z6) with the layout from Python, family river (Z3), two fates (Z8); Z5 waits for the owner (§12); retire `life_page.py`, `life_v2.py`, `replay.py` | `analysis`, `code` |
 | M9 | A new world | the sea of worlds (R1), world sheet (R2), trash (R4), launch as building, queue, sweeps (R3) | `code` |

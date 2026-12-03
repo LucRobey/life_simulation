@@ -141,3 +141,12 @@ def test_a_real_household_on_the_spending_board():
     assert p["view"] == "engel" and p["states"]["n"] >= 1 and p["x"] >= 0
     g = rules.rule_person("gifts", REAL, 150, 0)
     assert 0 < g["states"]["alpha"] < 1 and g["x"] == g["states"]["alpha"]
+
+
+def test_the_report_model_page_retired_what_the_rules_show(tmp_path):
+    from pages import model_page
+    html = model_page.render(str(tiny_run(tmp_path / "a_s1", years=3)))
+    assert "Qui influence quoi" not in html and "Les équations" not in html
+    assert "<table class=\"data\"><tr><th>Mécanisme" not in html                 # now on the meadow's board
+    assert "La situation de départ" in html and "Les choix de départ" in html
+    assert not hasattr(model_page, "DIAGRAM")
