@@ -134,12 +134,14 @@ const groups = {
   'Surfaces & ink': ['paper','paper-2','card','lip','ink','ink-soft','ink-muted','label'],
   'Accents': ['coral','coral-lip','sky','sky-wash','danger','danger-wash'],
   'The world': ['sea-top','sea','sea-deep','grass','grass-3','sand','earth','leaf','wood-light','wood','wall','roof','stone','stone-shade'],
-  'Meaning': ['money','food','love','school','work'],
+  'Meaning': ['money','food','love','school','work','gene'],
   'Happiness (sad → happy)': ['happy-1','happy-2','happy-3','happy-4','happy-5'],
   'Families (people only)': ['fam-1','fam-2','fam-3','fam-4','fam-5','fam-6','fam-7','fam-8'] };
 const cs = getComputedStyle(document.documentElement);
 document.getElementById('palette').innerHTML = Object.entries(groups).map(([g, ns]) =>
   `<div class="group">${g}</div><div class="swatches">${ns.map(n => `<div class="sw"><i style="background:var(--${n})"></i><span><b>--${n}</b>${cs.getPropertyValue('--' + n).trim()}</span></div>`).join('')}</div>`).join('');
+document.getElementById('palette').innerHTML += `<div class="group">Topics (toy.topicColor)</div><div class="swatches">${Object.keys(toy.TOPICS).map(k =>
+  `<div class="sw"><i style="background:${toy.topicColor(k)}"></i><span><b>${k}</b>--${toy.TOPICS[k]}</span></div>`).join('')}</div>`;
 document.getElementById('legend').innerHTML += [1,2,3,4,5].map(i => ` <i style="background:var(--happy-${i})"></i>`).join('') + ' high';
 
 /* the cast */

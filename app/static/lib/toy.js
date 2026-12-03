@@ -7,7 +7,7 @@ const NAMES = ['paper', 'paper-2', 'card', 'card-2', 'lip', 'ink', 'ink-soft', '
   'sea-top', 'sea-bottom', 'sea', 'sea-deep', 'foam', 'grass', 'grass-2', 'grass-3', 'sand',
   'earth', 'earth-dark', 'leaf', 'leaf-light', 'trunk', 'wood-light', 'wood', 'wood-dark',
   'wall', 'wall-shade', 'roof', 'roof-shade', 'stone', 'stone-shade', 'hair-old',
-  'money', 'food', 'love', 'school', 'work', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font'];
+  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font'];
 let T = null;
 
 /** All design tokens as a plain object: tokens().coral, tokens().fam[0..7], tokens().happy[0..4]. */
@@ -31,6 +31,14 @@ export function alpha(triplet, a) { return `rgba(${triplet},${a})`; }
 /** Happiness 0..1 -> one of the five happiness tokens. */
 export function happyColor(h) { const t = tokens(); return t.happy[Math.max(0, Math.min(4, Math.floor(h * 5)))]; }
 export function famColor(i) { const t = tokens(); return t.fam[((i % 8) + 8) % 8]; }
+/** The six topics of the notions (DESIGN.md §2.4b): each colours its sign posts, sheet edges and chips. */
+export const TOPICS = { money: 'money', body: 'food', mind: 'happy-4', family: 'love', learning: 'school', genes: 'gene' };
+/** Colour of a topic ('money', 'body', 'mind', 'family', 'learning', 'genes'). */
+export function topicColor(topic) {
+  const t = tokens(), tok = TOPICS[topic];
+  if (!tok) return t.label;
+  return tok.startsWith('happy-') ? t.happy[+tok.slice(6) - 1] : t[tok];
+}
 
 /* ---------------- motion ---------------- */
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -48,15 +56,24 @@ export function spring(v = 0, stiffness = 170, damping = 14) {
  * stage(canvas, {w, h, onFrame(s, dt), onClick(s)}) -> s
  * s.ctx is already scaled to logical units. s.mouse = {x, y, cx, cy} in logical units (cx, cy = client px) or null.
  * s.t = seconds of idle time (frozen when the user prefers reduced motion), s.reduced, s.W, s.H.
+ * The backing store follows the canvas's layout size (not its on-screen size, which a zoom
+ * transform changes for a moment), and is measured again whenever an animation or transition of
+ * an ancestor ends (a room zooming in). s.remeasure() forces it.
  * One requestAnimationFrame loop, paused when off-screen or the tab is hidden.
  */
 export function stage(canvas, opts = {}) {
   const W = opts.w || 320, H = opts.h || 200, ctx = canvas.getContext('2d');
   const s = { ctx, W, H, mouse: null, t: 0, f: 0, scale: 1, visible: true,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  const resize = () => { const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(r.width * d)); canvas.height = Math.max(1, Math.round(r.height * d)); s.scale = canvas.width / W; };
+  const resize = () => { const d = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;                                   // hidden: keep the last size
+    const cw = Math.round(w * d), ch = Math.round(h * d);
+    if (cw !== canvas.width || ch !== canvas.height) { canvas.width = cw; canvas.height = ch; }
+    s.scale = canvas.width / W; };
+  s.remeasure = resize;
   new ResizeObserver(resize).observe(canvas); resize();
+  const after = e => { if (e.target.contains && e.target.contains(canvas)) resize(); };
+  document.addEventListener('animationend', after); document.addEventListener('transitionend', after);
   canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect();
     s.mouse = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, cx: e.clientX, cy: e.clientY }; });
   canvas.addEventListener('pointerleave', () => { s.mouse = null; });

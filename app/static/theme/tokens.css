@@ -28,6 +28,7 @@
 
   /* meaning colors: one meaning, one color */
   --money:#e6b450; --food:#e3a45a; --love:#f28b82; --school:#8ab4f8; --work:#81c995;
+  --gene:#9b87c9;          /* the Genes topic: a soft violet, kept apart from --fam-4 (people only) */
   --happy-1:#8ab4f8; --happy-2:#a6c8f0; --happy-3:#f2d48a; --happy-4:#fbbc6a; --happy-5:#f28b82;
 
   /* time of day, lights and particles (explored in design/playground.html) */

@@ -62,13 +62,15 @@ is wrong.
 | love, couples | `--love` | `#f28b82` | hearts, marriage rings |
 | school, skill | `--school` | `#8ab4f8` | books, diplomas |
 | work, effort | `--work` | `#81c995` | tools, fields |
+| genes | `--gene` | `#9b87c9` | gene threads, the Genes topic |
 | death, age | `--stone-shade` | `#9c9488` | graves |
 | happiness | `--happy-1` … `--happy-5` | `#8ab4f8` `#a6c8f0` `#f2d48a` `#fbbc6a` `#f28b82` | strands and pegs colored by H, sad → happy |
 
 ### 2.4b Topics
 A topic colours the sign post of its huts, the edge of its sheets and its chips:
 Money `--money` · Body `--food` · Mind `--happy-4` · Family `--love` · Learning `--school` ·
-Genes `--gene` (to add; a soft violet).
+Genes `--gene` (`#9b87c9`, a soft violet kept clearly apart from `--fam-4`, which is for people).
+`toy.topicColor(topic)` returns the colour of a topic in canvas code.
 
 ### 2.5 Families
 Eight peg colors, `--fam-1` … `--fam-8`: `#f28b82 #fbbc6a #8ab4f8 #c58af9 #81c995 #f6aea9 #78d9ec #e6c36a`.
