@@ -111,6 +111,52 @@
   </section>
 
   <section>
+    <h2>The page <small>base.css · LAYOUT.md §3</small></h2>
+    <p class="why">Every chapter is this skeleton. Click the signs (the climber climbs to the one you choose; "The people" makes the time bar slim), click the island to open a sheet, and walk into the room. Standard controls stay standard: a sign is a button, the time bar a slider.</p>
+    <div class="shell" id="skel">
+      <aside class="branchmenu">
+        <canvas class="branch" id="skbranch"></canvas><div class="trunk"></div>
+        <div class="signs" id="sksigns">
+          <button class="sign on" data-i="0"><small>Cover</small><b>The story so far</b><i>year 300 · 2 140 alive</i></button>
+          <button class="sign" data-i="1"><small>Chapter 1</small><b>The rules</b><i>17 notions</i></button>
+          <button class="sign" data-i="2"><small>Chapter 2</small><b>A new world</b><i>4 worlds</i></button>
+          <button class="sign" data-i="3"><small>Chapter 3</small><b>The years</b><i>300 years</i></button>
+          <button class="sign" data-i="4"><small>Chapter 4</small><b>The people</b><i>8 families to follow</i></button>
+          <button class="sign" data-i="5"><small>Chapter 5</small><b>The findings</b><i>2 supported</i></button>
+          <button class="sign" data-i="6"><small>Chapter 6</small><b>The next bet</b><i>1 open bet</i></button>
+          <button class="sign bench" data-i="7"><small>Outside the story</small><b>My workbench</b><i>no chart yet</i></button>
+        </div>
+        <div class="foot">
+          <div class="findwrap"><input class="find" id="skfind" placeholder="Find a rule, a person, a place"><div class="results hide" id="skresults"></div></div>
+          <span class="chip-world">default · seed 42 ▾</span>
+        </div>
+      </aside>
+      <main>
+        <div class="stagewrap" id="skwrap">
+          <div class="stage"><canvas id="skstage"></canvas></div>
+          <div class="cap2" id="skcap"><button class="mini" id="skq">?</button><small id="sknum">Cover</small><h2 id="sktitle">The story so far</h2><p class="ctxline">World default · seed 42 · year <span id="skyear">180</span></p><p>Where were you?</p><p class="do">Click the island to open a sheet.</p></div>
+          <div class="timecard" id="sktime"><div class="say">Year <b id="sksay">180</b> · 1 980 people</div><input type="range" id="skrange" min="0" max="300" value="180"><div class="barrow" id="skbar"><label>Compare with <select><option>nothing</option><option>τ = 0.3</option></select></label><label><input type="checkbox"> show the seeds</label></div></div>
+          <div class="sheetbox topic-money" id="sksheet"><button class="mini x" id="skclose">Close</button>
+            <div class="section-title">Money · a sheet</div><div class="title">The richest house</div>
+            <p class="claim">The top tenth holds a quarter of all wealth.</p>
+            <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict">not testable yet</span></p>
+            <div class="chips"><button class="chip on">Everyone</button><button class="chip">Rich and poor</button><span class="chip topic-genes"><i></i>Genes</span></div>
+            <p><button class="pill" id="skwalk">Walk in</button> <button class="mini">Pin to my workbench</button></p>
+          </div>
+          <div class="inside room" id="skroom">
+            <div class="inhead"><button class="pill" id="skback">← Back to the island</button><div><small>A rule's room</small><div class="title">Mortality</div></div></div>
+            <div class="doors"><span>Fed by</span><button class="door">Hunger<br><small>A3</small></button><span class="sp"></span><span>Feeds</span><button class="door">Births<br><small>A12</small></button></div>
+            <div class="roomgrid"><div><div class="bb" id="skbb"></div><div class="readout">Point at a term on the blackboard.</div></div>
+              <div><p>A room fills the stage after a zoom from the object you clicked. It scrolls when it is taller than the stage.</p><p class="note">Invented equation layout; the real rooms are generated from the notion registry (M3).</p></div></div>
+          </div>
+        </div>
+        <div class="nextrow"><p>Start where every world starts: with its rules.</p><button class="pill" id="sknext">Chapter 1 · The rules →</button></div>
+      </main>
+    </div>
+    <p class="note">Components: <code>.shell</code> <code>.branchmenu</code> <code>.signs</code> <code>.sign</code> (<code>.on</code>, <code>.bench</code>) <code>canvas.climber</code> <code>.findwrap</code> <code>.find</code> <code>.results</code> <code>.stagewrap</code> <code>.cap2</code> (<code>.small</code>) <code>.timecard</code> (<code>.slim</code>) <code>.barrow</code> <code>.sheetbox</code> (<code>.open</code>, <code>.topic-*</code>) <code>.inside</code> (<code>.room</code>) <code>.inhead</code> <code>.roomgrid</code> <code>.doors</code> <code>.door</code> <code>.bb</code> <code>.verdict</code> <code>.chips</code> <code>.nextrow</code> <code>.hide</code>. Drawn by <code>toy.branch</code> and <code>toy.climber</code>.</p>
+  </section>
+
+  <section>
     <h2>God's hand <small>toy.js · DESIGN.md §7</small></h2>
     <p class="why">Every page uses at least one of these. Try them: everything settles back when the mouse leaves.</p>
 
@@ -209,6 +255,44 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
     for (const o of things) if (m && Math.hypot(m.x - o.x, (m.y - o.y) * 1.6) < o.r) hov = o;
     things.sort((a, b) => a.y - b.y).forEach(o => { if (o === hov) toy.ring(c, o.x, o.y + 1, o.r + 1); o.draw(); });
     toy.tip(objTip, m, hov ? hov.tipHtml : null);
+  }});
+}
+
+/* the page skeleton */
+{
+  const $ = id => document.getElementById(id);
+  const CH = [['Cover', 'The story so far'], ['Chapter 1', 'The rules'], ['Chapter 2', 'A new world'], ['Chapter 3', 'The years'],
+    ['Chapter 4', 'The people'], ['Chapter 5', 'The findings'], ['Chapter 6', 'The next bet'], ['Outside the story', 'My workbench']];
+  const seen = new Set([0]);
+  toy.branch($('skbranch')); toy.climber($('sksigns'));
+  const go = i => {
+    document.querySelectorAll('#sksigns .sign').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    $('sknum').textContent = CH[i][0]; $('sktitle').textContent = CH[i][1];
+    $('skcap').classList.toggle('small', seen.has(i)); seen.add(i);
+    $('sktime').classList.toggle('slim', i === 4); $('skbar').classList.toggle('hide', i !== 3);
+    const n = (i + 1) % 7; $('sknext').textContent = `${CH[n][0]} · ${CH[n][1]} →`;
+  };
+  document.querySelectorAll('#sksigns .sign').forEach(b => b.onclick = () => go(+b.dataset.i));
+  $('sknext').onclick = () => go((+document.querySelector('#sksigns .sign.on').dataset.i + 1) % 7);
+  $('skq').onclick = () => $('skcap').classList.toggle('small');
+  $('skrange').oninput = e => { $('sksay').textContent = $('skyear').textContent = e.target.value; };
+  const open = () => { $('sksheet').classList.add('open'); $('skwrap').classList.add('has-sheet'); };
+  const close = () => { $('sksheet').classList.remove('open'); $('skwrap').classList.remove('has-sheet'); };
+  $('skclose').onclick = close;
+  $('skwalk').onclick = () => { $('skroom').style.setProperty('--zx', '62%'); $('skroom').style.setProperty('--zy', '48%'); $('skroom').classList.add('open'); };
+  $('skback').onclick = () => $('skroom').classList.remove('open');
+  $('skbb').innerHTML = '<span data-t="mu">μ(a)</span> = <span class="term" data-t="aG">a<sub>G</sub></span> · e<sup><span class="term" data-t="bG">b<sub>G</sub></span> a</sup>';
+  $('skbb').querySelectorAll('.term').forEach(e => { e.onmouseenter = () => e.classList.add('hot'); e.onmouseleave = () => e.classList.remove('hot'); });
+  const items = ['Mortality · a rule', 'The bakery · a place', 'Rosa Lind · a person'];
+  $('skfind').oninput = e => { const q = e.target.value.trim().toLowerCase(), r = $('skresults');
+    r.innerHTML = items.filter(x => q && x.toLowerCase().includes(q)).map(x => `<button class="row">${x.split(' · ')[0]} <small>${x.split(' · ')[1]}</small></button>`).join('');
+    r.classList.toggle('hide', !r.innerHTML); };
+  toy.stage($('skstage'), { onClick() { open(); }, onFrame(s) {
+    const c = s.ctx; toy.sea(c, 320, 200, s.t);
+    const top = toy.island(c, 170, 104 + toy.bob(s.t), 96, { side: 9, ring: s.mouse && toy.inEllipse(s.mouse, 170, 104, 96, 53) ? 'hover' : null });
+    toy.house(c, top.cx - 30, top.cy - 6, 2); toy.house(c, top.cx + 4, top.cy - 14, 1); toy.house(c, top.cx + 30, top.cy + 4, 0);
+    toy.tree(c, top.cx - 50, top.cy + 8, 1.1, toy.bob(s.t, 1, 0.3, 3)); toy.tree(c, top.cx + 54, top.cy - 6, 1, toy.bob(s.t, 2, 0.3, 3));
+    for (let k = 0; k < 6; k++) toy.peg(c, top.cx - 24 + k * 9, top.cy + 20 + (k % 2) * 3, { fam: k, sex: k % 2, k: 1.2 });
   }});
 }
 

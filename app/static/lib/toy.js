@@ -321,3 +321,43 @@ export function tip(el, mouse, html) {
   el.style.display = 'block'; el.style.left = mouse.cx + 16 + 'px'; el.style.top = mouse.cy + 12 + 'px';
   if (el.innerHTML !== html) el.innerHTML = html;
 }
+
+/* ---------------- the branch menu (LAYOUT.md §3.1) ---------------- */
+/** The branch the chapter signs hang from: trunk, branch and leaves that sway a little. canvas.branch, 100 x 42. */
+export function branch(canvas) {
+  return stage(canvas, { w: 100, h: 42, onFrame(s) {
+    const c = s.ctx, t = tokens(); c.clearRect(0, 0, 100, 42); c.lineCap = 'round';
+    c.strokeStyle = t.woodDark; c.lineWidth = 7.4; c.beginPath(); c.moveTo(3.6, 44); c.quadraticCurveTo(3, 26, 12, 20); c.stroke();
+    c.strokeStyle = t.trunk; c.lineWidth = 6.5; c.beginPath(); c.moveTo(3.2, 44); c.quadraticCurveTo(3, 26, 12, 20); c.stroke();
+    c.lineWidth = 3.4; c.beginPath(); c.moveTo(8, 23); c.quadraticCurveTo(50, 27, 96, 21); c.stroke();
+    c.strokeStyle = t.woodDark; c.lineWidth = 0.8; c.beginPath(); c.moveTo(20, 24.6); c.quadraticCurveTo(55, 28.6, 94, 22.6); c.stroke();
+    [[14, 11, 9], [30, 8, 8], [5, 6, 7], [48, 15, 6], [92, 15, 5], [72, 17, 5]].forEach(([x, y, r], i) => {
+      const sw = bob(s.t, i, 0.5, 5);
+      ellipse(c, x + sw, y, r, r * 0.8, t.leaf); ellipse(c, x - r * 0.25 + sw, y - r * 0.25, r * 0.55, r * 0.45, t.leafLight); });
+  } });
+}
+
+/**
+ * The climber: a peg that sits on the active sign (.sign.on) of a .signs list and climbs the rope
+ * to the next one when the page changes; the farther, the longer the climb (at most 1.6 s).
+ * Returns the canvas. Watches the class attribute of the signs, so the page only sets .on.
+ */
+export function climber(signsEl, fam = 6) {
+  const cv = document.createElement('canvas'); cv.className = 'climber'; cv.setAttribute('aria-hidden', 'true'); signsEl.append(cv);
+  let seat = null, climbing = 0;
+  const s = stage(cv, { w: 13, h: 20, onFrame(s, dt) {
+    const c = s.ctx, t = tokens(); c.clearRect(0, 0, 13, 20); climbing = Math.max(0, climbing - dt);
+    const sway = climbing ? Math.sin(s.t * 14) * 1.1 : 0, l = climbing ? hop(s.t * 1.3, 0, 1.6) : bob(s.t, 0, 0.35, 3);
+    if (climbing) { c.strokeStyle = t.woodDark; c.lineWidth = 0.6; c.beginPath(); c.moveTo(6.5 + sway, 7 - l); c.lineTo(6.5, 0); c.stroke(); }
+    peg(c, 6.5 + sway, 19.4, { fam, k: 1.9, lift: l });
+  } });
+  const place = () => {
+    const on = signsEl.querySelector('.sign.on'); if (!on) { cv.style.display = 'none'; return; }
+    cv.style.display = ''; const top = on.offsetTop - 42; if (top === seat) return;
+    const dur = seat == null || s.reduced ? 0 : Math.min(1.6, 0.35 + Math.abs(top - seat) / 260);
+    seat = top; climbing = dur; cv.style.transitionDuration = dur + 's'; cv.style.top = top + 'px';
+  };
+  new MutationObserver(place).observe(signsEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  new ResizeObserver(place).observe(signsEl); place();
+  return cv;
+}

@@ -52,3 +52,121 @@ button{font:inherit;cursor:pointer;color:inherit}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:var(--r-pill);background:var(--wall-shade)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--wood-light),var(--wood));box-shadow:0 3px 0 var(--wood-dark)}
 input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--wood-light),var(--wood));box-shadow:0 3px 0 var(--wood-dark)}
+
+/* ===================== the decided layout (LAYOUT.md §3, D-018) ===================== */
+.hide{display:none!important}
+
+/* page skeleton: the branch menu on the left, the stage on the right; menu above under 1000px */
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.shell{grid-template-columns:1fr}}
+
+/* the branch menu: chapter signs hanging from a branch (toy.branch draws the branch) */
+.branchmenu{position:sticky;top:var(--sp-3)}
+.branchmenu canvas.branch{display:block;width:100%;aspect-ratio:100/42;margin-bottom:-8px}
+.branchmenu .trunk{position:absolute;left:0;top:52px;bottom:0;width:14px;border-radius:0 0 var(--r-tag) var(--r-tag);background:linear-gradient(90deg,var(--trunk) 55%,var(--wood-dark) 55%)}
+.branchmenu .foot{margin:var(--sp-5) 0 0 34px;display:flex;flex-direction:column;gap:var(--sp-2);align-items:flex-start}
+.signs{position:relative;margin-left:34px;display:flex;flex-direction:column;gap:12px;transform-origin:50% -24px;animation:sway 7s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-.7deg)}50%{transform:rotate(.7deg)}}
+.sign{position:relative;border:0;border-radius:var(--r-row);background:var(--wood-light);box-shadow:0 4px 0 var(--wood);padding:6px 12px;text-align:left;color:var(--ink);line-height:1.2;transition:transform var(--t-hover) var(--ease-wood)}
+.sign::before,.sign::after{content:"";position:absolute;top:-12px;height:12px;border-left:2px solid var(--wood-dark)}
+.sign::before{left:22px}.sign::after{right:22px}
+.sign:first-child::before,.sign:first-child::after{top:-26px;height:26px}
+.sign small{display:block;font-size:var(--fs-xs);color:var(--ink-soft)}
+.sign b{font-weight:600}
+.sign i{display:block;font-style:normal;font-size:var(--fs-xs);color:var(--ink-soft)}
+.sign:hover{transform:translateY(2px) rotate(1.2deg)}
+.sign.on{background:var(--coral);box-shadow:0 4px 0 var(--coral-lip)}
+.sign.on small,.sign.on b,.sign.on i{color:var(--on-accent)}
+.sign.bench{margin-top:var(--sp-5);background:var(--card)}
+.sign.bench::before,.sign.bench::after{top:-32px;height:32px}
+canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;pointer-events:none;z-index:2;transition:top 0s cubic-bezier(.45,.05,.35,1)}
+@media (max-width:1000px){.branchmenu{position:static}.signs{flex-direction:row;flex-wrap:wrap;animation:none}.sign::before,.sign::after,canvas.climber,.branchmenu .trunk{display:none}}
+
+/* search box and its results; the job indicator (toy.carrier draws the peg) */
+.findwrap{position:relative;width:100%}
+.find{width:100%;border:0;border-radius:var(--r-pill);background:var(--card);box-shadow:inset 0 2px 0 var(--lip);padding:7px 14px;font:inherit;font-size:var(--fs-sm);color:var(--ink)}
+.results{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:6;background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md),var(--drop);padding:6px}
+.results .row{width:100%;border:0;text-align:left;margin-bottom:4px;font-size:var(--fs-sm);cursor:pointer}
+.results .row small{color:var(--ink-muted)}
+.jobs{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--ink-soft);border:0;background:none}
+.jobs canvas{width:44px;height:26px}
+
+/* the stage and what floats on it */
+.stagewrap{position:relative;border-radius:var(--r-stage);overflow:hidden;box-shadow:var(--lip-lg),var(--drop);background:var(--sea-top)}
+.stagewrap .stage{border-radius:0;box-shadow:none}
+.stagewrap.in{min-height:min(680px,calc(100vh - 30px))}
+
+/* caption: chapter, title, world · seed · year, question, what to do; .small after the first visit */
+.cap2{position:absolute;left:var(--sp-4);top:var(--sp-4);max-width:300px;background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:10px 14px;pointer-events:none}
+.cap2 small{font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+.cap2 h2{font-size:var(--fs-xl);font-weight:600;line-height:1.1}
+.cap2 p{font-size:var(--fs-sm);color:var(--ink-soft);margin-top:2px}
+.cap2 p.ctxline{color:var(--sea-deep);font-weight:600}
+.cap2 p.do{color:var(--ink);margin-top:6px}
+.cap2 button{pointer-events:auto;float:right;margin-left:8px}
+.cap2.small p:not(.ctxline){display:none}
+.cap2.small h2{font-size:var(--fs-md)}
+.stagewrap.has-sheet .cap2 p:not(.ctxline){display:none}
+
+/* time bar: a normal slider with its rider and a live sentence; .slim = the strip of The people */
+.timecard{position:absolute;left:var(--sp-4);bottom:var(--sp-4);width:min(52%,500px);background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:4px 14px 12px}
+.timecard .say{font-size:var(--fs-sm);color:var(--ink-soft);margin-bottom:2px}
+.timecard .say b{color:var(--ink);font-size:var(--fs-md);font-variant-numeric:tabular-nums}
+.barrow{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-top:10px;font-size:var(--fs-xs);color:var(--ink-soft)}
+.barrow select,.selrow select{font:inherit;color:var(--ink);border:0;border-radius:var(--r-row);background:var(--card-2);box-shadow:inset 0 2px 0 var(--lip);padding:3px 6px}
+.barrow input[type=checkbox]{accent-color:var(--sky);vertical-align:-2px}
+.timecard.slim{display:grid;grid-template-columns:auto 190px minmax(0,1fr);gap:var(--sp-4);align-items:center;width:auto;right:var(--sp-4);padding:4px 14px 8px}
+.timecard.slim .say{margin:0;white-space:nowrap}
+.timecard.slim .barrow{margin-top:0}
+.stagewrap.has-sheet .timecard.slim{right:404px}
+canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
+@media (max-width:1000px){.timecard,.timecard.slim{position:static;width:auto;grid-template-columns:1fr;border-radius:0}}
+
+/* sheet: slides in from the right; its edge has the topic colour (set --edge, or a .topic-* class) */
+.sheetbox{position:absolute;top:var(--sp-3);right:var(--sp-3);bottom:var(--sp-3);width:380px;overflow:auto;background:var(--card);border-radius:var(--r-panel);border-left:6px solid var(--edge,var(--card));box-shadow:var(--lip-lg),var(--drop);padding:var(--sp-4);transform:translateX(115%);transition:transform var(--t-change) var(--ease-wood)}
+.sheetbox.wide{width:480px}
+.sheetbox.open{transform:none}
+.sheetbox .x{float:right}
+.sheetbox p{color:var(--ink-soft);font-size:14px;margin:6px 0}
+.sheetbox p.claim{color:var(--ink);font-size:var(--fs-md);font-weight:500;line-height:1.3}
+@media (max-width:1000px){.sheetbox,.sheetbox.wide{position:static;width:auto;transform:none;display:none;border-radius:0}.sheetbox.open{display:block}}
+.topic-money{--edge:var(--money)}.topic-body{--edge:var(--food)}.topic-mind{--edge:var(--happy-4)}
+.topic-family{--edge:var(--love)}.topic-learning{--edge:var(--school)}.topic-genes{--edge:var(--gene)}
+
+/* room: the inside of an object, zoomed into from where it was clicked (set --zx, --zy) */
+.inside{position:absolute;inset:0;z-index:3;overflow:auto;padding:var(--sp-4) var(--sp-5);background:var(--paper);opacity:0;pointer-events:none;transform-origin:var(--zx,50%) var(--zy,50%);transition:opacity var(--t-hover) ease-out}
+.inside.open{opacity:1;pointer-events:auto;animation:zoomin var(--t-change) ease-out}
+@keyframes zoomin{from{transform:scale(.3);opacity:0}}
+.inside.room{background:linear-gradient(180deg,var(--wall) 0,var(--wall) 82%,var(--wood-light) 82%)}
+.inside p{font-size:14px;color:var(--ink-soft);margin:6px 0}
+.inhead{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-3)}
+.inhead small{display:block;font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+.roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.roomgrid{grid-template-columns:1fr}}
+
+/* doors of a room: "Fed by" and "Feeds" lead to the neighbouring rooms */
+.doors{display:flex;align-items:flex-end;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-soft)}
+.doors .sp{flex:1}
+.door{border:0;background:var(--wood);color:var(--on-accent);font-weight:600;font-size:var(--fs-sm);padding:10px 12px 6px;border-radius:var(--r-row) var(--r-row) 0 0;box-shadow:inset -5px 0 0 var(--wood-dark);transition:transform var(--t-hover) var(--ease-wood)}
+.door small{font-weight:400}
+.door:hover{transform:translateY(-3px)}
+
+/* the blackboard: the equation (KaTeX), terms you can point at, the teacher (toy.teacher) below */
+.bb{position:relative;background:var(--ink);border:6px solid var(--wood);border-radius:var(--r-card);padding:22px 10px 76px;color:var(--card);text-align:center;font-size:1.3em;margin-bottom:var(--sp-3)}
+.bb canvas.teacher{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bb .term{border-bottom:2px dotted var(--money);cursor:help;padding:0 1px}
+.bb .term.hot,.bb .term.hot *{color:var(--money)}
+
+/* a finding's verdict: colour and word (colour is never the only code) */
+.verdict{display:inline-block;border-radius:var(--r-tag);padding:1px 9px;font-size:var(--fs-xs);font-weight:600;background:var(--card-2);color:var(--ink-soft)}
+.verdict.ok{background:var(--work);color:var(--ink)}
+.verdict.no{background:var(--danger-wash);color:var(--danger)}
+
+/* a row of chips (Show me, follow a gene); a chip with a topic dot */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp-2) 0}
+.chips .chip,.barrow .chip{cursor:pointer}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--edge,var(--lip))}
+
+/* under the stage: one sentence that leads to the next chapter, one pill */
+.nextrow{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-4);background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-md);padding:var(--sp-3) var(--sp-4)}
+.nextrow p{flex:1;color:var(--ink-soft)}
