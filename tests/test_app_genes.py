@@ -230,3 +230,13 @@ def test_the_digest_writes_its_insights(tmp_path):
     assert cards and all(set(c) == set(CARD_KEYS) for c in cards)
     doc = json.loads((path / "digest" / "insights.json").read_text(encoding="utf-8"))
     assert doc["detectors"] == {"gene_selection": 1, "winners": 1}
+
+
+def test_report_has_no_evolution_section():
+    """M5 retires the report's evolution figure: the app's Gene fate room shows it now."""
+    import report
+    import evolution
+    assert not hasattr(report, "fig_evolution")
+    assert not any("volution" in title for title, _ in report.SECTIONS)
+    assert not hasattr(evolution, "plot")
+    assert callable(evolution.generations) and callable(evolution.price)

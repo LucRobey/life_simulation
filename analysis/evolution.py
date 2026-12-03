@@ -11,8 +11,8 @@ For each generation (parents born in a window of `gen_years` years who reached 1
   N_e = N · E[copies]² / Var[copies]  (haploid Wright–Fisher with variable offspring numbers).
   A |z-score| above ~3 means real selection, not chance.
 
-Usage: python analysis/evolution.py runs/<run> [--gen-years 30] [--burn 0]
-Writes runs/<run>/report/evolution.png and prints a table.
+Usage: python analysis/evolution.py runs/<run> [--gen-years 30] [--burn 0]   prints a table.
+The app shows all of this (The findings, P1 Gene fate) from the digest (analysis/selection.py).
 """
 from __future__ import annotations
 
@@ -24,10 +24,6 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from load import Run  # noqa: E402
-
-import matplotlib  # noqa: E402
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
 TRAIT_GENES = list("IDAWPCG")
 LOVE_GENES = ["b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta"]
@@ -134,56 +130,6 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | Non
     return rows, G, births
 
 
-def plot(run_path, G, births, rows, out, genes=None):
-    genes = genes or TRAIT_GENES
-    ids = np.array(list(G.keys()))
-    by = np.array([births.get(i, np.nan) for i in ids])
-    Z = np.array([G[i] for i in ids])
-    ok = np.isfinite(by)
-    by, Z = by[ok], Z[ok]
-    bins = np.arange(np.floor(by.min() / 10) * 10, by.max() + 10, 10)
-    mid = 0.5 * (bins[:-1] + bins[1:])
-    ncol = 4
-    nrow = int(np.ceil((len(genes) + 1) / ncol))
-    fig, axes = plt.subplots(nrow, ncol, figsize=(15, 3.25 * nrow), sharex=True)
-    for ax in axes.ravel()[len(genes):]:
-        ax.axis("off")
-    for ax, (j, g) in zip(axes.ravel(), enumerate(genes)):
-        m, se, v = [], [], []
-        for a, b in zip(bins[:-1], bins[1:]):
-            s = (by >= a) & (by < b)
-            if s.sum() >= 20:
-                m.append(Z[s, j].mean())
-                se.append(Z[s, j].std() / np.sqrt(s.sum()))
-                v.append(Z[s, j].var())
-            else:
-                m.append(np.nan)
-                se.append(np.nan)
-                v.append(np.nan)
-        m, se = np.array(m), np.array(se)
-        ax.fill_between(mid, m - 2 * se, m + 2 * se, color="#c9c4f2")
-        ax.plot(mid, m, color="#5b4fd6", lw=2, label="moyenne du gène")
-        ax2 = ax.twinx()
-        ax2.plot(mid, v, color="#d9822b", lw=1.2, ls="--", label="variance")
-        ax2.set_ylim(0, 2)
-        ax.axhline(0, color="#bbb", lw=0.8)
-        lim = max(0.6, float(np.nanmax(np.abs(m) + 2 * se)) * 1.1 if np.isfinite(m).any() else 0.6)
-        ax.set_ylim(-lim, lim)
-        ax.set_title(f"{g} — {NAMES[g]}", loc="left", fontsize=9, fontweight="bold")
-        ax.spines["top"].set_visible(False)
-    ax = axes.ravel()[len(genes)]
-    ax.axis("off")
-    ax.text(0, 0.85, "Gène moyen par décennie de naissance\n(bande = ±2 erreurs standard)", fontsize=10)
-    ax.text(0, 0.55, "violet : moyenne (axe gauche)\norange pointillé : variance (axe droit)", fontsize=9)
-    ax.text(0, 0.25, "Sans sélection, la moyenne erre au hasard\n(dérive) et la variance reste ≈ stable.", fontsize=9)
-    for a in axes[-1]:
-        a.set_xlabel("année de naissance")
-    fig.suptitle("Évolution du génome", x=0.01, ha="left", fontweight="bold")
-    fig.tight_layout()
-    fig.savefig(out, dpi=110)
-    plt.close(fig)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
@@ -191,7 +137,7 @@ def main():
     ap.add_argument("--burn", type=float, default=0)
     a = ap.parse_args()
     r = Run(a.run)
-    rows, G, births = generations(r, a.gen_years, a.burn)
+    rows, _, _ = generations(r, a.gen_years, a.burn)
     for res in rows:
         print(f"\nGeneration born {res['from']:.0f}–{res['to']:.0f}: n = {res['n']}, mean surviving children w̄ = {res['wbar']:.2f}, "
               f"Var(w) = {res['var_w']:.2f}, N_e ≈ {res['Ne']:.0f}")
@@ -201,10 +147,6 @@ def main():
             flag = "  <-- selected" if abs(x["z"]) > 3 else ""
             print(f"  {g:9s} {x['mean']:+.3f}  {x['V']:.3f}   {x['selection']:+.4f}    {x['transmission']:+.4f}     {x['total']:+.4f}"
                   f"     {x['sd_drift']:.4f}   {x['z']:+5.1f}   {x['gradient']:+.3f}{flag}")
-    out = Path(a.run) / "report"
-    out.mkdir(parents=True, exist_ok=True)
-    plot(a.run, G, births, rows, out / "evolution.png", genes_in(r))
-    print(f"\nwrote {out / 'evolution.png'}")
 
 
 if __name__ == "__main__":
