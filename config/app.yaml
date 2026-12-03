@@ -18,6 +18,15 @@ summary:
 digest:
   quantiles: [0.1, 0.5, 0.9]   # per-year quantiles of every yearly column
   wealth_groups: 5        # wealth fifths: within-year rank of money_pc + K_pc
+  gen_years: 30           # genes (MODEL C1.1): a generation = parents born in a window of this many years
+  min_cohort: 50          # a generation (or the C5.5 population) needs this many people to count
+  winners_top: 0.1        # winners of a criterion (MODEL C5.5) = the top share of this size
+  winners_same: 0.5       # C5.5 refuted if this share of the most-descendant people are also among the happiest
+  tie_seed: 0             # seed that breaks ties at the winners' cut
+  z_flag: 3               # a gene is flagged as selected when |pooled Z| >= z_flag
+  breed_seed: 7           # breeding bench (Z2): the same parents always give the same children
+  breed_n: 400            # children drawn per couple on the breeding bench
+  breed_bins: 24          # bars of each gene's histogram on the breeding bench
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)
