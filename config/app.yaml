@@ -1,0 +1,24 @@
+# Life Sim app settings (docs/APP.md 3). Mirrored in docs/PARAMETERS.md, Part C.
+# These never enter the model: they only change how the app reads and shows runs.
+
+server:
+  port: 8766              # python -m app serves http://127.0.0.1:<port>
+  open_runs: 3            # full runs kept in memory (least recently used is dropped)
+jobs:
+  max_workers: 8          # runs computed in parallel, one process each
+summary:
+  burn_share: 0.4         # burn-in = min(burn_years_max, burn_share * years)
+  burn_years_max: 100
+  mobility_min_pairs: 50  # below this many parent-child pairs, mobility numbers are null
+  adult_age: 18           # adults: age >= adult_age (happiness, lambda, food share)
+  retire_age: 65          # workers: adult_age <= age < retire_age (effort)
+  hunger_threshold: 0.5   # a person-year is "hungry" when hunger_mean is above this
+  unhappy_threshold: 0.5  # share_H_below_half: adult person-years with H_mean below this
+  edu_age: 25             # edu_share counts adults of this age and over
+digest:
+  quantiles: [0.1, 0.5, 0.9]   # per-year quantiles of every yearly column
+  wealth_groups: 5        # wealth fifths: within-year rank of money_pc + K_pc
+catalog:
+  max_knobs: 2            # an experiment varies at most this many parameters
+gazette:
+  years_per_issue: 10

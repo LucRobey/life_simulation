@@ -138,3 +138,19 @@ Drawn independently ~ Beta(2,2) for founders (bell-shaped on [0,1]).
 | Name | Value |
 |---|---|
 | γ_min, γ_max | 0.90, 0.995 (per year) |
+
+# Part C — app settings (`config/app.yaml`, docs/APP.md)
+
+These never enter the model: they only change how the app reads, summarises and shows runs.
+
+| Section | Name | Value | Meaning |
+|---|---|---|---|
+| server | port, open_runs | 8766, 3 | local port (127.0.0.1 only); full runs kept in memory |
+| jobs | max_workers | 8 | runs computed in parallel |
+| summary | burn_share, burn_years_max | 0.4, 100 | burn-in = min(burn_years_max, burn_share × years); summaries use the years after it |
+| summary | mobility_min_pairs | 50 | fewer parent–child pairs → mobility numbers are null |
+| summary | adult_age, retire_age | 18, 65 | adults (age ≥ 18) for happiness, λ and food share; workers (18 ≤ age < 65) for effort |
+| summary | hunger_threshold, unhappy_threshold, edu_age | 0.5, 0.5, 25 | a hungry person-year; an unhappy adult person-year; age from which edu_share counts |
+| digest | quantiles, wealth_groups | 0.1/0.5/0.9, 5 | per-year quantiles of every yearly column; wealth fifths (rank of money + possessions) |
+| catalog | max_knobs | 2 | an experiment varies at most this many parameters |
+| gazette | years_per_issue | 10 | years per front page |
