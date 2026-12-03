@@ -1,0 +1,214 @@
+"""What the server tells the island (docs/APP.md 8.6): the chapters and their scenes.
+
+The server says what exists and what it means; the page decides how it stands and moves.
+A scene is {context, status, legend, objects, lists}. Every object carries its own tooltip and
+sheet (title, one sentence, rows of numbers), so the page never computes or words a number.
+
+Milestone M2: the chapters (config/chapters.yaml), the cover (the current run's village in a
+year, from summary + digest only) and the "being built" scene of the chapters not built yet.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pyarrow.parquet as pq
+import yaml
+
+from . import ROOT
+
+CHAPTERS_FILE = ROOT / "config" / "chapters.yaml"
+FIFTHS = ["the poorest fifth", "the second fifth", "the middle fifth", "the fourth fifth", "the richest fifth"]
+SIZES = ["hut", "house", "manor"]
+
+
+def load_chapters(path=CHAPTERS_FILE) -> list[dict]:
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["chapters"]
+
+
+# ---------------------------------------------------------------- formatting (plain English)
+def n_(v) -> str:
+    """An integer with a thin space between thousands: 1 609."""
+    return f"{int(round(v)):,}".replace(",", " ")
+
+
+def x_(v, digits=2) -> str:
+    if v is None or not np.isfinite(v):
+        return "–"
+    return n_(v) if abs(v) >= 100 else f"{v:.{digits}f}"
+
+
+def plural(k, word, many=None) -> str:
+    return f"{n_(k)} {word if k == 1 else (many or word + 's')}"
+
+
+# ---------------------------------------------------------------- reading the digest
+def _quantiles(run_dir, year=None, columns=None, group=None):
+    path = Path(run_dir) / "digest" / "yearly_quantiles.parquet"
+    f = []
+    if year is not None:
+        f.append(("year", "=", int(year)))
+    if group is not None:
+        f.append(("group", "=", group))
+    if columns is not None:
+        f.append(("column", "in", list(columns)))
+    t = pq.read_table(path, filters=f or None)
+    return {c: t.column(c).to_numpy(zero_copy_only=False) for c in t.column_names}
+
+
+def digest_years(run_dir) -> np.ndarray:
+    """The years of the digest (one yearly snapshot each)."""
+    q = _quantiles(run_dir, columns=["age"], group="all")
+    return np.unique(q["year"]).astype(int)
+
+
+def has_digest(run_dir) -> bool:
+    return (Path(run_dir) / "digest" / "yearly_quantiles.parquet").exists()
+
+
+def pick_year(years: np.ndarray, year) -> int:
+    """The asked year if the digest has it, else the nearest one; no year = the last."""
+    if year is None or year == "":
+        return int(years[-1])
+    y = int(float(year))
+    return int(years[np.argmin(np.abs(years - y))])
+
+
+def village(run_dir, year: int, settings: dict) -> dict:
+    """The numbers of the cover for one year: population, wealth and happiness by fifth, deaths."""
+    import digest  # analysis/digest.py
+    k = int(settings["digest"]["wealth_groups"])
+    q = _quantiles(run_dir, year=year, columns=["age", "money_pc", "K_pc", "H_mean"])
+
+    def get(col, group, field="mean"):
+        m = (q["column"] == col) & (q["group"] == group)
+        return float(q[field][m][0]) if m.any() else 0.0
+
+    pop = int(get("age", "all", "n"))
+    fifths = []
+    for g in range(1, k + 1):
+        name = f"wealth_{g}"
+        fifths.append({"group": g, "n": int(get("age", name, "n")),
+                       "wealth": get("money_pc", name) + get("K_pc", name),
+                       "H": get("H_mean", name)})
+    total = sum(f["n"] * f["wealth"] for f in fifths)
+    for f in fifths:
+        f["share"] = f["n"] * f["wealth"] / total if total > 0 else float("nan")
+    s = settings["scene"]
+    span = int(s["grave_years"])
+    t = digest.read_totals(run_dir)
+    win = (t["year"] > year - span) & (t["year"] <= year)
+    return {"year": year, "pop": pop, "fifths": fifths,
+            "wealth": get("money_pc", "all") + get("K_pc", "all"), "H": get("H_mean", "all"),
+            "deaths": int(t["deaths"][win].sum()), "starved": int(t["deaths_starvation"][win].sum()),
+            "births": int(t["births"][win].sum()), "span": span,
+            "first_year": int(max(t["year"][win].min(), year - span + 1)) if win.any() else year}
+
+
+# ---------------------------------------------------------------- scenes
+def context(run: dict | None, world: dict | None, year) -> dict:
+    if not run:
+        return {"world": None, "run": None, "seed": None, "year": None, "years": None}
+    return {"world": world["label"] if world else run.get("world"), "run": run["id"],
+            "seed": run.get("seed"), "year": year, "years": run.get("years")}
+
+
+def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
+    years = digest_years(run_dir)
+    y = pick_year(years, year)
+    v = village(run_dir, y, settings)
+    s = settings["scene"]
+    lo, hi = s["house_sizes"]
+    pph, ppp, dpg = int(s["people_per_house"]), int(s["people_per_peg"]), int(s["deaths_per_grave"])
+    objects = []
+    for f in v["fifths"]:
+        g, who = f["group"], FIFTHS[f["group"] - 1]
+        ratio = f["wealth"] / v["wealth"] if v["wealth"] > 0 else 1.0
+        size = 0 if ratio < lo else 2 if ratio > hi else 1
+        count = max(1, round(f["n"] / pph)) if f["n"] else 0
+        objects.append({
+            "id": f"houses-{g}", "kind": "houses", "group": g, "count": count, "value": size,
+            "label": f"Houses of {who}",
+            "tip": f"{plural(count, SIZES[size])} · {n_(f['n'])} people · mean wealth {x_(f['wealth'])}",
+            "sheet": {"topic": "money", "title": f"The houses of {who}",
+                      "claim": f"{who.capitalize()} owns {f['share'] * 100:.1f} % of all wealth in year {y}.",
+                      "rows": [["People", n_(f["n"])],
+                               ["Mean wealth (money + possessions, per person)", x_(f["wealth"])],
+                               ["Against everyone's mean", f"{ratio:.2f} ×"],
+                               ["Share of all wealth", f"{f['share'] * 100:.1f} %"],
+                               ["Drawn as", f"{plural(count, SIZES[size])}"]],
+                      "note": f"One house per {pph} people. A fifth below {lo} × the mean wealth lives in huts, "
+                              f"above {hi} × in manors."},
+            "opens": {"depth": "sheet", "go": "years"}})
+    for f in v["fifths"]:
+        g, who = f["group"], FIFTHS[f["group"] - 1]
+        count = max(1, round(f["n"] / ppp)) if f["n"] else 0
+        objects.append({
+            "id": f"people-{g}", "kind": "people", "group": g, "count": count, "value": f["H"],
+            "label": f"People of {who}",
+            "tip": f"{who.capitalize()}: mean happiness {x_(f['H'])}",
+            "sheet": {"topic": "mind", "title": f"The people of {who}",
+                      "claim": f"In year {y}, {who} has a mean happiness of {x_(f['H'])} (everyone: {x_(v['H'])}).",
+                      "rows": [["People", n_(f["n"])], ["Mean happiness H (0 to 1)", x_(f["H"])],
+                               ["Drawn as", plural(count, "peg")]],
+                      "note": f"One peg per {ppp} people, coloured by the fifth's mean happiness."},
+            "opens": {"depth": "sheet", "go": "people"}})
+    graves = round(v["deaths"] / dpg)
+    span = f"years {v['first_year']} to {y}"
+    objects.append({
+        "id": "graveyard", "kind": "graveyard", "count": graves, "value": v["deaths"],
+        "label": "The graveyard",
+        "tip": f"{plural(v['deaths'], 'death')} in {span}",
+        "sheet": {"topic": "body", "title": "The graveyard",
+                  "claim": f"{plural(v['deaths'], 'person', 'people')} died in {span}, "
+                           f"{n_(v['starved'])} of them from hunger; {plural(v['births'], 'child', 'children')} were born.",
+                  "rows": [["Deaths", n_(v["deaths"])], ["Of hunger", n_(v["starved"])],
+                           ["Births", n_(v["births"])], ["Drawn as", plural(graves, "grave")]],
+                  "note": f"One grave per {dpg} deaths over the last {v['span']} years."},
+        "opens": {"depth": "sheet", "go": "years"}})
+    trees = round(float(s["trees_max"]) * v["H"])
+    objects.append({
+        "id": "trees", "kind": "trees", "count": trees, "value": v["H"],
+        "label": "The trees",
+        "tip": f"Mean happiness {x_(v['H'])}",
+        "sheet": {"topic": "mind", "title": "The trees",
+                  "claim": f"Mean happiness in year {y} is {x_(v['H'])}, on a scale from 0 to 1.",
+                  "rows": [["Mean happiness H", x_(v["H"])], ["Drawn as", plural(trees, "tree")]],
+                  "note": f"Trees = {s['trees_max']} × mean happiness, rounded. Point at a tree to shake it."},
+        "opens": {"depth": "sheet", "go": "years"}})
+    items = [{"label": o["label"], "value": o["tip"], "open": o["id"]} for o in objects]
+    objects.append({
+        "id": "board", "kind": "board", "label": "The notice board",
+        "tip": "Everything on this island, as a plain list",
+        "sheet": {"title": "The notice board", "claim": f"Everything the cover shows for year {y}, in one list.",
+                  "list": items},
+        "opens": {"depth": "sheet"}})
+    legend = (f"One house per {pph} people, a hut, house or manor by its fifth's wealth; one peg per {ppp} people, "
+              f"coloured by its fifth's happiness; one grave per {dpg} deaths of the last {v['span']} years; "
+              f"trees follow mean happiness.")
+    return {"context": context(run, world, y), "status": cover_status(v),
+            "legend": legend, "objects": objects, "lists": [{"title": "Everything here", "items": items}]}
+
+
+def cover_status(v: dict) -> str:
+    return f"year {v['year']} · {n_(v['pop'])} alive"
+
+
+def building(chapter: dict, chapters: list[dict], run=None, world=None, year=None) -> dict:
+    """A chapter not built yet: an empty island with a house going up and a builder (honest)."""
+    num = lambda m: int(str(m).lstrip("M"))  # noqa: E731
+    done = max(num(c["milestone"]) for c in chapters if c.get("built"))
+    target = num(chapter["milestone"])
+    p = min(0.9, done / target) if target else 0.5
+    site = {"id": "site", "kind": "site", "value": p, "label": "The building site",
+            "tip": f"Built in milestone {chapter['milestone']}",
+            "sheet": {"title": f"{chapter['title']}: being built",
+                      "claim": f"This chapter is built in milestone {chapter['milestone']}.",
+                      "rows": [["It will hold", chapter.get("soon", "")],
+                               ["Walls", f"milestone M{done} of {chapter['milestone']} ({p * 100:.0f} %)"]],
+                      "note": "The walls rise with the milestones done so far; nothing on this island is data yet."},
+            "opens": {"depth": "sheet"}}
+    return {"context": context(run, world, year), "status": f"built in {chapter['milestone']}",
+            "legend": "Nothing here is data yet: the house rises with the milestones built so far.",
+            "objects": [site], "lists": [{"title": "Being built", "items": [
+                {"label": site["label"], "value": site["tip"], "open": "site"}]}]}

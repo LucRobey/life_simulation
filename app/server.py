@@ -4,6 +4,9 @@ Routes (milestone M0):
   GET  /api/catalog                 runs -> worlds -> experiments (app/catalog.py)
   POST /api/runs/<id>/summarise     writes summary.json, returns it
   POST /api/runs/<id>/digest        writes digest/, returns its meta
+  GET  /api/chapters?run=<id>       the chapters (config/chapters.yaml), each with its sign's
+                                    status line, and the default world and run (M2)
+  GET  /api/scene/<chapter>?run=<id>&year=<y>   what the island shows (app/scenes.py, APP.md 8.6)
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -18,9 +21,9 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import ROOT, catalog
+from . import ROOT, catalog, scenes
 
 STATIC = Path(__file__).resolve().parent / "static"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -43,6 +46,7 @@ class App:
         self.static_dir = Path(static_dir).resolve()
         self.settings = settings or app_settings()
         self.version = version
+        self.chapters_file = scenes.CHAPTERS_FILE
         self._catalog, self._built = None, 0.0
         self._lock = threading.Lock()
 
@@ -61,19 +65,80 @@ class App:
             raise ApiError(404, f"There is no run called '{run_id}'.")
         return self.runs_dir / runs[run_id]["id"]
 
+    # ---- chapters and scenes
+    def default_run(self, cat: dict) -> str | None:
+        """The run a chapter shows when none is asked: the typical seed of the first default
+        world, else of any comparable world, else of a scratch world."""
+        order = cat["baselines"] + [w for e in cat["experiments"] for w in e["worlds"]] + cat["other_worlds"] + cat["scratch"]
+        for wid in order:
+            w = cat["worlds"].get(wid)
+            if w and w.get("typical"):
+                return w["typical"]
+        return next(iter(cat["runs"]), None)
+
+    def current(self, run_id: str | None):
+        """-> (run entry, world entry, run folder) for the asked run or the default one."""
+        cat = self.catalog(fresh=True)
+        run_id = run_id or self.default_run(cat)
+        if run_id is None:
+            return None, None, None
+        if run_id not in cat["runs"]:
+            raise ApiError(404, f"There is no run called '{run_id}'.")
+        run = cat["runs"][run_id]
+        world = next((w for w in cat["worlds"].values() if run_id in w["runs"]), None)
+        return run, world, self.runs_dir / run["id"]
+
+    def chapters(self, run_id=None) -> dict:
+        chapters = scenes.load_chapters(self.chapters_file)
+        run, world, run_dir = self.current(run_id)
+        cover = None
+        if run_dir is not None and scenes.has_digest(run_dir):
+            years = scenes.digest_years(run_dir)
+            cover = scenes.cover_status(scenes.village(run_dir, int(years[-1]), self.settings))
+        out = []
+        for c in chapters:
+            status = (cover or "no digest yet") if c["id"] == "cover" else (
+                "ready" if c.get("built") else f"built in {c['milestone']}")
+            out.append({k: c.get(k) for k in ("id", "sign", "title", "question", "todo", "bridge",
+                                               "milestone", "built", "bench", "soon")} | {"status": status})
+        return {"chapters": out, "run": run["id"] if run else None, "world": world["id"] if world else None}
+
+    def scene(self, chapter_id: str, run_id=None, year=None) -> dict:
+        chapters = scenes.load_chapters(self.chapters_file)
+        chapter = next((c for c in chapters if c["id"] == chapter_id), None)
+        if chapter is None:
+            raise ApiError(404, f"There is no chapter called '{chapter_id}'.")
+        run, world, run_dir = self.current(run_id)
+        if run is None:
+            raise ApiError(409, "There is no run yet. Launch one from the command line: python -m lifesim.")
+        has = scenes.has_digest(run_dir)
+        if chapter["id"] == "cover":
+            if not has:
+                raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
+            return scenes.cover(run_dir, run, world, self.settings, year)
+        y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
+        return scenes.building(chapter, chapters, run, world, y)
+
     # ---- routing
     def handle(self, method: str, path: str):
-        """-> (status, content type, bytes)."""
-        parts = [unquote(p) for p in path.split("/") if p]
+        """-> (status, content type, bytes). path may carry a query (?run=...)."""
+        url = urlsplit(path)
+        parts = [unquote(p) for p in url.path.split("/") if p]
+        query = {k: v[-1] for k, v in parse_qs(url.query).items()}
         if parts[:1] == ["api"]:
-            return self.api(method, parts[1:])
+            return self.api(method, parts[1:], query)
         if method != "GET":
             raise ApiError(405, "Only GET is allowed here.")
         return self.static(parts)
 
-    def api(self, method, parts):
+    def api(self, method, parts, query=None):
+        query = query or {}
         if method == "GET" and parts == ["catalog"]:
             return self.json(self.catalog(fresh=True))
+        if method == "GET" and parts == ["chapters"]:
+            return self.json(self.chapters(query.get("run")))
+        if method == "GET" and len(parts) == 2 and parts[0] == "scene":
+            return self.json(self.scene(parts[1], query.get("run"), query.get("year")))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
             run_dir = self.run_dir(parts[1])
             if parts[2] == "summarise":
@@ -108,7 +173,7 @@ def make_handler(app: App):
         server_version = "LifeSimApp"
 
         def _go(self, method):
-            path = urlsplit(self.path).path
+            path = self.path
             try:
                 if method == "POST":
                     n = int(self.headers.get("Content-Length") or 0)

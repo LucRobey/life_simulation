@@ -9,6 +9,8 @@ takes ~36 s). First part (milestone M0):
       year, group, column, n, mean, q10, q50, q90   (quantile names follow config/app.yaml)
       group = "all", or "wealth_1" (poorest fifth) ... "wealth_5" (richest fifth), where a
       person's fifth is the within-year rank of money_pc + K_pc (the same wealth as gini_wealth).
+  digest/yearly_totals.parquet      one row per year: year, pop (at the year's last day), births,
+      deaths, deaths_starvation (sums over the year's days), from daily.parquet.
   digest/meta.json                  digest_version, groups, columns, quantiles.
 
 Later parts (gene trajectories, mobility per era, hypothesis tests, insights) add files here.
@@ -28,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 1
+DIGEST_VERSION = 2
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -74,6 +76,31 @@ def yearly_quantiles(y: dict, quantiles, k: int) -> dict[str, np.ndarray]:
     return {k_: np.asarray(v) for k_, v in out.items()}, cols, names
 
 
+TOTALS = ("births", "deaths", "deaths_starvation")
+
+
+def yearly_totals(daily: dict) -> dict[str, np.ndarray]:
+    """Per whole year (floor of the daily year): population on its last day and summed events."""
+    yr = np.floor(np.asarray(daily["year"], dtype=float)).astype(int)
+    years, first = np.unique(yr, return_index=True)
+    last = np.r_[first[1:], yr.size] - 1
+    out = {"year": years, "pop": np.asarray(daily["pop"])[last].astype(int)}
+    for c in TOTALS:
+        out[c] = np.add.reduceat(np.asarray(daily[c], dtype=float), first).astype(int)
+    return out
+
+
+def read_totals(run_dir) -> dict[str, np.ndarray]:
+    """digest/yearly_totals.parquet, or the same numbers from daily.parquet if the digest is older."""
+    path = Path(run_dir) / "digest" / "yearly_totals.parquet"
+    if path.exists():
+        t = pq.read_table(path)
+    else:
+        t = pq.read_table(Path(run_dir) / "daily.parquet", columns=["year", "pop", *TOTALS])
+        return yearly_totals({c: t.column(c).to_numpy() for c in t.column_names})
+    return {c: t.column(c).to_numpy() for c in t.column_names}
+
+
 def write(run_dir, settings: dict | None = None) -> Path:
     s = (settings or app_settings())["digest"]
     run = Run(run_dir)
@@ -81,6 +108,7 @@ def write(run_dir, settings: dict | None = None) -> Path:
     out_dir.mkdir(exist_ok=True)
     table, cols, groups = yearly_quantiles(run.yearly, list(s["quantiles"]), int(s["wealth_groups"]))
     pq.write_table(pa.table(table), out_dir / "yearly_quantiles.parquet")
+    pq.write_table(pa.table(yearly_totals(run.daily)), out_dir / "yearly_totals.parquet")
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
