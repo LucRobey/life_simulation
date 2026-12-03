@@ -285,7 +285,8 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
     for pid, label, sids, text in P.PLACES:
         title, topic, _ = P.title_of(sids[0])
         objects.append({"id": pid, "kind": pid, "label": label, "tip": f"{title}, year after year",
-                        "sheet": {"topic": topic, "title": label, "claim": text, "series": sids},
+                        "sheet": {"topic": topic, "title": label, "claim": text, "series": sids,
+                                  "titles": [P.title_of(x)[0] for x in sids]},
                         "opens": {"depth": "sheet"}})
     groups = P.notice_board(P.meta_columns(run_dir))
     n_series = sum(len(g["items"]) for g in groups)

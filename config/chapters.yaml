@@ -44,10 +44,10 @@ chapters:
     sign: Chapter 3
     title: The years
     question: What did the whole society do, year after year?
-    todo: The village will follow the year of the time bar; its places will open the series.
+    todo: Drag the year or press Play. Then click the bakery, the richest house, the graveyard, the square, the school, the market or the nursery; the notice board holds every series.
     bridge: The whole society has a shape. Who lived inside it?
     milestone: M4
-    built: false
+    built: true
     soon: the village year by year, the time bar, the places (bakery, richest house, graveyard, square, school) and the notice board of every series.
 
   - id: people

@@ -90,9 +90,9 @@ export function curveBoard(canvas, data, o = {}) {
  * A series board (The years, B1 / B2): a curve board over the run's years. data() = a board of
  * /api/series/<id> (median line, its band, the poorest and richest fifth when split). The peg
  * stands at the shared year o.year() and follows the mouse while it is on the board.
- * o.topic = the series' topic. Returns the stage. Canvas: canvas.board.
+ * o.topic = the series' topic (default: data().topic). Returns the stage. Canvas: canvas.board.
  */
 export function seriesBoard(canvas, data, o = {}) {
   return curveBoard(canvas, () => { const d = data(); return d && { ...d, xint: true }; },
-    { topic: o.topic, rest: o.year, waiting: 'reading the run…' });
+    { get topic() { const d = data(); return o.topic || (d && d.topic); }, rest: o.year, waiting: 'reading the run…' });
 }
