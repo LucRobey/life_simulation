@@ -237,6 +237,31 @@ export function buildingHouse(ctx, x, y, size = 1, p = 0) {
   ctx.fillStyle = t.wood; for (let i = 0; i < 3; i++) ctx.fillRect(x + w + 1.2, y - 0.9 - i * 0.7, 2.6 - i * 0.4, 0.6);  // logs
 }
 
+/**
+ * A rule's hut on the meadow of The rules: a small house with the sign post of its topic.
+ * o = {k (scale), built (false: still under scaffolding), lift}. (x, y) = front-bottom corner.
+ */
+export function hut(ctx, x, y, color, o = {}) {
+  const k = o.k || 2.2, l = o.lift || 0;
+  ctx.save(); ctx.translate(x, y - l); ctx.scale(k, k);
+  if (o.built === false) buildingHouse(ctx, 0, 0, 0, 0.55); else house(ctx, 0, 0, 0);
+  ctx.restore();
+  signPost(ctx, x + 3.2 * k, y - 0.4 * k, color, k / 2.2);
+}
+
+/**
+ * A path worn into the grass between two places (what feeds what). It sags a little, like a
+ * trail. o = {on (lit: the hand points at one end), dim (faded: the hand points elsewhere), w}.
+ */
+export function path(ctx, x0, y0, x1, y1, o = {}) {
+  const t = tokens(), w = o.w || 1.1;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.globalAlpha = o.dim ? 0.15 : o.on ? 1 : 0.55;
+  ctx.strokeStyle = o.on ? t.card : t.sand; ctx.lineWidth = o.on ? w * 1.5 : w;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 4, x1, y1); ctx.stroke();
+  ctx.restore();
+}
+
 /** A sign post of a topic (the meadow of The rules): a wooden post with a round plate in the topic colour. */
 export function signPost(ctx, x, y, color, k = 1) {
   const t = tokens();

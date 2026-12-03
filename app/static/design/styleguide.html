@@ -186,6 +186,19 @@
   </section>
 
   <section>
+    <h2>The meadow and the curve board <small>toy.js · shapes.js · LAYOUT.md §4.1</small></h2>
+    <p class="why">The rules live on an empty meadow: one hut per rule with its topic's sign post, paths in the grass for what feeds what. Point at a hut: its paths light up and the others fade. A hut whose curve is not built yet stands under scaffolding. Inside, the curve board draws a curve sent by the server; the hiker follows the mouse along it and a real person can stand on it.</p>
+    <div class="comps">
+      <div class="card"><div class="section-title">Huts and paths</div>
+        <div class="stage"><canvas id="mdstage"></canvas></div>
+        <p class="note">toy.hut(color, {built}) · toy.path({on, dim}). Invented rules.</p></div>
+      <div class="card"><div class="section-title">A curve board</div>
+        <canvas class="board" id="mdboard"></canvas>
+        <p class="note">shapes.curveBoard(canvas, data, {color, mark}). Invented curve, drawn here in the page; in the app the points come from the model's own function.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The family roots <small>toy.js · LAYOUT.md §4</small></h2>
     <p class="why">With someone in hand, the island lifts and the roots grow down. Depth is birth year (a soil line every 50 years); a root has its parent's family colour, so a marriage shows as another colour joining. Founders came from outside the story: a seed. Point at anyone; follow a gene down to the founder it came from (a knot where it mutated).</p>
     <div class="demo">
@@ -224,6 +237,7 @@
 
 <script type="module">
 import * as toy from '../lib/toy.js';
+import * as shapes from '../lib/shapes.js';
 // Equations: KaTeX (app/static/vendor/katex) typesets every element with data-tex;
 // the plain text inside stays as the fallback.
 document.querySelectorAll('[data-tex]').forEach(el => {
@@ -488,6 +502,24 @@ toy.stage(document.getElementById('demo3'), { onFrame(s) {
   [...crowd].sort((a, b) => a.y - b.y).forEach(p => toy.peg(c, p.x, p.y, { fam: p.fam, sex: p.sex, k: 1.4 }));
   if (m) { c.strokeStyle = toy.alpha(T.highlightRgb, 0.7); c.lineWidth = 0.6; c.setLineDash([2, 2]); c.beginPath(); c.arc(m.x, m.y, 18, 0, 7); c.stroke(); c.setLineDash([]); }
 }});
+
+/* the meadow and the curve board */
+{
+  const $ = id => document.getElementById(id), T = toy.tokens();
+  const H = [[40, 40, 'money', true], [80, 34, 'body', true], [118, 46, 'mind', false], [62, 66, 'family', true], [104, 70, 'learning', true]];
+  const E = [[0, 1], [1, 2], [0, 3], [3, 4], [1, 4]];
+  toy.stage($('mdstage'), { w: 160, h: 100, onFrame(s) {
+    const c = s.ctx, m = s.mouse; toy.sea(c, 160, 100, s.t);
+    toy.island(c, 80, 56 + toy.bob(s.t, 0, 0.4), 76, { side: 6 });
+    const hv = m ? H.findIndex(h => Math.hypot(m.x - h[0], m.y - h[1] + 4) < 7) : -1;
+    E.forEach(([a, b]) => toy.path(c, H[a][0], H[a][1] + 1, H[b][0], H[b][1] + 1, { on: hv === a || hv === b, dim: hv >= 0 && hv !== a && hv !== b }));
+    H.forEach((h, i) => { if (i === hv) toy.ring(c, h[0], h[1], 7); toy.hut(c, h[0], h[1], toy.topicColor(h[2]), { built: h[3], lift: i === hv ? 1.5 : 0 }); });
+  } });
+  const xs = Array.from({ length: 101 }, (_, i) => i);
+  const data = { x: xs, xlabel: 'age', ylabel: 'share still alive (invented)', ymax: 1,
+    series: [{ label: 'alive', y: xs.map(a => Math.exp(-0.0012 * (Math.exp(0.085 * a) - 1))) }], lines: [{ y: 0.5, label: 'half' }] };
+  shapes.curveBoard($('mdboard'), () => data, { color: 'stoneShade', mark: () => ({ x: 62, label: 'someone, 62' }) });
+}
 </script>
 </body>
 </html>
