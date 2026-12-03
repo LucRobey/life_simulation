@@ -64,13 +64,15 @@ app/
     index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
     lib/shapes.js          the only drawing code for data (curve board, M3)
     chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom),
-                           building.js (chapters not built yet)
+                           years.js (village + time bar), workbench.js, building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   notions.py rules.py      the notion registry and the rules chapter's routes (M3, docs/APP.md §8.5)
-  (panels: later milestones, docs/APP.md §10)
+  panels/                  one module per chapter's panels (years.py: series B1 B2, M4)
 ```
 
 ## Starting the build
 The app is built milestone by milestone from `docs/APP.md` §10, starting with **M0**. Each
 milestone begins with a short spec step with the owner and ends with the page compared to the
-reference mockup. Do not start a milestone before the previous one is done.
+reference mockup. Do not start a milestone before the previous one is done, except for a
+pair the owner approved together, built side by side on their own branches
+([D-019](../Work%20History/decisions/D-019-parallel-milestones.md)).

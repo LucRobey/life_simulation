@@ -21,6 +21,7 @@
 | [D-016](D-016-wooden-world.md) | 2026-12-03 | The app looks like "Wooden World"; its design rules, tokens, drawing kit and style guide live in `app/` | Accepted |
 | [D-017](D-017-app-sections.md) | 2026-12-03 | App = six sections (Theory, Big picture, Zoom, Patterns, Runs, Play), notion × lens grid as home, preset views; runs write insights, the app only reads | Accepted (names and navigation changed by D-018) |
 | [D-018](D-018-world-is-the-page.md) | 2026-12-03 | The app is one story on one island (six chapters in a loop); the world is the page, every object has an inside; `app/LAYOUT.md` is the source of truth | Accepted |
+| [D-019](D-019-parallel-milestones.md) | 2026-12-03 | Two app milestones with separate subjects may be built at once by sub-agents on their own branches; the lead agent merges and checks; tests run with `-n auto` | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

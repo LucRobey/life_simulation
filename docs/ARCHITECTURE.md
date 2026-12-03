@@ -116,6 +116,11 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
 ### `digest/` — precomputed series (written by `analysis/digest.py`)
 - `yearly_quantiles.parquet`: one row per (year, group, column) with n, mean, q10, q50, q90;
   group = `all` or `wealth_1` … `wealth_5` (within-year fifths of money_pc + K_pc).
-- `yearly_totals.parquet`: one row per year: pop (on the year's last day), births, deaths,
-  deaths_starvation (sums over the year), from `daily.parquet` (digest_version 2).
+- `yearly_totals.parquet`: one row per year (digest_version 3):
+  - from `daily.parquet`: pop, n_households, n_couples (on the year's last day); births, deaths,
+    deaths_starvation (sums over the year); p_food (mean over the year's days);
+  - from `yearly.parquet`: gini_wealth (money_pc + K_pc), gini_money (money_pc), diploma_share
+    (edu ≥ 1 among people aged `edu_age` and over);
+  - from `events.parquet`: age_death_mean, age_death_median (deaths of that year).
+  A number the run did not log is NaN. `digest.version(run)` returns the version written.
 - `meta.json`: digest_version, groups, columns, quantiles.

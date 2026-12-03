@@ -28,7 +28,7 @@ The project lives in Git, remote `origin` = https://github.com/LucRobey/life_sim
   probably just finished a logical step: put the log entry *in the same commit* as the work
   it describes, with the same title. A long task may have several commits but each log entry
   must match at least one commit.
-- **Before committing code:** run `python -m pytest -q`; never commit with failing tests
+- **Before committing code:** run `python -m pytest -q -n auto` (parallel, pytest-xdist); never commit with failing tests
   (unless the commit is explicitly a work-in-progress the owner asked for — say so in the message).
 - **Message format:** `<area>: <imperative summary>` (≤ 72 chars), blank line, then 1–5 lines
   of *why* if useful. Areas: `spec` (docs/MODEL, PARAMETERS), `code` (src/, config/),
