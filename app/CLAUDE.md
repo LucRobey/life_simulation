@@ -6,7 +6,8 @@ The root `CLAUDE.md` still applies (Git, Work History, math first). In addition:
 1. [`VISION.md`](VISION.md): what the app should feel like (a toy world on your desk) and its five laws.
 2. [`DESIGN.md`](DESIGN.md): the Wooden World rules (color, type, shape, cast, motion, mouse, layout).
 3. [`../docs/APP.md`](../docs/APP.md): what the app does (server, catalog, rooms, milestones).
-4. Open the style guide: start the `styleguide` server from `.claude/launch.json` (or run
+4. [`IDEAS.md`](IDEAS.md): the owner's grades of every explored idea: what to build, what never to do.
+5. Open the style guide: start the `styleguide` server from `.claude/launch.json` (or run
    `python -m http.server 8767 --directory app/static`) and go to `/design/styleguide.html`.
 
 ## Hard rules (the style stays the same everywhere because of these)
