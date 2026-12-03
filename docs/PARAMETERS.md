@@ -153,4 +153,6 @@ These never enter the model: they only change how the app reads, summarises and 
 | summary | hunger_threshold, unhappy_threshold, edu_age | 0.5, 0.5, 25 | a hungry person-year; an unhappy adult person-year; age from which edu_share counts |
 | digest | quantiles, wealth_groups | 0.1/0.5/0.9, 5 | per-year quantiles of every yearly column; wealth fifths (rank of money + possessions) |
 | catalog | max_knobs | 2 | an experiment varies at most this many parameters |
+| catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
+| catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |
 | gazette | years_per_issue | 10 | years per front page |

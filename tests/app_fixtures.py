@@ -22,7 +22,7 @@ def write_table(path, cols):
     pq.write_table(pa.table({k: np.asarray(v) for k, v in cols.items()}), path)
 
 
-def tiny_run(path, version="v-test", seed=1, years=10):
+def tiny_run(path, version="v-test", seed=1, years=10, set=None, summary=None):
     """A 4-person, 10-year run whose summary can be computed by hand (see test_app_summary)."""
     path = Path(path)
     path.mkdir(parents=True, exist_ok=True)
@@ -49,8 +49,13 @@ def tiny_run(path, version="v-test", seed=1, years=10):
     write_table(path / "yearly.parquet", rows)
     cfg = json.loads(json.dumps(DEFAULT_CFG))
     cfg["sim"]["seed"] = seed
+    for key, value in (set or {}).items():
+        section, leaf = key.split(".")
+        cfg[section][leaf] = value
     (path / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     meta = {"version": version, "seed": seed, "years": float(years), "n0": 4, "runtime_s": 1.0,
             "invariant_errors": 0, "commit": "abc", "dirty": False}
     (path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    if summary is not None:
+        (path / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
     return path

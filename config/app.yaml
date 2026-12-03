@@ -20,5 +20,7 @@ digest:
   wealth_groups: 5        # wealth fifths: within-year rank of money_pc + K_pc
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
+  headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)
+  typical_min_runs: 3     # below this many summarised runs, the typical seed is the lowest seed
 gazette:
   years_per_issue: 10
