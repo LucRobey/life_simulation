@@ -447,6 +447,46 @@ NOTIONS = [
            curves={"trait": genes_trait_curve, "child": genes_child_curve}, person=person_genes),
 ]
 BY_ID = {n.id: n for n in NOTIONS}
+
+# The logged columns of yearly.parquet (one row per person and year), each under the rule it
+# belongs to (or a topic when no rule owns it): its plain title on screen and its unit.
+# The notice board of The years lists them by topic (B2). Names never appear on screen.
+TRAIT_NAMES = {"I": "intelligence", "D": "discipline", "A": "ambition", "W": "warmth", "P": "patience",
+               "C": "contentment", "G": "engagement"}
+LOVE_NAMES = {"b_age": "taste for age", "b_gap": "taste for the age gap", "b_wealth": "taste for wealth",
+              "b_wage": "taste for a wage", "b_happy": "taste for happiness", "b_similar": "taste for likeness",
+              "theta": "pickiness"}
+COLUMNS = {
+    "age": ("Age", "years", "body"), "sex": ("Share of men", "share", "body"),
+    "hunger_mean": ("Hunger", "0 fed, 1 starving", "hunger"),
+    "H_mean": ("Happiness", "0 to 1", "happiness"),
+    "K_pc": ("Possessions per member", "coins", "comfort"), "aspiration": ("Aspiration", "coins", "comfort"),
+    "money_pc": ("Money per member", "coins", "security"), "money_hh": ("Money of the household", "coins", "money"),
+    "lambda_mean": ("Value of money λ", "", "spending"),
+    "hh_food_year": ("Household spending on food", "coins a year", "spending"),
+    "hh_comfort_year": ("Household spending on comfort", "coins a year", "spending"),
+    "hh_income_year": ("Household income", "coins a year", "money"),
+    "wage_mean": ("Wage", "coins a day", "wage"), "effort_mean": ("Work effort", "0 to 1", "effort"),
+    "skill": ("Skill", "0 to 1", "skill"),
+    "n_hh": ("Household size", "people", "family"), "n_children": ("Children born", "children", "children"),
+    "care_mean": ("Care of young children", "effort", "children"),
+    "edu": ("Diploma level", "0 none, 1 secondary, 2 higher", "school"), "school": ("Level being studied", "level", "school"),
+    **{k: (f"Trait: {v}", "0 to 1", "genes") for k, v in TRAIT_NAMES.items()},
+    **{f"g_{k}": (f"Gene of {v}", "gene", "genes") for k, v in TRAIT_NAMES.items()},
+    **{f"g_{k}": (f"Gene: {v}", "gene", "love") for k, v in LOVE_NAMES.items()},
+    "g_d_child": ("Gene: desire for children", "gene", "children"),
+    "g_altruism": ("Gene: altruism", "gene", "gifts"),
+}
+
+
+def column_topic(col: str) -> str:
+    owner = COLUMNS[col][2]
+    return BY_ID[owner].topic if owner in BY_ID else owner
+
+
+def columns(notion: Notion) -> list[str]:
+    """The logged columns that belong to a rule (B2, B3, B4)."""
+    return [c for c, (_, _, owner) in COLUMNS.items() if owner == notion.id]
 VIEW_TITLES = {"main": "", "pass": "Passing a year", "enrol": "Enrolling", "trait": "Gene → trait", "child": "A couple's children"}
 
 

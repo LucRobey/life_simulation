@@ -74,11 +74,12 @@ def pick_year(years: np.ndarray, year) -> int:
     return int(years[np.argmin(np.abs(years - y))])
 
 
-def village(run_dir, year: int, settings: dict) -> dict:
-    """The numbers of the cover for one year: population, wealth and happiness by fifth, deaths."""
-    import digest  # analysis/digest.py
+VILLAGE_COLUMNS = ["age", "money_pc", "K_pc", "H_mean"]
+
+
+def _village(q: dict, t: dict, year: int, settings: dict) -> dict:
+    """The numbers of the village in one year from quantile rows q (that year) and totals t."""
     k = int(settings["digest"]["wealth_groups"])
-    q = _quantiles(run_dir, year=year, columns=["age", "money_pc", "K_pc", "H_mean"])
 
     def get(col, group, field="mean"):
         m = (q["column"] == col) & (q["group"] == group)
@@ -94,15 +95,47 @@ def village(run_dir, year: int, settings: dict) -> dict:
     total = sum(f["n"] * f["wealth"] for f in fifths)
     for f in fifths:
         f["share"] = f["n"] * f["wealth"] / total if total > 0 else float("nan")
-    s = settings["scene"]
-    span = int(s["grave_years"])
-    t = digest.read_totals(run_dir)
+    span = int(settings["scene"]["grave_years"])
     win = (t["year"] > year - span) & (t["year"] <= year)
     return {"year": year, "pop": pop, "fifths": fifths,
             "wealth": get("money_pc", "all") + get("K_pc", "all"), "H": get("H_mean", "all"),
             "deaths": int(t["deaths"][win].sum()), "starved": int(t["deaths_starvation"][win].sum()),
             "births": int(t["births"][win].sum()), "span": span,
             "first_year": int(max(t["year"][win].min(), year - span + 1)) if win.any() else year}
+
+
+def village(run_dir, year: int, settings: dict) -> dict:
+    """The numbers of the cover for one year: population, wealth and happiness by fifth, deaths."""
+    import digest  # analysis/digest.py
+    return _village(_quantiles(run_dir, year=year, columns=VILLAGE_COLUMNS), digest.read_totals(run_dir), year, settings)
+
+
+def villages(run_dir, settings: dict) -> list[dict]:
+    """village() for every year of the digest, reading the files once (The years' timeline)."""
+    import digest
+    q, t = _quantiles(run_dir, columns=VILLAGE_COLUMNS), digest.read_totals(run_dir)
+    years = q["year"].astype(int)
+    order = np.argsort(years, kind="mergesort")
+    cut = np.flatnonzero(np.diff(years[order])) + 1
+    out = []
+    for rows in np.split(order, cut):
+        out.append(_village({c: v[rows] for c, v in q.items()}, t, int(years[rows[0]]), settings))
+    return out
+
+
+def marks(v: dict, settings: dict) -> dict:
+    """What the island draws for a village: houses and pegs per fifth, graves, trees."""
+    s = settings["scene"]
+    lo, hi = s["house_sizes"]
+    pph, ppp, dpg = int(s["people_per_house"]), int(s["people_per_peg"]), int(s["deaths_per_grave"])
+    houses, pegs = [], []
+    for f in v["fifths"]:
+        ratio = f["wealth"] / v["wealth"] if v["wealth"] > 0 else 1.0
+        houses.append({"group": f["group"], "count": max(1, round(f["n"] / pph)) if f["n"] else 0,
+                       "size": 0 if ratio < lo else 2 if ratio > hi else 1, "ratio": ratio})
+        pegs.append({"group": f["group"], "count": max(1, round(f["n"] / ppp)) if f["n"] else 0, "H": f["H"]})
+    return {"houses": houses, "pegs": pegs, "graves": round(v["deaths"] / dpg),
+            "trees": round(float(s["trees_max"]) * v["H"])}
 
 
 # ---------------------------------------------------------------- scenes
@@ -120,12 +153,11 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
     s = settings["scene"]
     lo, hi = s["house_sizes"]
     pph, ppp, dpg = int(s["people_per_house"]), int(s["people_per_peg"]), int(s["deaths_per_grave"])
+    mk = marks(v, settings)
     objects = []
-    for f in v["fifths"]:
+    for f, h in zip(v["fifths"], mk["houses"]):
         g, who = f["group"], FIFTHS[f["group"] - 1]
-        ratio = f["wealth"] / v["wealth"] if v["wealth"] > 0 else 1.0
-        size = 0 if ratio < lo else 2 if ratio > hi else 1
-        count = max(1, round(f["n"] / pph)) if f["n"] else 0
+        ratio, size, count = h["ratio"], h["size"], h["count"]
         objects.append({
             "id": f"houses-{g}", "kind": "houses", "group": g, "count": count, "value": size,
             "label": f"Houses of {who}",
@@ -140,9 +172,9 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                       "note": f"One house per {pph} people. A fifth below {lo} × the mean wealth lives in huts, "
                               f"above {hi} × in manors."},
             "opens": {"depth": "sheet", "go": "years"}})
-    for f in v["fifths"]:
+    for f, pg in zip(v["fifths"], mk["pegs"]):
         g, who = f["group"], FIFTHS[f["group"] - 1]
-        count = max(1, round(f["n"] / ppp)) if f["n"] else 0
+        count = pg["count"]
         objects.append({
             "id": f"people-{g}", "kind": "people", "group": g, "count": count, "value": f["H"],
             "label": f"People of {who}",
@@ -153,7 +185,7 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                                ["Drawn as", plural(count, "peg")]],
                       "note": f"One peg per {ppp} people, coloured by the fifth's mean happiness."},
             "opens": {"depth": "sheet", "go": "people"}})
-    graves = round(v["deaths"] / dpg)
+    graves = mk["graves"]
     span = f"years {v['first_year']} to {y}"
     objects.append({
         "id": "graveyard", "kind": "graveyard", "count": graves, "value": v["deaths"],
@@ -166,7 +198,7 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                            ["Births", n_(v["births"])], ["Drawn as", plural(graves, "grave")]],
                   "note": f"One grave per {dpg} deaths over the last {v['span']} years."},
         "opens": {"depth": "sheet", "go": "years"}})
-    trees = round(float(s["trees_max"]) * v["H"])
+    trees = mk["trees"]
     objects.append({
         "id": "trees", "kind": "trees", "count": trees, "value": v["H"],
         "label": "The trees",
@@ -228,3 +260,46 @@ def building(chapter: dict, chapters: list[dict], run=None, world=None, year=Non
             "legend": "Nothing here is data yet: the house rises with the milestones built so far.",
             "objects": [site], "lists": [{"title": "Being built", "items": [
                 {"label": site["label"], "value": site["tip"], "open": "site"}]}]}
+
+
+def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
+    """The years (M4, LAYOUT.md 4.3): the village of every year as a timeline the time bar plays,
+    the seven places and the notice board of every series."""
+    import digest
+    from .panels import years as P
+    if digest.version(run_dir) < 3:
+        raise LookupError(f"The run '{run['id']}' has a digest from an older version of the app: compute it again.")
+    vs = villages(run_dir, settings)
+    t = digest.read_totals(run_dir)
+    at = {int(y): i for i, y in enumerate(t["year"])}
+    timeline = []
+    for v in vs:
+        i = at.get(v["year"])
+        price = t["p_food"][i] if i is not None else float("nan")
+        gini = t["gini_wealth"][i] if i is not None else float("nan")
+        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings),
+                         "say": f"{n_(v['pop'])} alive · food {x_(price)} coins a day · "
+                                f"Gini of wealth {x_(gini)} · happiness {x_(v['H'])}"})
+    y = pick_year(np.array([r["year"] for r in timeline]), year)
+    objects = []
+    for pid, label, sids, text in P.PLACES:
+        title, topic, _ = P.title_of(sids[0])
+        objects.append({"id": pid, "kind": pid, "label": label, "tip": f"{title}, year after year",
+                        "sheet": {"topic": topic, "title": label, "claim": text, "series": sids},
+                        "opens": {"depth": "sheet"}})
+    groups = P.notice_board(P.meta_columns(run_dir))
+    n_series = sum(len(g["items"]) for g in groups)
+    objects.append({"id": "board", "kind": "board", "label": "The notice board",
+                    "tip": f"Every series of this run ({n_series}), by topic",
+                    "sheet": {"title": "The notice board", "claim": f"Everything this run recorded, year after year: "
+                              f"{n_series} series by topic. The places on the island are shortcuts to some of them.",
+                              "groups": groups},
+                    "opens": {"depth": "sheet"}})
+    s = settings["scene"]
+    legend = (f"The village of the year on the time bar: one house per {s['people_per_house']} people (hut, house or "
+              f"manor by its fifth's wealth), one peg per {s['people_per_peg']} people coloured by its fifth's "
+              f"happiness, one grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, "
+              f"trees for mean happiness. Click a place for its series.")
+    return {"context": context(run, world, y), "status": f"{len(timeline)} years", "legend": legend,
+            "objects": objects, "timeline": timeline,
+            "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]}

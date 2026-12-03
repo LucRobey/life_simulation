@@ -7,6 +7,7 @@ Routes (milestone M0):
   GET  /api/chapters?run=<id>       the chapters (config/chapters.yaml), each with its sign's
                                     status line, and the default world and run (M2)
   GET  /api/scene/<chapter>?run=<id>&year=<y>   what the island shows (app/scenes.py, APP.md 8.6)
+  GET  /api/series/<id>?run=&split=1   a series over the years, median and band (app/panels/years.py, M4)
   GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
@@ -115,6 +116,13 @@ class App:
         if run is None:
             raise ApiError(409, "There is no run yet. Launch one from the command line: python -m lifesim.")
         has = scenes.has_digest(run_dir)
+        if chapter["id"] == "years":
+            if not has:
+                raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
+            try:
+                return scenes.years_scene(run_dir, run, world, self.settings, year)
+            except LookupError as e:
+                raise ApiError(409, str(e)) from None
         if chapter["id"] == "rules":
             y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
             return rules.meadow(run, world, y)
@@ -146,6 +154,18 @@ class App:
             raise ApiError(400, "A slider value is not a number.") from None
         raise ApiError(404, "Unknown address.")
 
+    def series(self, sid: str, query: dict) -> dict:
+        from .panels import years
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        try:
+            return years.series(run_dir, sid, query.get("split") in ("1", "fifths", "true"))
+        except KeyError:
+            raise ApiError(404, f"There is no series called '{sid}'.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
     # ---- routing
     def handle(self, method: str, path: str):
         """-> (status, content type, bytes). path may carry a query (?run=...)."""
@@ -166,6 +186,8 @@ class App:
             return self.json(self.chapters(query.get("run")))
         if method == "GET" and len(parts) == 2 and parts[0] == "scene":
             return self.json(self.scene(parts[1], query.get("run"), query.get("year")))
+        if method == "GET" and len(parts) == 2 and parts[0] == "series":
+            return self.json(self.series(parts[1], query))
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":
             return self.json(self.rule(parts[1], parts[2] if len(parts) == 3 else None, query))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
