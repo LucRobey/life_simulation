@@ -27,9 +27,21 @@ const LENSES = {
     names: ['Fed', 'Short of food', 'Hungry'], why: ['no hunger all year', 'some hunger', 'hunger 0.1 and more'],
     of: h => { const m = Math.max(...h[3].map(p => p[2])); return m <= 0 ? 0 : m >= 100 ? 2 : 1; },
     legend: 'Hunger: a household lives on the islet of its hungriest member (mean hunger of the year): none, some, 0.1 and more.' },
-  genes: { chip: 'Genes', q: 'Which genes spread?',
-    names: ['Low third', 'Middle third', 'High third'], why: [],
+  genes: { chip: 'Genes', q: 'Which genes spread?', person: true, still: true,
+    names: ['Low third', 'Middle third', 'High third'], value: (m, pp) => pp[2 + TRAITS.indexOf(gene)] / 100,
     legend: 'Genes: each person stands on the islet of their gene, cut at the founders\' thirds. Genes do not change in a life, so no one crosses: islets grow by births (+) and shrink by deaths (−).' },
+  education: { chip: 'Education', q: 'Who studied, and does it pass on?', person: true,
+    names: ['No school', 'Basic', 'Advanced'], value: m => m[3],
+    legend: 'Education: each adult (18 and over) stands on the islet of the education they finished. Young people arrive (+) at 18, most with their level already set; only a few cross later, from basic to advanced (about 2 a year in the whole village).' },
+  age: { chip: 'Age', q: 'How old is the village?', person: true,
+    names: ['Children', 'Working age', 'Retired'], value: (m, pp, age) => age,
+    legend: 'Age: children under 18, working age 18 to 64, retired from 65 (config/app.yaml). Everyone walks one way: the bridges only carry birthdays; babies arrive (+), the dead leave (−).' },
+  family: { chip: 'Family', q: 'Who has children, and how many?', person: true,
+    names: ['No child', '1 or 2', '3 and more'], value: m => m[4],
+    legend: 'Family: each adult stands on the islet of their living children. A birth walks a parent right (→), a child\'s death walks them back (←); young people arrive (+) at 18.' },
+  wage: { chip: 'Wage', q: 'Who earns what, and does it climb?', person: true,
+    names: ['Low wage', 'Middle wage', 'High wage'], value: m => m[5] / 100,
+    legend: 'Wage: each person of working age (18 to 64) stands on the islet of their wage of the year, cut at the founders\' thirds (so the islets show growth, not only rank). They arrive at 18 (+), leave at 65 or death (−).' },
 };
 const VILLAGE_LEGEND = 'Each home is a real household (one in ' + D.every + '): its look is its wealth per head against that year\'s median (ruin under ¼, shack under ½, house, nice house from 2×, manor from 3×); smoke = everyone ate enough all year. Each peg is a member: colour = happiness H (red low, green high), a slumped peg is unhappy (H under 0.6), a bread bubble = short of food, pale and pulsing = hungry.';
 let lens = 'village', gene = 'D';
@@ -51,12 +63,16 @@ function assign(perYear) {
 }
 const plans = {};
 function plan(name) {
-  const key = name === 'genes' ? 'genes_' + gene : name;
+  const key = name === 'genes' ? 'genes_' + gene : name, L = LENSES[name];
   if (plans[key]) return plans[key];
-  const gi = TRAITS.indexOf(gene), cuts = name === 'genes' ? D.lenses['gene_' + gene].cuts.map(v => v * 100) : null;
-  return plans[key] = assign(D.years.map(Y => name === 'genes'
-    ? Y.households.flatMap(h => h[3].map(p => { const v = D.people[p[0]][2 + gi]; return ['p' + p[0], v < cuts[0] ? 0 : v >= cuts[1] ? 2 : 1]; }))
-    : Y.households.map(h => [h[0], name === 'village' ? 0 : LENSES[name].of(h)])));
+  if (!L.person) return plans[key] = assign(D.years.map(Y => Y.households.map(h => [h[0], name === 'village' ? 0 : L.of(h)])));
+  const { cuts, ages: [lo, hi] } = D.lenses[name === 'genes' ? 'gene_' + gene : name];
+  return plans[key] = assign(D.years.map(Y => Y.households.flatMap(h => h[3].flatMap(m => {
+    const pp = D.people[m[0]], age = Y.year - pp[1];
+    if ((lo != null && age < lo) || (hi != null && age >= hi)) return [];
+    const v = L.value(m, pp, age);
+    return [['p' + m[0], v < cuts[0] ? 0 : v >= cuts[1] ? 2 : 1]];
+  }))));
 }
 
 /* ---------------- the stage ---------------- */
@@ -206,11 +222,11 @@ function signs(c, t) {
   const L = LENSES[lens], row = D.lenses[lensName()].rows[yi], tot = row.n.reduce((a, b) => a + b, 0) || 1;
   isl.forEach((I, k) => {
     const top = CY - I.r * 0.55 - 6;
-    const line2 = lens === 'genes' ? `${Math.round(row.n[k] / tot * 100)} % · +${row.in[k]} −${row.out[k]}` : `${Math.round(row.n[k] / tot * 100)} % · ${row.n[k]} people`;
+    const line2 = L.person ? `${Math.round(row.n[k] / tot * 100)} % · +${row.in[k]} −${row.out[k]}` : `${Math.round(row.n[k] / tot * 100)} % · ${row.n[k]} people`;
     pill(c, I.cx, top - 8, [L.names[k], line2], t);
   });
   const m = row.moves;
-  if (lens === 'genes') return;
+  if (L.still) return;
   const up = [m[0][1] + m[0][2], m[0][2] + m[1][2]], down = [m[1][0] + m[2][0], m[2][1] + m[2][0]];
   for (let j = 0; j < 2; j++) {
     const [x0, x1] = bridgeEnds(j), x = (x0 + x1) / 2;
@@ -232,7 +248,9 @@ function homeTip(h, year) {
 }
 function personTip(id, m, year) {
   const p = D.people[id], gi = TRAITS.indexOf(gene);
-  return `<b>${who(id, year)}</b><br>${NAMES[gene]} (${gene}) ${(p[2 + gi] / 100).toFixed(2)}<br>H ${(m[1] / 100).toFixed(2)}${m[2] > 0 ? ` · hunger ${(m[2] / 1000).toFixed(2)}` : ''}`;
+  const what = { genes: `${NAMES[gene]} (${gene}) ${(p[2 + gi] / 100).toFixed(2)}`, education: ['no school', 'basic education', 'advanced education'][m[3]],
+    age: `born in year ${p[1]}`, family: `${m[4]} living ${m[4] === 1 ? 'child' : 'children'}`, wage: `wage ${(m[5] / 100).toFixed(2)}` }[lens];
+  return `<b>${who(id, year)}</b><br>${what}<br>H ${(m[1] / 100).toFixed(2)}${m[2] > 0 ? ` · hunger ${(m[2] / 1000).toFixed(2)}` : ''}`;
 }
 
 /* ---------------- text, chips, time ---------------- */
@@ -247,7 +265,7 @@ function writeText() {
     const n = D.lenses[lensName()].rows[yi].n, tot = n.reduce((a, b) => a + b, 0) || 1;
     $('tsay').textContent = `all ${tot} people: ` + n.map((v, k) => `${Math.round(v / tot * 100)} % ${L.names[k].toLowerCase()}`).join(' · ');
   }
-  $('legend').textContent = VILLAGE_LEGEND + (lens === 'village' ? '' : ' ' + L.legend + (lens === 'genes' ? '' : ' A bridge counts everyone (not only the sample) who crossed it since last year: → toward the right islet, ← back.'));
+  $('legend').textContent = VILLAGE_LEGEND + (lens === 'village' ? '' : ' ' + L.legend + (L.still ? '' : ' A bridge counts everyone (not only the sample) who crossed it since last year: → toward the right islet, ← back.'));
 }
 function setYear(i) { yi = i; $('trange').value = i; onYear(); }
 function stop() { playing = false; $('tplay').textContent = '▶ Play'; }
