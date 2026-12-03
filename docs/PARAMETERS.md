@@ -152,6 +152,9 @@ These never enter the model: they only change how the app reads, summarises and 
 | summary | adult_age, retire_age | 18, 65 | adults (age ≥ 18) for happiness, λ and food share; workers (18 ≤ age < 65) for effort |
 | summary | hunger_threshold, unhappy_threshold, edu_age | 0.5, 0.5, 25 | a hungry person-year; an unhappy adult person-year; age from which edu_share counts |
 | digest | quantiles, wealth_groups | 0.1/0.5/0.9, 5 | per-year quantiles of every yearly column; wealth fifths (rank of money + possessions) |
+| mobility | era_years | 100 | an era of the mobility matrix = 100 years of the children's birth years (ANALYSIS.md) |
+| mobility | min_pairs | 200 | an era with fewer parent–child pairs says "too few families" and gives no numbers |
+| mobility | child_age, adult_ages | 10, 35–45 | parents' wealth rank when the child is 10; the child's rank = mean over ages 35–45 |
 | catalog | max_knobs | 2 | an experiment varies at most this many parameters |
 | catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
 | catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |

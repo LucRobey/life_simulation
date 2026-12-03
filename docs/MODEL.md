@@ -120,6 +120,10 @@ members' normalized weights.
 - `h_max` — a ceiling that only prevents absurd values.
 - `u` — how much one unit of food lowers hunger (one day of food: u = r_h).
 - `f` — the units of food the household gives this person today.
+- `h_starve` — the hunger after eating from which a person is starving (mortality, A7).
+
+In code, the two steps are the pure functions `needs.hunger_rise(cfg, h)` = min(h_max, h + r_h)
+and `needs.hunger_fed(cfg, h, f)` = clip(h − u f, 0, h_max); the needs and spending systems call them.
 
 **Terms (fatigue):** the symbols of the rule, one sentence each (the app's teacher says these).
 - `F*` — the fatigue a constant effort leads to in the long run.
@@ -222,6 +226,11 @@ the demands fit the budget, purchases are scaled down to M (this is when a house
 What should emerge: poor households have a high λ, ration food and buy no comfort; rich ones
 have a low λ, eat fully and spend a small share on food (**Engel's law**).
 
+In code: `spending.household_terms(cfg, traits, genome, adult, hix, n)` gives each household's
+ω_h, ω_c, ω_s (mean need weights of its members) and γ_d (mean of γ^{1/365}); `spending.solve`
+finds λ; `spending.one_household(cfg, M, members, K, a, p_food)` runs both for a single
+household (the app's schoolroom uses it).
+
 v1 is **myopic except for stocks**: it values durables and money by their steady-state
 intertemporal value (above), but it does not plan for retirement or future hunger. Full
 planning = Bellman, later.
@@ -238,10 +247,12 @@ planning = Bellman, later.
 
 ## A6. Work: wage, effort and skill
 - **Wage** (paid by the outside economy, decision D-002), workers only:
-    w = w₀ · (1 + κ_S · S) · (0.5 + 0.5 e),   w₀ = Φ · p₀   (p₀ = base food price; wages do NOT follow
-  the current food price p_food(t), see A10).
-  **Φ = subsistence ratio**: a worker with S = 0 and full effort earns Φ days of food per day
-  (half of that at zero effort).
+    w = w₀ · (1 + κ_S · S + κ_E · E) · (0.5 + 0.5 e),   w₀ = Φ · p₀   (p₀ = base food price; wages do
+  NOT follow the current food price p_food(t), see A10; E ∈ {0, 1, 2} is the diploma level, A14).
+  **Φ = subsistence ratio**: a worker with S = 0, no diploma and full effort earns Φ days of food
+  per day (half of that at zero effort).
+  In code: `labor.wage(cfg, S, E, e)`, called by the work system, the effort utility, the school
+  decision (a child's expected wage: `wage(S₀ + s_E, 1, e = 1) · ē`) and the founders' check.
 - **Pension** (placeholder for family support and planned saving): retired people receive
   π_pen · Φ · p_food(t) per day from outside — **indexed on the food price** (D-013), so it is
   always worth π_pen·Φ = 1.2 days of food. (Unindexed — `economy.pension_indexed: false`, the
@@ -251,6 +262,9 @@ planning = Bellman, later.
     dS/dt = L · S^α · e · (1 − S) − δ_S · (1 − e) · S,   L = L₀ (0.5 + I).
   With α = 0 and constant e, S converges to **S* = L e / (L e + δ_S (1 − e))**, whatever the start.
   Workers start at S = S₀ at 18. Skill is frozen after retirement.
+  In code: `labor.skill_rate(cfg, S, e, I)` (per year; the work system adds it ÷ 365 each day and
+  keeps S in [0, 1]; the effort utility uses it as ΔS(e)) and `labor.skill_star(cfg, e, I)` (only
+  meaningful when α = 0).
 - **Effort.** Each worker picks e from the grid {0, 0.1, …, 1} by softmax (β_e) over
     U(e) = λ · w(e)                                  money, valued at the household's shadow price
          + λ · ∂w/∂S · Γ · ΔS(e)                     future wages from skill gained today
@@ -523,7 +537,10 @@ every member equally, as in v1 — the inheritance *law* of A8 applies in both c
 - `M / n` — the household's money per member.
 - `K / n` — the household's possessions per member.
 - `π` — the probability that all the household's adults die within the year.
+- `ᾱπ` — the share of a kept coin's worth that is a gift to the children: altruism times the chance it is passed on.
 - `m'` — the money kept: a kept coin may become a bequest, so old parents keep more.
+
+In code: `lifecycle.leaving_gift(ᾱ, M, K, n)` = (ᾱ M / n, ᾱ K / n), called by the life-cycle system.
 
 ## A14. Education bought by parents (v2 step 5)
 **Why (F-005):** parents' money bought only food and comfort, which barely change a child's

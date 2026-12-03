@@ -129,6 +129,7 @@ export async function room(roomEl, o, shell) {
   read.onclick = () => { sec.classList.toggle('hide'); read.textContent = sec.classList.contains('hide') ? 'Read the full section' : 'Hide the section'; };
   const rp = el('p'); rp.append(read, ' ', el('small', null, r.source)); left.append(rp, sec);
 
+  if (r.board === 'matrix') return matrixRoom(right, r, shell);
   if (!r.views.length) {                                  // no curve yet: say when it comes
     right.append(el('div', 'section-title', 'The curve'), el('p', 'claim', `No curve yet: ${r.later}.`),
       el('p', 'note', 'The hut stands under scaffolding on the meadow until then.'));
@@ -205,4 +206,34 @@ export async function room(roomEl, o, shell) {
   }
   right.append(foot, who, el('p', 'note', 'Sliders only ask "what if": the run and its world are not changed. The curve is computed by the model\'s own code.'));
   ask(0);
+}
+
+/** The mobility room (B5): the run's parent -> child matrix, one era at a time, and the eras' memory. */
+async function matrixRoom(right, r, shell) {
+  right.append(el('div', 'section-title', 'Who ends where'));
+  const cv = el('canvas', 'board'), chips = el('div', 'chips'), say = el('p', 'claim');
+  const legend = el('p', 'note', 'Each row is the parents\' wealth fifth when the child was 10, each column the child\'s fifth at 35–45 (fifths of money per member, ranked within each year). '
+    + 'A darker cell is a more likely move; the ringed diagonal is staying in the parents\' fifth. Beside it, one point per era of the children\'s birth years: the memory −1/ln λ₂, in generations.');
+  right.append(chips, cv, say, legend);
+  let m;
+  try { m = await shell.api(`rules/${r.id}/matrix?run=${encodeURIComponent(shell.run || '')}`); }
+  catch (e) { cv.remove(); chips.remove(); say.textContent = e.message; return; }
+  const blocks = [{ label: 'Whole run', b: m.all }, ...m.eras.map(e => ({ label: `Born ${e.from}–${e.to}`, b: e }))];
+  const side = { x: m.eras.map(e => e.from), y: m.eras.map(e => e.too_few ? null : e.memory), xlabel: 'children born', ylabel: 'memory, generations' };
+  let cur = blocks.findIndex(x => !x.b.too_few);
+  const pick = k => {
+    cur = k; const { label, b } = blocks[k];
+    chips.querySelectorAll('button').forEach((x, n) => x.classList.toggle('on', n === k));
+    say.textContent = b.too_few ? `${label}: ${b.say}.`
+      : `${label}: ${b.n_pairs.toLocaleString('en')} families. λ₂ = ${fmt(b.lambda2)}, so the origin is forgotten after about `
+        + `${b.memory == null ? 'never' : fmt(b.memory) + ' generations'}; rank slope ${b.rank_slope == null ? '–' : fmt(b.rank_slope)} (0 = no memory, 1 = rank inherited).`;
+  };
+  blocks.forEach((x, k) => { const c = el('button', 'chip', x.label); c.title = x.b.too_few ? x.b.say : ''; c.onclick = () => pick(k); chips.append(c); });
+  if (cur < 0) cur = 0;
+  pick(cur);
+  shapes.matrixBoard(cv, () => {
+    const { label, b } = blocks[cur];
+    return b.too_few ? { say: b.say } : { P: b.P, title: label, rows: m.rows, cols: m.cols, side: { ...side, at: cur - 1 } };
+  }, { topic: r.topic });
+  right.append(el('p', 'note', 'Measured on this run by the digest (docs/ANALYSIS.md, mobility per era); nothing here is a slider.'));
 }

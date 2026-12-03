@@ -18,6 +18,11 @@ summary:
 digest:
   quantiles: [0.1, 0.5, 0.9]   # per-year quantiles of every yearly column
   wealth_groups: 5        # wealth fifths: within-year rank of money_pc + K_pc
+mobility:                 # digest/mobility.json (ANALYSIS.md "Mobility per era", B5)
+  era_years: 100          # an era = this many years of the children's birth years
+  min_pairs: 200          # fewer parent-child pairs in an era -> "too few families", no numbers
+  child_age: 10           # the parents' wealth rank is read when the child is this old
+  adult_ages: [35, 45]    # the child's rank = mean rank over these ages (inclusive)
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)

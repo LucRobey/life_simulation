@@ -1,13 +1,13 @@
 """Work: effort choice, wage, skill, fatigue (MODEL.md A3, A6).
 
-READS: p.traits, p.genome (desire), p.S, p.F, p.care, p.birth_day, p.hh, hh.lam
+READS: p.traits, p.genome (desire), p.S, p.edu, p.F, p.care, p.birth_day, p.hh, hh.lam
 WRITES: p.e, p.wage, p.S, p.F, hh.m, hh.acc_income, ledger(wages)
 """
 import numpy as np
 
 from .. import genetics
 from ..state import T
-from .labor import effort_utilities  # noqa: F401  (shared formula, re-exported for tests)
+from .labor import effort_utilities, skill_rate, wage  # noqa: F401  (shared formulas; effort_utilities re-exported for tests)
 from .weights import need_weights
 
 
@@ -38,19 +38,16 @@ def run(w):
                              care=p.care[workers], omega_F=om_F, edu=p.edu[workers])
         e = e_grid[softmax_choice(w.rng, U, cfg.effort.beta_e)]
 
-        w0 = cfg.economy.Phi * cfg.prices.p_food
-        wage = w0 * (1.0 + cfg.economy.kappa_S * S + cfg.education.kappa_E * p.edu[workers]) * (0.5 + 0.5 * e)
-        sc = cfg.skill
-        L = sc.L0 * (0.5 + p.traits[workers, T["I"]])
-        dS = L * S ** sc.alpha * e * (1.0 - S) - sc.delta_S * (1.0 - e) * S
+        pay = wage(cfg, S, p.edu[workers], e)
+        dS = skill_rate(cfg, S, e, p.traits[workers, T["I"]])
         p.S[workers] = np.clip(S + dS / 365.0, 0.0, 1.0)
         p.e[workers] = e
-        p.wage[workers] = wage
+        p.wage[workers] = pay
 
-        income = np.bincount(p.hh[workers], weights=wage, minlength=hh.n)
+        income = np.bincount(p.hh[workers], weights=pay, minlength=hh.n)
         hh.m[: hh.n] += income
         hh.acc_income[: hh.n] += income
-        w.ledger.flow("wages", wage.sum())
+        w.ledger.flow("wages", pay.sum())
 
     # fatigue for everyone: paid effort + child care (A3, A12); others just recover
     k = cfg.needs.k0 * (1.5 - p.traits[ids, T["D"]])

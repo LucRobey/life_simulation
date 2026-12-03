@@ -8,6 +8,7 @@ Sliders are "what if" only: a curve is computed on a copy of the run's config, n
 from __future__ import annotations
 
 import html
+import json
 import re
 from pathlib import Path
 
@@ -24,10 +25,25 @@ ELIGIBLE = {
     "children": lambda r: (r["partner"] >= 0) & (r["sex"] == 0) & (r["age"] >= 18) & (r["age"] <= 45),
     "love": lambda r: r["age"] >= 18,
     "school": lambda r: r["age"] <= 25,
+    "wage": lambda r: (r["age"] >= 18) & (r["age"] < 65) & (r["wage_mean"] > 0),
+    "skill": lambda r: (r["age"] >= 18) & (r["age"] < 65) & (r["effort_mean"] > 0),
+    "gifts": lambda r: (r["age"] >= 36) & (r["age"] < 65) & (r["n_hh"] >= 3),
 }
 COLUMNS = ["year", "id", "sex", "age", "partner", "money_pc", "K_pc", "aspiration", "skill", "effort_mean",
            "hunger_mean", "lambda_mean", "care_mean", "n_children", "edu", "I", "D", "G", "P",
-           "g_I", "g_b_wealth", "g_theta", "g_d_child"]
+           "g_I", "g_b_wealth", "g_theta", "g_d_child", "g_altruism", "wage_mean", "n_hh", "money_hh",
+           "hh_income_year"]
+
+# The mechanisms a run may have or not (an absent key = the run predates the mechanism): moved from
+# the report's model page (section 1) to the meadow's notice board. (label, key, value before the key existed, on?)
+MECHANISMS = [
+    ("Food price that rises with the population (A10)", "malthus.eta", 0.0, lambda v: float(v) > 0),
+    ("Love market with preference genes (A11)", "love.mode", "random", lambda v: v == "market"),
+    ("Births decided by the couple (A12)", "family.birth_mode", "random", lambda v: v == "decision"),
+    ("Altruism: sacrifice, gift, bequest (A13)", "altruism.enabled", False, bool),
+    ("Education bought by the parents (A14)", "education.enabled", False, bool),
+    ("Pension indexed on the food price (D-013)", "economy.pension_indexed", False, bool),
+]
 
 
 def base_config(run_dir: Path | None):
@@ -37,18 +53,46 @@ def base_config(run_dir: Path | None):
     return load(path if path and path.exists() else N.DEFAULT_CONFIG)
 
 
+def mechanisms(run_dir) -> tuple[list[list[str]], str]:
+    """The mechanisms present in a run (rows [mechanism, in this run]) and a note on the config keys
+    of today's model that the run's config.yaml lacks."""
+    import yaml
+    path = Path(run_dir) / "config.yaml" if run_dir else None
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {} if path and path.exists() else None
+    default = yaml.safe_load(N.DEFAULT_CONFIG.read_text(encoding="utf-8")) or {}
+    raw = default if raw is None else raw
+
+    def value(key, old):
+        sec, leaf = key.split(".")
+        return (raw.get(sec) or {}).get(leaf, old)
+
+    rows = []
+    for label, key, old, on in MECHANISMS:
+        v = value(key, old)
+        rows.append([label, ("yes" if on(v) else "no") + (f" (η = {float(v):g})" if key == "malthus.eta" and on(v) else "")])
+    care = "care" in raw and value("family.birth_mode", "random") == "decision"
+    rows.insert(3, ["Child care tires the parents (A12)", "yes" if care else "no"])
+    missing = sorted(f"{sec}.{k}" for sec, d in default.items() if isinstance(d, dict)
+                     for k in d if k not in (raw.get(sec) or {}))
+    note = ("" if not missing else
+            f"This run was made by an older version of the model: its config lacks {len(missing)} of today's "
+            f"parameters ({', '.join(missing[:6])}{', …' if len(missing) > 6 else ''}). A mechanism marked no did "
+            "not exist yet or was off; a missing parameter takes the value of config/default.yaml.")
+    return rows, note
+
+
 def via_words(via: list[str]) -> str:
     return ", ".join(N.VAR_TITLES.get(v, v) for v in via)
 
 
 # ---------------------------------------------------------------- the meadow
-def meadow(run=None, world=None, year=None) -> dict:
+def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
     edges = N.edges()
     objects = []
     for n in N.NOTIONS:
         fed = [e for e in edges if e["to"] == n.id]
         feeds = [e for e in edges if e["from"] == n.id]
-        built = bool(n.curves)
+        built = bool(n.curves or n.board)
         objects.append({
             "id": n.id, "kind": "hut", "topic": n.topic, "built": built, "label": n.title,
             "tip": f"{n.title} · {N.TOPIC_TITLES[n.topic]}" + ("" if built else " · under scaffolding"),
@@ -72,7 +116,8 @@ def meadow(run=None, world=None, year=None) -> dict:
                       "list": [{"label": n.title, "value": n.line, "open": n.id} for n in mine]},
             "opens": {"depth": "sheet"}})
     items = [{"label": n.title, "value": f"{N.TOPIC_TITLES[n.topic]} · {n.line}", "open": n.id} for n in N.NOTIONS]
-    n_built = sum(bool(n.curves) for n in N.NOTIONS)
+    n_built = sum(bool(n.curves or n.board) for n in N.NOTIONS)
+    mech, mech_note = mechanisms(run_dir)
     objects.append({
         "id": "board", "kind": "board", "label": "The notice board",
         "tip": "Every rule, as a plain list",
@@ -80,7 +125,9 @@ def meadow(run=None, world=None, year=None) -> dict:
                   "list": items,
                   "tables": [{"title": "What feeds what", "columns": ["From", "To", "Through"],
                               "rows": [[N.BY_ID[e["from"]].title, N.BY_ID[e["to"]].title, via_words(e["via"])]
-                                       for e in edges]}]},
+                                       for e in edges]},
+                             {"title": "Mechanisms in this run", "columns": ["Mechanism", "In this run"], "rows": mech}],
+                  "note": mech_note or "This run has every parameter of today's model."},
         "opens": {"depth": "sheet"}})
     return {"context": context(run, world, year),
             "status": f"{len(N.NOTIONS)} rules · {n_built} curves",
@@ -105,6 +152,7 @@ def rule(notion_id: str, run_dir=None) -> dict:
         "states": [{"key": s.key, "symbol": s.symbol, "label": s.label, "value": s.value, "lo": s.lo, "hi": s.hi,
                     "log": s.log} for s in n.states],
         "views": [{"id": v, "title": N.VIEW_TITLES.get(v, v)} for v in n.curves],
+        "board": n.board,
         "person": n.person is not None,
         "fed_by": [door(e, "from") for e in edges if e["to"] == n.id],
         "feeds": [door(e, "to") for e in edges if e["from"] == n.id],
@@ -118,6 +166,20 @@ def rule_curve(notion_id: str, query: dict, run_dir=None) -> dict:
     allowed = {p.key for p in n.params} | {s.key for s in n.states}
     values = {k: float(v) for k, v in query.items() if k in allowed}
     return N.curve(n, query.get("view"), values, base_config(run_dir))
+
+
+def rule_matrix(run_dir) -> dict:
+    """The mobility matrix of a run (B5): digest/mobility.json, per era and for the whole run."""
+    if run_dir is None:
+        raise LookupError("There is no run yet to measure mobility in.")
+    path = Path(run_dir) / "digest" / "mobility.json"
+    if not path.exists():
+        raise LookupError("This run's digest has no mobility matrix yet: compute the digest again from the world chip.")
+    m = json.loads(path.read_text(encoding="utf-8"))
+    ages = m.get("adult_ages", [35, 45])
+    m["rows"] = f"parents' fifth (child aged {m.get('child_age', 10)})"
+    m["cols"] = f"child's fifth at {ages[0]}–{ages[1]}"
+    return m
 
 
 def rule_person(notion_id: str, run_dir: Path, year, k: int = 0) -> dict:

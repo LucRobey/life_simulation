@@ -200,6 +200,13 @@
         <div class="chips"><button class="chip on" id="mdall">Everyone</button><button class="chip" id="mdsplit">Rich and poor</button></div>
         <input type="range" id="mdyear" min="0" max="299" value="180" aria-label="Year">
         <p class="note">shapes.seriesBoard(canvas, data, {topic, year}): the median, its band (middle 80 %), the poorest and richest fifth; the peg stands at the shared year and follows the mouse. Invented series.</p></div>
+      <div class="card"><div class="section-title">Stacked shares, a log axis</div>
+        <canvas class="board" id="mdstack"></canvas>
+        <div class="chips"><button class="chip on" id="mdshare">Shares</button><button class="chip" id="mdlog">Log axis</button></div>
+        <p class="note">shapes.curveBoard with <code>stack: true</code>: the series are shares of a whole, one bar per x, one layer per series (<code>colors</code> = token names); the hiker reads every share. With <code>ylog: true</code> the y axis is logarithmic. Invented spending.</p></div>
+      <div class="card"><div class="section-title">A matrix board</div>
+        <canvas class="board" id="mdmatrix"></canvas>
+        <p class="note">shapes.matrixBoard(canvas, data, {topic}): cell colour = P<sub>qr</sub> (the topic's colour), its value in %, the diagonal ringed; the peg stands on the cell under the mouse and says it in words. Beside it, one point per era (a gap = too few families). Invented matrix.</p></div>
     </div>
     <div class="section-title">My workbench: pinned boards</div>
     <div class="card benchyear"><b>Year 180</b><div><input type="range" id="mdbench" min="0" max="299" value="180" aria-label="Year"></div></div>
@@ -543,6 +550,19 @@ toy.stage(document.getElementById('demo3'), { onFrame(s) {
   $('mdbench').oninput = () => { $('mdyear').value = $('mdbench').value; document.querySelector('.benchyear b').textContent = 'Year ' + $('mdbench').value; };
   shapes.seriesBoard($('mdpin1'), price, { topic: 'body', year: () => +$('mdyear').value });
   shapes.seriesBoard($('mdpin2'), series, { topic: 'mind', year: () => +$('mdyear').value });
+  const Ms = Array.from({ length: 31 }, (_, i) => Math.pow(10, i / 10));
+  let logAxis = false;
+  const food = Ms.map(M => Math.min(1, 3 / M)), kept = Ms.map(M => Math.max(0, 0.08 * Math.log10(M) - 0.08));
+  const engel = { x: Ms, xlog: true, xlabel: 'money of the day M', ylabel: 'share of the money (invented)', ymax: 1, stack: true, colors: ['food', 'wood', 'money'],
+    series: [{ label: 'food', y: food }, { label: 'comfort', y: food.map((f, i) => 1 - f - kept[i]) }, { label: 'money kept', y: kept }] };
+  const lam = { x: Ms, xlog: true, ylog: true, xlabel: 'money of the day M', ylabel: 'value of money λ (invented)',
+    series: [{ label: 'λ', y: Ms.map(M => M < 3 ? 600 : 0.17 - 0.045 * Math.log10(M)) }] };
+  shapes.curveBoard($('mdstack'), () => logAxis ? lam : engel, { topic: 'money' });
+  $('mdshare').onclick = () => { logAxis = false; $('mdshare').classList.add('on'); $('mdlog').classList.remove('on'); };
+  $('mdlog').onclick = () => { logAxis = true; $('mdlog').classList.add('on'); $('mdshare').classList.remove('on'); };
+  const P = [[0.31, 0.24, 0.19, 0.15, 0.11], [0.24, 0.23, 0.2, 0.18, 0.15], [0.19, 0.2, 0.22, 0.2, 0.19], [0.15, 0.18, 0.2, 0.23, 0.24], [0.11, 0.15, 0.19, 0.24, 0.31]];
+  shapes.matrixBoard($('mdmatrix'), () => ({ P, title: 'Born 100–200 (invented)', rows: "parents' fifth", cols: "child's fifth at 35–45",
+    side: { x: [0, 100, 200], y: [null, 0.62, 0.48], at: 1, xlabel: 'children born', ylabel: 'memory, generations' } }), { topic: 'money' });
   $('mdall').onclick = () => { split = false; $('mdall').classList.add('on'); $('mdsplit').classList.remove('on'); };
   $('mdsplit').onclick = () => { split = true; $('mdsplit').classList.add('on'); $('mdall').classList.remove('on'); };
 }

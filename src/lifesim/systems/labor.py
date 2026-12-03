@@ -1,12 +1,34 @@
 """Shared pure formulas for paid work and care (MODEL.md A6, A12). No state is read or written.
 
-effort_utilities is used by the work system (choose effort) and the care system (split the care
-load between partners), so the formula lives in one place.
+wage and skill_rate are the rules of A6 (the work system, the effort utility, the school decision
+and the founders call them); effort_utilities is used by the work system (choose effort) and the
+care system (split the care load between partners), so each formula lives in one place.
 """
 import numpy as np
 
 from ..state import T
 from .weights import need_weights
+
+
+def wage(cfg, S, edu, e):
+    """w = w0 (1 + kappa_S S + kappa_E E)(0.5 + 0.5 e), w0 = Phi p0 (A6). Broadcasts over arrays."""
+    w0 = cfg.economy.Phi * cfg.prices.p_food
+    kE = cfg.education.kappa_E if "education" in cfg else 0.0   # configs of runs before A14
+    return w0 * (1.0 + cfg.economy.kappa_S * S + kE * edu) * (0.5 + 0.5 * e)
+
+
+def skill_rate(cfg, S, e, I):
+    """dS/dt = L S^alpha e (1 - S) - delta_S (1 - e) S per year, L = L0 (0.5 + I) (A6)."""
+    sc = cfg.skill
+    L = sc.L0 * (0.5 + I)
+    return L * S ** sc.alpha * e * (1.0 - S) - sc.delta_S * (1.0 - e) * S
+
+
+def skill_star(cfg, e, I):
+    """S* = L e / (L e + delta_S (1 - e)): where skill settles at constant effort (A6; alpha = 0 only)."""
+    sc = cfg.skill
+    Le = sc.L0 * (0.5 + np.asarray(I, float)) * e
+    return Le / (Le + sc.delta_S * (1.0 - e))
 
 
 def fatigue_star(cfg, k, e, care):
@@ -32,7 +54,7 @@ def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, 
     Effort levels whose steady fatigue reaches 1 are excluded (-inf); e = 0 is always allowed
     (care is not optional), with its fatigue capped just below exhaustion.
     """
-    ec, sc = cfg.effort, cfg.skill
+    ec = cfg.effort
     w0 = cfg.economy.Phi * cfg.prices.p_food
     kS = cfg.economy.kappa_S
     care = np.zeros(len(lam)) if care is None else np.asarray(care, float)
@@ -46,20 +68,19 @@ def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, 
     S_, lam_ = col(S), col(lam)
     k = col(cfg.needs.k0 * (1.5 - traits[:, T["D"]]))
     j = col(ec.j0 * traits[:, T["G"]])
-    L = col(sc.L0 * (0.5 + traits[:, T["I"]]))
+    I = col(traits[:, T["I"]])
     gamma = ec.gamma_min + (ec.gamma_max - ec.gamma_min) * traits[:, T["P"]]
     years_left = np.maximum(cfg.life.R - np.asarray(age, float), 0.0)
     Gamma = col((1.0 - gamma ** years_left) / (1.0 - gamma))
     om_F = col(need_weights(cfg, traits)["F"] if omega_F is None else omega_F)
 
     ed_ = col(np.zeros(len(lam)) if edu is None else edu)
-    kE = cfg.education.kappa_E if "education" in cfg else 0.0   # configs of runs before A14
-    wage = w0 * (1.0 + kS * S_ + kE * ed_) * (0.5 + 0.5 * E)    # diploma premium (A14)
+    w = wage(cfg, S_, ed_, E)                    # diploma premium (A14)
     dw_dS = w0 * kS * (0.5 + 0.5 * E)
-    dS = L * S_ ** sc.alpha * E * (1.0 - S_) - sc.delta_S * (1.0 - E) * S_   # per year
+    dS = skill_rate(cfg, S_, E, I)              # per year
     F_star = fatigue_star(cfg, k, E, t)
     sustainable = F_star < 1.0
-    U = (lam_ * wage
+    U = (lam_ * w
          + lam_ * dw_dS * Gamma * dS
          + np.log1p(j * E)
          + om_F * fatigue_cost(cfg, F_star))
