@@ -9,10 +9,13 @@ export { fmt as number };
 
 /**
  * A curve board (the schoolroom's board, T3): a wooden board with its axes, the curves of
- * `data()` = {x, series: [{label, y}], xlabel, ylabel, xlog, ymax, bars, lines: [{x | y, label}]}
- * and a hiker peg on the first curve, following the mouse (or resting at o.rest() = an x value).
- * o.mark() = {x, label} puts a real person on the curve (a peg of another colour).
- * o.topic = the rule's topic (its colour), or o.color = a token name. Returns the stage. Canvas: canvas.board (160 x 100).
+ * `data()` = {x, series: [{label, y, role}], xlabel, ylabel, xlog, xint, ymax, ymin, bars,
+ * band: {lo, hi}, lines: [{x | y, label}]} and a hiker peg on the first curve, following the
+ * mouse (or resting at o.rest() = an x value). role: "main" (the first), "also" (dashed),
+ * "poor" / "rich" (thin lines of the poorest and richest fifth). band = a shaded strip around
+ * the first curve (the middle 80 %). o.mark() = {x, label} puts a real person on the curve.
+ * o.topic = the rule's topic (its colour), or o.color = a token name. Returns the stage.
+ * Canvas: canvas.board (160 x 100).
  */
 export function curveBoard(canvas, data, o = {}) {
   const W = 160, H = 100, x0 = 16, x1 = 152, yb = 80, yt = 22;
@@ -21,19 +24,22 @@ export function curveBoard(canvas, data, o = {}) {
     const d = data(), c = s.ctx, t = toy.tokens();
     c.clearRect(0, 0, W, H);
     toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.ylabel : '' });
-    if (!d || !d.x || !d.x.length) { toy.label(c, 'reading the model…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
-    const xs = d.x, n = xs.length, lx = v => d.xlog ? Math.log(v) : v;
+    if (!d || !d.x || !d.x.length) { toy.label(c, o.waiting || 'reading the model…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const xs = d.x, n = xs.length, lx = v => d.xlog ? Math.log(v) : v, xf = v => d.xint ? String(Math.round(v)) : fmt(v);
     const xa = lx(xs[0]), xz = lx(xs[n - 1]);
-    let ymax = d.ymax ?? 0;
-    for (const se of d.series) for (const v of se.y) if (v != null && v > ymax) ymax = v;
+    const all = [...d.series.flatMap(se => se.y), ...(d.band ? [...d.band.lo, ...d.band.hi] : [])].filter(v => v != null);
+    let ymax = d.ymax ?? 0, ymin = d.ymin ?? 0;
+    for (const v of all) { if (v > ymax) ymax = v; if (v < ymin) ymin = v; }
     for (const l of d.lines || []) if (l.y != null && l.y > ymax) ymax = l.y * 1.05;
-    ymax = ymax || 1;
-    const X = v => x0 + (lx(v) - xa) / ((xz - xa) || 1) * (x1 - x0), Y = v => yb - Math.max(0, Math.min(1.08, v / ymax)) * (yb - yt);
+    if (ymax === ymin) ymax = ymin + 1;
+    const X = v => x0 + (lx(v) - xa) / ((xz - xa) || 1) * (x1 - x0);
+    const Y = v => yb - Math.max(0, Math.min(1.08, (v - ymin) / (ymax - ymin))) * (yb - yt);
     c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 4); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    if (ymin < 0 && ymax > 0) { c.beginPath(); c.moveTo(x0, Y(0)); c.lineTo(x1, Y(0)); c.stroke(); }
     toy.label(c, fmt(ymax), x0 - 1.5, yt + 1, { size: 4, color: t.inkMuted, align: 'right' });
-    toy.label(c, '0', x0 - 1.5, yb + 1, { size: 4, color: t.inkMuted, align: 'right' });
-    toy.label(c, fmt(xs[0]), x0, yb + 5.5, { size: 4, color: t.inkMuted });
-    toy.label(c, fmt(xs[n - 1]), x1, yb + 5.5, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, ymin ? fmt(ymin) : '0', x0 - 1.5, yb + 1, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, xf(xs[0]), x0, yb + 5.5, { size: 4, color: t.inkMuted });
+    toy.label(c, xf(xs[n - 1]), x1, yb + 5.5, { size: 4, color: t.inkMuted, align: 'right' });
     toy.label(c, d.xlabel, (x0 + x1) / 2, yb + 11, { size: 4.4, color: t.inkSoft, align: 'center' });
     for (const l of d.lines || []) {                       // reference lines, dashed
       c.strokeStyle = t.inkMuted; c.lineWidth = 0.4; c.setLineDash([1.5, 1.2]); c.beginPath();
@@ -42,13 +48,21 @@ export function curveBoard(canvas, data, o = {}) {
       toy.label(c, l.label, l.y != null ? x1 : X(l.x) + 1, l.y != null ? Y(l.y) - 1.5 : yt, { size: 3.8, color: t.inkMuted, align: l.y != null ? 'right' : 'left' });
     }
     const col = o.topic ? toy.topicColor(o.topic) : t[o.color] || t.coral;
+    if (d.band) {                                          // the middle of the people: a shaded strip
+      c.save(); c.globalAlpha = 0.2; c.fillStyle = col; c.beginPath(); let started = false;
+      d.band.hi.forEach((v, i) => { if (v == null) return; started ? c.lineTo(X(xs[i]), Y(v)) : c.moveTo(X(xs[i]), Y(v)); started = true; });
+      for (let i = n - 1; i >= 0; i--) if (d.band.lo[i] != null) c.lineTo(X(xs[i]), Y(d.band.lo[i]));
+      c.closePath(); c.fill(); c.restore();
+    }
+    const ROLE = { also: [t.inkMuted, 0.8, [2, 1.5]], poor: [t.school, 0.7, []], rich: [t.coral, 0.7, []] };
+    let legend = 0;
     d.series.forEach((se, k) => {
-      c.strokeStyle = k ? t.inkMuted : col; c.fillStyle = col; c.lineWidth = k ? 0.8 : 1.3; c.lineJoin = 'round';
-      if (k) c.setLineDash([2, 1.5]);
+      const role = se.role || (k ? 'also' : 'main'), [stroke, lw, dash] = role === 'main' ? [col, 1.3, []] : ROLE[role] || ROLE.also;
+      c.strokeStyle = stroke; c.fillStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.setLineDash(dash);
       if (d.bars && !k) { const bw = Math.max(0.6, (x1 - x0) / n * 0.7); se.y.forEach((v, i) => { if (v == null) return; c.fillRect(X(xs[i]) - bw / 2, Y(v), bw, yb - Y(v)); }); }
       else { c.beginPath(); let pen = false; se.y.forEach((v, i) => { if (v == null) { pen = false; return; } pen ? c.lineTo(X(xs[i]), Y(v)) : c.moveTo(X(xs[i]), Y(v)); pen = true; }); c.stroke(); }
       c.setLineDash([]);
-      if (k) toy.label(c, se.label, x1, yt - 6, { size: 3.8, color: t.inkMuted, align: 'right' });
+      if (k) toy.label(c, se.label, x1, yt - 6 - 4.5 * legend++, { size: 3.8, color: stroke, align: 'right' });
     });
     /* the value of the first curve at x (between its points: straight line, as drawn) */
     const at = v => { const y = d.series[0].y; let i = 1; while (i < n - 1 && lx(xs[i]) < lx(v)) i++;
@@ -68,6 +82,17 @@ export function curveBoard(canvas, data, o = {}) {
     const moving = prev != null && Math.abs(X(cur) - X(prev)) > 0.05, yv = at(cur);
     if (yv == null) return;
     toy.hiker(c, X(cur), Y(yv), { fam: 0, moving: moving && !s.reduced, t: s.t,
-      text: `${d.xlabel.split(' (')[0]} ${fmt(cur)}: ${fmt(yv)}`, x0: 4, x1: W - 4 });
+      text: `${d.xlabel.split(' (')[0]} ${xf(cur)}: ${fmt(yv)}`, x0: 4, x1: W - 4 });
   } });
+}
+
+/**
+ * A series board (The years, B1 / B2): a curve board over the run's years. data() = a board of
+ * /api/series/<id> (median line, its band, the poorest and richest fifth when split). The peg
+ * stands at the shared year o.year() and follows the mouse while it is on the board.
+ * o.topic = the series' topic. Returns the stage. Canvas: canvas.board.
+ */
+export function seriesBoard(canvas, data, o = {}) {
+  return curveBoard(canvas, () => { const d = data(); return d && { ...d, xint: true }; },
+    { topic: o.topic, rest: o.year, waiting: 'reading the run…' });
 }

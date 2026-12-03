@@ -186,8 +186,8 @@
   </section>
 
   <section>
-    <h2>The meadow and the curve board <small>toy.js · shapes.js · LAYOUT.md §4.1</small></h2>
-    <p class="why">The rules live on an empty meadow: one hut per rule with its topic's sign post, paths in the grass for what feeds what. Point at a hut: its paths light up and the others fade. A hut whose curve is not built yet stands under scaffolding. Inside, the curve board draws a curve sent by the server; the hiker follows the mouse along it and a real person can stand on it.</p>
+    <h2>The meadow and the boards <small>toy.js · shapes.js · LAYOUT.md §4.1, §4.3</small></h2>
+    <p class="why">The rules live on an empty meadow: one hut per rule with its topic's sign post, paths in the grass for what feeds what. Point at a hut: its paths light up and the others fade. A hut whose curve is not built yet stands under scaffolding. Inside, the curve board draws a curve sent by the server; the hiker follows the mouse along it and a real person can stand on it. In The years, a series board draws a series over the run's years: its median, the band of the middle 80 % and, on demand, the poorest and the richest fifth; its peg stands at the shared year.</p>
     <div class="comps">
       <div class="card"><div class="section-title">Huts and paths</div>
         <div class="stage"><canvas id="mdstage"></canvas></div>
@@ -195,6 +195,11 @@
       <div class="card"><div class="section-title">A curve board</div>
         <canvas class="board" id="mdboard"></canvas>
         <p class="note">shapes.curveBoard(canvas, data, {color, mark}). Invented curve, drawn here in the page; in the app the points come from the model's own function.</p></div>
+      <div class="card"><div class="section-title">A series board</div>
+        <canvas class="board" id="mdseries"></canvas>
+        <div class="chips"><button class="chip on" id="mdall">Everyone</button><button class="chip" id="mdsplit">Rich and poor</button></div>
+        <input type="range" id="mdyear" min="0" max="299" value="180" aria-label="Year">
+        <p class="note">shapes.seriesBoard(canvas, data, {topic, year}): the median, its band (middle 80 %), the poorest and richest fifth; the peg stands at the shared year and follows the mouse. Invented series.</p></div>
     </div>
   </section>
 
@@ -519,6 +524,15 @@ toy.stage(document.getElementById('demo3'), { onFrame(s) {
   const data = { x: xs, xlabel: 'age', ylabel: 'share still alive (invented)', ymax: 1,
     series: [{ label: 'alive', y: xs.map(a => Math.exp(-0.0012 * (Math.exp(0.085 * a) - 1))) }], lines: [{ y: 0.5, label: 'half' }] };
   shapes.curveBoard($('mdboard'), () => data, { color: 'stoneShade', mark: () => ({ x: 62, label: 'someone, 62' }) });
+  const yrs = Array.from({ length: 300 }, (_, i) => i), mid = yrs.map(y => 0.55 + 0.15 * Math.tanh((y - 120) / 40));
+  let split = false;
+  const series = () => ({ x: yrs, xlabel: 'year', ylabel: 'happiness (invented)', ymax: 1,
+    band: { lo: mid.map(v => v - 0.18), hi: mid.map(v => v + 0.12) },
+    series: [{ label: 'median', y: mid, role: 'main' }, ...(split ? [{ label: 'the poorest fifth', y: mid.map(v => v - 0.08), role: 'poor' },
+      { label: 'the richest fifth', y: mid.map(v => v + 0.05), role: 'rich' }] : [])] });
+  shapes.seriesBoard($('mdseries'), series, { topic: 'mind', year: () => +$('mdyear').value });
+  $('mdall').onclick = () => { split = false; $('mdall').classList.add('on'); $('mdsplit').classList.remove('on'); };
+  $('mdsplit').onclick = () => { split = true; $('mdsplit').classList.add('on'); $('mdall').classList.remove('on'); };
 }
 </script>
 </body>
