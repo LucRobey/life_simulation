@@ -1,0 +1,78 @@
+"""M6: mobility per era (docs/ANALYSIS.md "Mobility per era", B5), written to digest/mobility.json."""
+import json
+
+import numpy as np
+import pytest
+
+from app_fixtures import tiny_run, write_table  # noqa: I001 (puts analysis/ and src/ on the path first)
+import digest
+import mobility
+from load import Run, mobility_pairs
+from settings import app_settings
+
+
+def family_run(path, n_old=420, n_new=120, seed=0):
+    """Children born in years 0-99 (n_old) and 100-199 (n_new), each seen at 10 with its parents'
+    money and at 35-45 with its own, which follows the parents' with noise."""
+    rng = np.random.default_rng(seed)
+    rows = {k: [] for k in ("year", "id", "age", "mother", "father", "money_pc", "K_pc")}
+    born = np.r_[rng.integers(0, 100, n_old), rng.integers(100, 200, n_new)]
+    parents = rng.lognormal(2, 1, born.size)
+    for i, (b, pm) in enumerate(zip(born, parents)):
+        child = pm * rng.lognormal(0, 0.8)
+        for age in [10, *range(35, 46)]:
+            rows["year"].append(int(b + age)); rows["id"].append(i); rows["age"].append(float(age))
+            rows["mother"].append(10_000 + i); rows["father"].append(-1)
+            rows["money_pc"].append(pm if age == 10 else child * rng.lognormal(0, 0.1)); rows["K_pc"].append(0.0)
+    path.mkdir(parents=True)
+    write_table(path / "yearly.parquet", rows)
+    return path
+
+
+def settings(**kw):
+    s = app_settings()
+    s["mobility"] = {**s["mobility"], **kw}
+    return s
+
+
+@pytest.fixture(scope="module")
+def run_dir(tmp_path_factory):
+    return family_run(tmp_path_factory.mktemp("mob") / "f_s1")
+
+
+def test_every_row_sums_to_one_and_eras_split_the_pairs(run_dir):
+    m = mobility.compute(run_dir, settings(min_pairs=100))
+    assert m["n_pairs"] == 540 and [e["from"] for e in m["eras"]] == [0, 100]
+    assert [e["n_pairs"] for e in m["eras"]] == [420, 120]
+    for block in [m["all"], *m["eras"]]:
+        P = np.array(block["P"])
+        assert P.shape == (5, 5) and np.allclose(P.sum(1), 1)
+        assert np.array(block["counts"]).sum() == block["n_pairs"]
+        assert 0 <= block["lambda2"] < 1 and block["memory"] == pytest.approx(-1 / np.log(block["lambda2"]))
+        assert 0 < block["rank_slope"] < 1                      # the child's rank follows the parents'
+
+
+def test_lambda2_is_the_reports(run_dir):
+    import report
+    run = Run(run_dir)
+    s = report.mobility_stats(mobility_pairs(run))
+    m = mobility.compute(run, settings(min_pairs=100))["all"]
+    assert m["lambda2"] == pytest.approx(s["lam2"])
+    assert m["rank_slope"] == pytest.approx(s["rank_slope"])
+    assert np.allclose(m["P"], s["P"], atol=1e-6) and np.array_equal(m["counts"], s["counts"])
+
+
+def test_an_era_with_too_few_pairs_says_so(run_dir):
+    m = mobility.compute(run_dir, settings(min_pairs=200))
+    old, new = m["eras"]
+    assert not old["too_few"] and old["lambda2"] is not None
+    assert new["too_few"] and "P" not in new and new["n_pairs"] == 120
+    assert "too few families" in new["say"] and "200" in new["say"]
+
+
+def test_the_digest_writes_mobility_json(tmp_path):
+    run = tiny_run(tmp_path / "a_s1", years=3)
+    out = digest.write(run)
+    m = json.loads((out / "mobility.json").read_text(encoding="utf-8"))
+    assert m["n_pairs"] == 0 and m["all"]["too_few"] and m["eras"] == []
+    assert m["era_years"] == app_settings()["mobility"]["era_years"]

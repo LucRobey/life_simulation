@@ -21,7 +21,8 @@ analysis/                  report.py (3-tab HTML: model page, one life explained
                            pages/ (model_page.py, life_page.py), biography.py, stories.py,
                            family_tree.py, compare.py (runs side by side), leslie.py (demography),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
-                           summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml)
+                           summary.py (summary.json), digest.py (digest/), mobility.py (mobility per era),
+                           settings.py (config/app.yaml)
 app/                       the local app (docs/APP.md): python -m app; catalog.py, server.py, static/
 config/app.yaml            app settings (docs/PARAMETERS.md Part C)
 runs/<run_name>/           outputs of one run (not tracked in git)
@@ -123,4 +124,9 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
     (edu ≥ 1 among people aged `edu_age` and over);
   - from `events.parquet`: age_death_mean, age_death_median (deaths of that year).
   A number the run did not log is NaN. `digest.version(run)` returns the version written.
+- `mobility.json` (from digest v4, M6; written by `analysis/mobility.py`): the parent → child
+  wealth-fifth matrix `P` (rows sum to 1) with `counts`, `lambda2`, `memory` (−1/ln λ₂, null when
+  λ₂ ≥ 1), `rank_slope`, `n_pairs`, for the whole run (`all`) and per era of `mobility.era_years` of the
+  children's birth years (`eras`: `from`, `to`); an era with fewer than `mobility.min_pairs` pairs has
+  `too_few: true` and a `say` sentence instead of numbers (docs/ANALYSIS.md "Mobility per era").
 - `meta.json`: digest_version, groups, columns, quantiles.

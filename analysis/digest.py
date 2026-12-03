@@ -159,6 +159,15 @@ def read_totals(run_dir) -> dict[str, np.ndarray]:
     return {c: t.column(c).to_numpy() for c in t.column_names}
 
 
+def write_mobility(run: Run, out_dir: Path, settings: dict | None = None) -> Path:
+    """digest/mobility.json: the parent -> child wealth fifth matrix per era of the children's birth
+    years and for the whole run, with lambda_2, -1/ln lambda_2 and the rank slope (analysis/mobility.py)."""
+    import mobility
+    path = Path(out_dir) / "mobility.json"
+    path.write_text(json.dumps(mobility.compute(run, settings or app_settings()), indent=1), encoding="utf-8")
+    return path
+
+
 def write(run_dir, settings: dict | None = None) -> Path:
     s = (settings or app_settings())["digest"]
     run = Run(run_dir)
@@ -169,6 +178,7 @@ def write(run_dir, settings: dict | None = None) -> Path:
     events = run.events if (Path(run_dir) / "events.parquet").exists() else None
     totals = yearly_totals(run.daily, run.yearly, events, float((settings or app_settings())["summary"]["edu_age"]))
     pq.write_table(pa.table(totals), out_dir / "yearly_totals.parquet")
+    write_mobility(run, out_dir, settings)
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
