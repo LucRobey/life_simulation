@@ -95,6 +95,8 @@ export function chart(canvas, o) {
     ctx.strokeStyle = t.wallShade; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(x0, yt - 4); ctx.lineTo(x0, yb); ctx.lineTo(x1, yb); ctx.stroke();
     if (o.band) { ctx.globalAlpha = 0.22; ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= 40; i++) ctx.lineTo(X(i / 40), Y(fn(i / 40) + o.band(i / 40))); for (let i = 40; i >= 0; i--) ctx.lineTo(X(i / 40), Y(fn(i / 40) - o.band(i / 40))); ctx.fill(); ctx.globalAlpha = 1; }
     ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i <= 60; i++) ctx.lineTo(X(i / 60), Y(fn(i / 60))); ctx.stroke();
+    if (o.fn2) { ctx.strokeStyle = t.inkMuted; ctx.lineWidth = 1; ctx.setLineDash([2, 1.5]); ctx.beginPath(); for (let i = 0; i <= 60; i++) ctx.lineTo(X(i / 60), Y(o.fn2(i / 60))); ctx.stroke(); ctx.setLineDash([]); if (o.l2) toy.label(ctx, o.l2, x1, Y(o.fn2(1)) - 2.5, { size: 3.4, color: t.inkMuted, align: 'right' }); }
+    (o.marks ? o.marks() : []).forEach(m => { const mx = X(m.f), my = Y(fn(m.f)); toy.peg(ctx, mx, my, { fam: m.fam, k: 1 }); toy.label(ctx, m.label, mx, my - 9, { size: 3.6, weight: 600, color: t.ink, align: 'center' }); });
     if (o.xl) { toy.label(ctx, o.xl[0], x0, H - 10, { size: 3.6, color: t.inkMuted }); toy.label(ctx, o.xl[1], x1, H - 10, { size: 3.6, color: t.inkMuted, align: 'right' }); }
     const inside = s.mouse && s.mouse.x > x0 - 4 && s.mouse.x < x1 + 4, target = clamp(inside ? (s.mouse.x - x0) / (x1 - x0) : o.x ? o.x() : o.rest ?? 0.6);
     const moving = Math.abs(target - cur) > 0.004; cur = toy.lerp(cur, target, 0.18);

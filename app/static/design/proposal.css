@@ -140,3 +140,45 @@ canvas.site{display:block;width:100%;aspect-ratio:160/62}
 .sheetbox .navrow{display:none}
 @media (max-width:1000px){.sheetbox,.sheetbox.wide{position:static;width:auto;transform:none;display:none;border-radius:0}.sheetbox.open{display:block}}
 .stagewrap.has-sheet .cap2 p{display:none}
+
+/* proposal B3: insides (zoom in), schoolroom, family tree, workbench, search */
+.inside{position:absolute;inset:0;z-index:3;overflow:auto;padding:var(--sp-4) var(--sp-5);background:var(--paper);opacity:0;pointer-events:none;transform-origin:var(--zx,50%) var(--zy,50%);transition:opacity var(--t-hover) ease-out}
+.inside.open{opacity:1;pointer-events:auto;animation:zoomin var(--t-change) ease-out}
+@keyframes zoomin{from{transform:scale(.3);opacity:0}}
+.inside.room{background:linear-gradient(180deg,var(--wall) 0,var(--wall) 82%,var(--wood-light) 82%)}
+.inhead{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-3)}
+.inside p{font-size:14px;color:var(--ink-soft);margin:6px 0}
+.doors{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-soft)}
+.doors .sp{flex:1}
+.doors i{color:var(--ink-muted)}
+.door{border:0;background:var(--wood);color:var(--on-accent);font-weight:600;font-size:var(--fs-sm);padding:10px 12px 6px;border-radius:var(--r-row) var(--r-row) 0 0;box-shadow:inset -5px 0 0 var(--wood-dark);transition:transform var(--t-hover) var(--ease-wood)}
+.door small{font-weight:400}
+.door:hover{transform:translateY(-3px)}
+.roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
+.treegrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:var(--sp-5);align-items:start}
+@media (max-width:1000px){.roomgrid,.treegrid{grid-template-columns:1fr}}
+.bb{position:relative;background:var(--ink);border:6px solid var(--wood);border-radius:var(--r-card);padding:22px 10px 76px;color:var(--card);text-align:center;font-size:1.3em;margin-bottom:var(--sp-3)}
+.bb canvas.teacher{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bb .term{border-bottom:2px dotted var(--money);cursor:help;padding:0 1px}
+.bb .term.hot,.bb .term.hot *{color:var(--money)}
+.slot .pin{margin-top:4px}
+canvas.signpegs{display:block;width:100%;aspect-ratio:190/46;margin-top:var(--sp-3)}
+.knobs{display:flex;gap:var(--sp-4)}
+.knobs label{flex:1;font-size:var(--fs-xs);color:var(--ink-soft);text-align:center}
+.knobs input{margin-top:6px}
+.treestage{aspect-ratio:260/190;border-radius:var(--r-panel);margin-top:var(--sp-3)}
+.side .row{font-size:var(--fs-sm)}
+.sign.bench{margin-top:var(--sp-5);background:var(--card)}
+.sign.bench::before,.sign.bench::after{top:-32px;height:32px}
+.sign.bump{animation:bump .5s var(--ease-wood)}
+@keyframes bump{40%{transform:translateY(8px) rotate(-2deg)}}
+.flyer{position:fixed;z-index:20;width:54px;height:32px;pointer-events:none;transition:left .9s ease-in-out,top .9s ease-in-out}
+.builder{margin-bottom:var(--sp-5)}
+.selrow{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:flex-end}
+.selrow label{font-size:var(--fs-xs);color:var(--ink-soft);display:flex;flex-direction:column;gap:3px}
+.selrow select{font:inherit;font-size:var(--fs-sm);color:var(--ink);border:0;border-radius:var(--r-row);background:var(--card-2);box-shadow:inset 0 2px 0 var(--lip);padding:6px 8px}
+.findwrap{position:relative;width:100%}
+.results{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:6;background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md),var(--drop);padding:6px}
+.results .row{width:100%;border:0;text-align:left;margin-bottom:4px;font-size:var(--fs-sm)}
+.results .row small{color:var(--ink-muted)}
+.stagewrap.in{min-height:min(680px,calc(100vh - 30px))}

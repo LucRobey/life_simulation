@@ -15,6 +15,13 @@ stage per chapter, and every sheet (chart, equation, form) opens from an object 
 island. Rule: *you find things in the world, you read them on paper.* §2-§5 below still describe
 proposal A and will be rewritten once B2 is approved.
 
+**Latest mockup: `/design/proposal-b3.html`** (owner liked B2 but wants a real tool). Added rule:
+*every object has an inside.* A rule's hut opens a schoolroom (equation on a blackboard with a
+teacher peg, curve, parameters as pegs carrying signs, doors to linked rules, a real person on the
+curve); a picked person can be turned over into a family tree and river; the year is shared by the
+chapters; any board can be pinned to a workbench where charts sit side by side and new ones are
+drawn; search zooms to any rule, person or place.
+
 This file joins two things decided separately:
 - the **structure** (`docs/APP.md` §8, D-017): six sections, views, topics, panels;
 - the **art direction** (`VISION.md`, `DESIGN.md`, D-016) and the owner's grades (`IDEAS.md`).

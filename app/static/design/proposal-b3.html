@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout proposal B3: work inside the world</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="proposal.css">
+<script src="../vendor/katex/katex.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <div class="story">
+    <h1>Proposal B3 · The world is the page, and you can work in it</h1>
+    <p class="lead">Same island and same six chapters as B2. New: <b>every object has an inside</b>. Clicking a rule's hut zooms into its schoolroom; a person can be turned over into a family tree; any chart can be pinned to your own workbench. The island is for finding, the inside is for working.</p>
+    <div class="cols">
+      <div class="card"><div class="section-title" style="margin-top:0">1 · The rules: the schoolroom</div>
+        <ul><li>Click a hut (try <b>Mortality</b>): the view zooms in.</li><li>Point at a term on the blackboard: the teacher walks to it and explains.</li><li>The parameters are pegs carrying signs; their sliders redraw the curve.</li><li>Doors lead to the rules it feeds and is fed by.</li><li>Put someone from the run on the curve.</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">4 · The people: the year and the tree</div>
+        <ul><li>The time bar is here too: you see the island in that year.</li><li>Pick someone up, then <b>turn the island over</b>: ancestors are roots, descendants are branches.</li><li>Click anyone in the tree to take them in hand; the year follows.</li><li>Switch to the family river.</li></ul></div>
+      <div class="card"><div class="section-title" style="margin-top:0">The workbench and search</div>
+        <ul><li>Every board has <b>Pin to my workbench</b>: a peg carries it to the last sign on the branch.</li><li>On the workbench, charts sit side by side and you can draw new ones: any variable against any other, for a group, compared with another world.</li><li>The search box finds rules, people and places and zooms to them (try "mor" or "hugo").</li></ul></div>
+    </div>
+    <p class="other">Earlier versions: <a href="proposal-b2.html">B2</a> · <a href="proposal-b.html">B</a> · <a href="proposal-a.html">A</a>. All data and equations are invented placeholders.</p>
+  </div>
+
+  <div class="mocklabel">Mockup</div>
+  <div class="frame world">
+    <aside class="branchmenu">
+      <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
+      <div class="signs" id="signs"></div>
+      <div class="foot">
+        <div class="findwrap"><input class="find" placeholder="Find a rule, a person, a place"><div class="results hide" id="results"></div></div>
+        <span class="chip-world">default · seed 42 ▾</span>
+        <button class="jobs" data-go="2"><canvas></canvas><span id="jobtxt"></span></button>
+      </div>
+    </aside>
+    <main>
+      <div class="stagewrap">
+        <div class="stage"><canvas id="stage"></canvas></div>
+        <div class="cap2"><small id="num"></small><h2 id="title"></h2><p id="question"></p><p class="do" id="todo"></p></div>
+        <div class="timecard hide" id="timecard"><div class="say" id="say"></div><input type="range" id="year" min="0" max="300" value="180"></div>
+        <div class="inside" id="inside"></div>
+        <div class="sheetbox" id="sheet"><button class="mini x" id="close">Close</button><div id="sheetbody"></div></div>
+      </div>
+      <div class="nextrow"><p id="bridge"></p><button class="pill" id="next"></button></div>
+    </main>
+  </div>
+</div>
+<script type="module" src="proposal-b3.js"></script>
+</body>
+</html>
