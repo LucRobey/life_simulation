@@ -313,7 +313,7 @@ let token = 0;
 async function route() {
   const a = address(), ch = chapters.find(c => c.id === a.chapter) || chapters[0], mine = ++token;
   mark(ch.id);
-  $('room').classList.remove('open'); $('wrap').classList.remove('in');
+  $('room').classList.remove('open'); $('room').replaceChildren(); $('wrap').classList.remove('in');
   let sc;
   try { sc = await api(`scene/${ch.id}?run=${encodeURIComponent(a.run)}&year=${encodeURIComponent(a.year)}`); }
   catch (e) {

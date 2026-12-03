@@ -320,7 +320,7 @@ def spending_curve(cfg, v):
     share = lambda k: np.array([d[k] / M for d, M in zip(days, SPEND_M)])  # noqa: E731
     return board(SPEND_M, [("food", share("food")), ("comfort", share("comfort")), ("money kept", share("keep"))],
                  "money of the day M (coins)", "share of the money", xlog=True, ymax=1.0, stack=True,
-                 colors=["food", "wood", "money"])
+                 colors=["food", "sky", "money"])
 
 
 def lambda_curve(cfg, v):
