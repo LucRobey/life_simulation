@@ -31,7 +31,7 @@ from . import ROOT, catalog, rules, scenes
 STATIC = Path(__file__).resolve().parent / "static"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-         ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+         ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ttf": "font/ttf",
          ".png": "image/png", ".md": "text/plain; charset=utf-8"}
 CATALOG_TTL = 2.0      # seconds a built catalog is reused (it is rebuilt from disk after that)
 

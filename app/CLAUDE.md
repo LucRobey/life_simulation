@@ -58,7 +58,7 @@ app/
     design/reference/          THE APPROVED MOCKUP: mockup.html (+ mockup.js, mockup-kit.js, mockup.css).
                                Look at it, never import it: invented data, exploration code.
     design/archive/            earlier explorations, kept for ideas only (see its README)
-    fonts/                 Fredoka (not vendored yet: the download failed here; falls back to Nunito/Segoe UI)
+    fonts/                 Fredoka (variable font, SIL OFL 1.1: OFL.txt); falls back to Nunito/Segoe UI
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
     index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
