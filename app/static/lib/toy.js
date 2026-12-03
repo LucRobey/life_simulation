@@ -7,7 +7,7 @@ const NAMES = ['paper', 'paper-2', 'card', 'card-2', 'lip', 'ink', 'ink-soft', '
   'sea-top', 'sea-bottom', 'sea', 'sea-deep', 'foam', 'grass', 'grass-2', 'grass-3', 'sand',
   'earth', 'earth-dark', 'leaf', 'leaf-light', 'trunk', 'wood-light', 'wood', 'wood-dark',
   'wall', 'wall-shade', 'roof', 'roof-shade', 'stone', 'stone-shade', 'hair-old',
-  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font'];
+  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'smoke', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font'];
 let T = null;
 
 /** All design tokens as a plain object: tokens().coral, tokens().fam[0..7], tokens().happy[0..4]. */
@@ -117,20 +117,39 @@ export function board(ctx, x, y, w, h, o = {}) {
 }
 
 /**
- * A person: a wooden peg. o = {fam, sex (0 man, 1 woman), child, old, k (scale), lift, dim}.
- * x, y = where the peg stands (its feet).
+ * A person: a wooden peg. o = {fam, sex (0 man, 1 woman), child, old, k (scale), lift, dim,
+ * slump (0..1: an unhappy peg leans and its head drops), need (1 = short of food: a bread bubble;
+ * 2 = hungry: the bubble pulses and the body turns pale), t (time, for the pulse)}.
+ * x, y = where the peg stands (its feet). No faces: mood is posture and colour (DESIGN.md §5).
  */
 export function peg(ctx, x, y, o = {}) {
   const t = tokens(), k = (o.child ? 0.62 : 1) * (o.k || 1), col = o.color || famColor(o.fam || 0);
   ctx.save(); if (o.dim) ctx.globalAlpha = 0.35;
   shadow(ctx, x + 0.3, y, 1.8 * k, 0.8 * k, 0.2 - (o.lift || 0) * 0.02);
   y -= o.lift || 0;
-  const bw = (o.sex ? 1.6 : 1.2) * k, tw = 1 * k, bh = 3.8 * k;
+  const sl = Math.max(0, Math.min(1, o.slump || 0));
+  if (sl) { ctx.translate(x, y); ctx.rotate(sl * 0.22); ctx.translate(-x, -y); }    // leaning, from the feet
+  const bw = (o.sex ? 1.6 : 1.2) * k, tw = 1 * k, bh = (3.8 - sl * 0.5) * k;
   poly(ctx, [[x - bw, y], [x - tw, y - bh], [x + tw, y - bh], [x + bw, y]], col);
   poly(ctx, [[x + 0.15, y], [x + 0.15, y - bh], [x + tw, y - bh], [x + bw, y]], shade(col, 0.82));
-  ellipse(ctx, x, y - bh - 1.3 * k, 1.4 * k, 1.4 * k, o.old ? t.hairOld : t.woodLight);
-  ellipse(ctx, x - 0.45 * k, y - bh - 1.8 * k, 0.45 * k, 0.45 * k, alpha(t.highlightRgb, 0.6));
+  if (o.need >= 2) {                                                        // hungry: the body goes pale
+    ctx.save(); ctx.globalAlpha = 0.55;
+    poly(ctx, [[x - bw, y], [x - tw, y - bh], [x + tw, y - bh], [x + bw, y]], t.stone); ctx.restore();
+  }
+  const hx = x + sl * 0.9 * k, hy = y - bh - (1.3 - sl * 0.6) * k;           // the head drops forward
+  ellipse(ctx, hx, hy, 1.4 * k, 1.4 * k, o.old ? t.hairOld : t.woodLight);
+  ellipse(ctx, hx - 0.45 * k, hy - 0.5 * k, 0.45 * k, 0.45 * k, alpha(t.highlightRgb, 0.6));
   ctx.restore();
+  if (o.need >= 1) {                                                        // the bread bubble
+    const pulse = o.need >= 2 && o.t != null ? 1 + 0.15 * Math.sin(o.t * 5) : 1;
+    const bx = hx + 2.6 * k, by = hy - 3.4 * k, r = 1.8 * k * pulse;
+    ellipse(ctx, hx + 1.2 * k, hy - 1.6 * k, 0.4 * k, 0.4 * k, t.card);
+    ellipse(ctx, bx, by + 0.5 * k, r, r, t.lip); ellipse(ctx, bx, by, r, r, t.card);
+    ellipse(ctx, bx, by + 0.15 * k, 1.1 * k * pulse, 0.7 * k * pulse, t.food);
+    ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.18 * k; ctx.beginPath();
+    for (const d of [-0.4, 0.15]) { ctx.moveTo(bx + d * k, by - 0.25 * k); ctx.lineTo(bx + (d + 0.3) * k, by + 0.45 * k); }
+    ctx.stroke();
+  }
 }
 
 /** A house: size 0 hut, 1 house, 2 manor. (x, y) = front-bottom corner. */
@@ -141,6 +160,86 @@ export function house(ctx, x, y, size = 1) {
   poly(ctx, [lB, fB, fT, lT], t.wall); poly(ctx, [fB, rB, rT, fT], t.wallShade);
   poly(ctx, [lT, fT, ap], t.roof); poly(ctx, [fT, rT, ap], t.roofShade);
   ctx.fillStyle = t.woodDark; ctx.fillRect(x - w * 0.6, y - w * 0.5 - h * 0.15, w * 0.3, h * 0.5);
+}
+
+/**
+ * A household's home by its wealth (DESIGN.md §5): cond 0 ruin (stone walls, a crack, a roof with
+ * a hole, a boarded window, a crooked door), 1 shack (dull walls, a plank roof with a patch),
+ * 2 house, 3 nice house (a flower box, a little fence), 4 manor (two storeys, a garden, a
+ * pennant). (x, y) = front-bottom corner, as house(). o = {smoke: the household ate (smoke
+ * rises from the chimney), t: time, for the smoke}.
+ */
+export function home(ctx, x, y, cond = 2, o = {}) {
+  const t = tokens(), c = Math.max(0, Math.min(4, Math.round(cond)));
+  const w = [2.4, 2.5, 3, 3.3, 3.9][c], h = [2.1, 2.3, 3, 3.2, 5][c];
+  ctx.save();
+  if (c === 0) { ctx.translate(x, y); ctx.rotate(-0.07); ctx.translate(-x, -y); }   // a ruin leans
+  const lerp2 = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  if (c === 4) {                                                             // the garden, with flowers
+    ellipse(ctx, x + 0.6, y + 0.6, w * 2.1, w * 0.85, t.grass3);
+    [[-4.6, 1], [-3, 2], [4.4, 0.4], [5.6, 1.4]].forEach(([dx, dy], i) => ellipse(ctx, x + dx, y + dy, 0.45, 0.45, i % 2 ? t.love : t.money));
+  }
+  shadow(ctx, x + 1, y - 0.6, w * 1.4, w * 0.6, 0.15);
+  const fB = [x, y], lB = [x - w, y - w / 2], rB = [x + w, y - w / 2], fT = [x, y - h], lT = [x - w, y - w / 2 - h], rT = [x + w, y - w / 2 - h], ap = [x, y - w / 2 - h - w * 0.9];
+  const wall = c === 0 ? t.stone : c === 1 ? t.wallShade : t.wall;
+  const wallS = c === 0 ? t.stoneShade : c === 1 ? shade(t.wallShade, 0.88) : t.wallShade;
+  poly(ctx, [lB, fB, fT, lT], wall); poly(ctx, [fB, rB, rT, fT], wallS);
+  /* the chimney first, so the roof covers its foot */
+  const cb = lerp2(rT, ap, 0.42);
+  ctx.fillStyle = c === 0 ? t.stoneShade : t.woodDark; ctx.fillRect(cb[0] - 0.35, cb[1] - 1.7, 0.75, 1.9);
+  if (c <= 1) {                                                              // plank roof (shack) or a broken one (ruin)
+    const r1 = c === 0 ? shade(t.roofShade, 0.78) : t.wood, r2 = c === 0 ? shade(t.roofShade, 0.65) : t.woodDark;
+    poly(ctx, [lT, fT, ap], r1);
+    if (c === 0) {
+      poly(ctx, [fT, rT, lerp2(rT, ap, 0.5), lerp2(fT, ap, 0.35)], r2);       // the top of this side is gone
+      ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.25; ctx.beginPath();
+      ctx.moveTo(...lerp2(fT, ap, 0.35)); ctx.lineTo(...ap); ctx.moveTo(...lerp2(rT, ap, 0.5)); ctx.lineTo(...ap); ctx.stroke();
+    } else {
+      poly(ctx, [fT, rT, ap], r2);
+      const pc = lerp2(lT, ap, 0.45); ctx.fillStyle = t.woodLight; ctx.fillRect(pc[0] - 0.2, pc[1] + 0.1, 1.1, 0.8);   // a patch
+    }
+  } else {
+    poly(ctx, [lT, fT, ap], t.roof); poly(ctx, [fT, rT, ap], t.roofShade);
+  }
+  /* the door, on the left face */
+  ctx.save(); ctx.translate(x - w * 0.6, y - w * 0.5 - h * 0.15 + (c === 4 ? h * 0.08 : 0));
+  if (c === 0) ctx.rotate(0.22);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(0, 0, w * 0.3, Math.min(h * 0.5, 1.6)); ctx.restore();
+  /* windows, on the right face */
+  const win = (f, fy) => { const p = lerp2(fB, rB, f); return [p[0] - 0.45, p[1] - h * fy - 0.5]; };
+  if (c === 0) {
+    const [wx, wy] = win(0.5, 0.55); ctx.fillStyle = t.woodDark; ctx.fillRect(wx, wy, 1, 0.9);
+    ctx.strokeStyle = t.wood; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(wx - 0.2, wy + 0.1); ctx.lineTo(wx + 1.2, wy + 0.8);
+    ctx.moveTo(wx - 0.2, wy + 0.8); ctx.lineTo(wx + 1.2, wy + 0.1); ctx.stroke();
+    ctx.strokeStyle = t.stoneShade; ctx.lineWidth = 0.22; ctx.beginPath();             // the crack
+    ctx.moveTo(x - w * 0.25, y - h * 0.95); ctx.lineTo(x - w * 0.4, y - h * 0.65); ctx.lineTo(x - w * 0.22, y - h * 0.45); ctx.lineTo(x - w * 0.35, y - h * 0.2); ctx.stroke();
+  } else if (c >= 2) {
+    for (const fy of c === 4 ? [0.3, 0.68] : [0.55]) {
+      const [wx, wy] = win(0.5, fy); ctx.fillStyle = t.windowLit; ctx.fillRect(wx, wy, 0.9, 0.9);
+      if (c === 3) { ctx.fillStyle = t.wood; ctx.fillRect(wx - 0.15, wy + 0.95, 1.2, 0.35);
+        ellipse(ctx, wx + 0.1, wy + 0.95, 0.38, 0.38, t.love); ellipse(ctx, wx + 0.8, wy + 0.95, 0.38, 0.38, t.money); }
+    }
+  }
+  if (c === 3) {                                                             // the little fence, in front
+    ctx.fillStyle = t.wood;
+    for (let i = 0; i < 5; i++) { const p = lerp2([x - w - 0.6, y - w / 2 + 1.1], [x + 0.2, y + 1.5], i / 4); ctx.fillRect(p[0], p[1] - 1, 0.35, 1); }
+    ctx.fillRect(x - w - 0.6, y - w / 2 + 0.6, w + 0.9, 0.22);
+  }
+  if (c === 4) {                                                             // the pennant on the ridge
+    ctx.fillStyle = t.woodDark; ctx.fillRect(ap[0] - 0.12, ap[1] - 2.6, 0.25, 2.6);
+    poly(ctx, [[ap[0] + 0.13, ap[1] - 2.6], [ap[0] + 1.9, ap[1] - 2.1], [ap[0] + 0.13, ap[1] - 1.6]], t.coral);
+  }
+  ctx.restore();
+  if (o.smoke) {                                                             // the household ate: smoke rises
+    const tt = o.t || 0;
+    for (let i = 0; i < 3; i++) {
+      const f = ((tt * 0.45 + i / 3) % 1);
+      ctx.save(); ctx.globalAlpha = 0.75 * (1 - f);
+      const sx = cb[0] + Math.sin(tt * 1.3 + i * 2) * 0.5 + f * 1.4, sy = cb[1] - 2.3 - f * 5;
+      ellipse(ctx, sx, sy + 0.25, 0.6 + f * 1.1, 0.5 + f * 0.9, t.stone); ellipse(ctx, sx, sy, 0.55 + f * 1, 0.45 + f * 0.8, t.smoke);
+      ctx.restore();
+    }
+  }
 }
 
 /** A round tree. sway (radians-ish) comes from bob() for idle motion. */

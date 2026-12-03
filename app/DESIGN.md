@@ -111,8 +111,15 @@ meaning: pick one.
   half, a round wooden head with a highlight. Women have a flared body, men a straight one.
   Children are 0.62× size, and people over 60 get a pale head (`--hair-old`). No faces, arms or
   text on pegs. A peg's size never encodes data (data goes into color, position or count).
+  **States of one person** (owner, 2026-12-03: "easily see if someone is happy, rich or hungry"):
+  colour = happiness; **posture** = unhappiness (`slump`: the peg leans and its head drops);
+  **a bread bubble** = short of food, **a pale body and a pulsing bubble** = hungry (`need`).
 - **Houses** (`toy.house`) in three sizes: hut, house and manor. Size = share of wealth when a
-  village shows inequality.
+  village shows inequality (aggregate villages).
+- **Homes** (`toy.home`): one real household, its **condition = its wealth** (money + possessions
+  per member against the year's median): ruin, shack, house, nice house, manor. **Chimney smoke**
+  = the household ate. A ruin is grey, cracked, leaning and has a hole in its roof; a manor has two
+  storeys, a garden and a pennant.
 - **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
   **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
   histogram.
