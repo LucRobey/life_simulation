@@ -9,8 +9,14 @@ takes ~36 s). First part (milestone M0):
       year, group, column, n, mean, q10, q50, q90   (quantile names follow config/app.yaml)
       group = "all", or "wealth_1" (poorest fifth) ... "wealth_5" (richest fifth), where a
       person's fifth is the within-year rank of money_pc + K_pc (the same wealth as gini_wealth).
-  digest/yearly_totals.parquet      one row per year: year, pop (at the year's last day), births,
-      deaths, deaths_starvation (sums over the year's days), from daily.parquet.
+  digest/yearly_totals.parquet      one row per year (digest v3, M4), the headline numbers:
+      from daily.parquet: pop, n_households, n_couples (on the year's last day); births, deaths,
+          deaths_starvation (sums over the year's days); p_food (mean over the year's days);
+      from yearly.parquet: gini_wealth, gini_money (Gini of money_pc + K_pc and of money_pc over
+          everyone alive, as in summary.py); diploma_share (share of people aged edu_age or more
+          with a diploma, edu >= 1);
+      from events.parquet: age_death_mean, age_death_median (age of the year's deaths).
+      A number that cannot be computed (no source column, no death that year) is NaN.
   digest/meta.json                  digest_version, groups, columns, quantiles.
 
 Later parts (gene trajectories, mobility per era, hypothesis tests, insights) add files here.
@@ -27,10 +33,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).parent))
-from load import Run, within_group_rank  # noqa: E402
+from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 2
+DIGEST_VERSION = 3
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -77,27 +83,79 @@ def yearly_quantiles(y: dict, quantiles, k: int) -> dict[str, np.ndarray]:
 
 
 TOTALS = ("births", "deaths", "deaths_starvation")
+LAST_DAY = ("n_households", "n_couples")
+NEW_IN_V3 = ("n_households", "n_couples", "p_food", "gini_wealth", "gini_money", "diploma_share",
+             "age_death_mean", "age_death_median")
 
 
-def yearly_totals(daily: dict) -> dict[str, np.ndarray]:
-    """Per whole year (floor of the daily year): population on its last day and summed events."""
-    yr = np.floor(np.asarray(daily["year"], dtype=float)).astype(int)
-    years, first = np.unique(yr, return_index=True)
-    last = np.r_[first[1:], yr.size] - 1
-    out = {"year": years, "pop": np.asarray(daily["pop"])[last].astype(int)}
-    for c in TOTALS:
-        out[c] = np.add.reduceat(np.asarray(daily[c], dtype=float), first).astype(int)
+def _by_year(keys, values, years, fn) -> np.ndarray:
+    """fn(values of one year) for each year of `years` (NaN when the year has none)."""
+    keys = np.asarray(keys)
+    values = np.asarray(values, dtype=float)
+    order = np.argsort(keys, kind="mergesort")
+    k, v = keys[order], values[order]
+    out = np.full(len(years), np.nan)
+    for i, yr in enumerate(years):
+        a, b = np.searchsorted(k, yr, "left"), np.searchsorted(k, yr, "right")
+        if b > a:
+            out[i] = fn(v[a:b])
     return out
 
 
+def yearly_totals(daily: dict, yearly: dict | None = None, events: dict | None = None,
+                  edu_age: float = 25) -> dict[str, np.ndarray]:
+    """The headline numbers of each whole year (floor of the daily year): see the module doc."""
+    yr = np.floor(np.asarray(daily["year"], dtype=float)).astype(int)
+    years, first = np.unique(yr, return_index=True)
+    last = np.r_[first[1:], yr.size] - 1
+    n_days = np.diff(np.r_[first, yr.size])
+    nan = np.full(len(years), np.nan)
+    out = {"year": years, "pop": np.asarray(daily["pop"])[last].astype(int)}
+    for c in TOTALS:
+        out[c] = np.add.reduceat(np.asarray(daily[c], dtype=float), first).astype(int)
+    for c in LAST_DAY:
+        out[c] = np.asarray(daily[c], dtype=float)[last] if c in daily else nan
+    out["p_food"] = (np.add.reduceat(np.asarray(daily["p_food"], dtype=float), first) / n_days
+                     if "p_food" in daily else nan)
+    if yearly is not None and "money_pc" in yearly:
+        y_years = np.asarray(yearly["year"]).astype(int)
+        money = np.asarray(yearly["money_pc"], dtype=float)
+        wealth = money + np.asarray(yearly.get("K_pc", 0.0), dtype=float)
+        out["gini_wealth"] = _by_year(y_years, wealth, years, gini)
+        out["gini_money"] = _by_year(y_years, money, years, gini)
+        if "edu" in yearly and "age" in yearly:
+            grown = np.asarray(yearly["age"], dtype=float) >= edu_age
+            out["diploma_share"] = _by_year(y_years[grown], np.asarray(yearly["edu"])[grown] >= 1, years, np.mean)
+        else:
+            out["diploma_share"] = nan
+    else:
+        out["gini_wealth"] = out["gini_money"] = out["diploma_share"] = nan
+    if events is not None and len(events.get("type", [])):
+        dead = np.asarray(events["type"]) == "death"
+        e_years = np.floor(np.asarray(events["year"], dtype=float)[dead]).astype(int)
+        ages = np.asarray(events["value"], dtype=float)[dead]
+        out["age_death_mean"] = _by_year(e_years, ages, years, np.mean)
+        out["age_death_median"] = _by_year(e_years, ages, years, np.median)
+    else:
+        out["age_death_mean"] = out["age_death_median"] = nan
+    return out
+
+
+def version(run_dir) -> int:
+    """The digest_version of a run's digest (0 when there is none)."""
+    path = Path(run_dir) / "digest" / "meta.json"
+    return int(json.loads(path.read_text(encoding="utf-8")).get("digest_version", 1)) if path.exists() else 0
+
+
 def read_totals(run_dir) -> dict[str, np.ndarray]:
-    """digest/yearly_totals.parquet, or the same numbers from daily.parquet if the digest is older."""
+    """digest/yearly_totals.parquet, or (no file) its daily numbers pop, births and deaths from daily.parquet."""
     path = Path(run_dir) / "digest" / "yearly_totals.parquet"
     if path.exists():
         t = pq.read_table(path)
     else:
         t = pq.read_table(Path(run_dir) / "daily.parquet", columns=["year", "pop", *TOTALS])
-        return yearly_totals({c: t.column(c).to_numpy() for c in t.column_names})
+        out = yearly_totals({c: t.column(c).to_numpy() for c in t.column_names})
+        return {k: out[k] for k in ("year", "pop", *TOTALS)}
     return {c: t.column(c).to_numpy() for c in t.column_names}
 
 
@@ -108,7 +166,9 @@ def write(run_dir, settings: dict | None = None) -> Path:
     out_dir.mkdir(exist_ok=True)
     table, cols, groups = yearly_quantiles(run.yearly, list(s["quantiles"]), int(s["wealth_groups"]))
     pq.write_table(pa.table(table), out_dir / "yearly_quantiles.parquet")
-    pq.write_table(pa.table(yearly_totals(run.daily)), out_dir / "yearly_totals.parquet")
+    events = run.events if (Path(run_dir) / "events.parquet").exists() else None
+    totals = yearly_totals(run.daily, run.yearly, events, float((settings or app_settings())["summary"]["edu_age"]))
+    pq.write_table(pa.table(totals), out_dir / "yearly_totals.parquet")
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")

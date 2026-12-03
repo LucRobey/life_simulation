@@ -72,7 +72,7 @@ def test_totals_without_the_digest_file(run):
     a = digest.read_totals(run)
     (run / "digest" / "yearly_totals.parquet").unlink()
     b = digest.read_totals(run)
-    assert all((a[k] == b[k]).all() for k in a)
+    assert set(b) <= set(a) and all((a[k] == b[k]).all() for k in b)   # the daily numbers
 
 
 @pytest.fixture
