@@ -64,11 +64,14 @@ chapters:
     sign: Chapter 5
     title: The findings
     question: What emerged, and is it real?
-    todo: Flags will be planted where each finding lives, with its verdict.
+    todo: A flag stands where each finding lives; green holds, red is refuted, grey cannot be tested yet. Click a flag for its evidence; the notice board lists every finding and opens the rooms.
     bridge: Some findings hold. What would a different rule do? Bet before you look.
     milestone: M5
-    built: false
+    built: true
     soon: flags for the findings (first on genes), the gene fate board and the winners by criterion.
+    objects:
+      - {kind: flag,  opens: {depth: sheet}}
+      - {kind: board, opens: {depth: sheet}}
 
   - id: bets
     sign: Chapter 6
