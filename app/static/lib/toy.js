@@ -7,7 +7,7 @@ const NAMES = ['paper', 'paper-2', 'card', 'card-2', 'lip', 'ink', 'ink-soft', '
   'sea-top', 'sea-bottom', 'sea', 'sea-deep', 'foam', 'grass', 'grass-2', 'grass-3', 'sand',
   'earth', 'earth-dark', 'leaf', 'leaf-light', 'trunk', 'wood-light', 'wood', 'wood-dark',
   'wall', 'wall-shade', 'roof', 'roof-shade', 'stone', 'stone-shade', 'hair-old',
-  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'smoke', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font'];
+  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'smoke', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font', 'ramp-light', 'ramp-dark'];
 let T = null;
 
 /** All design tokens as a plain object: tokens().coral, tokens().fam[0..7], tokens().happy[0..4]. */
@@ -38,6 +38,17 @@ export function topicColor(topic) {
   const t = tokens(), tok = TOPICS[topic];
   if (!tok) return t.label;
   return tok.startsWith('happy-') ? t.happy[+tok.slice(6) - 1] : t[tok];
+}
+
+/** Ordered group k of n (k = 1 the lowest) as a ramp of one colour, light -> dark (DESIGN.md §2.4c).
+ *  color = a token value ('#…') or a topic name. Light end: the colour over --card at --ramp-light;
+ *  dark end: the colour mixed toward --ink by --ramp-dark. */
+export function rampColor(color, k, n) {
+  const t = tokens(), base = color && color[0] === '#' ? color : topicColor(color);
+  const mix = (a, b, f) => { const A = rgbOf(a), B = rgbOf(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * f)).join(',')})`; };
+  const f = n > 1 ? (k - 1) / (n - 1) : 0.5, light = parseFloat(t.rampLight) || 0.45, dark = parseFloat(t.rampDark) || 0.45;
+  if (f <= 0.5) return mix(t.card, base, light + (1 - light) * f * 2);
+  return mix(base, t.ink, dark * (f - 0.5) * 2);
 }
 
 /* ---------------- motion ---------------- */

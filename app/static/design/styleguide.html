@@ -368,6 +368,8 @@ document.getElementById('palette').innerHTML = Object.entries(groups).map(([g, n
   `<div class="group">${g}</div><div class="swatches">${ns.map(n => `<div class="sw"><i style="background:var(--${n})"></i><span><b>--${n}</b>${cs.getPropertyValue('--' + n).trim()}</span></div>`).join('')}</div>`).join('');
 document.getElementById('palette').innerHTML += `<div class="group">Topics (toy.topicColor)</div><div class="swatches">${Object.keys(toy.TOPICS).map(k =>
   `<div class="sw"><i style="background:${toy.topicColor(k)}"></i><span><b>${k}</b>--${toy.TOPICS[k]}</span></div>`).join('')}</div>`;
+document.getElementById('palette').innerHTML += `<div class="group">Ordered groups (toy.rampColor: k of n, light → dark)</div><div class="swatches">${Object.keys(toy.TOPICS).map(k =>
+  `<div class="sw"><i style="display:flex">${[1, 2, 3, 4, 5].map(j => `<i style="flex:1;height:54px;background:${toy.rampColor(k, j, 5)}"></i>`).join('')}</i><span><b>${k}</b>5 groups</span></div>`).join('')}</div>`;
 document.getElementById('legend').innerHTML += [1,2,3,4,5].map(i => ` <i style="background:var(--happy-${i})"></i>`).join('') + ' high';
 
 /* a household at a glance: home conditions, smoke, posture, hunger */
