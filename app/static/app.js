@@ -109,6 +109,13 @@ function openObject(id, o = objects[id]) {
     sh.append(st);
   }
   if (d.series) seriesPart(sh, d.series, d.titles || d.series);
+  if (view && view.sheetEnd) view.sheetEnd(sh, o, chapterShell());     // a second board (the richest house: B5)
+  if (d.groups && view && view.timeline) {                            // The years: the seeds of this world (B8)
+    sh.append(el('div', 'section-title', 'This world'));
+    const r = el('button', 'row'), n = (scene.seeds || []).length, sp = el('span', null, 'The seeds of this world');
+    sp.append(el('br'), el('small', null, `${n ? `${n} seed${n > 1 ? 's' : ''} · ` : ''}every headline number, seed by seed`)); r.append(sp);
+    r.onclick = () => openSeeds(); sh.append(r);
+  }
   if (d.groups) for (const g of d.groups) {                           // the notice board: every series by topic
     sh.append(el('div', 'section-title', g.title));
     for (const it of g.items) {
@@ -142,52 +149,141 @@ function openSeries(sid) {
   if (view) view.selected = 'board';
   write({ ...address(), open: 'series:' + sid });
 }
-/* a series board in a sheet: a switch between the place's series, Everyone / Rich and poor, the
-   note, and "Pin to my workbench". The peg stands at the shared year. */
-const seriesCache = new Map();
-function seriesData(sid, run) {
-  const key = run + '|' + sid;
-  if (!seriesCache.has(key)) seriesCache.set(key, api(`series/${encodeURIComponent(sid)}?run=${encodeURIComponent(run)}&split=1`)
-    .catch(e => { seriesCache.delete(key); throw e; }));
-  return seriesCache.get(key);
+/* ---------------- compare and seeds (B8): one choice for every board, kept in localStorage ---------------- */
+const CMP = 'lifesim.compare';
+const cmp = Object.assign({ world: '', seeds: false, options: [] }, (() => { try { return JSON.parse(localStorage.getItem(CMP)) || {}; } catch { return {}; } })());
+const followers = new Set();                       // boards that ask again when compare or seeds change; f() === false: gone
+function cmpChanged() {
+  localStorage.setItem(CMP, JSON.stringify(cmp));
+  for (const f of [...followers]) if (f() === false) followers.delete(f);
 }
-const onlyAll = d => d && { ...d, series: d.series.filter(x => x.role !== 'poor' && x.role !== 'rich') };
+const enc = encodeURIComponent;
+const cmpQuery = () => `${cmp.seeds ? '&seeds=1' : ''}${cmp.world ? '&compare=' + enc(cmp.world) : ''}`;
+const worldName = id => (cmp.options.find(o => o.id === id) || {}).label || id;
+/* a "Compare with" select and a "Show the seeds" checkbox (standard controls) bound to the shared choice */
+function compareControls(sel, box) {
+  const none = el('option', null, 'no other world'); none.value = '';
+  sel.replaceChildren(none, ...cmp.options.map(o => { const op = el('option', null, `${o.label} · ${o.n_seeds} seed${o.n_seeds > 1 ? 's' : ''}`); op.value = o.id; return op; }));
+  if (cmp.world && !cmp.options.some(o => o.id === cmp.world)) { cmp.world = ''; localStorage.setItem(CMP, JSON.stringify(cmp)); }
+  sel.value = cmp.world; box.checked = cmp.seeds;
+  sel.onchange = () => { cmp.world = sel.value; cmpChanged(); };
+  box.onchange = () => { cmp.seeds = box.checked; cmpChanged(); };
+}
+/* a board whose route is missing or older than the app says so plainly */
+const OLDER = "This run's digest is older than the app: compute it again.";
+const missing = e => (e.status === 404 && /Unknown address/.test(e.message)) ? OLDER : e.message;
+
+/* a series board in a sheet: a switch between the place's series, the views "Over the years |
+   Distribution" (logged columns only), the splits, the note, "Pin to my workbench". The peg stands at
+   the shared year; every board follows "Compare with" and "Show the seeds". */
+const cache = new Map();
+function cached(key, ask) {
+  if (!cache.has(key)) cache.set(key, ask().catch(e => { cache.delete(key); throw e; }));
+  return cache.get(key);
+}
+const seriesData = (sid, run, split = 'none', extra = '') =>
+  cached(`s|${run}|${sid}|${split}|${extra}`, () => api(`series/${enc(sid)}?run=${enc(run)}&split=${split}${extra}`));
+const distData = (col, run, group) => cached(`d|${run}|${col}|${group}`, () => api(`dist/${enc(col)}?run=${enc(run)}&group=${group}`));
+/* everyone, and women and men when mirrored: {all, women?, men?, mirror} or {say} */
+async function distBundle(col, run, mirror) {
+  try {
+    const [all, women, men] = await Promise.all([distData(col, run, 'all'), ...(mirror ? [distData(col, run, 'sex_0'), distData(col, run, 'sex_1')] : [])]);
+    return { all, women, men, mirror };
+  } catch (e) { return { say: missing(e) }; }
+}
+const SPLITS = [['none', 'Everyone'], ['rich_poor', 'Rich and poor'], ['fifths', 'All five fifths'], ['age', 'By age'], ['sex', 'Women and men']];
+/* the legend sentence of a series board: what each line is */
+function seriesSay(d) {
+  const out = [], gs = d.series.filter(x => x.role === 'group'), seeds = d.series.filter(x => x.role === 'seed');
+  if (gs.length) out.push(`Thin lines, light to dark: ${gs.map(g => g.label).join(', ')}.`);
+  if (d.series.some(x => x.role === 'poor')) out.push('Thin lines: the poorest (blue) and the richest (coral) fifth.');
+  const mine = seeds.filter(x => x.world !== 'other').length, theirs = seeds.length - mine;
+  if (seeds.length) out.push(`Faint lines: the seeds, ${mine} of this world${theirs ? ` and ${theirs} of the other (dashed)` : ''}.`);
+  const o = d.series.find(x => x.role === 'other');
+  if (o) out.push(`Thick dashes: ${o.label}.`);
+  if (d.seed_band) out.push(`The stone band: ${d.seed_band.label || "the mean of this world's seeds ± one sd"}.`);
+  return out.join(' ');
+}
 function seriesPart(sh, sids, titles) {
   const ctx = scene.context, box = el('div');
-  let k = 0, split = false, data = null, mine = 0;
+  let k = 0, split = 'none', show = 'years', mirror = false, data = null, dist = null, mine = 0, failed = null;
   if (sids.length > 1) {
     const sw = el('div', 'switch');
     sids.forEach((sid, i) => { const b = el('button', i ? null : 'on', titles[i]);
       b.onclick = () => { k = i; sw.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); load(); }; sw.append(b); });
-    box.append(sw);
+    box.append(sw, ' ');
   }
-  const cv = el('canvas', 'board'), chips = el('div', 'chips hide'), all = el('button', 'chip on', 'Everyone'), rp = el('button', 'chip', 'Rich and poor');
-  const note = el('p', 'note'), pinb = el('button', 'pill', 'Pin to my workbench'), pinrow = el('p');
-  const pin = () => ({ series: sids[k], split: split && !!(data && data.split), run: ctx.run, title: data ? data.title : titles[k],
-    topic: data ? data.topic : null, world: ctx.world, seed: ctx.seed });
-  const pinState = () => { const on = pins.has(pin()); pinb.textContent = on ? 'Pinned ✓' : 'Pin to my workbench'; pinb.disabled = on || !data; };
-  const pick = v => { split = v; all.classList.toggle('on', !v); rp.classList.toggle('on', v); pinState(); };
-  all.onclick = () => pick(false); rp.onclick = () => pick(true);
-  pinb.onclick = () => { pins.add(pin()); pinState(); };
-  chips.append(all, rp); pinrow.append(pinb); box.append(cv, chips, note, pinrow); sh.append(box);
-  shapes.seriesBoard(cv, () => split ? data : onlyAll(data), { year: () => curYear });
-  const load = async () => {
-    const my = ++mine; data = null; note.textContent = ''; pinState();
-    try { const d = await seriesData(sids[k], ctx.run); if (my !== mine) return;
-      data = d; note.textContent = d.note; chips.classList.toggle('hide', !d.split); pinState(); }
-    catch (e) { if (my === mine) note.textContent = e.message; }
+  const views = el('div', 'switch hide'), vy = el('button', 'on', 'Over the years'), vd = el('button', null, 'Distribution');
+  views.append(vy, vd);
+  const cv = el('canvas', 'board'), dcv = el('canvas', 'board tall hide');
+  const chips = el('div', 'chips hide'), dchips = el('div', 'chips hide');
+  const splitBtns = SPLITS.map(([id, label]) => { const b = el('button', 'chip' + (id === split ? ' on' : ''), label); b.onclick = () => { split = id; mark(); load(); }; chips.append(b); return [id, b]; });
+  const dAll = el('button', 'chip on', 'Everyone'), dSex = el('button', 'chip', 'Women and men');
+  dAll.onclick = () => { mirror = false; mark(); load(); }; dSex.onclick = () => { mirror = true; mark(); load(); };
+  dchips.append(dAll, dSex);
+  const say = el('p', 'readout hide'), legend = el('p', 'note'), note = el('p', 'note');
+  const pinb = el('button', 'pill', 'Pin to my workbench'), pinrow = el('p');
+  const isCol = () => sids[k].startsWith('col:');
+  const mark = () => {
+    for (const [id, b] of splitBtns) b.classList.toggle('on', id === split);
+    dAll.classList.toggle('on', !mirror); dSex.classList.toggle('on', mirror);
+    vy.classList.toggle('on', show === 'years'); vd.classList.toggle('on', show === 'dist');
+    cv.classList.toggle('hide', show !== 'years'); dcv.classList.toggle('hide', show !== 'dist');
+    chips.classList.toggle('hide', show !== 'years' || !(data && data.split)); dchips.classList.toggle('hide', show !== 'dist');
   };
+  vy.onclick = () => { show = 'years'; mark(); load(); }; vd.onclick = () => { show = 'dist'; mark(); load(); };
+  const title = () => (data && data.title) || titles[k];
+  const pin = () => show === 'dist'
+    ? { kind: 'dist', args: { column: sids[k].slice(4), group: mirror ? 'sex' : 'all' }, title: `${title()}: how it is spread`, topic: data && data.topic }
+    : { kind: 'series', args: { series: sids[k], split: data && data.split ? split : 'none' }, title: title(), topic: data && data.topic };
+  const own = p => ({ ...p, run: ctx.run, world: ctx.world, seed: ctx.seed });
+  const pinState = () => { const on = pins.has(own(pin())); pinb.textContent = on ? 'Pinned ✓' : 'Pin to my workbench'; pinb.disabled = on || (show === 'years' ? !data : !(dist && dist.all)); };
+  pinb.onclick = () => { pins.add(own(pin())); pinState(); };
+  pinrow.append(pinb);
+  box.append(views, cv, dcv, chips, dchips, say, legend, note, pinrow); sh.append(box);
+  shapes.seriesBoard(cv, () => data, { year: () => curYear, waiting: () => failed || 'reading the run…' });
+  shapes.distBoard(dcv, () => dist, { year: () => curYear });
+  const load = async () => {
+    const my = ++mine; failed = null; pinState();
+    views.classList.toggle('hide', !isCol());
+    if (!isCol()) show = 'years';
+    if (show === 'dist') {
+      dist = null; say.classList.add('hide'); legend.textContent = ''; mark();
+      const d = await distBundle(sids[k].slice(4), ctx.run, mirror); if (my !== mine) return;
+      dist = d; note.textContent = d.say ? '' : `${d.all.note || ''} ${mirror ? 'Women above the line, men below; the bars are people when the run says how many.' : ''}`.trim();
+      legend.textContent = d.say ? '' : 'One strip per year, the first at the top; a darker cell holds a larger share of the people of that year; the 0 cell on the left holds the exact zeros. The ringed strip is the shared year, drawn again above with a peg at its median.';
+      pinState(); return;
+    }
+    data = null; mark();
+    try {
+      const d = await seriesData(sids[k], ctx.run, split, cmpQuery()); if (my !== mine) return;
+      data = d; note.textContent = d.note || '';
+      const groups = d.series.some(x => ['group', 'poor', 'rich'].includes(x.role));
+      legend.textContent = split !== 'none' && d.split && !groups ? OLDER : seriesSay(d);
+      const s = cmp.world ? shapes.compareSay(d.diff) || (d.series.some(x => x.role === 'other') ? '' : OLDER) : '';
+      say.textContent = s; say.classList.toggle('hide', !s);
+      mark(); pinState();
+    } catch (e) { if (my === mine) { failed = missing(e); note.textContent = failed; } }
+  };
+  followers.add(() => { if (!box.isConnected) return false; if (show === 'years') load(); });
   load();
 }
 
-/* ---------------- pins: boards kept for the workbench (localStorage) ---------------- */
+/* ---------------- pins: boards kept for the workbench (localStorage) ----------------
+ * A pin is {kind, args, run, world, seed, title, topic}; kind = series, dist, mobility, relation,
+ * landscape, customs, personality (APP.md 9.9). A pin stored before M10 ({series, split: bool}) is a series. */
 const PINS = 'lifesim.pins';
-const pinKey = p => `${p.run}|${p.series}|${p.split ? 1 : 0}`;
+function normPin(p) {
+  if (p.kind) return p;
+  return { kind: 'series', args: { series: p.series, split: p.split === true ? 'rich_poor' : p.split || 'none' },
+    run: p.run, world: p.world, seed: p.seed, title: p.title, topic: p.topic };
+}
+const pinKey = p => { const q = normPin(p), a = q.args || {}; return `${q.run}|${q.kind}|${JSON.stringify(Object.keys(a).sort().map(k => [k, a[k] ?? null]))}`; };
 const pins = {
-  all() { try { return JSON.parse(localStorage.getItem(PINS)) || []; } catch { return []; } },
+  all() { try { return (JSON.parse(localStorage.getItem(PINS)) || []).map(normPin); } catch { return []; } },
   save(list) { localStorage.setItem(PINS, JSON.stringify(list)); benchSign(); },
   has(p) { return this.all().some(q => pinKey(q) === pinKey(p)); },
-  add(p) { if (!this.has(p)) this.save([...this.all(), p]); },
+  add(p) { if (!this.has(p)) this.save([...this.all(), normPin(p)]); },
   remove(p) { this.save(this.all().filter(q => pinKey(q) !== pinKey(p))); },
 };
 function benchSign() {
@@ -195,9 +291,109 @@ function benchSign() {
   if (b) b.textContent = n ? `${n} chart${n > 1 ? 's' : ''}` : 'no chart yet';
 }
 
+/* ---------------- the seeds of a world (B8): every headline number, seed by seed ---------------- */
+async function seedsTable(box, run, compare) {
+  box.replaceChildren(el('p', 'note', 'Reading the seeds…'));
+  let d;
+  try { d = await api(`seeds?run=${enc(run)}${compare ? '&compare=' + enc(compare) : ''}`); }
+  catch (e) { box.replaceChildren(el('p', 'note', missing(e))); return; }
+  const f = v => v == null ? '–' : shapes.number(v), other = d.other && Object.fromEntries(d.other.rows.map(r => [r.key, r]));
+  const columns = ['Number', ...d.seeds.map(s => `seed ${s}`), 'mean ± sd'];
+  if (other) columns.push(`${worldName(d.other.world)} (${d.other.seeds.length} seeds)`, 'd');
+  const rows = d.rows.map(r => {
+    const row = [r.label, ...r.values.map(f), `${f(r.mean)} ± ${f(r.sd)}`];
+    if (other) { const o = other[r.key], dd = d.d && d.d[r.key]; row.push(o ? `${f(o.mean)} ± ${f(o.sd)}` : '–', dd == null ? '–' : `${dd >= 0 ? '+' : '−'}${Math.abs(dd).toFixed(1)}`); }
+    return row;
+  });
+  box.replaceChildren(el('p', null, `The world ${worldName(d.world)}: ${d.seeds.length} seed${d.seeds.length > 1 ? 's' : ''}, one column each, then their mean and the spread between seeds (sd).` +
+    (other ? ` Beside it the world ${worldName(d.other.world)}, and d, the difference in seed spreads (Welch): shown only from 3 seeds a world; |d| ≥ 3 reads as a real difference.` : '')),
+  table({ columns, rows }));
+}
+function openSeeds() {
+  const ctx = scene.context, sh = sheetFrame('wide');
+  const back = el('button', 'mini', '← Every series'); back.onclick = () => openObject('board');
+  sh.append(el('div', 'section-title', 'The notice board'), el('div', 'title', 'The seeds of this world'), back);
+  sh.children[2].id = 'sheettitle';
+  const box = el('div'); sh.append(box);
+  const draw = () => box.isConnected ? (seedsTable(box, ctx.run, cmp.world), true) : false;
+  followers.add(draw); seedsTable(box, ctx.run, cmp.world);
+  sh.append(el('p', 'note', '"Compare with" on the time bar adds another world beside this one.'));
+  if (view) view.selected = 'board';
+  write({ ...address(), open: 'seeds' });
+}
+
 /* ---------------- my workbench: the pinned boards, side by side (a room that opens at once) ---------------- */
+const GROUPS = [['everyone', 'everyone'], ['adults', 'adults (18–64)'], ['children', 'children'], ['retired', 'the retired'],
+  ['wealth_1', 'the poorest fifth'], ['wealth_2', 'the second fifth'], ['wealth_3', 'the middle fifth'], ['wealth_4', 'the fourth fifth'],
+  ['wealth_5', 'the richest fifth'], ['women', 'women'], ['men', 'men']];
+const YEARS = [['burn', 'the years after the burn-in'], ['window', 'the 10 years up to the shared year'], ['all', 'all the years']];
+/* the four ready-made charts (the old report's cross-sections); a column is found by id, else by its name */
+const PRESETS = [
+  { label: 'The Engel curve', y: [['food_share', 'hh_food_share'], /food share/i], x: [['income_pc', 'hh_income_pc', 'income_per_member'], /income per member/i], group: 'everyone' },
+  { label: 'Money and happiness', y: [['H_mean'], /^happiness/i], x: [['money_pc'], /^money per member/i], group: 'adults' },
+  { label: 'Effort against λ (workers)', y: [['effort_mean'], /effort/i], x: [['lambda_mean'], /value of money/i], group: 'adults' },
+  { label: 'Effort against wealth rank (workers)', y: [['effort_mean'], /effort/i], x: [['wealth_rank'], /wealth rank/i], group: 'adults' },
+];
+const relQuery = (a, run) => `relation?run=${enc(run)}&x=${enc(a.x)}&y=${enc(a.y)}&group=${enc(a.group)}&years=${enc(a.years)}` +
+  (a.years === 'window' ? `&year=${curYear ?? ''}` : '') + ((cmp.world || a.compare) ? `&compare=${enc(cmp.world || a.compare)}` : '');
+const relData = (a, run) => cached(`r|${relQuery(a, run)}`, () => api(relQuery(a, run)));
+const relColumns = run => cached(`rc|${run}`, async () => {
+  const r = await api(`relation/columns?run=${enc(run)}`);
+  if (Array.isArray(r)) return r;
+  if (r.topics) return r.topics;
+  const by = {};
+  for (const c of r.columns || []) (by[c.topic] = by[c.topic] || { topic: c.topic, title: c.topic, columns: [] }).columns.push(c);
+  return Object.values(by);
+});
+
+/* each kind of pin redraws from its route; all follow the workbench year, compare and seeds */
+const BENCH = {
+  series(card, p) {
+    const cv = el('canvas', 'board'), say = el('p', 'note'); card.append(cv, say);
+    let data = null, err = null;
+    seriesData(p.args.series, p.run, p.args.split || 'none', cmpQuery()).then(d => { data = d; say.textContent = [seriesSay(d), cmp.world ? shapes.compareSay(d.diff) : ''].join(' ').trim(); })
+      .catch(e => { err = missing(e); say.textContent = err; });
+    shapes.seriesBoard(cv, () => data, { topic: p.topic, year: () => curYear, waiting: () => err || 'reading the run…' });
+  },
+  dist(card, p) {
+    const cv = el('canvas', 'board tall'); card.append(cv);
+    let data = null; distBundle(p.args.column, p.run, p.args.group === 'sex').then(d => { data = d; });
+    shapes.distBoard(cv, () => data, { topic: p.topic, year: () => curYear });
+  },
+  mobility(card, p) { years.mobilityPart(card, { api, run: p.run, year: () => curYear }); },
+  relation(card, p) {
+    const cv = el('canvas', 'board'), say = el('p', 'note'); card.append(cv, say);
+    let data = null, err = null;
+    relData(p.args, p.run).then(d => { data = d; say.textContent = d.slope ? d.slope.say : ''; }).catch(e => { err = missing(e); say.textContent = err; });
+    shapes.relationBoard(cv, () => data, { otherLabel: () => worldName(cmp.world || p.args.compare), waiting: () => err || 'reading the run…' });
+  },
+  landscape(card, p) {
+    const a = p.args, cv = el('canvas', a.trait2 ? 'board tall' : 'board'), say = el('p', 'note'); card.append(cv, say);
+    let data = null;
+    api(`landscape?run=${enc(p.run)}&trait=${enc(a.trait)}${a.trait2 ? '&trait2=' + enc(a.trait2) : ''}&half=${enc(a.half || 'all')}`)
+      .then(d => { data = d; say.textContent = d.note || ''; }).catch(e => { say.textContent = missing(e); });
+    if (a.trait2) shapes.heatTable(cv, () => data && data.map && { title: `relative fitness by ${a.trait} and ${a.trait2}`, ...data.map }, { valueName: 'ω̄', strengthName: '(ω̄ − 1) / se' });
+    else shapes.landscapeBoard(cv, () => data, { name: () => a.name || a.trait });
+  },
+  customs(card, p) {
+    const cv = el('canvas', 'board'), say = el('p', 'note'); card.append(cv, say);
+    let data = null;
+    api(`customs?run=${enc(p.run)}`).then(d => { data = d.customs.find(c => c.id === p.args.custom) || { say: 'This custom is not measured in this run.' }; say.textContent = data.say || ''; })
+      .catch(e => { say.textContent = missing(e); });
+    shapes.customsBoard(cv, () => data);
+  },
+  personality(card, p) {
+    const a = p.args, cv = el('canvas', 'board tall'), say = el('p', 'note'); card.append(cv, say);
+    let data = null;
+    api(`personality?run=${enc(p.run)}&outcome=${enc(a.outcome)}&x=${enc(a.x || '')}&y=${enc(a.y || '')}`)
+      .then(d => { data = d; say.textContent = d.note || ''; }).catch(e => { say.textContent = missing(e); });
+    shapes.heatTable(cv, () => data && data.map && { title: `${a.outcome}: above (coral) or below (sky) the mean`, ...data.map }, { valueName: 'difference', strengthName: 'z' });
+  },
+};
+const FROM = { series: 'The years', dist: 'The years', mobility: 'The years', relation: 'My workbench', landscape: 'The findings', customs: 'The findings', personality: 'The findings' };
+let benchToken = 0;
 function openBench() {
-  const room = $('room'), ctx = scene.context || {}; room.replaceChildren(); room.className = 'inside room';
+  const room = $('room'), ctx = scene.context || {}, mine = ++benchToken; room.replaceChildren(); room.className = 'inside room';
   const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the story'), t = el('div');
   back.onclick = () => go('cover');
   t.append(el('small', null, 'Outside the story'), el('div', 'title', 'My workbench')); head.append(back, t); room.append(head);
@@ -205,30 +401,89 @@ function openBench() {
   r.type = 'range'; r.min = 0; r.max = Math.max(0, (ctx.years || 1) - 1); r.setAttribute('aria-label', 'Year');
   const show = () => { say.textContent = `Year ${curYear}`; r.value = curYear; };
   r.oninput = () => { curYear = +r.value; ctx.year = curYear; ctxLine(ctx); store.set({ year: curYear }); write({ ...address(), year: String(curYear) }); show(); };
-  rw.append(r); bar.append(say, rw); room.append(bar); toy.rider(r);
+  const cmpRow = el('div', 'barrow'), sel = el('select'), cb = el('input'), l1 = el('label', null, 'Compare with '), l2 = el('label');
+  cb.type = 'checkbox'; l1.append(sel); l2.append(cb, ' Show the seeds'); cmpRow.append(l1, l2);
+  compareControls(sel, cb);
+  rw.append(r, cmpRow); bar.append(say, rw); room.append(bar); toy.rider(r);
   if (curYear == null) curYear = +r.max;
   show();
-  const grid = el('div', 'pins'); room.append(grid);
+  if (ctx.run) room.append(drawChart(ctx));
+  const grid = el('div', 'pins'); room.append(el('div', 'section-title', 'Pinned boards'), grid);
   const render = () => {
     const list = pins.all(); grid.replaceChildren();
     if (!list.length) { grid.append(el('p', 'note', 'Nothing here yet. Open a place in The years and press "Pin to my workbench": its board waits here.')); return; }
     for (const p of list) {
-      const card = el('div', 'card'), cv = el('canvas', 'board'), acts = el('p');
-      card.append(el('small', null, `The years · ${p.world} · seed ${p.seed}${p.split ? ' · rich and poor' : ''}`), el('div', 'title', p.title), cv);
-      let data = null;
-      seriesData(p.series, p.run).then(d => { data = d; }).catch(e => card.append(el('p', 'note', e.message)));
-      shapes.seriesBoard(cv, () => p.split ? data : onlyAll(data), { year: () => curYear });
-      const open = el('button', 'mini', 'Open in The years'), rm = el('button', 'mini', 'Remove');
-      open.onclick = () => go('years', { run: p.run, open: 'series:' + p.series });
+      const card = el('div', 'card'), acts = el('p'), a = p.args || {};
+      const how = p.kind === 'series' && a.split && a.split !== 'none' ? ` · ${(SPLITS.find(s => s[0] === a.split) || [, a.split])[1].toLowerCase()}` : p.kind === 'dist' && a.group === 'sex' ? ' · women and men' : '';
+      card.append(el('small', null, `${FROM[p.kind] || ''} · ${p.world} · seed ${p.seed}${how}`), el('div', 'title', p.title));
+      try { (BENCH[p.kind] || BENCH.series)(card, p); } catch (e) { card.append(el('p', 'note', e.message)); }
+      const rm = el('button', 'mini', 'Remove');
+      if (p.kind === 'series' || p.kind === 'dist') {
+        const open = el('button', 'mini', 'Open in The years');
+        open.onclick = () => go('years', { run: p.run, open: 'series:' + (p.kind === 'dist' ? 'col:' + a.column : a.series) });
+        acts.append(open, ' ');
+      }
       rm.onclick = () => { pins.remove(p); render(); };
-      acts.append(open, ' ', rm); card.append(acts); grid.append(card);
+      acts.append(rm); card.append(acts); grid.append(card);
     }
   };
-  render();
-  room.append(el('p', 'note', 'A pinned board keeps its run; its peg stands at the year above, which is the year of every chapter.'));
+  render(); benchRender = render;
+  followers.add(() => { if (mine !== benchToken || !room.classList.contains('open')) return false; render(); });
+  room.append(el('p', 'note', 'A pinned board keeps its run; its peg stands at the year above, which is the year of every chapter. "Compare with" and "Show the seeds" apply to every board that can show them.'));
   room.style.setProperty('--zx', '50%'); room.style.setProperty('--zy', '50%');
   closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in');
 }
+
+/* P4: "Draw a new chart": show [y] against [x] for [group] in [years], compared with the shared world */
+function drawChart(ctx) {
+  const card = el('div', 'card'), presets = el('div', 'chips'), form = el('div', 'barrow');
+  const sel = () => el('select'), ys = sel(), xs = sel(), gs = sel(), yrs = sel();
+  const lab = (text, s) => { const l = el('label', null, text); l.append(' ', s); return l; };
+  form.append(lab('Show', ys), lab('against', xs), lab('for', gs), lab('in', yrs));
+  for (const [s, list] of [[gs, GROUPS], [yrs, YEARS]]) s.append(...list.map(([v, t]) => { const o = el('option', null, t); o.value = v; return o; }));
+  const cv = el('canvas', 'board'), say = el('p', 'readout hide'), note = el('p', 'note'), pinb = el('button', 'pill', 'Keep on the workbench'), pinrow = el('p');
+  pinrow.append(pinb);
+  card.append(el('div', 'section-title', 'Draw a new chart'), presets, form, cv, say, note, pinrow);
+  let data = null, err = null, cols = [], mine = 0;
+  shapes.relationBoard(cv, () => data, { otherLabel: () => worldName(cmp.world), waiting: () => err || 'choose two columns, or a ready-made chart' });
+  const args = () => ({ x: xs.value, y: ys.value, group: gs.value, years: yrs.value });
+  const name = id => { for (const g of cols) for (const c of g.columns) if (c.id === id) return c.title; return id; };
+  const own = () => ({ kind: 'relation', args: args(), run: ctx.run, world: ctx.world, seed: ctx.seed, title: `${name(ys.value)} against ${name(xs.value)}, ${gs.selectedOptions[0].text}` });
+  const pinState = () => { const on = data && pins.has(own()); pinb.textContent = on ? 'On the workbench ✓' : 'Keep on the workbench'; pinb.disabled = !data || on; };
+  pinb.onclick = () => { pins.add(own()); pinState(); if (benchRender) benchRender(); };
+  const ask = async () => {
+    const my = ++mine; data = null; err = null; say.classList.add('hide'); note.textContent = ''; pinState();
+    if (!xs.value || !ys.value) return;
+    try {
+      const d = await relData(args(), ctx.run); if (my !== mine) return;
+      data = d; note.textContent = d.note || ''; say.textContent = d.slope ? d.slope.say : ''; say.classList.toggle('hide', !d.slope);
+    } catch (e) { if (my === mine) { err = missing(e); note.textContent = err; } }
+    pinState();
+  };
+  for (const s of [xs, ys, gs, yrs]) s.onchange = () => { presets.querySelectorAll('.chip').forEach(b => b.classList.remove('on')); ask(); };
+  const find = ([ids, re]) => { const all = cols.flatMap(g => g.columns); return (all.find(c => ids.includes(c.id)) || all.find(c => re.test(c.title)) || {}).id; };
+  relColumns(ctx.run).then(list => {
+    cols = list;
+    for (const s of [ys, xs]) {
+      const none = el('option', null, '…'); none.value = ''; s.append(none);
+      for (const g of list) {
+        const og = el('optgroup'); og.label = g.title || g.topic;
+        og.append(...g.columns.map(c => { const o = el('option', null, c.title + (c.household ? ' (household)' : '')); o.value = c.id; return o; }));
+        s.append(og);
+      }
+    }
+    for (const pr of PRESETS) {
+      const b = el('button', 'chip', pr.label), x = find(pr.x), y = find(pr.y);
+      b.disabled = !x || !y; if (b.disabled) b.title = 'This run does not have these columns yet';
+      b.onclick = () => { xs.value = x; ys.value = y; gs.value = pr.group; yrs.value = 'burn'; presets.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); ask(); };
+      presets.append(b);
+    }
+  }).catch(e => { err = missing(e); note.textContent = err; form.classList.add('hide'); });
+  followers.add(() => { if (!card.isConnected) return false; ask(); });
+  card.append(el('p', 'note', 'Each point is the mean of y in one of 15 bins of x holding as many people (or households) each; the band is ± 1.96 standard errors counted person by person, so a long life does not count as many independent years. A compared world is dashed.'));
+  return card;
+}
+let benchRender = null;
 
 function message(title, text, action) {
   const sh = sheetFrame();
@@ -248,8 +503,10 @@ const VERDICT_CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not te
 /* what a chapter module may ask of the shell (its rooms and its sheet parts) */
 function chapterShell() {
   const ctx = scene.context || {}, room = $('room');
-  const own = p => ({ ...p, split: false, run: ctx.run, world: ctx.world, seed: ctx.seed });
-  return { api, run: ctx.run, year: ctx.year, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
+  const own = p => normPin({ split: false, ...p, run: ctx.run, world: ctx.world, seed: ctx.seed });
+  return { api, run: ctx.run, year: ctx.year, yearNow: () => curYear, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
+    /* M10: compare and seeds, the seeds table, a missing route said plainly */
+    cmp: () => cmp, follow: f => followers.add(f), seedsTable: (box, run, compare) => seedsTable(box, run, compare), missing,
     closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
     roomEl: () => room, walkIn: (at, keep) => walkIn(at, keep), stage: () => st, wrap: $('wrap'),
     setYear: y => setYear(y), address: (open) => write({ ...address(), open: open || '' }),
@@ -304,6 +561,9 @@ function showBar() {
   const on = !!(view && view.timeline);
   $('timebar').classList.toggle('hide', !on); stopPlay();
   $('timebar').classList.toggle('slim', !!(view && view.slim));               // The people: a slim strip with its chips
+  const years_ = on && !view.slim && address().chapter === 'years';             // The years: Compare with, Show the seeds (B8)
+  $('tcmprow').classList.toggle('hide', !years_);
+  if (years_) { cmp.options = scene.compare || []; compareControls($('tcompare'), $('tseeds')); }
   if (!on) return;
   const ys = view.timeline.map(r => r.year);
   trange.min = ys[0]; trange.max = ys[ys.length - 1];
@@ -380,6 +640,7 @@ async function route() {
   if (view.bench) openBench();
   else if (a.open.startsWith('room:') && objects[a.open.slice(5)]) openRoom(objects[a.open.slice(5)]);
   else if (a.open === 'worlds') pickWorld();
+  else if (a.open === 'seeds' && view.timeline) openSeeds();
   else if (a.open.startsWith('series:') && view.timeline) openSeries(a.open.slice(7));
   else if (view.openAddress && view.openAddress(a.open)) { /* the chapter opened it (The people: person:, river:, fates:) */ }
   else if (objects[a.open]) openObject(a.open);

@@ -12,6 +12,7 @@
  * ring, flag, dotted trail and their story sheet (pattern: the hand picks one, the world keeps its trail). */
 import * as toy from '../lib/toy.js';
 import { hash } from './cover.js';
+import * as shapes from '../lib/shapes.js';
 
 const CX = 162, CY = 106, IR = 140, HOUSE_K = 1.6, TREE_K = 1.5, HOME_K = 1.3, LCY = 106;
 const PLACES = {
@@ -50,6 +51,59 @@ export function villageTrees() {
     if (far(p, [...avoid, ...treeSpots], 12)) treeSpots.push({ ...p, ph: hash('ph' + i) * 6 });
   }
   return treeSpots;
+}
+
+/**
+ * Mobility in the era of the shown year (B5): /api/rules/mobility/matrix, the era whose children
+ * were born around the year o.year() (the whole run before the first era with enough families).
+ * The board is the matrix (shapes.matrixBoard), then its memory, rank slope and IGE in words, the
+ * eigenvalues in the note, "Walk into the mobility room" (o.go) and "Pin" (o.pin). The era follows
+ * the year without asking the server again. Used by the richest house's sheet and the workbench.
+ */
+export function mobilityPart(box, o) {
+  const f = v => v == null ? '–' : Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2);
+  const cv = el('canvas', 'board'), say = el('p', 'readout'), note = el('p', 'note');
+  box.append(el('div', 'section-title', 'Who ends where, in the era of this year'), cv, say, note);
+  let m = null, err = null, shown;
+  const era = () => {
+    if (!m) return null;
+    const y = o.year ? o.year() : null, e = y == null ? null : m.eras.find(x => y >= x.from && y < x.to);
+    return e || (y != null && m.eras.length && y >= m.eras[m.eras.length - 1].to ? m.eras[m.eras.length - 1] : null);
+  };
+  const words = e => {
+    const name = `Children born ${e.from}–${e.to}`;
+    if (e.too_few) return `${name}: ${e.say}.`;
+    const ige = e.ige == null ? 'not measured yet (the digest is older than the app)' : `${f(e.ige)} ± ${f(e.ige_se)} over ${(e.n_ige ?? e.n_pairs).toLocaleString('en')} pairs (0 = the child's money forgets the parents', 1 = copies it in proportion)`;
+    return `${name}: ${e.n_pairs.toLocaleString('en')} families. The origin is forgotten after about ${e.memory == null ? 'never' : f(e.memory) + ' generations'} (λ₂ = ${f(e.lambda2)}); `
+      + `rank slope ${f(e.rank_slope)} (0 = no memory, 1 = rank inherited); elasticity of money (IGE) ${ige}.`;
+  };
+  const tell = () => {                                         // the era changed with the year: say it again
+    const e = era();
+    if (!m || e === shown) return e;
+    shown = e;
+    say.textContent = e ? words(e) : `Before the first era: the whole run instead. ${words({ ...m.all, from: m.eras.length ? m.eras[0].from : 0, to: m.eras.length ? m.eras[m.eras.length - 1].to : 0 })}`;
+    const ev = (e && e.eigenvalues) || (m.all && m.all.eigenvalues);
+    note.textContent = 'Each row is the parents\' wealth fifth when the child was 10, each column the child\'s fifth at 35–45; a darker cell is a more likely move, the ringed diagonal is staying. '
+      + (ev ? `Eigenvalues of the matrix: ${ev.map(f).join(', ')}.` : '');
+    return e;
+  };
+  shapes.matrixBoard(cv, () => {
+    if (err) return { say: err };
+    if (!m) return null;
+    const e = tell(), b = e || m.all;
+    return b.too_few ? { say: `${b.say}` } : { P: b.P, title: e ? `Born ${e.from}–${e.to}` : 'Whole run', rows: m.rows, cols: m.cols,
+      side: { x: m.eras.map(x => x.from), y: m.eras.map(x => x.too_few ? null : x.memory), xlabel: 'children born', ylabel: 'memory, generations', at: e ? m.eras.indexOf(e) : -1 } };
+  }, { topic: 'money' });
+  o.api(`rules/mobility/matrix?run=${encodeURIComponent(o.run || '')}`).then(d => { m = d; tell(); }).catch(e => { err = e.message; say.textContent = e.message; });
+  const timer = setInterval(() => { if (!box.isConnected) clearInterval(timer); else tell(); }, 400);   // the words follow the year even off-screen
+  const row = el('p');
+  if (o.go) { const w = el('button', 'pill', 'Walk into the mobility room'); w.onclick = () => o.go('rules', { open: 'room:mobility' }); row.append(w, ' '); }
+  if (o.pin) {
+    const p = { kind: 'mobility', args: {}, title: 'Who ends where (mobility by era)', topic: 'money' }, b = el('button', 'pill');
+    const state = () => { const on = o.pinned(p); b.textContent = on ? 'Pinned ✓' : 'Pin to my workbench'; b.disabled = on; };
+    b.onclick = () => { o.pin(p); state(); }; state(); row.append(b);
+  }
+  if (row.childNodes.length) box.append(row);
 }
 
 export function make(scene, shell = {}) {
@@ -367,6 +421,11 @@ export function make(scene, shell = {}) {
     sh.append(box);
   };
   view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x * tf.k + tf.x) / 320, y: (h.y * tf.k + tf.y) / 200 } : null; };
+  /* the richest house's second board (B5, `also: ["B5"]` in the scene): the mobility of the shown year's era */
+  view.sheetEnd = (sh, o, sh2) => {
+    if (!((o.also || []).includes('B5'))) return;
+    mobilityPart(sh, { api: sh2.api, run: scene.context.run, year: sh2.yearNow, go: sh2.go, pin: sh2.pin, pinned: sh2.pinned });
+  };
   onYear(true);
   return view;
 }

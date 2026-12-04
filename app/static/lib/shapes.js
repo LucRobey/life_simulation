@@ -11,7 +11,8 @@ export { fmt as number };
  * A curve board (the schoolroom's board, T3): a wooden board with its axes, the curves of
  * `data()` = {x, series: [{label, y, role}], xlabel, ylabel, xlog, xint, ymax, ymin, bars,
  * band: {lo, hi}, lines: [{x | y, label}], ylog, stack, colors} and a hiker peg on the first
- * curve, following the mouse (or resting at o.rest() = an x value). role: "main" (the first),
+ * curve, following the mouse (or resting at o.rest() = an x value; o.waiting = the words, or a function
+ * giving them, while there is no data). role: "main" (the first),
  * "also" (dashed), "poor" / "rich" (thin lines of the poorest and richest fifth), "group" (group k
  * of `of` ordered groups: a thin line in the ramp of the topic colour, DESIGN.md §2.4c; one key
  * "first → last" at the top), "seed" (one seed of the world: faint; `world: "other"` = a seed of
@@ -34,7 +35,7 @@ export function curveBoard(canvas, data, o = {}) {
     const d = data(), c = s.ctx, t = toy.tokens();
     c.clearRect(0, 0, W, H);
     toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.ylabel : '' });
-    if (!d || !d.x || !d.x.length) { toy.label(c, o.waiting || 'reading the model…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    if (!d || !d.x || !d.x.length) { toy.label(c, (typeof o.waiting === 'function' ? o.waiting() : o.waiting) || 'reading the model…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
     const xs = d.x, n = xs.length, lx = v => d.xlog ? Math.log(v) : v, xf = v => d.xint ? String(Math.round(v)) : fmt(v);
     const xa = lx(xs[0]), xz = lx(xs[n - 1]);
     /* stacked layers: the running sums (a missing share counts as 0) */
@@ -159,7 +160,7 @@ export function curveBoard(canvas, data, o = {}) {
  */
 export function seriesBoard(canvas, data, o = {}) {
   return curveBoard(canvas, () => { const d = data(); return d && { ...d, xint: true }; },
-    { get topic() { const d = data(); return o.topic || (d && d.topic); }, rest: o.year, waiting: 'reading the run…' });
+    { get topic() { const d = data(); return o.topic || (d && d.topic); }, rest: o.year, waiting: o.waiting || 'reading the run…' });
 }
 
 /**
@@ -479,7 +480,7 @@ export function zBars(canvas, data, o = {}) {
  * Winners' character (P3): one row per trait, a dot at the winners' shift in standard deviations
  * (data().rows = [{label, value, se}]) with a bar of ±2 se; a dot outside its bar is in the Genes
  * colour, inside it is grey. data().title is written on the board. The hovered row gets a peg and
- * its numbers. Canvas: canvas.board.
+ * its numbers (o.unit after the value, default " SD"). Canvas: canvas.board.
  */
 export function dotWhisker(canvas, data, o = {}) {
   const W = 160, H = 100, x0 = 40, x1 = 152, yt = 16, yb = 82;
@@ -509,7 +510,7 @@ export function dotWhisker(canvas, data, o = {}) {
     if (hot != null && hot >= 0 && hot < n && rows[hot].value != null) {
       const r = rows[hot], y = yt + (hot + 0.5) * dy;
       toy.peg(c, X(r.value), y - 1.5, { fam: 0, k: 0.9 });
-      tag(c, `${r.label}: ${r.value >= 0 ? '+' : ''}${fmt(r.value)} SD (± ${fmt(k * r.se)})`, X(r.value), y - 6, W);
+      tag(c, `${r.label}: ${r.value >= 0 ? '+' : ''}${fmt(r.value)}${o.unit ?? ' SD'} (± ${fmt(k * r.se)})`, X(r.value), y - 6, W);
     }
   } });
 }
