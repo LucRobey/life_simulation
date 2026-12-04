@@ -40,6 +40,8 @@ lenses:                   # digest/lenses.parquet and the lenses of The years (A
   happiness: [0.6, 0.75]  # H: unhappy below, happy from
   hunger: [0.0, 0.1]      # mean hunger of the year: fed = exactly 0, hungry from 0.1
   family: [1, 3]          # living children: none below 1, "3 and more" from 3
+  home_conditions: [0.25, 0.5, 2.0, 3.0]   # a home's look by wealth per member / median: ruin, shack, house, nice house, manor
+  stay_window: 20         # an islet's expected stay 1 / (1 - P_kk) pools the moves of this many years
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)

@@ -269,12 +269,15 @@ def workbench(run=None, world=None, year=None) -> dict:
             "legend": "Each board is a copy of one pinned in a chapter; its peg stands at the shared year."}
 
 
-def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
+def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=None, lens=None, gene=None) -> dict:
     """The years (M4, LAYOUT.md 4.3): the village of every year as a timeline the time bar plays,
-    the seven places and the notice board of every series."""
+    the seven places and the notice board of every series. M7b: the lenses (B10): the followed
+    households of every year (`homes`, aligned with the timeline), who they are (`people`), the
+    lens chips and the asked lens (`lens`, app/panels/lenses.py)."""
     import digest
+    from .panels import lenses as LN
     from .panels import years as P
-    if digest.version(run_dir) < 3:
+    if digest.version(run_dir) < 3 or not LN.has_lenses(run_dir):
         raise LookupError(f"The run '{run['id']}' has a digest from an older version of the app: compute it again.")
     vs = villages(run_dir, settings)
     t = digest.read_totals(run_dir)
@@ -308,6 +311,12 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
               f"manor by its fifth's wealth), one peg per {s['people_per_peg']} people coloured by its fifth's "
               f"happiness, one grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, "
               f"trees for mean happiness. Click a place for its series.")
+    years = [r["year"] for r in timeline]
+    lens = lens if lens in dict(LN.CHIPS) else "village"
+    hm = LN.homes(run_dir, settings)
+    block = LN.block(run_dir, settings, lens, gene, years)
     return {"context": context(run, world, y), "status": f"{len(timeline)} years", "legend": legend,
-            "objects": objects, "timeline": timeline,
+            "objects": objects, "timeline": timeline, "lenses": LN.chips(), "lens": block,
+            "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
+            "sample_every": int(settings["lenses"]["sample_every"]),
             "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]}
