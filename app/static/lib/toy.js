@@ -757,3 +757,36 @@ export function geneThread(ctx, x0, y0, x1, y1, o = {}) {
   root(ctx, x0, y0, x1, y1, t.gene, { width: w + 1.2, grow: o.grow });
   ctx.save(); ctx.setLineDash([1.4, 1.2]); root(ctx, x0, y0, x1, y1, t.card, { width: Math.max(0.4, w * 0.35), grow: o.grow }); ctx.restore();
 }
+
+/**
+ * A hair-root bundle: everyone behind one great-great-grandparent, too many to draw one by one.
+ * (x, y) = where it hangs (that ancestor's birth year); bottom = the y of the oldest birth in it.
+ * Its thickness grows like √n (n = people in it), as an islet's area grows like its head count.
+ * o = {grow 0..1, t (idle time: the hairs sway), a, hot (pointed at), phase}. Returns its half width.
+ */
+export function hairBundle(ctx, x, y, bottom, n, color, o = {}) {
+  const t = tokens(), g = Math.max(0, Math.min(1, o.grow ?? 1)); if (!g) return 0;
+  const sq = Math.sqrt(Math.max(1, n)), w = Math.min(7, 0.45 * sq + 0.8), strands = Math.max(3, Math.min(11, Math.round(sq)));
+  const len = Math.max(6, bottom - y) * g, ph = o.phase || 0;
+  ctx.save(); ctx.globalAlpha = (o.a ?? 1) * (o.hot ? 1 : 0.8); ctx.lineCap = 'round';
+  for (let j = 0; j < strands; j++) {
+    const u = j / (strands - 1), r = Math.sin(j * 12.9898 + ph) * 0.5 + 0.5;
+    const sway = o.t != null ? Math.sin(o.t * 0.8 + j * 0.7 + ph) * 0.5 : 0;
+    const x0 = x + (u - 0.5) * w * 0.5, x1 = x + (u - 0.5) * w * 2.2 + sway, y1 = y + len * (0.62 + 0.38 * r);
+    ctx.strokeStyle = j % 3 === 1 ? shade(color, 0.8) : color; ctx.lineWidth = o.hot ? 0.5 : 0.32;
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.bezierCurveTo(x0, y + len * 0.3, x1 - (u - 0.5) * 2, y1 - len * 0.3, x1, y1); ctx.stroke();
+  }
+  ellipse(ctx, x, y + 0.4, w * 0.42 + 0.5, 1.2, t.earthDark);
+  ellipse(ctx, x, y, w * 0.42 + 0.3, 1, color);
+  if (o.hot) { ctx.strokeStyle = t.card; ctx.lineWidth = 0.5; ctx.setLineDash([1.4, 1]); ctx.beginPath(); ctx.ellipse(x, y + len * 0.45, w * 1.2 + 2, len * 0.55 + 2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+  return w;
+}
+
+/** "+n" on a small wooden tag: the children who do not fit on the island's edge. */
+export function moreTag(ctx, x, y, n, o = {}) {
+  const t = tokens(), text = `+${n}`, size = o.size || 3.6;
+  ctx.font = `600 ${size}px ${t.font}`; const w = ctx.measureText(text).width + 3.2;
+  card(ctx, x - w / 2, y - size - 1.2, w, size + 2.4, { r: 1.4, lipH: 0.6, fill: t.woodLight, lip: t.wood });
+  label(ctx, text, x, y - 0.4, { size, weight: 600, color: t.ink, align: 'center' });
+}

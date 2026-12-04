@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev harness: the family roots</title>
+<link rel="stylesheet" href="../theme/tokens.css">
+<link rel="stylesheet" href="../theme/base.css">
+</head>
+<body>
+<!-- A dev harness for chapters/roots.js (M8), served by the app (python -m app): ?run=<id>&pid=<id>.
+     It stands in for The people (chapters/people.js), which calls openRoots the same way.
+     Not part of the app: no page links here. -->
+<div class="app">
+  <div class="stagewrap" id="wrap">
+    <div class="stage"><canvas id="stage"></canvas></div>
+    <div class="cap2"><small>Dev harness</small><h2>The roots</h2><p class="ctxline" id="ctx"></p>
+      <p class="do"><button class="pill" id="lift">Lift the island</button></p></div>
+    <div class="sheetbox" id="sheet"></div>
+  </div>
+  <p class="hint" id="legend"></p>
+</div>
+<div class="tip" id="tip"></div>
+<script type="module">
+import * as toy from '../lib/toy.js';
+import { openRoots } from '../chapters/roots.js';
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const run = q.get('run') || 'fstable_s42';
+let pid = +(q.get('pid') || 7000), year = q.get('year') || 299, roots = null;
+const api = async path => { const r = await fetch('/api/' + path), b = await r.json(); if (!r.ok) throw new Error(b.error); return b; };
+const say = () => { $('ctx').textContent = `Run ${run} · person ${pid} · year ${year}`; };
+const sheet = cls => { const sh = $('sheet'); sh.className = 'sheetbox ' + (cls || ''); sh.replaceChildren(); sh.classList.add('open'); $('wrap').classList.add('has-sheet'); return sh; };
+const closeSheet = () => { $('sheet').classList.remove('open'); $('wrap').classList.remove('has-sheet'); };
+const village = (s) => { const c = s.ctx, top = toy.island(c, 160, 106, 140, { side: 8 });
+  [[-60, -10], [40, -20], [-10, 20], [70, 14]].forEach(([dx, dy], i) => toy.house(c, top.cx + dx, top.cy + dy, 1.3));
+  [[-100, 0], [100, -6], [20, -36]].forEach(([dx, dy], i) => toy.tree(c, top.cx + dx, top.cy + dy, 1.4, toy.bob(s.t, i, 0.3, 3)));
+  for (let i = 0; i < 9; i++) toy.peg(c, top.cx - 50 + i * 12, top.cy + 30 + (i % 2) * 6, { fam: i, k: 1.5 }); };
+const st = toy.stage($('stage'), {
+  onFrame(s, dt) {
+    if (!roots) { toy.sea(s.ctx, s.W, s.H, s.t); s.ctx.save(); s.ctx.translate(0, toy.bob(s.t, 0, 0.4)); village(s); s.ctx.restore(); toy.tip($('tip'), null); return; }
+    roots.sheetOpen = $('sheet').classList.contains('open') && innerWidth > 999 ? 380 / $('stage').clientWidth : 0;
+    if (roots.frame(s, dt) === false) { roots = null; return; }
+    const h = roots.hover(s); $('stage').style.cursor = h ? 'pointer' : '';
+    toy.tip($('tip'), s.mouse, h ? `<b>${h.label}</b><br>${h.tip}` : null);
+  },
+  onClick(s) { if (roots) roots.click(s); } });
+if (q.get('still')) st.reduced = true;                    // ?still=1: no motion (headless screenshots)
+async function lift() {
+  roots = await openRoots(st, { run, pid, year, api, sheet, closeSheet, drawIsland: village,
+    legend: t => { $('legend').textContent = 'How to read the roots: ' + t; },
+    onFocus: (p, y) => { pid = p; year = y; say(); history.replaceState(null, '', `?run=${run}&pid=${p}&year=${y}`); },
+    onClose: () => { $('legend').textContent = ''; } });
+}
+$('lift').onclick = lift; say();
+// ?gene=D draws a thread; ?keys=ArrowLeft,s presses keys one by one (checks in a headless browser)
+if (q.get('lift') !== '0') lift().then(async () => {
+  if (q.get('gene')) await roots.gene(q.get('gene'));
+  for (const k of (q.get('keys') || '').split(',').filter(Boolean)) {
+    dispatchEvent(new KeyboardEvent('keydown', { key: k })); await new Promise(r => setTimeout(r, 400));
+  }
+  document.body.dataset.ready = roots ? `pid=${roots.pid} year=${roots.year}` : 'closed';
+});
+</script>
+</body>
+</html>

@@ -221,7 +221,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   - **A root has the colour of that ancestor's family:** a marriage is another colour joining.
   - The last three generations (`people.roots_thick`: parents, grandparents,
     great-grandparents, at most 14) are thick roots with a face. Older ancestors are too many
-    to draw one by one (after 300 years a person has about 800, up to 1,250): each
+    to draw one by one (after 300 years a person has about 1,000, up to 1,900): each
     great-great-grandparent (≤ 16) starts **one hair-root bundle** holding everyone behind
     them, thickness ∝ √(people in it); clicking a bundle makes that ancestor the person in
     focus and the roots regrow. Shared ancestors merge. The sheet says "descends from 357 of

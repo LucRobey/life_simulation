@@ -21,6 +21,8 @@ Routes (milestone M0):
   GET  /api/winners?run=             P3: winners by criterion (MODEL.md C5.5)
   GET  /api/hypotheses?run=          P6: the hypothesis board, every prediction and its verdict (MODEL.md C5.6, M7)
   GET  /api/genes/breed?run=&mother=<id|random>&father=<id|random>&year=&n=&draw=   Z2: breeding bench
+  GET  /api/runs/<id>/roots/<pid>   The people: the family roots laid out (app/panels/roots.py, Z1, M8)
+  GET  /api/runs/<id>/thread/<pid>?gene=<k>   one gene's copy followed down to a founder, with its knots (Z6)
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -242,6 +244,26 @@ class App:
             raise ApiError(409, str(e)) from None
         raise ApiError(404, "Unknown address.")
 
+    def people(self, run_id: str, part: str, pid: str, query: dict) -> dict:
+        """The people (M8): roots/<pid> and thread/<pid>?gene=<k>."""
+        from .panels import roots as RT
+        run_dir = self.run_dir(run_id)
+        try:
+            if part == "roots":
+                return RT.roots(run_dir, self.settings, pid)
+            if part == "thread":
+                return RT.thread(run_dir, self.settings, pid, query.get("gene"))
+        except ValueError:
+            raise ApiError(400, "A person's id is a whole number.") from None
+        except KeyError as e:
+            what = e.args[0] if e.args else pid
+            if part == "thread" and str(what) == str(query.get("gene")):
+                raise ApiError(404, f"There is no gene called '{what}'.") from None
+            raise ApiError(404, f"There is no person {pid} in the run '{run_id}'.") from None
+        except LookupError as e:
+            raise ApiError(400, str(e)) from None
+        raise ApiError(404, "Unknown address.")
+
     # ---- routing
     def handle(self, method: str, path: str):
         """-> (status, content type, bytes). path may carry a query (?run=...)."""
@@ -270,6 +292,8 @@ class App:
             return self.json(self.genes(parts, query))
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":
             return self.json(self.rule(parts[1], parts[2] if len(parts) == 3 else None, query))
+        if method == "GET" and len(parts) == 4 and parts[0] == "runs" and parts[2] in ("roots", "thread"):
+            return self.json(self.people(parts[1], parts[2], parts[3], query))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
             run_dir = self.run_dir(parts[1])
             if parts[2] == "summarise":

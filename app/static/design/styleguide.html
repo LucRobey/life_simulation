@@ -276,7 +276,7 @@
     <p class="why">With someone in hand, the island lifts and the roots grow down. Depth is birth year (a soil line every 50 years); a root has its parent's family colour, so a marriage shows as another colour joining. Founders came from outside the story: a seed. Point at anyone; follow a gene down to the founder it came from (a knot where it mutated).</p>
     <div class="demo">
       <div class="stage"><canvas id="roots"></canvas></div>
-      <div class="card"><p><b>earthBlock(lines)</b> · <b>root(color, grow)</b> · <b>medal(color, dead)</b> · <b>founderSeed</b> · <b>knot</b> · <b>geneThread</b>.</p>
+      <div class="card"><p><b>earthBlock(lines)</b> · <b>root(color, grow)</b> · <b>medal(color, dead)</b> · <b>founderSeed</b> · <b>knot</b> · <b>geneThread</b> · <b>hairBundle(n)</b>: everyone behind a great-great-grandparent, thickness ∝ √n · <b>moreTag(n)</b>: children past the edge.</p>
         <div class="chips"><button class="chip" id="rgene"><i class="topic-genes"></i>Follow a gene: patience</button><button class="chip" id="rgrow">Grow again</button></div>
         <p class="note">Invented family. In the app the server lays out the real lineage (M8); toy.js only draws it.</p></div>
     </div>
@@ -513,13 +513,14 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   const ROOT_Y = 70, K = 1.05, gen = p => p.id === 0 ? 0 : p.id <= 2 ? 1 : p.id <= 6 ? 2 : 3;
   const pos = {}; [[0], [1, 2], [3, 4, 5, 6], [7, 8, 9]].forEach((row, g) => row.forEach((id, i) => {
     pos[id] = { x: 160 + (i - (row.length - 1) / 2) * [0, 70, 44, 40][g], y: ROOT_Y + (P[0].born - P[id].born) * K }; }));
+  const bundles = [{ under: 7, n: 40, fam: 0 }, { under: 8, n: 9, fam: 2 }, { under: 9, n: 120, fam: 1 }];   // invented sizes
   const thread = new Set([0, 1, 4, 9]), mutatedAt = 4;   // patience: Rosa <- Hugo <- Mira (mutated) <- Paul
   let grow = 0, gene = false, under = 0;
   $('rgene').onclick = e => { gene = !gene; e.currentTarget.classList.toggle('on', gene); };
   $('rgrow').onclick = () => { grow = 0; };
   const rtip = Object.assign(document.createElement('div'), { className: 'tip' }); rtip.style.display = 'none'; document.body.append(rtip);
   toy.stage($('roots'), { onFrame(s, dt) {
-    const c = s.ctx, m = s.mouse; under = s.reduced ? 1 : Math.min(1, under + dt * 1.5); grow = s.reduced ? 4 : Math.min(4, grow + dt * 1.6);
+    const c = s.ctx, m = s.mouse; under = s.reduced ? 1 : Math.min(1, under + dt * 1.5); grow = s.reduced ? 4.2 : Math.min(4.2, grow + dt * 1.6);
     toy.sea(c, 320, 200, s.t);
     const lines = []; for (let y = 200; y >= 150; y -= 50) lines.push({ y: ROOT_Y + (P[0].born - y) * K, text: `year ${y}` });
     toy.earthBlock(c, 160, 40, 194, { lines, a: under, halfTop: 74, halfBottom: 40 });
@@ -533,17 +534,22 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
       c.globalAlpha = under * (gene && !on ? 0.45 : 1);
       const ro = { width: [0, 2.4, 1.6, 0.9][g] + (hov === P[pid] ? 0.8 : 0), grow: Math.max(0, Math.min(1, grow - g + 1)) };
       if (on) toy.geneThread(c, a.x, a.y, b.x, b.y, ro); else toy.root(c, a.x, a.y, b.x, b.y, toy.famColor(P[pid].fam), ro); });
+    bundles.forEach((b, i) => { const q = pos[b.under], hb = m && Math.abs(m.x - q.x) < 6 && m.y > q.y + 4 && m.y < 186;
+      c.globalAlpha = under * (gene ? 0.45 : 1); toy.root(c, q.x, q.y, q.x, q.y + 12, toy.famColor(b.fam), { width: 0.8, grow: Math.max(0, Math.min(1, grow - 3)) });
+      toy.hairBundle(c, q.x, q.y + 12, 186, b.n, toy.famColor(b.fam), { grow: Math.max(0, Math.min(1, (grow - 3.2) / 1)), t: s.t, phase: i, hot: hb });
+      if (hb) hov = { name: `${b.n} people`, born: '', par: [0], bundle: true }; });
     for (const p of P) { const q = pos[p.id], g = gen(p); if (grow < g + 0.4) continue; c.globalAlpha = under * (gene && !thread.has(p.id) ? 0.55 : 1);
       const r = (g === 0 ? 4.2 : g < 3 ? 3 : 2) + (hov === p ? 0.8 : 0);
       toy.medal(c, q.x, q.y, r, toy.famColor(p.fam), { dead: !!p.died });
-      if (p.par[0] < 0 && p.par[1] < 0) toy.founderSeed(c, q.x, q.y + r + 1, 0.9);
+      if (p.par[0] < 0 && p.par[1] < 0 && !bundles.some(b => b.under === p.id)) toy.founderSeed(c, q.x, q.y + r + 1, 0.9);
       if (gene && p.id === mutatedAt) toy.knot(c, q.x + r + 2, q.y - r);
       if (g < 3) toy.label(c, p.name, q.x, q.y + r + (p.par[0] < 0 ? 9 : 5), { size: 3.6, weight: 600, color: T.card, align: 'center' }); }
     c.globalAlpha = under;
     kids.forEach((k, i) => { const kx = 160 + (i - 0.5) * 28, ky = top.cy + 10; c.strokeStyle = toy.famColor(0); c.lineWidth = 1.2; c.beginPath(); c.moveTo(160, top.cy + 8); c.quadraticCurveTo(kx, top.cy + 10, kx, ky); c.stroke();
       toy.peg(c, kx, ky, { fam: k.fam, sex: k.sex, k: 1.7 }); toy.label(c, k.name + (k.n ? ` +${k.n}` : ''), kx, ky - 13, { size: 3.8, weight: 600, color: T.ink, align: 'center' }); });
+    toy.moreTag(c, 160 + 28 + 6, top.cy + 8, 3);
     c.restore();
-    toy.tip(rtip, m, hov ? `<b>${hov.name}</b><br>born ${hov.born}${hov.died ? ', died ' + hov.died : ''}${hov.par[0] < 0 ? ' · a founder' : ''}` : null);
+    toy.tip(rtip, m, hov && hov.bundle ? `<b>A bundle of hair roots</b><br>${hov.name}: one ancestor and everyone behind them` : hov ? `<b>${hov.name}</b><br>born ${hov.born}${hov.died ? ', died ' + hov.died : ''}${hov.par[0] < 0 ? ' · a founder' : ''}` : null);
   }});
 }
 
