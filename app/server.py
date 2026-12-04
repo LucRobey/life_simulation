@@ -6,7 +6,11 @@ Routes (milestone M0):
   POST /api/runs/<id>/digest        writes digest/, returns its meta
   GET  /api/chapters?run=<id>       the chapters (config/chapters.yaml), each with its sign's
                                     status line, and the default world and run (M2)
-  GET  /api/scene/<chapter>?run=<id>&year=<y>   what the island shows (app/scenes.py, APP.md 8.6)
+  GET  /api/scene/<chapter>?run=<id>&year=<y>   what the island shows (app/scenes.py, APP.md 8.6);
+                                    The years also takes &lens=<money|...|genes>&gene=<I..G> (M7b)
+  GET  /api/lens/<lens>?run=&gene=  The years through one lens: islets, crossings, homes and people
+                                    placed on stable slots (app/panels/lenses.py, B10, M7b)
+  GET  /api/lens/<lens>/story/<id>?run=&gene=   a followed person's life in the sample, in this lens
   GET  /api/series/<id>?run=&split=1   a series over the years, median and band (app/panels/years.py, M4)
   GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
@@ -116,7 +120,7 @@ class App:
                                                "milestone", "built", "bench", "soon")} | {"status": status})
         return {"chapters": out, "run": run["id"] if run else None, "world": world["id"] if world else None}
 
-    def scene(self, chapter_id: str, run_id=None, year=None) -> dict:
+    def scene(self, chapter_id: str, run_id=None, year=None, lens=None, gene=None) -> dict:
         chapters = scenes.load_chapters(self.chapters_file)
         chapter = next((c for c in chapters if c["id"] == chapter_id), None)
         if chapter is None:
@@ -129,7 +133,7 @@ class App:
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             try:
-                return scenes.years_scene(run_dir, run, world, self.settings, year)
+                return scenes.years_scene(run_dir, run, world, self.settings, year, lens, gene)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
         if chapter["id"] == "findings" and chapter.get("built"):
@@ -188,6 +192,29 @@ class App:
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
+    def lens(self, parts: list[str], query: dict) -> dict:
+        """The years through a lens (M7b): parts = [lens] or [lens, 'story', id]."""
+        from .panels import lenses as LN
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        lens, gene = parts[0], query.get("gene") or "D"
+        if lens not in dict(LN.CHIPS) or gene not in LN.TRAITS:
+            raise ApiError(404, f"There is no lens called '{lens}'" + (f" with the gene '{gene}'." if lens == "genes" else "."))
+        try:
+            if len(parts) == 1:
+                years = [int(y) for y in scenes.digest_years(run_dir)]
+                return LN.block(run_dir, self.settings, lens, gene, years)
+            if len(parts) == 3 and parts[1] == "story":
+                return LN.story(run_dir, self.settings, int(parts[2]), lens, gene)
+        except ValueError:
+            raise ApiError(400, "A person's id is a whole number.") from None
+        except KeyError:
+            raise ApiError(404, f"Person {parts[-1]} is not in the followed households.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        raise ApiError(404, "Unknown address.")
+
     def genes(self, parts: list[str], query: dict) -> dict:
         """The findings' panels (M5, M7): fate/<gene>, gradients, breed; ['winners'] (P3); ['hypotheses'] (P6)."""
         from .panels import findings
@@ -234,7 +261,9 @@ class App:
         if method == "GET" and parts == ["chapters"]:
             return self.json(self.chapters(query.get("run")))
         if method == "GET" and len(parts) == 2 and parts[0] == "scene":
-            return self.json(self.scene(parts[1], query.get("run"), query.get("year")))
+            return self.json(self.scene(parts[1], query.get("run"), query.get("year"), query.get("lens"), query.get("gene")))
+        if method == "GET" and parts[:1] == ["lens"] and len(parts) in (2, 4):
+            return self.json(self.lens(parts[1:], query))
         if method == "GET" and len(parts) == 2 and parts[0] == "series":
             return self.json(self.series(parts[1], query))
         if method == "GET" and (parts in (["winners"], ["hypotheses"]) or (parts[:1] == ["genes"] and 2 <= len(parts) <= 3)):

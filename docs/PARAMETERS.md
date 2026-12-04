@@ -162,6 +162,8 @@ These never enter the model: they only change how the app reads, summarises and 
 | hypotheses | couple_ages | 25–60 | MODEL C5.6 b: the ages at which a person's years in a couple and single are compared |
 | lenses | sample_every | 10 | the homes of The years' lenses are the households whose id is a multiple of 10, followed for life |
 | lenses | money, happiness, hunger, family | ½–2, 0.6–0.75, 0–0.1, 1–3 | the two lines that cut each lens into three islets (ANALYSIS.md "Lenses"); genes and wage use the founders' thirds, education its levels, age `summary.adult_age` and `retire_age` |
+| lenses | home_conditions | ¼, ½, 2, 3 | a home of the sample is a ruin below ¼ of the year's median wealth per member, a shack below ½, a house, a nice house from 2×, a manor from 3× (DESIGN.md §5) |
+| lenses | stay_window | 20 years | an islet's expected stay 1 / (1 − P_kk) pools the moves of the last 20 years (ANALYSIS.md "Lenses") |
 | catalog | max_knobs | 2 | an experiment varies at most this many parameters |
 | catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
 | catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |

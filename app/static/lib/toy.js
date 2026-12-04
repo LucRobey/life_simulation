@@ -337,6 +337,77 @@ export function flag(ctx, x, y, color, o = {}) {
   }
 }
 
+/* ---------------- lenses: islets, bridges, a followed person (LAYOUT.md §4.3, DESIGN.md §5) ---------------- */
+/**
+ * A plank bridge with rope rails between two islets, from x0 to x1 at height y (the deck sags a
+ * little in the middle). People walk across it when their class changes.
+ */
+export function bridge(ctx, x0, x1, y, o = {}) {
+  if (x1 - x0 < 1) return;                                   // islets touching: no room for a bridge
+  const t = tokens(), sag = o.sag ?? 1.6, n = Math.max(3, Math.floor((x1 - x0) / 1.7));
+  const at = f => y + Math.sin(Math.PI * f) * sag;
+  shadow(ctx, (x0 + x1) / 2 + 1, y + sag + 3, (x1 - x0) / 2, 1, 0.12);
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, x = x0 + (x1 - x0) * f;
+    ctx.fillStyle = i % 2 ? t.woodLight : t.wood; ctx.fillRect(x - 0.6, at(f) - 1.3, 1.2, 2.6);
+  }
+  ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.3;
+  for (const dy of [-2.8, 1.6]) { ctx.beginPath(); ctx.moveTo(x0, y + dy - 1.2); ctx.quadraticCurveTo((x0 + x1) / 2, y + dy + sag * 2, x1, y + dy - 1.2); ctx.stroke(); }
+  ctx.fillStyle = t.woodDark; for (const x of [x0, x1]) { ctx.fillRect(x - 0.3, y - 4.2, 0.6, 4.2); ctx.fillRect(x - 0.3, y + 0.4, 0.6, 2.6); }
+}
+
+/** A dry tree: trunk, bare branches, two last leaves (a dry islet). */
+function bareTree(ctx, x, y, k, t) {
+  shadow(ctx, x + 0.6, y, 2 * k, 0.8 * k, 0.14);
+  ctx.strokeStyle = t.trunk; ctx.lineCap = 'round'; ctx.lineWidth = 0.9 * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 4 * k); ctx.stroke();
+  ctx.lineWidth = 0.45 * k; ctx.beginPath();
+  ctx.moveTo(x, y - 2.6 * k); ctx.lineTo(x - 1.8 * k, y - 4.4 * k); ctx.moveTo(x, y - 3.3 * k); ctx.lineTo(x + 1.6 * k, y - 5 * k); ctx.moveTo(x, y - 4 * k); ctx.lineTo(x - 0.3 * k, y - 5.6 * k); ctx.stroke();
+  ctx.lineCap = 'butt';
+  [[-1.8, -4.4], [1.6, -5]].forEach(([dx, dy]) => ellipse(ctx, x + dx * k, y + dy * k, 0.55 * k, 0.4 * k, t.wood));
+}
+
+/**
+ * An islet's character, drawn on the grass top g = island()'s return {cx, cy, rx, ry}.
+ * mood 'dry' (sand patches, cracks, bare trees, stones: the bad side of a living condition),
+ * 'lush' (deep grass, trees, flowers: the good side) or 'plain' (two trees). o = {t (idle time,
+ * the trees sway), phase}. The caller says in its legend which islet is which.
+ */
+export function isletMood(ctx, g, mood = 'plain', o = {}) {
+  const t = tokens(), tt = o.t || 0, ph = o.phase || 0;
+  const rim = (a, f = 0.93) => [g.cx + Math.cos(a) * g.rx * f, g.cy + Math.sin(a) * g.ry * f];
+  if (mood === 'dry') {
+    ctx.save(); ctx.globalAlpha = 0.55;
+    [[-0.45, -0.3, 0.42], [0.35, 0.25, 0.36], [0.1, -0.5, 0.25]].forEach(([u, v, r]) => ellipse(ctx, g.cx + u * g.rx, g.cy + v * g.ry, g.rx * r, g.ry * r * 0.8, t.sand));
+    ctx.restore();
+    ctx.strokeStyle = t.earthDark; ctx.lineWidth = 0.25;                                       // cracks in the earth
+    [[-0.5, -0.2], [0.4, 0.3]].forEach(([u, v]) => { const x = g.cx + u * g.rx, y = g.cy + v * g.ry; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x, y + 0.6); ctx.lineTo(x + 1.6, y - 0.3); ctx.moveTo(x, y + 0.6); ctx.lineTo(x + 0.4, y + 1.6); ctx.stroke(); });
+    [3.6, 5.6].forEach((a, i) => { const [x, y] = rim(a); bareTree(ctx, x, y, 1 + i * 0.15, t); });
+    [2.4, 0.5, 4.4].forEach(a => { const [x, y] = rim(a, 0.88); ellipse(ctx, x, y, 1.6, 1, t.stoneShade); ellipse(ctx, x - 0.2, y - 0.3, 1.4, 0.8, t.stone); });
+  } else if (mood === 'lush') {
+    [[-0.4, -0.3, 0.38], [0.4, 0.3, 0.3]].forEach(([u, v, r]) => ellipse(ctx, g.cx + u * g.rx, g.cy + v * g.ry, g.rx * r, g.ry * r * 0.8, t.grass3));
+    [3.4, 4.3, 5.2, 6.0].forEach((a, i) => { const [x, y] = rim(a); tree(ctx, x, y, 1.05 + (i % 2) * 0.2, bob(tt, i + ph, 0.35, 5)); });
+    for (let i = 0; i < 9; i++) { const [x, y] = rim(0.3 + i * 0.33, 0.82 + (i % 3) * 0.05); ellipse(ctx, x, y, 0.5, 0.5, [t.love, t.money, t.sun][i % 3]); }
+  } else {
+    [3.7, 5.5].forEach((a, i) => { const [x, y] = rim(a); tree(ctx, x, y, 1.05, bob(tt, i + ph, 0.35, 5)); });
+  }
+}
+
+/** The dotted coral trail of a followed person: pts = [[x, y], ...], oldest first. */
+export function trail(ctx, pts, o = {}) {
+  if (pts.length < 2) return;
+  const t = tokens();
+  ctx.save(); ctx.strokeStyle = o.color || t.coral; ctx.globalAlpha = 0.9; ctx.lineWidth = o.width ?? 1;
+  ctx.setLineDash([1.8, 1.2]); ctx.lineCap = 'round'; ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y + 0.6) : ctx.moveTo(x, y + 0.6)); ctx.stroke(); ctx.restore();
+}
+
+/** The marker of a followed person standing at (x, y): a solid ring at their feet and a small coral flag. o = {t, k}. */
+export function followMark(ctx, x, y, o = {}) {
+  const k = o.k || 1;
+  ring(ctx, x, y + 0.6, 5.5 * k, { ry: 2.4 * k, selected: true, width: 0.8 });
+  flag(ctx, x + 3 * k, y - 9 * k, tokens().coral, { k: 0.8 * k, t: o.t || 0 });
+}
+
 /* ---------------- objects on the island (LAYOUT.md §7) ---------------- */
 /**
  * A house being built (launching a run = building a house): the walls rise with progress p (0..1),

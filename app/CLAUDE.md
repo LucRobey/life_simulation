@@ -58,6 +58,8 @@ app/
     design/reference/          THE APPROVED MOCKUP: mockup.html (+ mockup.js, mockup-kit.js, mockup.css).
                                Look at it, never import it: invented data, exploration code.
     design/archive/            earlier explorations, kept for ideas only (see its README)
+    design/lenses/             the approved lenses mockup of M7b (index.html + lenses.js, data from
+                               analysis/export_lenses_mockup.py): the reference of The years' lenses. Never import it.
     fonts/                 Fredoka (variable font, SIL OFL 1.1: OFL.txt); falls back to Nunito/Segoe UI
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
@@ -65,11 +67,12 @@ app/
     lib/shapes.js          the only drawing code for data (curve board with stacks and log axes, series
                            board, matrix board, the findings' boards: M3, M4, M5, M6)
     chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom + mobility room),
-                           years.js (village + time bar), findings.js (flags, evidence cards, the findings
-                           list with chips, rooms Hypothesis board, Gene fate, Winners, Breeding bench), workbench.js, building.js (not built yet)
+                           years.js (village + time bar + lenses: islets, bridges, follow), findings.js (flags,
+                           evidence cards, the findings list with chips, rooms Hypothesis board, Gene fate, Winners,
+                           Breeding bench), workbench.js, building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   notions.py rules.py      the notion registry and the rules chapter's routes (M3, docs/APP.md §8.5)
-  panels/                  one module per chapter's panels (years.py: series B1 B2, M4;
+  panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;
                            P5 findings list and P6 hypothesis board, M7)
 ```

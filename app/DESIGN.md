@@ -120,6 +120,13 @@ meaning: pick one.
   per member against the year's median): ruin, shack, house, nice house, manor. **Chimney smoke**
   = the household ate. A ruin is grey, cracked, leaning and has a hole in its roof; a manor has two
   storeys, a garden and a pennant.
+- **Lenses** (The years, B10): a lens splits the world into **islets** (`toy.island`, radius ∝
+  √share) joined by **plank bridges with rope rails** (`toy.bridge`); walking across a bridge =
+  changing class. **Islet moods** (`toy.isletMood`): for a living condition (money, happiness,
+  hunger, wage) the bad islet is **dry** (sand patches, cracks, bare trees, stones) and the good one
+  **lush** (deep grass, more trees, flowers); other lenses stay **plain**. A **followed person**
+  (`toy.followMark`) wears a solid ring and a small coral flag; their path is a **dotted coral
+  trail** (`toy.trail`), ended by a grave when they die.
 - **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
   **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
   histogram.

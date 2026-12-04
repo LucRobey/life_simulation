@@ -1,91 +1,205 @@
-/* The years (LAYOUT.md §4.3, APP.md §8.3 B1 B2, M4): the village in the year of the time bar.
- * Every mark comes from the scene's timeline (one row per year, computed by the server like the
- * cover): houses by wealth fifth (count and size), pegs by fifth coloured by its happiness,
- * graves of the last years, trees for mean happiness. The seven places and the notice board stand
- * at fixed spots; houses take the free spots of a sunflower spiral, the richest fifth in the
- * middle, so a growing village grows outwards.
- * God's hand: pegs turn toward the mouse (F); a pointed place rises a little; the clicked place
- * keeps its ring while its sheet is open (A). */
+/* The years (LAYOUT.md §4.3, APP.md §8.3 B1 B2 B10, M4 + M7b): the village in the year of the time bar,
+ * seen through a lens.
+ * - Village: the island with its seven places, the notice board, the graves and the trees (the
+ *   scene's timeline, as in M4); its homes are the real followed households (the scene's `homes`),
+ *   each drawn by its state (toy.home, toy.peg), on the spot of a stable slot.
+ * - Any other lens: three islets sized by the share of the whole population, joined by two bridges;
+ *   homes (household lenses) or people (person lenses) stand on the islet of their class and walk
+ *   across the bridges when it changes. Signs and bridge counts come from the server.
+ * The server places everything (classes, slots, counts, names, legends): this module only draws,
+ * animates and formats numbers for tooltips.
+ * God's hand: pointed things get a ring, places rise a little (A); click someone to follow them:
+ * ring, flag, dotted trail and their story sheet (pattern: the hand picks one, the world keeps its trail). */
 import * as toy from '../lib/toy.js';
 import { hash } from './cover.js';
 
-const CX = 162, CY = 106, IR = 140, HOUSE_K = 1.6, PEG_K = 1.2, TREE_K = 1.5;
+const CX = 162, CY = 106, IR = 140, HOUSE_K = 1.6, TREE_K = 1.5, HOME_K = 1.3, LCY = 106;
 const PLACES = {
   square: { x: CX - 76, y: CY + 4 }, board: { x: CX - 62, y: CY + 27 }, bakery: { x: CX - 50, y: CY - 30 },
   school: { x: CX + 46, y: CY - 34 }, market: { x: CX - 24, y: CY + 38 }, nursery: { x: CX + 22, y: CY + 40 },
-  graveyard: { x: CX + 72, y: CY + 18 },
+  graveyard: { x: CX + 72, y: CY + 18 }, manor: { x: CX + 4, y: CY - 40 },
 };
 const SIGN = { bakery: 'body', school: 'learning', market: 'money', nursery: 'family', manor: 'money' };
+const CONDS = ['a ruin', 'a shack', 'a house', 'a nice house', 'a manor'];
+const EDU = ['no school', 'basic school', 'advanced school'];
 const far = (p, list, d) => list.every(q => Math.hypot(p.x - q.x, (p.y - q.y) * 1.4) > d);
+const sun = (i, N) => { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / N); return [d * Math.cos(a), d * Math.sin(a)]; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function make(scene) {
+export function make(scene, shell = {}) {
   const obj = id => scene.objects.find(o => o.id === id);
-  const rows = scene.timeline, byYear = new Map(rows.map(r => [r.year, r]));
-  /* the spots of the houses: as many as the biggest year needs, the first ones in the middle */
-  const most = Math.max(...rows.map(r => r.houses.reduce((n, h) => n + h.count, 0)));
-  const spots = [], avoid = Object.values(PLACES);
-  for (let i = 0; spots.length < most && i < most * 6; i++) {
-    const r = Math.sqrt((i + 0.5) / (most * 1.5)), a = i * 2.39996;
-    const p = { x: CX - 6 + r * 96 * Math.cos(a), y: CY - 6 + r * 46 * Math.sin(a) };
-    if (far(p, avoid, 19)) spots.push({ x: p.x + (hash('h' + i) - 0.5) * 3, y: p.y + (hash(i + 'h') - 0.5) * 2 });
-  }
-  const pegPool = new Map(), treeSpots = [];
-  for (let i = 0; treeSpots.length < 24 && i < 120; i++) {
+  const rows = scene.timeline, byYear = new Map(rows.map((r, i) => [r.year, i]));
+  const people = scene.people, chips = scene.lenses || [];
+  let lens = scene.lens, yi = rows.length - 1, row = rows[yi];
+  const blocks = new Map([[lens.id + ':' + lens.gene, lens]]);
+
+  /* the village's spots: a sunflower spiral around the places, the first ones in the middle */
+  const most = Math.max(6, ...lens.id === 'village' ? lens.used.map(u => u[0]) : [80]);
+  const spots = [], avoid = Object.values(PLACES), N0 = Math.max(most, 60);
+  let spotI = 0;
+  const spotsFor = n => { for (; spots.length < n && spotI < N0 * 12; spotI++) {
+    const i = spotI, r = Math.sqrt((i + 0.5) / (N0 * 1.6)), a = i * 2.39996;
+    const p = { x: CX - 6 + r * 100 * Math.cos(a), y: CY - 4 + r * 50 * Math.sin(a) };
+    if (far(p, [...avoid, ...spots], 13)) spots.push({ x: p.x + (hash('h' + i) - 0.5) * 2, y: p.y + (hash(i + 'h') - 0.5) * 1.5 });
+  } };
+  spotsFor(most);
+  const treeSpots = [];
+  for (let i = 0; treeSpots.length < 24 && i < 160; i++) {
     const a = hash('tree' + i) * 6.283, p = { x: CX + 106 * Math.cos(a), y: CY - 2 + 53 * Math.sin(a) };
     if (far(p, [...avoid, ...treeSpots], 12)) treeSpots.push({ ...p, ph: hash('ph' + i) * 6 });
   }
-  let row = rows[rows.length - 1], houses = [], pegs = [], manor = null;
 
-  function layout(r) {
-    row = r; houses = []; pegs = [];
-    let k = 0;
-    for (const h of [...r.houses].sort((a, b) => b.group - a.group))       // the richest fifth first, in the middle
-      for (let j = 0; j < h.count && k < spots.length; j++, k++) houses.push({ ...spots[k], size: h.size, group: h.group });
-    manor = houses[0] || null;
-    for (const pg of r.pegs) {
-      const home = houses.filter(h => h.group === pg.group);
-      for (let j = 0; j < pg.count; j++) {
-        const key = `${pg.group}:${j}`, h = home[j % Math.max(1, home.length)] || { x: CX, y: CY };
-        let p = pegPool.get(key);
-        if (!p) { p = { x: h.x, y: h.y + 5, ph: hash(key) * 6.28, sp: 0.15 + hash(key + 'sp') * 0.2 }; pegPool.set(key, p); }
-        p.hx = h.x; p.hy = h.y + 5; p.color = toy.happyColor(pg.H);
-        pegs.push(p);
+  const view = { selected: null, sheetOpen: 0, hits: [], timeline: rows };
+  const tf = { k: 1, x: 0, y: 0 };                      // the world shrinks left while a sheet is open
+  const isl = [0, 1, 2].map(() => ({ cx: 160, r: 30, tcx: 160, tr: 30 }));
+  const ents = new Map();
+  let hover = null, pinned = null, trail = [], storyBox = null, story = null;
+
+  /* ---------------- who is where this year ---------------- */
+  const homesOf = i => scene.homes[i] || [];
+  const hhOf = new Map();                                // person id -> household, this year
+  const isPerson = () => lens.person;
+  const keyOf = (id) => isPerson() ? 'p' + id : (hhOf.has(id) ? 'h' + hhOf.get(id) : null);
+  function layoutIslets() {
+    if (lens.id === 'village') return;
+    const Y = lens.years[yi], tot = Y.n.reduce((a, b) => a + b, 0) || 1;
+    const r = Y.n.map(v => 16 + 44 * Math.sqrt(v / tot)), gap = 15, w = 2 * (r[0] + r[1] + r[2]) + 2 * gap;
+    let x = 164 - w / 2;
+    r.forEach((ri, c) => { isl[c].tr = ri; isl[c].tcx = x + ri; x += 2 * ri + gap; });
+    if (!isl.drawn) for (const I of isl) { I.cx = I.tcx; I.r = I.tr; }   // first time: no slide in from nowhere
+    isl.drawn = true;
+  }
+  function onYear(fresh) {                              // a new year (or a new lens): every entity gets its class, maybe a path
+    hhOf.clear();
+    for (const h of homesOf(yi)) for (const m of h[3]) hhOf.set(m[0], h[0]);
+    layoutIslets();
+    const here = new Set();
+    for (const [key, c] of lens.at[yi]) {
+      const k = (isPerson() ? 'p' : 'h') + key; here.add(k);
+      const e = ents.get(k);
+      if (!e) {
+        const from = isPerson() && ents.get('h' + hhOf.get(key));
+        ents.set(k, { x: from ? from.x : null, y: from ? from.y : null, c, path: [], lens: lens.id });
+        continue;
       }
+      if (lens.id !== 'village' && !fresh && e.c !== c && e.lens === lens.id) {
+        const up = c > e.c, path = [];
+        for (let j = up ? e.c : e.c - 1; up ? j < c : j >= c; j += up ? 1 : -1) path.push({ j, up }, { j, up, end: true });
+        e.path = path;
+      }
+      e.c = c; e.lens = lens.id;
+    }
+    for (const k of [...ents.keys()]) if (!here.has(k)) ents.delete(k);
+    if (lens.id === 'village') spotsFor(Math.max(...lens.used[yi]));
+    if (pinned) renderStory();
+  }
+
+  view.setYear = y => {                                 // the year asked, or the nearest one logged
+    let i = byYear.get(y);
+    if (i == null) i = rows.reduce((b, x, j) => Math.abs(x.year - y) < Math.abs(rows[b].year - y) ? j : b, 0);
+    if (i !== yi || !ents.size) { yi = i; row = rows[i]; onYear(false); }
+  };
+  view.row = () => ({ year: row.year, say: lens.id === 'village' ? `${row.say} · ${homesOf(yi).length} followed households` : lens.years[yi].say });
+
+  /* ---------------- the lens chips (above the stage) ---------------- */
+  const lensEl = document.getElementById('lenses'), geneEl = document.getElementById('genes');
+  function chipRow(box, items, on, pick) {
+    box.replaceChildren(...items.map(([k, text]) => {
+      const b = el('button', 'chip' + (k === on ? ' on' : ''), text);
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === on);
+      b.onclick = () => { [...box.children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); pick(k); };
+      return b;
+    }));
+    box.classList.remove('hide');
+  }
+  const traits = (chips.find(c => c.id === 'genes') || { traits: [] }).traits;
+  function showChips() {
+    if (!lensEl) return;
+    chipRow(lensEl, chips.map(c => [c.id, c.chip]), lens.id, id => setLens(id, lens.gene));
+    chipRow(geneEl, traits.map(g => [g.id, `${g.name} ${g.id}`]), lens.gene, g => setLens('genes', g));
+    geneEl.classList.toggle('hide', lens.id !== 'genes');
+  }
+  let asking = 0;
+  async function setLens(id, gene) {
+    const key = id + ':' + (id === 'genes' ? gene : lens.gene), mine = ++asking;
+    let b = blocks.get(key) || blocks.get(id + ':' + gene);
+    if (!b) {
+      try { b = await shell.api(`lens/${id}?run=${encodeURIComponent(scene.context.run)}&gene=${encodeURIComponent(gene)}`); }
+      catch (e) { if (shell.legend) shell.legend(e.message); return; }
+      blocks.set(id + ':' + b.gene, b);
+    }
+    if (mine !== asking) return;
+    lens = b; trail = [];
+    geneEl && geneEl.classList.toggle('hide', id !== 'genes');
+    onYear(true);
+    if (shell.setLens) shell.setLens(lens.id, lens.gene);
+    if (shell.legend) shell.legend(view.legend());
+    if (shell.refreshBar) shell.refreshBar();
+    if (shell.question) shell.question(lens.id === 'village' ? null : lens.q);
+    if (pinned) { story = null; loadStory(); }
+  }
+  showChips();
+  view.legend = () => lens.id === 'village' ? `${lens.legend} ${scene.legend}` : lens.legend;
+  view.question = () => (lens.id === 'village' ? null : lens.q);
+
+  /* ---------------- drawing ---------------- */
+  function drawPeg(c, s, x, y, id, m, k) {
+    const p = people[id], age = row.year - p[1], H = m[1] / 100, ph = (id * 0.618) % 1 * 6.28;
+    const happy = m[2] === 0 && H >= 0.75 && !s.reduced;
+    const lift = happy && Math.sin(s.t * 0.9 + ph) > 0.8 ? toy.hop(s.t, ph, 1.2) * k : 0;
+    toy.peg(c, x, y, { color: toy.happyColor(H), sex: p[0], child: age < 16, old: age >= 60, k,
+      slump: m[2] / 100, need: m[3], t: s.t + ph, lift });
+  }
+  const who = id => { const p = people[id], a = row.year - p[1]; return `${a < 16 ? (p[0] ? 'girl' : 'boy') : p[0] ? 'woman' : 'man'}, ${a}`; };
+  const fed = m => m[7] > 0 ? ` · hunger ${(m[7] / 1000).toFixed(2)}` : '';
+  function homeTip(h) {
+    const ms = h[3].map(m => `${who(m[0])}: H ${(m[1] / 100).toFixed(2)}${fed(m)}`).join('<br>');
+    const cls = lens.id !== 'village' && !isPerson() ? (ents.get('h' + h[0]) || {}).c : null;
+    return `${CONDS[h[1]]}${cls != null ? ` on ${lens.names[cls]}` : ''}<br>${h[2] ? 'smoke: everyone ate enough' : 'no smoke: someone went short'}<br>${ms}<br><i>click to follow its eldest</i>`;
+  }
+  function personTip(id, m) {
+    const p = people[id], gi = traits.findIndex(g => g.id === lens.gene), c = (ents.get('p' + id) || {}).c;
+    const what = { genes: `${traits[gi] ? traits[gi].name : ''} ${(p[3 + gi] / 100).toFixed(2)}`, education: EDU[m[4]],
+      age: `born in year ${p[1]}`, family: `${m[5]} living ${m[5] === 1 ? 'child' : 'children'}`, wage: `wage ${(m[6] / 100).toFixed(2)}` }[lens.id] || '';
+    return `${what}${c != null ? ` · ${lens.names[c]}` : ''}<br>H ${(m[1] / 100).toFixed(2)}${fed(m)}<br><i>click to follow</i>`;
+  }
+  function pill(c, x, y, lines, size = 3.4) {
+    const t = toy.tokens(); c.font = `600 ${size}px ${t.font}`;
+    const w = Math.max(...lines.map(l => c.measureText(l).width)) + 4, h = lines.length * (size + 1) + 2;
+    toy.card(c, x - w / 2, y - size - 0.6, w, h, { r: 1.4, lipH: 0.6 });
+    lines.forEach((l, i) => toy.label(c, l, x, y + i * (size + 1), { size, weight: i ? 500 : 600, color: i ? t.inkSoft : t.ink, align: 'center' }));
+    return { x, y: y - size - 0.6 + h / 2, w, h };
+  }
+  const bridgeEnds = j => [isl[j].cx + isl[j].r * 0.9, isl[j + 1].cx - isl[j + 1].r * 0.9];
+
+  function step(s, dt, places) {                        // walk every entity toward its place (over the bridges)
+    for (const [k, e] of ents) {
+      const p = places.get(k); if (!p) continue;
+      if (e.x == null || s.reduced) { e.x = p.xy[0]; e.y = p.xy[1]; e.path = []; continue; }
+      const goal = e.path.length ? e.path[0] : null;
+      let tx, ty;
+      if (goal) { const [x0, x1] = bridgeEnds(goal.j); tx = goal.end ? (goal.up ? x1 : x0) : (goal.up ? x0 : x1); ty = LCY - 1; }
+      else [tx, ty] = p.xy;
+      const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy), st = Math.min(d, Math.max(50, d * 5) * dt);
+      if (d > 0.01) { e.x += dx / d * st; e.y += dy / d * st; }
+      if (goal && d < 1) e.path.shift();
     }
   }
-  layout(row);
 
-  const view = { selected: null, sheetOpen: 0, shift: 0, hits: [], timeline: rows };
-  let hover = null;
-  view.setYear = y => {                                               // the year asked, or the nearest one logged
-    const r = byYear.get(y) || rows.reduce((b, x) => Math.abs(x.year - y) < Math.abs(b.year - y) ? x : b);
-    if (r !== row) layout(r); };
-  view.row = () => row;
-
-  view.frame = s => {
-    const c = s.ctx, t = toy.tokens(), m = s.mouse;
-    view.shift = toy.lerp(view.shift, -view.sheetOpen * 320 * 0.45, 0.12);
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(view.shift, 0);
-    const mm = m ? { x: m.x - view.shift, y: m.y } : null;
-    const bob = toy.bob(s.t, 0, 0.5), at = (x, y, k, fn) => { c.save(); c.translate(x, y + bob); c.scale(k, k); fn(); c.restore(); };
-    toy.island(c, CX, CY + bob, IR, { side: 10 });
+  function village(c, s, mm, hits, items, places) {
+    const t = toy.tokens(), bob = toy.bob(s.t, 0, 0.5);
+    const at = (x, y, k, fn) => { c.save(); c.translate(x, y + bob); c.scale(k, k); fn(); c.restore(); };
+    const g = toy.island(c, CX, CY + bob, IR, { side: 10 });
     const G = PLACES.graveyard;
     toy.ellipse(c, G.x, G.y - 2 + bob, 20, 9, t.sand);
-    const hits = [], items = [];
     const ring = (id, x, y, rx) => {
       if (view.selected === id) toy.ring(c, x, y + bob, rx, { selected: true });
       else if (hover && hover.id === id) toy.ring(c, x, y + bob, rx); };
     const lift = id => (hover && hover.id === id && !s.reduced ? 1.2 : 0);
     const place = (id, x, y, r, draw) => { hits.push({ id, x, y: y - 6, r }); items.push({ y, d() { ring(id, x, y, r); draw(); } }); };
-    for (const h of houses) {
-      if (h === manor) continue;
-      items.push({ y: h.y, d() { at(h.x, h.y, HOUSE_K, () => toy.house(c, 0, 0, h.size)); } });
-    }
-    if (manor) place('manor', manor.x, manor.y, 9, () => { at(manor.x, manor.y - lift('manor'), HOUSE_K, () => toy.house(c, 0, 0, manor.size)); toy.signPost(c, manor.x + 8, manor.y + bob - 1, toy.topicColor('money'), 0.8); });
-    for (const id of ['bakery', 'school', 'market', 'nursery']) {
+    for (const id of ['bakery', 'school', 'market', 'nursery', 'manor']) {
       const p = PLACES[id];
-      place(id, p.x, p.y, 9, () => { at(p.x, p.y - lift(id), HOUSE_K, () => toy.house(c, 0, 0, id === 'nursery' ? 0 : 1)); toy.signPost(c, p.x + 8, p.y + bob - 1, toy.topicColor(SIGN[id]), 0.8); });
+      place(id, p.x, p.y, 9, () => { at(p.x, p.y - lift(id), HOUSE_K, () => toy.house(c, 0, 0, id === 'nursery' ? 0 : id === 'manor' ? 2 : 1)); toy.signPost(c, p.x + 8, p.y + bob - 1, toy.topicColor(SIGN[id]), 0.8); });
     }
     place('square', PLACES.square.x, PLACES.square.y, 8, () => toy.well(c, PLACES.square.x, PLACES.square.y + bob - lift('square'), 1.2));
     place('board', PLACES.board.x, PLACES.board.y, 8, () => toy.noticeBoard(c, PLACES.board.x, PLACES.board.y + bob - lift('board'), 1.2, 5));
@@ -96,23 +210,146 @@ export function make(scene) {
       if (gy > G.y + 8) break;                                             // the graveyard is full: the count is in its sheet
       items.push({ y: gy, d() { toy.grave(c, gx, gy + bob, 1); } });
     }
-    for (const p of pegs) {
-      if (!s.reduced) { p.x = p.hx + Math.sin(s.t * p.sp + p.ph) * 7; p.y = p.hy + Math.sin(s.t * p.sp * 0.7 + p.ph * 2) * 2.5; toy.attend(p, mm, 26, 3); }
-      items.push({ y: p.y, d() { toy.peg(c, p.x, p.y + bob, { color: p.color, k: PEG_K }); } });
-    }
     for (const tr of treeSpots.slice(0, row.trees)) items.push({ y: tr.y, d() { toy.tree(c, tr.x, tr.y + bob, TREE_K, toy.bob(s.t, tr.ph, 0.3, 5)); } });
+    for (const [key, , slot] of lens.at[yi]) { const sp = spots[slot] || { x: g.cx, y: g.cy }; places.set('h' + key, { xy: [sp.x, sp.y + bob], k: HOME_K }); }
+  }
+
+  function islets(c, s, places) {
+    const f = s.reduced ? 1 : Math.min(1, 0.1);
+    for (const I of isl) { I.cx += (I.tcx - I.cx) * f; I.r += (I.tr - I.r) * f; }
+    const gs = isl.map((I, k) => { const g = toy.island(c, I.cx, LCY, I.r, { side: 5 }); toy.isletMood(c, g, lens.moods[k], { t: s.t, phase: k }); return g; });
+    for (let j = 0; j < 2; j++) toy.bridge(c, ...bridgeEnds(j), LCY - 0.5);
+    const counts = [0, 0, 0]; for (const [, cl] of lens.at[yi]) counts[cl]++;
+    const pre = isPerson() ? 'p' : 'h';
+    for (const [key, cl, slot] of lens.at[yi]) {
+      const g = gs[cl], room = Math.sqrt(Math.PI * g.rx * g.ry / Math.max(1, counts[cl])), [u, v] = sun(slot, lens.used[yi][cl]);
+      places.set(pre + key, { xy: [g.cx + u * g.rx * 0.9, g.cy + (v * 0.72 + 0.2) * g.ry], k: Math.max(0.7, Math.min(1.5, room / 10)) });
+    }
+  }
+
+  function signs(c, hits) {
+    const Y = lens.years[yi];
+    isl.forEach((I, k) => {
+      const line2 = isPerson() ? `${Y.share[k]} % · ${Y.n[k]} · +${Y.in[k]} −${Y.out[k]}` : `${Y.share[k]} % · ${Y.n[k]} people`;
+      const b = pill(c, I.cx, LCY - I.r * 0.55 - 14, [lens.names[k], line2]);
+      hits.push({ id: 'islet-' + k, x: b.x, y: b.y, r: b.w / 2, islet: k });
+      if (view.selected === 'islet-' + k) toy.ring(c, I.cx, LCY, I.r * 0.95, { ry: I.r * 0.5, selected: true });
+    });
+    if (lens.still) return;
+    for (let j = 0; j < 2; j++) { const [x0, x1] = bridgeEnds(j); pill(c, (x0 + x1) / 2, LCY + 9, [`→ ${Y.bridges[j][0]}`, `← ${Y.bridges[j][1]}`], 3); }
+  }
+
+  view.frame = (s, dt) => {
+    const c = s.ctx, t = toy.tokens();
+    const k = Math.max(0.5, Math.min(1, 0.97 - view.sheetOpen));            // the world shrinks left, beside the sheet
+    const vf = s.reduced ? 1 : Math.min(1, dt * 5), want = view.sheetOpen ? [k, 2, (1 - k) * 100] : [1, 0, 0];
+    tf.k += (want[0] - tf.k) * vf; tf.x += (want[1] - tf.x) * vf; tf.y += (want[2] - tf.y) * vf;
+    toy.sea(c, s.W, s.H, s.t);
+    c.save(); c.translate(tf.x, tf.y); c.scale(tf.k, tf.k);
+    const mm = s.mouse ? { x: (s.mouse.x - tf.x) / tf.k, y: (s.mouse.y - tf.y) / tf.k } : null;
+    const hits = [], items = [], places = new Map();
+    if (lens.id === 'village') village(c, s, mm, hits, items, places); else islets(c, s, places);
+    step(s, dt, places);
+    /* the homes and people, back to front with the places */
+    const byHh = new Map(homesOf(yi).map(h => [h[0], h]));
+    const pm = new Map(); for (const h of homesOf(yi)) for (const m of h[3]) pm.set(m[0], m);
+    for (const [k, e] of ents) {
+      const p = places.get(k); if (!p || e.x == null) continue;
+      const kk = p.k;
+      if (k[0] === 'p') {
+        const id = +k.slice(1), m = pm.get(id); if (!m) continue;
+        items.push({ y: e.y, d() { drawPeg(c, s, e.x, e.y, id, m, Math.min(kk, 1.1)); } });
+        hits.push({ id: 'person:' + id, x: e.x, y: e.y - 3 * kk, r: 3.2 * kk, follow: id, label: who(id), tip: () => personTip(id, m) });
+        continue;
+      }
+      const h = byHh.get(+k.slice(1)); if (!h) continue;
+      const eldest = h[3].reduce((a, m) => people[m[0]][1] < people[a[0]][1] ? m : a)[0];
+      items.push({ y: e.y, d() {
+        if (hover && hover.id === 'home:' + h[0]) toy.ring(c, e.x, e.y + 1, 6 * kk);
+        c.save(); c.translate(e.x, e.y); c.scale(kk, kk); toy.home(c, 0, 0, h[1], { smoke: !!h[2], t: s.t + h[0] * 0.37 }); c.restore();
+        const n = h[3].length;
+        h[3].forEach((m, j) => drawPeg(c, s, e.x + (j - (n - 1) / 2) * 2.5 * kk + 0.4 * kk, e.y + 2.6 * kk, m[0], m, kk * 0.8));
+      } });
+      hits.push({ id: 'home:' + h[0], x: e.x, y: e.y - 2 * kk, r: 5.5 * kk, follow: eldest, label: `Household ${h[0]}`, tip: () => homeTip(h) });
+    }
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());
+    if (pinned) follow(c, s);
+    if (lens.id !== 'village') signs(c, hits);
     c.restore();
-    view.hits = hits;
+    view.hits = hits; view.mm = mm;
   };
 
+  /* ---------------- follow one person ---------------- */
+  function follow(c, s) {
+    const k = keyOf(pinned.id), e = k && ents.get(k);
+    if (e && e.x != null) {
+      const last = trail[trail.length - 1];
+      if (!last || Math.hypot(last[0] - e.x, last[1] - e.y) > 1.2) { trail.push([e.x, e.y]); if (trail.length > 600) trail.shift(); }
+    }
+    toy.trail(c, trail);
+    if (e && e.x != null) toy.followMark(c, e.x, e.y, { t: s.t });
+    else if (trail.length) {                                     // gone: a grave where the trail ends, if they died
+      const end = people[pinned.id][2], [x, y] = trail[trail.length - 1];
+      if (end >= 0 && row.year > end) toy.grave(c, x, y + 1, 1.1);
+    }
+  }
+  const stories = new Map();
+  async function loadStory() {
+    const id = pinned && pinned.id; if (id == null) return;
+    const key = `${lens.id}:${lens.gene}:${id}`;
+    if (!stories.has(key)) stories.set(key, shell.api(`lens/${lens.id}/story/${id}?run=${encodeURIComponent(scene.context.run)}&gene=${lens.gene}`)
+      .catch(e => { stories.delete(key); return { title: 'Their story', events: [], note: e.message }; }));
+    const st = await stories.get(key);
+    if (!pinned || pinned.id !== id) return;
+    story = st; renderStory();
+  }
+  function renderStory() {
+    if (!storyBox || !story) return;
+    const now = story.events.filter(([y]) => y <= row.year), more = story.events.some(([y]) => y > row.year);
+    const chip = (chips.find(x => x.id === lens.id) || {}).chip || lens.id;
+    storyBox.replaceChildren(el('div', 'section-title', `Following one person · ${chip}`), el('div', 'title', story.title),
+      ...now.map(([y, w]) => { const p = el('p'); p.append(el('b', null, String(y)), ` · ${w}`); return p; }));
+    if (!now.length) storyBox.append(el('p', null, 'Not born yet in this year: press Play.'));
+    if (more) storyBox.append(el('p', 'note', 'Press Play to see what comes next.'));
+    storyBox.append(el('p', 'note', `${story.note} The dotted trail is their path; a grave ends it.`));
+    const stop = el('button', 'pill', 'Stop following'); stop.onclick = () => shell.closeSheet && shell.closeSheet();
+    storyBox.append(stop);
+  }
+  function pick(id) {
+    const sh = shell.sheet && shell.sheet('topic-family');
+    if (!sh) return;
+    pinned = { id }; trail = []; story = null;
+    storyBox = el('div'); sh.append(storyBox);
+    storyBox.append(el('p', 'note', 'Reading their life…'));
+    loadStory();
+  }
+  view.closed = () => { pinned = null; trail = []; storyBox = null; story = null; };
+
+  /* ---------------- the hand ---------------- */
   view.hover = s => {
-    const mm = s.mouse ? { x: s.mouse.x - view.shift, y: s.mouse.y } : null; hover = null;
+    const mm = s.mouse ? { x: (s.mouse.x - tf.x) / tf.k, y: (s.mouse.y - tf.y) / tf.k } : null; hover = null;
     if (!mm) return null;
     let best = Infinity;
-    for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, (mm.y - h.y) * 1.3); if (d < h.r && d < best) { best = d; hover = h; } }
-    return hover ? obj(hover.id) : null;
+    for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, (mm.y - h.y) * (h.follow ? 1 : 1.3)); if (d < h.r && d < best) { best = d; hover = h; } }
+    if (!hover) return null;
+    if (hover.islet != null) return lens.islets[hover.islet];
+    if (hover.follow != null) return { id: hover.id, label: hover.label, tip: hover.tip() };
+    return obj(hover.id);
   };
-  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
+  view.click = (s, o) => {
+    if (hover && hover.follow != null) return pick(hover.follow);
+    if (hover && hover.islet != null && shell.openObj) shell.openObj(lens.islets[hover.islet]);
+  };
+  /* an islet's sheet: the year shown, with its expected stay pooled over the last years */
+  view.sheetPart = (sh, o) => {
+    if (!o.id.startsWith('islet-')) return;
+    const k = +o.id.slice(6), Y = lens.years[yi], st = Y.stay[k];
+    const box = el('div', 'stats');
+    for (const [a, b] of [[`Year ${row.year}`, `${Y.n[k]} people · ${Y.share[k]} %`], ['Arrived · left', `+${Y.in[k]} · −${Y.out[k]}`],
+      ['Expected stay, last years pooled', st == null ? 'nobody left' : `${st} years`]]) { const s = el('div', 'stat'); s.append(el('small', null, a), el('b', null, b)); box.append(s); }
+    sh.append(box);
+  };
+  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x * tf.k + tf.x) / 320, y: (h.y * tf.k + tf.y) / 200 } : null; };
+  onYear(true);
   return view;
 }

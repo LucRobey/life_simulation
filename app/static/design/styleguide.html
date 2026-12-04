@@ -103,6 +103,13 @@
   </section>
 
   <section>
+    <h2>Lenses: islets, bridges, a followed person <small>toy.js · DESIGN.md §5 · LAYOUT.md §4.3</small></h2>
+    <p class="why">A lens splits the world into three islets joined by plank bridges with rope rails; people walk across a bridge when their class changes. Where the measure is a living condition the bad islet is dry (sand, cracks, bare trees, stones) and the good one lush (deep grass, trees, flowers); the others stay plain. Click someone to follow them: a solid ring and a coral flag, a dotted coral trail behind them, a grave where it ends.</p>
+    <div class="stage" style="aspect-ratio:16/6"><canvas id="lensdemo"></canvas></div>
+    <p class="note"><b>bridge(x0, x1, y)</b> · <b>isletMood(g, 'dry' | 'plain' | 'lush', {t})</b> · <b>trail(points)</b> · <b>followMark(x, y, {t})</b>. Invented walker; in the app the server places everyone.</p>
+  </section>
+
+  <section>
     <h2>On the island <small>toy.js · LAYOUT.md §7</small></h2>
     <p class="why">The objects of the chapters. Point at one: a ring and a tooltip say what it is. Every object here is drawn from arguments (progress, needs, bloom), so the server's data drives it.</p>
     <div class="demo">
@@ -343,6 +350,26 @@ toy.stage(document.getElementById('states'), { w: 320, h: 100, onFrame(s) {
   toy.label(c, 'short of food · hungry', 244, 96, { size: 4 });
   toy.label(c, 'peg {slump, need}', 150, 86, { size: 3.4, color: T.inkMuted });
 } });
+
+/* lenses: three islets, two bridges, one followed walker */
+{
+  const pts = [], isl = [[70, 26], [160, 30], [250, 24]], CY = 64;
+  toy.stage(document.getElementById('lensdemo'), { w: 320, h: 120, onFrame(s) {
+    const c = s.ctx;
+    toy.sea(c, 320, 120, s.t);
+    const gs = isl.map(([x, r], i) => { const g = toy.island(c, x, CY, r, { side: 5 }); toy.isletMood(c, g, ['dry', 'plain', 'lush'][i], { t: s.t, phase: i }); return g; });
+    toy.bridge(c, isl[0][0] + isl[0][1] * 0.9, isl[1][0] - isl[1][1] * 0.9, CY - 0.5);
+    toy.bridge(c, isl[1][0] + isl[1][1] * 0.9, isl[2][0] - isl[2][1] * 0.9, CY - 0.5);
+    const f = s.reduced ? 0.5 : (s.t * 0.06) % 1, x = 60 + f * 200, y = CY + 4 * Math.sin(f * 9);
+    if (!pts.length || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - y) > 1.2) pts.push([x, y]);
+    if (f < 0.01 || pts.length > 300) pts.length = 0;
+    toy.trail(c, pts);
+    toy.peg(c, x, y, { color: toy.happyColor(0.3 + f * 0.6), k: 1.2, slump: f < 0.3 ? 0.5 : 0 });
+    toy.followMark(c, x, y, { t: s.t });
+    toy.grave(c, 40, CY + 4, 1.1);
+    ['dry', 'plain', 'lush'].forEach((w, i) => toy.label(c, w, isl[i][0], 112, { size: 4, align: 'center' }));
+  } });
+}
 
 /* the cast */
 toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
