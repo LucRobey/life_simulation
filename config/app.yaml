@@ -8,6 +8,7 @@ jobs:
   max_workers: 8          # runs computed in parallel, one process each
   years: 300              # the launch form's default length (the reference worlds' length)
   seeds: [42, 7, 11]      # the launch form's default seeds
+  n0: 1000                # the launch form's default number of founders
   sec_per_year_k: 3.8     # time estimate with no reference run: seconds per (year x 1000 people)
   kb_per_year_k: 180      # disk estimate with no reference run: kB per (year x 1000 people)
 summary:

@@ -179,8 +179,9 @@ which the catalog lists under a "scratch" group so the owner can delete them. `_
 `_trash` are never listed.
 
 Run ids stay flat and readable, in the existing style: `<label>_s<seed>` (for example
-`tau0.3_s7`). The label is typed by the owner or generated from the config diff. If the id
-exists, append `-2`, `-3`…
+`tau0.3_s7`). The label is typed by the owner or generated from the config diff. Runs
+launched from the app follow the rule of §6 (`<label>_y<years>_s<seed>`, then `_b`, `_c`… if
+the id exists).
 
 ### 4.2 `meta.json` additions and `summary.json`
 `meta.json` gets three new fields, written by `src/lifesim/__main__.py` (not by `World`, which
@@ -264,8 +265,10 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /atlas?experiment=<key>&outcome=<key>` | grid or line of worlds with mean and spread over seeds (§9.5) |
 | `GET /bets`, `POST /bets`, `POST /bets/<id>/reveal` | §9.6 |
 | `GET /params` | the launch form: sections, keys, default values, types, help text |
-| `POST /jobs` | queue runs (§6); `GET /jobs` lists them with progress; `POST /jobs/<id>/cancel` |
+| `POST /jobs` | queue runs (§6); `GET /jobs` lists them with progress; `POST /jobs/<id>/cancel`; `POST /jobs/resume` |
+| `POST /jobs/preview` | same body as `POST /jobs`, queues nothing: the runs it would make (ids, world labels), the estimate, or the validation error (the form's live label) |
 | `POST /runs/<id>/delete` | body `{"mode": "logs" \| "all"}` (§7) |
+| `POST /runs/delete` | bulk: body `{"mode": …, "runs": [ids]}` or `{"mode": …, "group": "scratch" \| "older"}` (§7) |
 | `GET /trash`, `POST /trash/<name>/restore`, `POST /trash/empty` | §7 |
 
 `runstore.py` keeps at most `server.open_runs` `Run` objects in memory and writes each panel's
@@ -327,7 +330,11 @@ these runs cannot be reproduced exactly later") and still allows the launch.
 - **Cancel**: terminate the subprocess, remove its `_running` folder.
 - `runs/_jobs.json` is rewritten at every state change. At server start, jobs marked
   running are marked "interrupted" and their `_running` folders removed; pending jobs are
-  **not** restarted automatically (the owner presses "resume queue").
+  **not** restarted automatically (the owner presses "resume queue", which also queues the
+  interrupted jobs again; a new launch resumes the queue too). A job that was `digesting` keeps
+  its run, which is listed with "summary missing", and is marked "interrupted".
+- A failed run's folder also gets `failed.json` (exit code and last lines), and a `meta.json`
+  with an `error` field when the CLI died before writing one, so the catalog lists it as failed.
 - Parameter validation happens before queueing: unknown key → error (same rule as
   `config.set_value`), value of the wrong type → error.
 
@@ -335,13 +342,17 @@ these runs cannot be reproduced exactly later") and still allows the launch.
 
 ## 7. Deleting runs
 
-- **Two modes.** `logs`: remove the parquet files, `report/`, `replay.html`, `sea.html` and
-  `app_cache/`; keep `config.yaml`, `meta.json`, `summary.json` and set `logs_deleted: true`.
+- **Two modes.** `logs`: remove the parquet files, `digest/`, `report/`, `replay.html`, `sea.html` and
+  `app_cache/`; keep `config.yaml`, `meta.json`, `summary.json` and set `logs_deleted: true`
+  (the summary is computed first if it is missing; the digest goes too, since The years cannot
+  open the run without its logs anyway).
   The run still counts in the Atlas and the bets but cannot be opened in The years or The people.
   `all`: remove the run entirely. The dialog offers both; `logs` is preselected.
 - **Trash.** Nothing is erased at once. Deleted files are moved to
-  `runs/_trash/<run_id>__<timestamp>/` (same structure). `restore` moves them back (for a
-  `logs` deletion, it merges the files back and clears the flag). `empty` erases the trash
+  `runs/_trash/<run_id>__<timestamp>/` (same structure, plus a small `_trash.json`: mode, run
+  id, date, size; a `logs` deletion also keeps the summary as it was). `restore` moves them back
+  (for a `logs` deletion, it merges the files back and puts the summary back as it was, so the
+  flag is cleared and every file is identical); it refuses when the target is in the way. `empty` erases the trash
   for good, after a confirmation that states the number of runs and the size.
 - No protection rule: a finding records the commit, seed and config, which is enough to run
   it again.

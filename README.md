@@ -25,7 +25,11 @@ python analysis/report.py runs/demo
 Then open `runs/demo/report/report.html` in a browser. Change any parameter with
 `--set section.name=value`, e.g. `--set economy.Phi=1.6`.
 
-The app (for now a run picker over every run, grouped into worlds and experiments):
+The app: every run grouped into worlds and experiments. In the chapter *A new world* you can
+launch new runs (a form over every parameter, seeds, sweeps of one or two parameters, an estimate
+of time and disk), watch them being built (one process per run, at most `jobs.max_workers` at
+once), and delete runs or their logs through a trash. A run launched from the app gets its summary
+and digest by itself; a run launched by hand needs them computed once:
 
 ```powershell
 python analysis/summary.py runs/demo; python analysis/digest.py runs/demo
@@ -36,6 +40,9 @@ python -m app
 ```
 
 Then open http://127.0.0.1:8766/.
+
+If the server stops while runs are being built, they are marked *interrupted* at the next start
+and the queue waits: press "resume" (or `POST /api/jobs/resume`) to build them again.
 
 Life story of one person, and their family tree:
 
