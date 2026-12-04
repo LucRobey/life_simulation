@@ -159,6 +159,9 @@ These never enter the model: they only change how the app reads, summarises and 
 | mobility | era_years | 100 | an era of the mobility matrix = 100 years of the children's birth years (ANALYSIS.md) |
 | mobility | min_pairs | 200 | an era with fewer parent–child pairs says "too few families" and gives no numbers |
 | mobility | child_age, adult_ages | 10, 35–45 | parents' wealth rank when the child is 10; the child's rank = mean over ages 35–45 |
+| hypotheses | couple_ages | 25–60 | MODEL C5.6 b: the ages at which a person's years in a couple and single are compared |
+| lenses | sample_every | 10 | the homes of The years' lenses are the households whose id is a multiple of 10, followed for life |
+| lenses | money, happiness, hunger, family | ½–2, 0.6–0.75, 0–0.1, 1–3 | the two lines that cut each lens into three islets (ANALYSIS.md "Lenses"); genes and wage use the founders' thirds, education its levels, age `summary.adult_age` and `retire_age` |
 | catalog | max_knobs | 2 | an experiment varies at most this many parameters |
 | catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
 | catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |

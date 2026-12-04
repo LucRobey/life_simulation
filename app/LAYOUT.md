@@ -160,6 +160,27 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   (makes it the current world), "Move to trash" (**R4**, plain dialog; the trash is a list).
 
 ### 3 · The years
+- **Lenses (B10; owner, 2026-12-03; approved mockup `static/design/lenses/`).** A row of chips
+  above the stage: **Village** · Money · Happiness · Hunger · Genes (then one chip per trait) ·
+  Education · Age · Family · Wage. The rules of each lens are in `docs/ANALYSIS.md` (Lenses).
+  - **Village** is the island below, with its places, and its homes are **real households**
+    (one in `sample_every`, said in the caption), each drawn by its state: the home's condition
+    is its wealth against the median (ruin, shack, house, nice house, manor), chimney smoke = it
+    ate; a peg's colour is its happiness, it slumps when unhappy, a bread bubble when short of
+    food, pale and pulsing when hungry (`DESIGN.md` §5).
+  - **Any other lens** splits the world into **three islets joined by two bridges**, sized by the
+    class's share of the whole population (radius ∝ √share). Homes (or people, for the person
+    lenses) live on the islet of their class and **walk across the bridges** when it changes.
+    Each islet has a sign (its name, share, head count; arrivals + and departures − for the
+    person lenses); each bridge shows who crossed it since last year, each way (everyone, not
+    only the sample). Where the measure is a living condition (money, happiness, hunger, wage)
+    the bad islet is dry and bare and the good one lush; the others stay plain.
+  - The places and the notice board belong to the Village; in a lens they make way for the islets.
+    The time bar, Play and the year are shared by every lens.
+  - **Follow someone:** click a peg (or a home: its eldest) and they get a ring and a flag; a
+    dotted trail follows them across islets and years, a grave ends it. Their **story sheet**
+    lists their life up to the shown year (households, crossings in this lens, living children,
+    first hunger, death; written by the server) and opens their life (Z4) once M8 exists.
 - **The village is the data (B1, B6):** houses appear with the population and their sizes
   follow the wealth shares; graves fill the graveyard; pegs take the happiness of their fifth;
   trees follow mean happiness; the time bar's sentence gives the headline numbers of that year.
@@ -209,6 +230,14 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   claim in one sentence, the board, the effect against drift and seed spread, why it was picked.
 - **The notice board** lists all findings and the **hypothesis board (P6)**, and opens the
   rooms of **P1–P3** (gene fate, fitness landscape, winners), **P7** and **P8**.
+- **The hypothesis board (P6, M7)** is a room: every prediction ever written (MODEL.md C5, A11,
+  ANALYSIS.md), grouped by where it was written, one row each: its number, the prediction in
+  one sentence, the verdict (colour, mark and word: supported, refuted, undecided, not testable
+  yet) and its z. A row opens the evidence card. Nothing is hidden: an untestable prediction says
+  what it waits for.
+- **The findings list (P5)** is the notice board's list: every card best first, with chips by
+  verdict and by topic. Flags stand only for the supported and refuted cards, at the place of
+  their topic; the others live in the list and on the board.
 
 ### 6 · The next bet
 - **Bet on the trail (G1):** draw your curve on the board before any result is shown; at the

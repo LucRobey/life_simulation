@@ -406,6 +406,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | B6 | Village replay | the existing `replay.html` | existing | — |
 | B7 | The Gazette | a front page per decade, headlines chosen by rules | detectors | §9.4 |
 | B8 | Seeds of one world | each headline number: band over the world's seeds | summaries | — |
+| B10 | Lenses | the year's people on three islets per measure, bridges counting who crossed, a followed person's trail and story | `digest/lenses.parquet`, the sample | ANALYSIS.md (Lenses) |
 | B9 | Atlas | experiment: line with band (1 knob) or heat map (2 knobs) | summaries | §9.5 |
 | Z1 | Family tree with genes | tree; each person shows 7 trait bars and, per gene, which parent it was copied from (or mutated) | yearly, genome columns | — |
 | Z2 | Breeding bench | pick two parents (real or made up): distribution of their children's genomes by the model's own inheritance function; then people of the run with similar traits and what their lives were | genome function + run | — |
@@ -706,7 +707,8 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M4 | The years | digest v3 (food price, Gini, age at death, diploma share, couples per year); the registry's `columns`; the village driven by the digest from one scene with a per-year `timeline`, the time bar with Play, seven places and the notice board (B1, B2) via `/api/series/<id>`, `shapes.seriesBoard` with its peg at the shared year, pin and a first workbench (grid of pins, its own year); retire `report.py`'s headline numbers and its two time-series sections | `analysis`, `code` |
 | M5 | First findings: genes | P1 gene fate board (with joint gradients), P3 winners by criterion, Z2 breeding bench (`genetics.inherit`); digest: gene trajectories; flags and the findings list | `analysis`, `code` |
 | M6 | The rules, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their rooms; mobility matrix per era in the mobility hut's room (`digest/mobility.json`); retire `model_page.py` §5 and §6 (owner: only what the app covers), its list of mechanisms moves to the meadow's notice board | `spec`, `code` |
-| M7 | Hypotheses | the hypothesis tests in the digest, P6 board, P5 feed and its flags | `analysis`, `code` |
+| M7 | Hypotheses | the tests of MODEL.md C5.6 in `analysis/hypotheses.py` (one function per prediction, `digest/hypotheses.parquet`), one detector for their cards, the verdict *undecided*, the rank slope's se in `mobility.json`; P6 board (a room), P5 list with chips, flags for supported and refuted cards | `spec`, `analysis`, `code` |
+| M7b | The years, lenses | `analysis/lenses.py` (`digest/lenses.parquet`: n, moves, arrivals, departures per lens, year and class) and the sample; scene `years` gets a `lens`: the server places homes and people (stable spots, the islets' sizes) and writes a followed person's story; kit: `toy.home` and peg states already in, plus bridge, islet moods (dry, lush), trail; the chips, the islets, the follow sheet (B10). Built beside M7 (D-019) | `analysis`, `code` |
 | M8 | The people | names, search (Z9), the sample alive in a year, casting (Z7), a life (Z4), the family roots under the lifted island (Z1, Z6) with the layout from Python, family river (Z3), two fates (Z8); Z5 waits for the owner (§12); retire `life_page.py`, `life_v2.py`, `replay.py` | `analysis`, `code` |
 | M9 | A new world | the sea of worlds (R1), world sheet (R2), trash (R4), launch as building, queue, sweeps (R3) | `code` |
 | M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
@@ -772,7 +774,6 @@ Rules for every milestone:
 
 **To settle at the start of the milestone concerned (the owner said: later):**
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.
-- M5/M7: how a finding gets its place on the island (a location hint per detector).
 - M8: the server-side layout of a family of 200+ people; the rule for the sample of people
   shown in a year.
 - Z5 "a household's year": add household-level logging (savings, child costs, gifts per

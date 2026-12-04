@@ -732,6 +732,90 @@ ranks, ties sharing their mean rank) says the same over everyone, not only the t
 the people with the most descendants are not among the happiest; *refuted* otherwise; *not
 testable yet* when n < `min_cohort`.
 
+### C5.6 How the other predictions are tested (digest `hypotheses.parquet`, app panels P5 and P6)
+Every prediction of C5, of A11 (love) and of `ANALYSIS.md` (hypotheses) becomes one **test**: a
+function of the run's logs that returns an effect e, its standard error se, the score z = e / se,
+and a verdict. Written by `analysis/hypotheses.py`, one function per test, read by one detector
+(`analysis/detectors/hypotheses.py`). Parameters: `hypotheses.*` and `digest.z_flag` in
+`config/app.yaml`.
+
+**One verdict rule for all.** Each test is written so that the prediction says "e > 0". Then
+- *supported* when z ≥ z_flag (3): the effect is in the predicted direction and three standard
+  errors away from none;
+- *refuted* when z ≤ −z_flag: the effect is clearly the other way;
+- *undecided* when |z| < z_flag: this run cannot tell (a new verdict, shown like "not testable
+  yet" but with its own word, so "the data cannot tell" is never confused with "nothing to test");
+- *not testable yet* when the run lacks what the test needs (too few people: fewer than
+  `min_cohort`; or the test compares two worlds, which a single run cannot do).
+A test with two parts (a and b) is supported when both are, refuted when either is, undecided
+otherwise. Why a z-score and not a p-value: it is the same "times the noise" language as the
+genes' Z of C1.1, and a sign tells the direction.
+
+**Independence.** A person appears in many years; treating person-years as independent would
+shrink se about √(years) times too much. So every test below uses **one observation per person
+(or per couple, per household)**: the mean of its values over the years that count.
+
+**C5.1 α and δ rise.** e = the pooled selection score of C1.1, Z_g, for g = altruism and then
+g = d_child (two parts; se = 1 since Z is already a z-score). The second half of the sentence
+("lines with α ≈ 0 die out") needs the lineage of every founder: it waits for M8 (The people).
+
+**C5.2 θ settles at an intermediate value: stabilizing selection.** In each generation k of C1.1,
+regress relative fitness on the standardised pickiness x = (θ − θ̄)/sd(θ) and its square:
+  w_i / w̄ = a + β x_i + (γ/2) x_i² + e_i   (OLS; Lande & Arnold's quadratic gradient γ).
+γ < 0 means fitness is highest at an inside value x* = −β/γ (the curve bends down): too picky
+and not picky enough both leave fewer children. Pool the generations by inverse variance:
+  γ̂ = Σ_k γ_k / se_k² / Σ_k 1/se_k²,   se = 1 / √(Σ_k 1/se_k²).
+e = −γ̂ (the prediction says γ < 0). Part b: the optimum lies inside the last generation's range,
+q5 ≤ x* ≤ q95 (a check, reported in the text; not a z-score).
+
+**C5.3 β_wealth becomes positive only in world B.** Compares two worlds (with and without
+parents' resources helping their children): *not testable yet* in one run (it needs M10's worlds).
+The run's own Z of b_wealth is reported in the card's text.
+
+**C5.4 Dynasties appear.** Eras of `mobility.era_years` (100) years, as in ANALYSIS.md.
+- a. *Wealth correlation within couples rises.* For each couple formed (`pairs.parquet`: the two
+  partners' wealth per member of their households just before pairing), Spearman ρ of the two
+  wealths among the couples of an era. With Fisher's z(ρ) = atanh ρ, se ≈ 1/√(n − 3):
+  e = z(ρ_last era) − z(ρ_first era),   se = √(1/(n_first − 3) + 1/(n_last − 3)).
+- b. *Mobility falls.* The rank slope of `mobility.json` (child's rank on parents' rank), last era
+  minus first era, se = √(se_first² + se_last²) from the two OLS fits (the slope's se is added to
+  `mobility.json`). Eras with too few pairs are skipped; fewer than two eras → not testable yet.
+
+**C5.5** is tested as written above (winners).
+
+**C5.6 With care fatigue…** three parts, three cards:
+- a. *Births get spaced.* "With" compares two worlds: *not testable yet* (M10).
+- b. *Couples are worth more than singles.* Adults 25–60: each person's mean H over the years in a
+  couple and over the years single (people with both kinds of years). e = mean of the paired
+  differences, se = their sd / √n (a paired comparison: each person is their own control, so
+  character does not bias it).
+- c. *The partner with the lower wage takes more of the care.* Couple-years with a child under
+  a_care and both partners working; for each couple, the share of its years in which the
+  lower-wage partner has the higher care_mean; s = mean over couples of that share. Under "care
+  does not follow wages" s = ½: e = s − ½, se = sd of the couples' shares / √n.
+
+**A11 (love) predictions.** 1. β_age negative: e = −Z_b_age (C1.1). 2. Couples similar in age:
+e = mean |age_a − age_b| of the first era minus the last era's (se from the two eras' sds).
+4. β_wealth and β_wage stay weak: supported when |Z| < z_flag for both, refuted when either is
+beyond (this is a "no effect" prediction: its verdict word is "within drift" when supported).
+5. β_happy and β_similar drift: the same "no effect" test. 3 is C5.2. 6 (fertility dips then
+recovers) waits for a test of shape over time (later).
+
+**ANALYSIS 1: the poor work harder.** People of working age with a wage, one point per person:
+x = mean within-year wealth rank (0 poorest, 1 richest), y = mean effort. OLS y = a + b x:
+e = −b (the prediction says effort falls with wealth), se = OLS se of b.
+
+**ANALYSIS 5: Engel's law and a concave money–happiness curve.**
+- a. *Engel.* One point per household: f = Σ food / Σ income over its years, x = ln(mean income
+  per member). OLS f = a + b x: e = −b.
+- b. *Concave.* One point per adult: H̄ and the mean wealth per member relative to that year's
+  median, r̄. OLS H̄ = a + b r̄ + c r̄²: e = −c (a curve that flattens has c < 0). Reported too:
+  R² of H̄ on ln r̄ against R² on r̄ (the log fits better if the curve is ≈ log).
+
+**The other hypotheses of ANALYSIS.md** (2, 3, 4, 6, 7, 9; 8 is gone with sectors, D-002) are
+listed on the board as *not testable yet*, each with what it waits for (an experiment between
+worlds, or a test not written yet), so the board shows every prediction ever made.
+
 ---
 
 # Part B — full target model (original design; partly superseded)

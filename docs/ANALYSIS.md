@@ -48,6 +48,45 @@ An era with fewer than `min_pairs` = 200 pairs is reported as "too few families"
 numbers (25 random pairs per row are not enough to tell λ₂ = 0.3 from 0.5). The whole run is
 also given as one era.
 
+**Lenses: three islands per measure** (`analysis/lenses.py`, written to `digest/lenses.parquet`;
+The years, app panel B10; owner's idea, 2026-12-03). A lens ℓ cuts the people alive in year t
+into three classes by one value v_ℓ(i, t), with two lines c₁ < c₂ that are fixed for the whole
+run (so a class growing means the value moved, not the ruler):
+  κ_ℓ(i, t) = 0 if v < c₁,   2 if v ≥ c₂,   1 otherwise.
+A lens may count only an age band B_ℓ (adults, working age); a person outside it is not in the lens.
+
+| Lens | v (person i, year t) | Lines c₁, c₂ | Who |
+|---|---|---|---|
+| money | (money_pc + K_pc) / that year's median: wealth per member against the median | ½, 2 (`lenses.money`) | everyone |
+| happiness | H of the year | 0.6, 0.75 (`lenses.happiness`) | everyone |
+| hunger | mean hunger of the year | "> 0", 0.1 (`lenses.hunger`: class 0 = no hunger at all) | everyone |
+| genes (7) | the trait T = σ(g) | the founders' thirds: q⅓ and q⅔ of T among the people alive in the first year | everyone |
+| education | edu (0 none, 1 basic, 2 advanced) | 1, 2 | adults (`summary.adult_age`) |
+| age | age | `summary.adult_age`, `summary.retire_age` | everyone |
+| family | living children | 1, 3 (`lenses.family`) | adults |
+| wage | wage of the year | the founders' thirds among the working-age people of the first year | working age |
+
+Why fixed lines: half the median is the usual line of relative poverty (OECD), twice the median
+its mirror; the founders' thirds start every gene and wage lens at one third each, so any drift
+away from thirds is the run's doing.
+
+**What is counted, year by year.** n_k(t) = people in class k. For the people in the lens in both
+t − 1 and t, the moves M_kl(t) = #{i : κ(i, t−1) = k, κ(i, t) = l} (k ≠ l crossed a bridge);
+arrivals a_k(t) (born, or entered the age band, in class k) and departures d_k(t) (died, or left
+the band, from class k). Two identities hold every year and are checked:
+  n_l(t) = Σ_k M_kl(t) + a_l(t),   n_k(t − 1) = Σ_l M_kl(t) + d_k(t).
+Dividing a row by its sum gives the one-year transition matrix P_kl(t) = M_kl / Σ_l M_kl, a Markov
+chain on the three classes: the expected stay in class k is 1 / (1 − P_kk) years (shown in the
+islet's sheet, averaged over a window of years).
+
+**Homes in a lens.** The island shows real households: those whose id is a multiple of
+`lenses.sample_every` (10), followed for their whole life (D-018: a sample written in the caption).
+A household lens places a home by its household's value: money by its wealth per member;
+happiness by its members' mean H; hunger by its hungriest member. The counts n, M, a, d are
+always over people (each person by their own value), so an islet's size is the share of the
+whole population, not of the sample. Gene, education, age, family and wage lenses place people,
+not homes (they are facts about one person).
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

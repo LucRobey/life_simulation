@@ -32,6 +32,14 @@ mobility:                 # digest/mobility.json (ANALYSIS.md "Mobility per era"
   min_pairs: 200          # fewer parent-child pairs in an era -> "too few families", no numbers
   child_age: 10           # the parents' wealth rank is read when the child is this old
   adult_ages: [35, 45]    # the child's rank = mean rank over these ages (inclusive)
+hypotheses:               # digest/hypotheses.parquet (MODEL.md C5.6); the verdict uses digest.z_flag
+  couple_ages: [25, 60]   # C5.6 b: adults of these ages compare their years in a couple and single
+lenses:                   # digest/lenses.parquet and the lenses of The years (ANALYSIS.md "Lenses")
+  sample_every: 10        # the homes shown are the households whose id is a multiple of this
+  money: [0.5, 2.0]       # wealth per member against the year's median: poorest below, richest from
+  happiness: [0.6, 0.75]  # H: unhappy below, happy from
+  hunger: [0.0, 0.1]      # mean hunger of the year: fed = exactly 0, hungry from 0.1
+  family: [1, 3]          # living children: none below 1, "3 and more" from 3
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)
