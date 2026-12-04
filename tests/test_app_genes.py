@@ -134,6 +134,8 @@ def test_winners_shift_overlap_and_spearman_by_hand():
     assert set(t["m"]) == {2} and set(t["n"]) == {n}
     assert get("overlap", "descendants", "happiness") == 1.0 and get("overlap", "descendants", "wealth") == 0.0
     assert t["chance"][t["kind"] == "overlap"][0] == pytest.approx(0.1)
+    # hypergeometric se of the overlap share under independence: c(1 - c)(n - m) / (m (n - 1)), c = m/n
+    assert t["se"][t["kind"] == "overlap"][0] == pytest.approx(np.sqrt(0.1 * 0.9 * 18 / (2 * 19)))
     T = sigmoid(gI)
     assert get("trait", "descendants", "I") == pytest.approx((T[[18, 19]].mean() - T.mean()) / T.std())
     assert get("trait", "wealth", "I") == pytest.approx((T[[16, 17]].mean() - T.mean()) / T.std())
@@ -192,7 +194,7 @@ def test_one_card_per_flagged_gene_and_one_for_the_rest(fam):
         assert set(drift[0]["data"]["genes"]) == set(Z) - flagged
     assert [c["score"] for c in cards] == sorted((c["score"] for c in cards), reverse=True)
     w = [c for c in cards if c["detector"] == "winners"]
-    assert len(w) == 1 and w[0]["verdict"] in ("supported", "refuted")
+    assert len(w) == 1 and w[0]["verdict"] in ("supported", "refuted", "undecided")
 
 
 def test_too_few_generations_is_not_testable(fam):
@@ -211,13 +213,13 @@ def test_too_few_generations_is_not_testable(fam):
 def test_the_winners_verdict_follows_the_overlap():
     import detectors.winners as W
     s = app_settings()
-    n = 20
-    w = np.arange(n, dtype=float)
-    base = {"eligible": np.ones(n, bool), "w": w, "wealth": -w, "g_I": np.linspace(-1, 1, n)}
-    same = S.winners_table(base | {"H": w}, 0.1, 0, 5)              # the same people win both
-    other = S.winners_table(base | {"H": -w}, 0.1, 0, 5)            # never the same
-    assert W.detect({"winners": same}, s)[0]["verdict"] == "refuted"
-    assert W.detect({"winners": other}, s)[0]["verdict"] == "supported"
+    for n, want_other in ((1000, "supported"), (20, "undecided")):   # 2 winners in 20 cannot tell
+        w = np.arange(n, dtype=float)
+        base = {"eligible": np.ones(n, bool), "w": w, "wealth": -w, "g_I": np.linspace(-1, 1, n)}
+        same = S.winners_table(base | {"H": w}, 0.1, 0, 5)              # the same people win both
+        other = S.winners_table(base | {"H": -w}, 0.1, 0, 5)            # never the same
+        assert W.detect({"winners": same}, s)[0]["verdict"] == "refuted"          # 2 of 2 in common: z ≈ −4.4
+        assert W.detect({"winners": other}, s)[0]["verdict"] == want_other
 
 
 def test_the_digest_writes_its_insights(tmp_path):
@@ -229,7 +231,7 @@ def test_the_digest_writes_its_insights(tmp_path):
     cards = digest.read_insights(path)
     assert cards and all(set(c) == set(CARD_KEYS) for c in cards)
     doc = json.loads((path / "digest" / "insights.json").read_text(encoding="utf-8"))
-    assert doc["detectors"] == {"gene_selection": 1, "winners": 1, "hypotheses": 1}
+    assert doc["detectors"] == {"gene_selection": 1, "winners": 2, "hypotheses": 1}
 
 
 def test_report_has_no_evolution_section():
@@ -240,3 +242,19 @@ def test_report_has_no_evolution_section():
     assert not any("volution" in title for title, _ in report.SECTIONS)
     assert not hasattr(evolution, "plot")
     assert callable(evolution.generations) and callable(evolution.price)
+
+
+def test_winners_verdict_is_the_z_rule_against_chance():
+    """MODEL C5.5: e = chance - overlap, z = e / se; refuted at z <= -z_flag, supported at z >= z_flag."""
+    from detectors import winners as W
+    settings = {"digest": {"winners_top": 0.1, "z_flag": 3.0, "min_cohort": 50}}
+
+    def table(o):
+        kinds = ["overlap", "overlap", "spearman"]
+        return {"winners": {"kind": np.array(kinds), "a": np.array(["descendants"] * 3),
+                            "b": np.array(["happiness", "wealth", "happiness"]), "value": np.array([o, 0.1, 0.5]),
+                            "se": np.array([0.02, 0.02, np.nan]), "chance": np.array([0.1, 0.1, np.nan]),
+                            "n": np.array([1000] * 3), "m": np.array([100] * 3)}}
+    for o, want in ((0.26, "refuted"), (0.12, "undecided"), (0.02, "supported")):
+        c = W.detect(table(o), settings)[0]
+        assert c["verdict"] == want and c["data"]["z"] == pytest.approx((0.1 - o) / 0.02)

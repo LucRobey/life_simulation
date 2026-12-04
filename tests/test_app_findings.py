@@ -72,7 +72,7 @@ def test_supported_and_refuted_findings_have_a_flag_at_their_place_and_every_fin
     gene_flags = [o for o in flags if o["sheet"]["evidence"]["board"]["kind"] == "fate"]
     for o in gene_flags:
         assert o["place"] == F.PLACE_OF_GENE[o["sheet"]["evidence"]["board"]["gene"]]
-    assert [o for o in flags if o["id"] == "winners:c5_5"][0]["place"] == "graveyard"
+    assert all(o["place"] == "graveyard" for o in flags if o["id"] == "winners:c5_5")   # a flag only when decided
     assert sc["context"]["year"] == 60 and sc["village"]["year"] == 60 and "timeline" not in sc
     v = scenes.village(app.runs_dir / "fam_s3", 60, app.settings)
     assert sc["village"]["houses"] == json.loads(json.dumps(scenes.marks(v, app.settings)["houses"]))

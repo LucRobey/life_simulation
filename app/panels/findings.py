@@ -274,8 +274,8 @@ def hypothesis_board(run_dir, settings: dict) -> dict:
     if w is not None:
         src, num, pred, topic = C5_5
         rows[src].append({"id": w["id"], "test": "C5.5", "number": num, "prediction": pred, "verdict": w["verdict"],
-                          "word": w["verdict"], "z": None, "topic": topic, "waits": "",
-                          "note": "tested by the share of winners in common, not by a z (MODEL.md C5.5)"})
+                          "word": w["verdict"], "z": w["data"].get("z"), "topic": topic, "waits": "",
+                          "note": "the share of winners in common against chance (MODEL.md C5.5)"})
     order = lambda r: [int(x) if x.isdigit() else x for x in re.findall(r"\d+|\D+", r["number"])]  # noqa: E731
     groups = [{"source": s, "title": title, "rows": sorted(rows[s], key=order)} for s, title in BOARD_SOURCES]
     every = [r for g in groups for r in g["rows"]]

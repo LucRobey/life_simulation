@@ -13,7 +13,7 @@ Called by digest.write (digest v4); the math of each generation lives in evoluti
                             who reached 18), wealth (mean within-year wealth rank over adult years), H (mean
                             H over adult years), eligible (in the C5.5 population), g_<gene> (first genome).
   digest/winners.parquet    MODEL C5.5: kind "trait" (a = criterion, b = trait: value = shift in SDs, se),
-                            kind "overlap" (a, b criteria: value = share of a's winners among b's, chance = q),
+                            kind "overlap" (a, b criteria: value = share of a's winners among b's, chance = m/n, se under independence),
                             kind "spearman" (a, b: value = rank correlation); n people, m winners per criterion.
 """
 from __future__ import annotations
@@ -175,9 +175,11 @@ def winners_table(people: dict, top_share: float, tie_seed: int, min_cohort: int
             T = sigmoid(np.asarray(people["g_" + tr], float)[ok])
             sd = T.std()
             add("trait", c, tr, (T[win[c]].mean() - T.mean()) / sd if sd > 0 else np.nan, se)
+    c = m / n                                            # the chance overlap; its se is hypergeometric (C5.5)
+    se_o = np.sqrt(c * (1 - c) * (n - m) / (m * (n - 1))) if n > 1 else np.nan
     for i, a in enumerate(CRITERIA):
         for b in CRITERIA[i + 1:]:
-            add("overlap", a, b, len(np.intersect1d(win[a], win[b])) / m, chance=m / n)
+            add("overlap", a, b, len(np.intersect1d(win[a], win[b])) / m, se_o, chance=c)
             ra, rb = rank01(crit[a]), rank01(crit[b])
             add("spearman", a, b, float(np.corrcoef(ra, rb)[0, 1]) if ra.std() > 0 and rb.std() > 0 else np.nan)
     return arrays(out)
