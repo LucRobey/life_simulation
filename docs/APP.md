@@ -61,7 +61,7 @@ work in. It is a tool for the owner on his own machine: no accounts, no internet
   `tests/test_world.py::test_same_seed_same_history` must stay green.
 - **One rule, one place.** The app never re-implements an equation in JavaScript. Every curve
   shown is computed in Python by the model's own functions in `src/lifesim/systems/`
-  (the pattern already used by `analysis/pages/life_v2.py`). If a system has no pure function
+  (as `app/panels/people.py` does for the comfort bubble). If a system has no pure function
   for a curve, refactor the system to expose one and keep its tests green; do not copy the formula.
 - **Load on click.** At start the app reads only small summaries. The heavy logs of a run are
   read when the owner opens that run.
@@ -134,9 +134,9 @@ tests/
   test_app_*.py            one file per milestone (section 11)
 ```
 
-- `app/` imports `analysis/` (add the path the way `analysis/pages/life_v2.py` adds `src/`).
+- `app/` imports `analysis/` (`app/__init__.py` adds `analysis/` and `src/` to the path).
   Reuse `analysis/load.py` (`Run`, `gini`, `mobility_pairs`, `rank01`…), `analysis/stories.py`,
-  `analysis/biography.py`, `analysis/replay.py` (`rebuild_households`) before writing anything new.
+  `analysis/biography.py`, `analysis/sea.py` (`rebuild_households`) before writing anything new.
 - The server binds to **127.0.0.1 only**. Every route that changes something on disk is `POST`.
   Every run id received from the browser is checked against the catalog before any file access
   (never join a raw string into a path).
@@ -573,8 +573,8 @@ workbench: sliders that redraw the curve.
 - **Names** (`analysis/names.py`): deterministic, no storage. First name: from a list of at
   least 200 per sex, index = hash(run seed, person id). Surname: each founder gets one from a
   list of at least 400 (index by founder id, a numeric suffix if the list runs out); a child
-  takes the surname of its founder lineage as defined in `analysis/replay.py` (the father's
-  line, else the mother's), so The people and the village replay colour agree. Names are labels
+  takes the surname of its founder lineage (the father's line, else the mother's;
+  `analysis/names.py`). Names are labels
   only and never enter the model. `biography.name` gains the name in front of the id.
 - **The river** for one family = a founder (or founding couple) and all descendants, through
   sons and daughters. x = year; y = wealth rank that year (`Run.wealth_rank`, the within-year
@@ -667,8 +667,8 @@ size are decided in §12.
   for the 16 next slots, children `{id, name}` (folded into "+n" past `people.roots_children`
   = 8), and the soil lines. x is the slot's position in a balanced binary tree (mother left),
   depth y is the birth year; the page only scales and draws. Thread and bundles use the same x.
-- **Retire** `analysis/pages/life_page.py`, `analysis/pages/life_v2.py` and `analysis/replay.py` (the bench of §9.2 keeps the
-  part of `life_v2.py` it uses, moved into `app/`), after the people chapter covers them.
+- **Retired (M8)**: `analysis/pages/life_page.py`, `analysis/pages/life_v2.py` and `analysis/replay.py`
+  (nothing in `app/` used `life_v2.py`; `rebuild_households` moved into `sea.py`; the report keeps two tabs).
 
 **Done when:**
 - the island of The people shows the sample of the chosen year from `/scene/people`; its

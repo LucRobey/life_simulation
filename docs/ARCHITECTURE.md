@@ -17,8 +17,8 @@ src/lifesim/
   systems/                 one file per mechanism; each declares READS / WRITES
   __main__.py              CLI: python -m lifesim run ...
 tests/                     unit tests, analytic prediction tests, determinism
-analysis/                  report.py (3-tab HTML: model page, one life explained, dashboard),
-                           pages/ (model_page.py, life_page.py), biography.py, stories.py,
+analysis/                  report.py (2-tab HTML: model page, dashboard),
+                           pages/ (model_page.py), biography.py, stories.py,
                            family_tree.py, compare.py (runs side by side), leslie.py (demography),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
                            summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),
