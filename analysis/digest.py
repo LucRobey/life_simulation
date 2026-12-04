@@ -2,8 +2,8 @@
 
     python analysis/digest.py runs/<run_id> [...]    -> runs/<run_id>/digest/
 
-The app's panels read the digest, never the full yearly table (reading a 600-year table cold
-takes ~36 s). First part (milestone M0):
+The app's panels read the digest, never the full yearly table (reading a 300-year table takes
+about 0.5 s and 160 MB, and each panel would redo the same group-bys). First part (milestone M0):
 
   digest/yearly_quantiles.parquet   one row per (year, group, column):
       year, group, column, n, mean, q10, q50, q90   (quantile names follow config/app.yaml)

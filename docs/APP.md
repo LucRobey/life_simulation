@@ -71,8 +71,10 @@ work in. It is a tool for the owner on his own machine: no accounts, no internet
   `sea.py`, `pages/model_page.py`, `pages/life_page.py`, `pages/life_v2.py`. Port their logic
   into panel functions (reuse, do not rewrite), then delete the old page in the milestone where
   its last panel exists. Until then they keep working from the command line.
-- **Precompute at the end of a run, not per click.** Reading a long run's yearly table cold
-  takes ~36 s and ~370 MB. So `analysis/digest.py` runs once at the end of each run and writes
+- **Precompute at the end of a run, not per click.** Reading a 300-year run's whole yearly
+  table (393,671 person-years, 49 columns) takes about 0.5 s and 160 MB (measured on fstable_s42,
+  2026-12-04; the "36 s, 370 MB" written at M0 was for the first, slower reader), and every panel
+  would redo the same group-bys on it. So `analysis/digest.py` runs once at the end of each run and writes
   small files in `runs/<id>/digest/`: per-year quantiles of every yearly column (overall and by
   wealth fifth, age group, generation), the mobility matrix per era, gene trajectories and
   selection numbers, the hypothesis results and the insight cards. Panels read the digest; only
@@ -136,7 +138,7 @@ tests/
 
 - `app/` imports `analysis/` (`app/__init__.py` adds `analysis/` and `src/` to the path).
   Reuse `analysis/load.py` (`Run`, `gini`, `mobility_pairs`, `rank01`…), `analysis/stories.py`,
-  `analysis/biography.py`, `analysis/sea.py` (`rebuild_households`) before writing anything new.
+  `analysis/biography.py` before writing anything new.
 - The server binds to **127.0.0.1 only**. Every route that changes something on disk is `POST`.
   Every run id received from the browser is checked against the catalog before any file access
   (never join a raw string into a path).
@@ -495,7 +497,8 @@ knows anything specific to a run.** It reads three things.
    finders of `analysis/stories.py` (Z7), records and Gazette rules (B7), correlations that
    changed over generations (P7). All of this is written by `digest.py` (§1).
 3. **Shapes** (`app/static/lib/shapes.js`): the only drawing code for data, on top of
-   `toy.js`: `curve_sliders`, `line_band`, `strip_hist`, `heatmap`, `binned_scatter`,
+   `toy.js`: `curve_sliders`, `line_band`, `strip_hist` (the breeding bench), `distBoard` (B3,
+   a column's distribution year after year), `heatmap`, `binned_scatter`,
    `tree`, `river`, `life_timeline`, `table`, `text_card`. Every panel and every insight card
    is a list of these. A truly new kind of picture is the only reason to add app code.
 
