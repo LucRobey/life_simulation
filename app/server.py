@@ -23,6 +23,9 @@ Routes (milestone M0):
   GET  /api/genes/breed?run=&mother=<id|random>&father=<id|random>&year=&n=&draw=   Z2: breeding bench
   GET  /api/runs/<id>/roots/<pid>   The people: the family roots laid out (app/panels/roots.py, Z1, M8)
   GET  /api/runs/<id>/thread/<pid>?gene=<k>   one gene's copy followed down to a founder, with its knots (Z6)
+  GET  /api/runs/<id>/person/<pid>  Z4: a life (name, dates, traits, yearly path, needs, events, story) (M8)
+  GET  /api/runs/<id>/family/<pid>?depth=&measure=   Z3: the family river of the founder's family
+  GET  /api/runs/<id>/casting       Z7: the casting cards; /fates?a=&b= Z8 two fates; /search?q= Z9
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -146,6 +149,14 @@ class App:
                 return findings.scene(run_dir, run, world, self.settings, year)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
+        if chapter["id"] == "people":
+            from .panels import people
+            if not has:
+                raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
+            try:
+                return people.scene(run_dir, run, world, self.settings, year)
+            except LookupError as e:
+                raise ApiError(409, str(e)) from None
         if chapter["id"] == "workbench":
             y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
             return scenes.workbench(run, world, y)
@@ -244,7 +255,7 @@ class App:
             raise ApiError(409, str(e)) from None
         raise ApiError(404, "Unknown address.")
 
-    def people(self, run_id: str, part: str, pid: str, query: dict) -> dict:
+    def roots_route(self, run_id: str, part: str, pid: str, query: dict) -> dict:
         """The people (M8): roots/<pid> and thread/<pid>?gene=<k>."""
         from .panels import roots as RT
         run_dir = self.run_dir(run_id)
@@ -262,6 +273,36 @@ class App:
             raise ApiError(404, f"There is no person {pid} in the run '{run_id}'.") from None
         except LookupError as e:
             raise ApiError(400, str(e)) from None
+        raise ApiError(404, "Unknown address.")
+
+    PEOPLE = ("person", "family", "casting", "fates", "search")
+
+    def people(self, run_id: str, parts: list[str], query: dict) -> dict:
+        """The people (M8, APP.md 9.3): person/<pid>, family/<pid>, casting, fates?a=&b=, search?q=."""
+        from .panels import people as PP
+        run_dir = self.run_dir(run_id)
+        what = parts[0]
+        try:
+            if what in ("person", "family") and len(parts) == 2:
+                pid = int(parts[1])
+                if what == "person":
+                    return PP.person(run_dir, self.settings, pid)
+                return PP.family(run_dir, self.settings, pid, int(query.get("depth") or 3),
+                                 "wealth" if query.get("measure") == "wealth" else "money")
+            if len(parts) == 1 and what == "casting":
+                return PP.casting(run_dir, self.settings)
+            if len(parts) == 1 and what == "fates":
+                return PP.fates(run_dir, self.settings, query.get("a"), query.get("b"))
+            if len(parts) == 1 and what == "search":
+                return PP.search(run_dir, self.settings, query.get("q", ""))
+        except ValueError:
+            raise ApiError(400, "A person's id is a whole number.") from None
+        except KeyError as e:
+            raise ApiError(404, f"Person {str(e).strip(chr(39))} never appears in this run's yearly snapshots.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        except FileNotFoundError:
+            raise ApiError(409, "This run's yearly logs were deleted: The people needs them.") from None
         raise ApiError(404, "Unknown address.")
 
     # ---- routing
@@ -293,7 +334,9 @@ class App:
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":
             return self.json(self.rule(parts[1], parts[2] if len(parts) == 3 else None, query))
         if method == "GET" and len(parts) == 4 and parts[0] == "runs" and parts[2] in ("roots", "thread"):
-            return self.json(self.people(parts[1], parts[2], parts[3], query))
+            return self.json(self.roots_route(parts[1], parts[2], parts[3], query))
+        if method == "GET" and 3 <= len(parts) <= 4 and parts[0] == "runs" and parts[2] in self.PEOPLE:
+            return self.json(self.people(parts[1], parts[2:], query))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
             run_dir = self.run_dir(parts[1])
             if parts[2] == "summarise":

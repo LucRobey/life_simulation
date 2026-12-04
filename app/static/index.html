@@ -19,7 +19,7 @@
       <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
       <nav class="signs" id="signs" aria-label="Chapters"></nav>
       <div class="foot">
-        <div class="findwrap"><input class="find" id="find" placeholder="Find a chapter or a run" aria-label="Find a chapter or a run"><div class="results hide" id="results"></div></div>
+        <div class="findwrap"><input class="find" id="find" placeholder="Find a chapter, a run or a person" aria-label="Find a chapter, a run or a person"><div class="results hide" id="results"></div></div>
         <button class="chip-world" id="world" title="Choose the world">reading the runs…</button>
         <button class="jobs hide" id="jobs"><canvas id="jobpeg"></canvas><span id="jobsay"></span></button>
       </div>
@@ -37,6 +37,7 @@
         <div class="timecard hide" id="timebar">
           <div class="say"><button class="mini" id="tplay">▶ Play</button> <b id="tyear"></b> · <span id="tsay"></span></div>
           <input type="range" id="trange" min="0" max="0" value="0" aria-label="Year">
+          <div class="barrow hide" id="tbar" aria-label="Show me"></div>
         </div>
         <div class="sheetbox" id="sheet" role="dialog" aria-labelledby="sheettitle"></div>
         <div class="inside room" id="room"></div>

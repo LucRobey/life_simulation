@@ -130,7 +130,7 @@ ancestry is too wide to draw person by person, and too evenly spread for founder
   an ancestor never observed in a yearly snapshot, said as such). Measured: 48 % of copies
   match the mother exactly, 51 % the father, 2 % neither (μ = 0.02). Equality is exact
   because `genetics.inherit` copies the float. A test checks it on a run.
-- **Two fates (Z8).** Two people with the same start and different ends. Start = birth year,
+- **Two fates (Z8,** `analysis/fates.py`**).** Two people with the same start and different ends. Start = birth year,
   the parents' wealth rank at age `mobility.child_age` (10), and the seven traits T = σ(g).
   Two people are alike when |Δ birth| ≤ 10 years, |Δ rank| ≤ `people.fates.rank`
   (0.05) and the Euclidean distance between their traits is ≤ `people.fates.traits` (0.15).

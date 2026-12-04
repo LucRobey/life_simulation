@@ -49,6 +49,10 @@ people:                   # The people (M8): the island's sample is lenses.sampl
     birth: 10             #   born at most this many years apart,
     rank: 0.05            #   parents' wealth rank at age 10 at most this far apart,
     traits: 0.15          #   and the seven traits at most this far apart (Euclidean)
+  casting:                # the casting finders (Z7, APP.md 9.3)
+    min_members: 3        #   a line's generation counts only when this many of its members have an adult rank
+  river_strands: 60       # the family river (Z3) draws this many strands in full, the rest thin and grey
+  search_max: 20          # the search (Z9) returns at most this many people
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)

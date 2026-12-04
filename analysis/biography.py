@@ -12,6 +12,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import names  # noqa: E402
 from load import TRAITS, Run, rank_to_quintile  # noqa: E402
 
 QUINTILE_WORDS = ["poorest fifth", "lower-middle fifth", "middle fifth", "upper-middle fifth",
@@ -80,7 +81,7 @@ def name(run: Run, pid: int) -> str:
     sex = ""
     if rows is not None:
         sex = "♀" if run.yearly["sex"][rows[0]] == 0 else "♂"
-    return f"#{pid}{sex} ({span})"
+    return f"{names.for_run(run).of(pid)} #{pid}{sex} ({span})"
 
 
 def story(run, pid: int) -> str:
@@ -100,7 +101,7 @@ def story(run, pid: int) -> str:
     founder = not (e and np.any((e["type"] == "birth") & (e["person"] == pid)))
 
     # --- birth and family of origin
-    head = f"#{pid}, a {sex}"
+    head = f"{names.for_run(run).of(pid)} (#{pid}), a {sex}"
     if founder:
         head += f", was already {int(y['age'][first])} years old when the world began (founder; born ~year {by:.0f})."
     else:

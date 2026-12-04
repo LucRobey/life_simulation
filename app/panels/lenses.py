@@ -381,5 +381,5 @@ def story(run_dir, settings: dict, pid: int, lens: str, gene: str | None) -> dic
         ev.append([last, f"last year alive, at {last - birth}"])
     elif prev_y is not None and prev_y < end:
         ev.append([prev_y + 1, "moves out of the followed households (alive at the end)"])
-    return {"id": pid, "title": f"{'A woman' if sex else 'A man'} born in year {birth}", "events": ev,
-            "last": last, "note": "Their whole life opens in The people (chapter 4, being built)."}
+    return {"id": pid, "title": f"{'A man' if sex else 'A woman'} born in year {birth}", "events": ev,
+            "last": last, "note": "Their whole life opens in The people (chapter 4)."}

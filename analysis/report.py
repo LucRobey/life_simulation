@@ -2,11 +2,11 @@
 
     python analysis/report.py runs/<run> [--burn 30] [--stories 5]
 
-Writes runs/<run>/report/*.png and runs/<run>/report/report.html. The page has three tabs
-(URL hash #monde, #vie, #tableau):
+Writes runs/<run>/report/*.png and runs/<run>/report/report.html. The page has two tabs
+(URL hash #monde, #tableau):
   1. "Le monde et ses règles"  -> pages.model_page.render(run_path) (HTML fragment)
-  2. "Une vie racontée"        -> pages.life_page.render(run_path, outdir) (HTML fragment)
-  3. "Tableau de bord"         -> the panels below, each with a French reading guide.
+  2. "Tableau de bord"         -> the panels below, each with a French reading guide.
+(A life told year by year now lives in the app's chapter The people; life_page.py is retired, M8.)
 If a page module is missing or raises, its tab shows a placeholder. Every panel is optional:
 if a column or table is missing (or a panel fails), the panel is skipped with a note.
 Cross-section panels pool person-years after the burn-in (first --burn simulated years).
@@ -496,7 +496,7 @@ SECTIONS = [
     ("Personnalité : qui est heureux, qui est riche ?", [("traits", fig_traits)]),
 ]
 
-TABS = [("monde", "1. Le monde et ses règles"), ("vie", "2. Une vie racontée"), ("tableau", "3. Tableau de bord")]
+TABS = [("monde", "1. Le monde et ses règles"), ("tableau", "2. Tableau de bord")]
 
 CSS = """
 :root{--bg:#fcfcfb;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8984;--line:#e6e5e0;
@@ -541,7 +541,7 @@ nav.toc a{color:var(--accent);margin-right:12px;font-size:13px;text-decoration:n
 
 JS = """
 (function(){
-  var ids=['monde','vie','tableau'];
+  var ids=['monde','tableau'];
   function show(id){
     ids.forEach(function(t){
       var on=t===id;
@@ -654,7 +654,6 @@ def build(run_path: str, burn: int = 30, max_stories: int = 5) -> str:
     ctx = Ctx(run, burn)
     contents = {
         "monde": external_tab("model_page", TABS[0][1], run.path),
-        "vie": external_tab("life_page", TABS[1][1], run.path, outdir),
         "tableau": dashboard_html(ctx, outdir, max_stories),
     }
     meta = run.meta

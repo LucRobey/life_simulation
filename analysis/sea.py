@@ -15,7 +15,7 @@ What the picture encodes (all from the logs; nothing here feeds back into the mo
   - red flag = mean hunger above 0.2;
   - a child leaving home rows a new dinghy from the parents' boat; a new couple's boats
     merge; a boat whose crew is all dead sinks to the sea bed.
-Households are rebuilt from the events by replay.rebuild_households (checked against snapshots).
+Households are rebuilt from the events by rebuild_households (checked against snapshots).
 """
 from __future__ import annotations
 
@@ -28,10 +28,74 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from load import Run  # noqa: E402
-from replay import EV_CODES, rebuild_households  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "sea", "template.html")
+EV_CODES = {"birth": 0, "pair": 1, "leave_home": 2, "death": 3, "orphan_moved": 4,
+            "inherit": 5, "estate_lost": 6}
+
+
+def rebuild_households(run: Run, n0: int, n_days: int):
+    """Replay the household bookkeeping from the event log (same order as the engine).
+
+    Returns moves = list of (day, person, hh) with hh = -1 for death, and the number of
+    mismatches against the yearly snapshots (should be 0)."""
+    e = run.events
+    hh_of: dict[int, int] = {i: i for i in range(n0)}          # founder i lives in household i
+    members: dict[int, set] = {i: {i} for i in range(n0)}
+    moves = [(0, i, i) for i in range(n0)]
+    snap = run.yearly
+    snap_rows = {}
+    if snap:
+        for y in np.unique(snap["year"]):
+            m = snap["year"] == y
+            snap_rows[int(y)] = dict(zip(snap["id"][m].tolist(), snap["hh"][m].tolist()))
+    mismatches = 0
+    checked_year = -1
+
+    def move(day, person, new):
+        old = hh_of.get(person)
+        if old is not None:
+            members[old].discard(person)
+            if not members[old]:
+                del members[old]
+        if new >= 0:
+            hh_of[person] = new
+            members.setdefault(new, set()).add(person)
+        else:
+            hh_of.pop(person, None)
+        moves.append((day, person, new))
+
+    def check_until(day):
+        nonlocal mismatches, checked_year
+        # snapshot of year y is taken at the end of day 365*y + 364
+        while (checked_year + 1) * 365 + 364 < day and (checked_year + 1) in snap_rows:
+            checked_year += 1
+            for pid, h in snap_rows[checked_year].items():
+                if hh_of.get(pid) != h:
+                    mismatches += 1
+
+    days, types = e["day"], e["type"]
+    persons, others, values = e["person"], e["other"], e["value"]
+    for k in range(len(days)):
+        d, t = int(days[k]), types[k]
+        check_until(d)
+        a = int(persons[k])
+        if t == "birth":
+            move(d, a, hh_of[int(others[k])])                    # child joins mother's household
+        elif t == "pair":
+            b = int(others[k])
+            ha, hb = hh_of[a], hh_of[b]
+            if ha != hb:
+                for m in list(members.get(hb, ())):              # b's household merges into a's
+                    move(d, m, ha)
+        elif t in ("leave_home", "orphan_moved"):
+            move(d, a, int(values[k]))
+        elif t == "death":
+            move(d, a, -1)
+    check_until(n_days + 400)
+    return moves, mismatches
+
 
 
 def build(run_path: str, max_years: float | None):
