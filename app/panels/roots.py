@@ -18,7 +18,8 @@ from pathlib import Path
 import numpy as np
 
 import ancestry as A
-import biography
+import biography  # noqa: F401  (kept for callers)
+import names
 from load import TRAIT_NAMES, TRAITS, Run
 
 COLS = ["year", "id", "age", "sex", "mother", "father", "partner"]
@@ -61,7 +62,7 @@ class Family:
         rows = self.run.rows_by_id.get(pid)
         sex = None if rows is None else ("f" if int(self.run.yearly["sex"][rows[0]]) == 0 else "m")
         fam = int(self.line[pid])
-        return {"id": pid, "name": biography.name(self.run, pid), "sex": sex, "birth": self.birth(pid),
+        return {"id": pid, "name": names.for_run(self.run).of(pid), "sex": sex, "birth": self.birth(pid),
                 "death": None if d is None else round(d[0], 1), "family": fam, "colour": fam % 8,
                 "founder": self.anc.is_founder(pid)}
 
@@ -154,7 +155,7 @@ def roots(run_dir, settings: dict, pid) -> dict:
         "depth": {"top": top, "bottom": bottom}, "soil": lines, "soil_years": soil,
         "ancestors": n_anc, "in_bundles": a.union_size(pid, depth), "bundle_sum": sum_n,
         "founders": {"n": sh["n"], "of": a.n0,
-                     "top": [{"id": i, "name": biography.name(fam.run, i), "share": round(v, 6)} for i, v in sh["top"]]},
+                     "top": [{"id": i, "name": names.for_run(fam.run).of(i), "share": round(v, 6)} for i, v in sh["top"]]},
         "genes": [{"id": k, "label": GENE_LABELS[k]} for k in TRAITS if k in a.gene_names],
         "sentence": sentence(focus, sh["n"], a.n0, n_anc, len(faces), len(bundles)),
     }
@@ -175,7 +176,7 @@ def thread(run_dir, settings: dict, pid, gene) -> dict:
     if not gene:
         raise LookupError("Choose a gene: ?gene=I (or D, A, W, P, C, G).")
     t = a.gene_thread(pid, gene)                         # KeyError for an unknown gene
-    steps = [{"id": s["id"], "name": biography.name(fam.run, s["id"]), "year": fam.birth(s["id"]),
+    steps = [{"id": s["id"], "name": names.for_run(fam.run).of(s["id"]), "year": fam.birth(s["id"]),
               "from": s["from"], "knot": s["knot"], "g": s["g"], "s": s["s"],
               "x": round(A.slot_x(s["g"], s["s"]), 4), "colour": int(fam.line[s["id"]]) % 8} for s in t["steps"]]
     knots = sum(s["knot"] for s in steps)

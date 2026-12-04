@@ -161,6 +161,8 @@ export function make(scene, shell = {}) {
   view.frame = (s, dt) => {
     view.s = s;
     const c = s.ctx;
+    /* roots.js draws the whole stage while the island is lifted: sea, earth, roots, our island lifted */
+    if (lifted && lifted.frame) { lifted.sheetOpen = view.sheetOpen || 0; view.hits = []; if (lifted.frame(s, dt) === false) putDown(); return; }
     const k = Math.max(0.5, Math.min(1, 0.97 - view.sheetOpen)), vf = s.reduced ? 1 : Math.min(1, dt * 5);
     const want = view.sheetOpen ? [k, 2, (1 - k) * 100] : [1, 0, 0];
     tf.k += (want[0] - tf.k) * vf; tf.x += (want[1] - tf.x) * vf; tf.y += (want[2] - tf.y) * vf;
@@ -175,7 +177,6 @@ export function make(scene, shell = {}) {
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());
     c.restore();
     view.hits = up > 0.05 ? [] : hits;
-    if (lifted && lifted.frame) lifted.frame(s, dt, { cx: CX, top: (CY + IR * 0.5) * lk + ly + 30 * (1 - lk), k: lk, up });
   };
 
   /* ---------------- the hand ---------------- */
@@ -352,23 +353,29 @@ export function make(scene, shell = {}) {
       return;
     }
     shell.closeSheet && shell.closeSheet();
-    const stage = { s: view.s, canvas: document.getElementById('stage'), wrap: shell.wrap, island: { cx: CX, cy: CY, r: IR } };
     lifted = { pid };
-    const r = await m.openRoots(stage, { run, pid, year: row.year, api: shell.api,
-      onFocus: (id, year) => { if (year != null && shell.setYear) shell.setYear(year); held = { id: +id, family: sample[id] ? sample[id][4] : null, data: null }; },
-      onClose: putDown });
-    if (lifted) lifted = Object.assign(r || {}, { pid });
-    addEventListener('keydown', keys);
+    while (!view.s) await new Promise(r => requestAnimationFrame(r));   // opened from the address: wait for the first frame
+    /* the chapter's own island, drawn by roots.js lifted and shrunk (it scales around (160, 106)) */
+    const island = s => {                    // this island is rounder than the roots' plain one: shrink it to the same top half
+      const c = s.ctx, hits = [], items = []; c.save(); c.translate(CX, 92); c.scale(0.7, 0.7); c.translate(-CX, -92);
+      drawIsland(c, s, hits, items); items.sort((a, b) => a.y - b.y).forEach(it => it.d()); c.restore(); };
+    let r;
+    try {
+      r = await m.openRoots(view.s, { run, pid, year: row.year, api: shell.api,
+        sheet: shell.sheet, closeSheet: shell.closeSheet, legend: shell.legend, drawIsland: island,
+        onRiver: id => openRiver(id),
+        onFocus: (id, year) => { if (year != null && shell.setYear) shell.setYear(year); held = { id: +id, family: sample[id] ? sample[id][4] : null, data: null }; },
+        onClose: () => { lifted = null; } });
+    } catch (e) {
+      lifted = null;
+      const sh = shell.sheet && shell.sheet('topic-family');
+      if (sh) sh.append(el('div', 'title', 'The roots'), el('p', 'claim', e.message));
+      return;
+    }
+    if (lifted) lifted = r;
   }
-  function keys(e) {
-    if (!lifted) return;
-    if (lifted.key && lifted.key(e) !== false) return;
-    if (e.key === 'Escape') putDown();
-  }
-  function putDown() {
-    if (lifted && lifted.close) { const r = lifted; lifted = null; try { r.close(); } catch { /* already closed */ } }
-    lifted = null; removeEventListener('keydown', keys);
-  }
+  /* roots.js listens to its own keys (← → ↑ S, Esc closes and calls onClose once the island is down) */
+  function putDown() { lifted = null; }
 
   /* ---------------- the notice board: everything here, as a plain list ---------------- */
   view.sheetPart = (sh, o) => {
@@ -388,11 +395,12 @@ export function make(scene, shell = {}) {
     }
   };
 
-  /* ---------------- the address: person:<id>, river:<id>, fates or fates:<a>,<b> ---------------- */
+  /* ---------------- the address: person:<id>, river:<id>, roots:<id>, fates or fates:<a>,<b> ---------------- */
   view.openAddress = open => {
     const [k, v] = (open || '').split(':');
     if (k === 'person' && v) { pick(+v); return true; }
     if (k === 'river' && v) { openRiver(+v); return true; }
+    if (k === 'roots' && v) { liftIsland(+v); return true; }
     if (k === 'fates') { const [a, b] = (v || '').split(','); openFates(a ? +a : undefined, b ? +b : undefined); return true; }
     return false;
   };
