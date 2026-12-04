@@ -34,10 +34,10 @@ chapters:
     sign: Chapter 2
     title: A new world
     question: Which world do you put under these rules?
-    todo: Each island will be a world and each house a run. Until then, pick a world from the chip under the signs.
+    todo: Each islet is a world and each house a run (a seed). Click a world for its numbers and seeds, the empty plot to build a new one, the crate for the trash; the notice board on the shore lists everything.
     bridge: The houses are up. Now let the years pass.
     milestone: M9
-    built: false
+    built: true
     soon: the sea of worlds, one islet per world and one house per run; launching a run builds a house.
 
   - id: years

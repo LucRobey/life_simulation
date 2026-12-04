@@ -199,6 +199,40 @@
   </section>
 
   <section>
+    <h2>A new world: houses by run state, the plot, the crate <small>toy.js · base.css · APP.md §9.1</small></h2>
+    <p class="why">One house per run, drawn by the state of its job: a staked plot with a pause sign while it waits, walls rising with year / years while it runs (scaffolding, a builder carrying a log), the roof going on while its summary and digest are written, a finished house when done, and grey cracked walls where a run failed. The empty plot opens the launch form; the crate on the shore is the trash. Point at one.</p>
+    <div class="demo">
+      <div class="stage"><canvas id="worldsdemo"></canvas></div>
+      <div class="card">
+        <p><b>runHouse(state, {p, roof, size})</b>: <code>queued</code>, <code>running</code>, <code>digesting</code>, <code>done</code>, <code>failed</code>.</p>
+        <p><b>emptyPlot(k, {lift})</b>: stakes, a string and a "+" sign. <b>crate({n})</b>: papers stick out when the trash holds runs.</p>
+        <p class="note">Invented progress; it cycles so you can see every state.</p>
+      </div>
+    </div>
+    <div class="comps">
+      <div class="card"><div class="section-title">The launch form</div>
+        <div class="form">
+          <div class="field"><span>Years</span><input type="number" value="300"><small>sim.years: how long the world lives</small></div>
+          <div class="field changed"><span>Inheritance tax τ</span><input type="number" value="0.7" step="any"><small>family.tau · default 0 · changed</small></div>
+          <div class="field"><span>Founders</span><select><option>stable</option><option>young</option></select><small>founders.mode</small></div>
+          <div class="field"><span>Love by need</span><input type="checkbox" checked><small>a switch for a yes/no key</small></div>
+          <div class="field wide"><span>Sweep: values of τ</span><input type="text" value="0.3, 0.5, 0.7"></div>
+        </div>
+        <details class="group"><summary>economy <small>· 12 keys</small></summary><p class="note">One group per config section.</p></details>
+        <div class="readout">3 runs, about 18 minutes, 165 MB.</div>
+        <p class="warn">The code has uncommitted changes: these runs cannot be reproduced exactly later.</p>
+        <p class="note"><code>.form</code> of <code>.field</code> (a changed one is <code>.changed</code>, <code>.wide</code> for a long input), <code>details.group</code>, <code>.warn</code>.</p></div>
+      <div class="card"><div class="section-title">Delete · confirm · last lines</div>
+        <label class="choice"><input type="radio" name="sgdel" checked><span>Only the logs<small>keeps the summary: the run still counts in the Atlas</small></span></label>
+        <label class="choice"><input type="radio" name="sgdel"><span>Everything<small>the whole folder goes to the trash</small></span></label>
+        <div class="confirm"><p>Empty the trash for good: 3 runs, 165 MB. This cannot be undone.</p><button class="mini danger">Empty the trash</button> <button class="mini">Keep them</button></div>
+        <pre class="lines">year 120  N 1412  pop 1412
+InvariantError: money is not conserved (day 43 912)</pre>
+        <p class="note"><code>.choice</code> (a radio row), <code>.confirm</code>, <code>pre.lines</code>. Invented lines.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The meadow and the boards <small>toy.js · shapes.js · LAYOUT.md §4.1, §4.3</small></h2>
     <p class="why">The rules live on an empty meadow: one hut per rule with its topic's sign post, paths in the grass for what feeds what. Point at a hut: its paths light up and the others fade. A hut whose curve is not built yet stands under scaffolding. Inside, the curve board draws a curve sent by the server; the hiker follows the mouse along it and a real person can stand on it. In The years, a series board draws a series over the run's years: its median, the band of the middle 80 % and, on demand, the poorest and the richest fifth; its peg stands at the shared year.</p>
     <div class="comps">
@@ -501,6 +535,33 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
     const m = s.mouse, target = m && m.x > x0 - 4 && m.x < x1 + 4 ? Math.max(0, Math.min(1, (m.x - x0) / (x1 - x0))) : 0.6, moving = Math.abs(target - cur) > 0.004;
     cur = s.reduced ? target : toy.lerp(cur, target, 0.18);
     toy.hiker(c, X(cur), Y(fn(cur)), { fam: 0, moving: moving && !s.reduced, t: s.t, text: `year ${Math.round(cur * 300)}: ${fn(cur).toFixed(2)}`, x0: 6, x1: 154 });
+  }});
+}
+
+/* a new world: houses by run state, the empty plot, the trash crate (invented progress) */
+{
+  const wtip = Object.assign(document.createElement('div'), { className: 'tip' }); wtip.style.display = 'none'; document.body.append(wtip);
+  const SAY = { queued: 'waits for a free builder', running: 'the walls rise with the years done', digesting: 'the roof goes on: summary and digest',
+    done: 'finished: it opens in every chapter', failed: 'the run stopped: its sheet shows the last lines' };
+  toy.stage(document.getElementById('worldsdemo'), { w: 160, h: 100, onFrame(s) {
+    const c = s.ctx, m = s.mouse, cyc = s.reduced ? 0.6 : (s.t / 12) % 1, things = [];
+    toy.sea(c, 160, 100, s.t);
+    const top = toy.island(c, 66, 46 + toy.bob(s.t, 0, 0.4), 58, { side: 5 });
+    const states = [['queued', 0], ['running', cyc], ['digesting', 1], ['done', 1], ['failed', 0.55]];
+    states.forEach(([st, p], i) => { const x = 26 + i * 17, y = top.cy + 2 + (i % 2) * 5;
+      things.push({ x, y: y - 4, r: 7, tip: `<b>${st}</b><br>${SAY[st]}${st === 'running' ? ` · ${Math.round(p * 100)} %` : ''}`,
+        draw: () => { c.save(); c.translate(x, y); c.scale(1.7, 1.7); toy.runHouse(c, 0, 0, st, { p, roof: s.reduced ? 0.6 : (s.t / 6) % 1 }); c.restore(); } }); });
+    const bx = toy.lerp(24, 42, s.reduced ? 0.5 : (Math.sin(s.t * 0.5) + 1) / 2);
+    things.push({ x: bx, y: top.cy + 16, r: 0, draw: () => toy.pegWithLog(c, bx, top.cy + 20, { fam: 2, k: 1.2, lift: s.reduced ? 0 : toy.hop(s.t * 0.5, 0, 0.8) }) });
+    const plot = toy.island(c, 138, 70 + toy.bob(s.t, 1.7, 0.4), 18, { side: 4, ring: 'hover' });
+    const ph = m && Math.hypot(m.x - plot.cx, m.y - plot.cy + 4) < 10;
+    things.push({ x: plot.cx, y: plot.cy - 4, r: 10, tip: '<b>The empty plot</b><br>click to build a new world', draw: () => toy.emptyPlot(c, plot.cx, plot.cy + 2, 1, { lift: ph && !s.reduced ? 1.5 : 0 }) });
+    things.push({ x: 116, y: 30, r: 6, tip: '<b>The trash</b><br>3 runs, 165 MB', draw: () => toy.crate(c, 116, 34, { k: 1.4, n: 3 }) });
+    things.push({ x: 140, y: 30, r: 6, tip: '<b>An empty trash</b><br>nothing in it', draw: () => toy.crate(c, 140, 34, { k: 1.4 }) });
+    let hov = null;
+    for (const o of things) if (o.r && m && Math.hypot(m.x - o.x, (m.y - o.y) * 1.5) < o.r) hov = o;
+    things.sort((a, b) => a.y - b.y).forEach(o => { if (o === hov) toy.ring(c, o.x, o.y + 4, o.r); o.draw(); });
+    toy.tip(wtip, m, hov ? hov.tip : null);
   }});
 }
 
