@@ -343,6 +343,7 @@ export function flag(ctx, x, y, color, o = {}) {
  * little in the middle). People walk across it when their class changes.
  */
 export function bridge(ctx, x0, x1, y, o = {}) {
+  if (x1 - x0 < 1) return;                                   // islets touching: no room for a bridge
   const t = tokens(), sag = o.sag ?? 1.6, n = Math.max(3, Math.floor((x1 - x0) / 1.7));
   const at = f => y + Math.sin(Math.PI * f) * sag;
   shadow(ctx, (x0 + x1) / 2 + 1, y + sag + 3, (x1 - x0) / 2, 1, 0.12);

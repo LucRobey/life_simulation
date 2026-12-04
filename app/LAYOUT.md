@@ -176,6 +176,11 @@ summary. Later: clicking anything jumps to the chapter that explains it.
     only the sample). Where the measure is a living condition (money, happiness, hunger, wage)
     the bad islet is dry and bare and the good one lush; the others stay plain.
   - The places and the notice board belong to the Village; in a lens they make way for the islets.
+    In the Village the places are landmarks with a sign post (the richest house included: it no
+    longer stands for the richest fifth, since the homes are now real households).
+  - Each islet's sign opens the islet's sheet: its share, arrivals and departures, the share that
+    stays one more year P_kk and the expected stay 1 / (1 − P_kk) (whole run, and the last
+    `lenses.stay_window` years at the shown year).
     The time bar, Play and the year are shared by every lens.
   - **Follow someone:** click a peg (or a home: its eldest) and they get a ring and a flag; a
     dotted trail follows them across islets and years, a grave ends it. Their **story sheet**

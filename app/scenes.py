@@ -307,10 +307,9 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
                               "groups": groups},
                     "opens": {"depth": "sheet"}})
     s = settings["scene"]
-    legend = (f"The village of the year on the time bar: one house per {s['people_per_house']} people (hut, house or "
-              f"manor by its fifth's wealth), one peg per {s['people_per_peg']} people coloured by its fifth's "
-              f"happiness, one grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, "
-              f"trees for mean happiness. Click a place for its series.")
+    legend = (f"One grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, trees for mean "
+              f"happiness; the houses with a sign post are places (bakery, school, market, nursery, the richest house): "
+              f"click one for its series.")
     years = [r["year"] for r in timeline]
     lens = lens if lens in dict(LN.CHIPS) else "village"
     hm = LN.homes(run_dir, settings)

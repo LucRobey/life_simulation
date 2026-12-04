@@ -1,8 +1,9 @@
 /* The shell (app/LAYOUT.md 3, docs/APP.md 10 M2).
- * State lives in the address: #/<chapter>?run=<id>&year=<y>&open=<object>, so any view can be
+ * State lives in the address: #/<chapter>?run=<id>&year=<y>&open=<object>&lens=<l>&gene=<g>, so any view can be
  * bookmarked; the current run and year are also kept in localStorage.
  * A chapter module (static/chapters/*.js) gets its scene and draws the island:
  *   make(scene, shell) -> {frame(s), click(s), hover(s) -> object or null}
+ * (shell = what a chapter may ask of the shell: chapterShell() below, plus sheets and the lens of The years)
  * The shell owns the one stage, the tooltip, sheets, rooms, the caption and the menu. */
 import * as toy from './lib/toy.js';
 import * as cover from './chapters/cover.js';
@@ -27,16 +28,17 @@ const seen = new Set(JSON.parse(localStorage.getItem(SEEN) || '[]'));
 function address() {
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?');
   const p = new URLSearchParams(q || '');
-  return { chapter: path || 'cover', run: p.get('run') || store.get().run || '', year: p.get('year') || String(store.get().year ?? ''), open: p.get('open') || '' };
+  return { chapter: path || 'cover', run: p.get('run') || store.get().run || '', year: p.get('year') || String(store.get().year ?? ''), open: p.get('open') || '',
+    lens: p.get('lens') || '', gene: p.get('gene') || '' };
 }
 function write(a, push = false) {
   const p = new URLSearchParams();
-  for (const k of ['run', 'year', 'open']) if (a[k]) p.set(k, a[k]);
+  for (const k of ['run', 'year', 'open', 'lens', 'gene']) if (a[k]) p.set(k, a[k]);
   const h = `#/${a.chapter}${p.toString() ? '?' + p : ''}`;
   if (h === location.hash) return;
   if (push) location.hash = h; else history.replaceState(null, '', h);
 }
-const go = (chapter, extra = {}) => { const a = address(); write({ ...a, chapter, open: '', ...extra }, true); };
+const go = (chapter, extra = {}) => { const a = address(); write({ ...a, chapter, open: '', lens: '', gene: '', ...extra }, true); };
 
 async function api(path, opts) {
   const r = await fetch('api/' + path, opts), body = await r.json();
@@ -80,17 +82,19 @@ $('capq').onclick = () => $('cap').classList.toggle('small');
 function closeSheet(keep = false) {
   $('sheet').classList.remove('open'); $('wrap').classList.remove('has-sheet');
   if (view) view.selected = null;
+  if (view && view.closed) view.closed();                    // e.g. The years stops following someone
   if (!keep) write({ ...address(), open: '' });
 }
 function sheetFrame(cls) {
+  if (view && view.closed) view.closed();
   const sh = $('sheet'); sh.className = 'sheetbox ' + (cls || ''); sh.replaceChildren();
   const x = el('button', 'mini x', 'Close'); x.onclick = () => closeSheet(); sh.append(x);
   void sh.offsetWidth;                                       // start the slide from where it is
   sh.classList.add('open'); $('wrap').classList.add('has-sheet');
   return sh;
 }
-function openObject(id) {
-  const o = objects[id]; if (!o) return;
+function openObject(id, o = objects[id]) {
+  if (!o) return;
   const sh = sheetFrame(o.sheet.topic ? 'topic-' + o.sheet.topic : ''), d = o.sheet;
   sh.append(el('div', 'section-title', o.label), el('div', 'title', d.title));
   sh.lastChild.id = 'sheettitle';
@@ -244,6 +248,11 @@ function chapterShell() {
   const ctx = scene.context || {}, room = $('room');
   const own = p => ({ ...p, split: false, run: ctx.run, world: ctx.world, seed: ctx.seed });
   return { api, run: ctx.run, year: ctx.year, back: closeRoom,
+    sheet: cls => sheetFrame(cls), closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
+    legend: text => { $('legend').textContent = text ? 'How to read the island: ' + text : ''; },
+    refreshBar: () => { if (curYear != null) setYear(curYear); },
+    question: q => { const ch = chapters.find(c => c.id === address().chapter); $('capq2').textContent = q || (ch ? ch.question : ''); },
+    setLens: (lens, gene) => write({ ...address(), lens: lens === 'village' ? '' : lens, gene: lens === 'genes' ? gene : '' }),
     open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
     room: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
     pin: p => pins.add(own(p)), pinned: p => pins.has(own(p)) };
@@ -325,7 +334,9 @@ async function route() {
   mark(ch.id);
   $('room').classList.remove('open'); $('room').replaceChildren(); $('wrap').classList.remove('in');
   let sc;
-  try { sc = await api(`scene/${ch.id}?run=${encodeURIComponent(a.run)}&year=${encodeURIComponent(a.year)}`); }
+  $('lenses').classList.add('hide'); $('genes').classList.add('hide');            // The years shows its lens chips
+  const lensq = ch.id === 'years' && a.lens ? `&lens=${encodeURIComponent(a.lens)}&gene=${encodeURIComponent(a.gene)}` : '';
+  try { sc = await api(`scene/${ch.id}?run=${encodeURIComponent(a.run)}&year=${encodeURIComponent(a.year)}${lensq}`); }
   catch (e) {
     if (mine !== token) return;
     view = null; showBar(); caption(ch, null); $('legend').textContent = '';
@@ -335,10 +346,13 @@ async function route() {
   }
   if (mine !== token) return;
   scene = sc; objects = Object.fromEntries(sc.objects.map(o => [o.id, o]));
-  view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t });
+  view = null;
+  view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t, ...chapterShell() });
   caption(ch, sc.context);
   curYear = sc.context.year; showBar();
-  $('legend').textContent = sc.legend ? 'How to read the island: ' + sc.legend : '';
+  const legend = view.legend ? view.legend() : sc.legend;
+  if (view.question && view.question()) $('capq2').textContent = view.question();
+  $('legend').textContent = legend ? 'How to read the island: ' + legend : '';
   if (sc.context.run) store.set({ run: sc.context.run });
   worldChip(sc.context);
   closeSheet(true);
