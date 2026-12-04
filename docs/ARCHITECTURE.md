@@ -127,7 +127,7 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   A number the run did not log is NaN. `digest.version(run)` returns the version written.
 - `mobility.json` (from digest v4, M6; written by `analysis/mobility.py`): the parent → child
   wealth-fifth matrix `P` (rows sum to 1) with `counts`, `lambda2`, `memory` (−1/ln λ₂, null when
-  λ₂ ≥ 1), `rank_slope`, `n_pairs`, for the whole run (`all`) and per era of `mobility.era_years` of the
+  λ₂ ≥ 1), `rank_slope` and its OLS `rank_slope_se` (M7), `n_pairs`, for the whole run (`all`) and per era of `mobility.era_years` of the
   children's birth years (`eras`: `from`, `to`); an era with fewer than `mobility.min_pairs` pairs has
   `too_few: true` and a `say` sentence instead of numbers (docs/ANALYSIS.md "Mobility per era").
 - Digest v4 (M5, written by `analysis/selection.py`, MODEL.md C1.1 and C5.5; columns in its doc):

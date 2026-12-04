@@ -30,10 +30,23 @@ def matrix_stats(parent_q, child_q, parent_rank, child_rank) -> dict:
     lam2 = float(np.abs(ev[1]))
     memory = None if lam2 >= 1 else (0.0 if lam2 <= 0 else float(-1.0 / np.log(lam2)))
     n = int(len(parent_q))
-    slope = float(np.polyfit(parent_rank, child_rank, 1)[0]) if n > 5 else None
+    slope, slope_se = rank_slope(parent_rank, child_rank) if n > 5 else (None, None)
     return {"n_pairs": n, "P": P.round(6).tolist(), "counts": counts.astype(int).tolist(),
-            "lambda2": lam2, "memory": memory, "rank_slope": slope,
+            "lambda2": lam2, "memory": memory, "rank_slope": slope, "rank_slope_se": slope_se,
             "empty_rows": int((rows[:, 0] == 0).sum())}
+
+
+def rank_slope(x, y) -> tuple[float, float | None]:
+    """OLS y = a + b x -> (b, se of b), se² = s² / Σ(x − x̄)², s² = RSS / (n − 2) (MODEL C5.6, C5.4 b)."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    dx = x - x.mean()
+    sxx = float(dx @ dx)
+    if sxx <= 0:
+        return None, None
+    b = float(dx @ (y - y.mean())) / sxx
+    resid = y - y.mean() - b * dx
+    se = float(np.sqrt(resid @ resid / (len(x) - 2) / sxx)) if len(x) > 2 else None
+    return b, se
 
 
 def birth_years(run: Run, ids, child_age: int) -> np.ndarray:
