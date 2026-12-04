@@ -350,3 +350,72 @@ export function heatTable(canvas, data, o = {}) {
     }
   } });
 }
+
+/**
+ * The family river (Z3, APP.md 9.3): one strand per person of a family. data() = {title, years: [y0, y1],
+ * pid, strands: [{id, full, years, rank, died, name?, H?, partners?: [{year, id, name, surname}]}]}.
+ * x = year, height = wealth rank (0 at the bottom, 1 at the top). A full strand is coloured by
+ * happiness H year by year (toy.happyColor), the person in focus thicker; the others are thin and
+ * grey. A dot at a death, a small ring where a partner joins. The peg stands on the strand of
+ * o.focus() (default data().pid) at o.year(). Pointing at a full strand (or a ring) says who and
+ * when; a click calls o.onPick(strand id) or o.onPartner(partner). Canvas: canvas.board.wide (240 x 130).
+ */
+export function riverBoard(canvas, data, o = {}) {
+  const W = 240, H = 130, x0 = 20, x1 = 232, yt = 16, yb = 110;
+  let hot = null;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title || '' : '' });
+    if (!d || !d.strands) { toy.label(c, 'reading the run…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); hot = null; return; }
+    const [ya, yz] = d.years, X = v => x0 + (v - ya) / ((yz - ya) || 1) * (x1 - x0), Y = v => yb - v * (yb - yt);
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 3); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    toy.label(c, 'richest', x0 - 1.5, yt + 1, { size: 3.4, color: t.inkMuted, align: 'right' });
+    toy.label(c, 'poorest', x0 - 1.5, yb + 1, { size: 3.4, color: t.inkMuted, align: 'right' });
+    toy.label(c, `year ${ya}`, x0, yb + 5.5, { size: 3.6, color: t.inkMuted });
+    toy.label(c, `year ${yz}`, x1, yb + 5.5, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, 'year · height = wealth rank · colour = happiness', (x0 + x1) / 2, yb + 10, { size: 3.8, color: t.inkSoft, align: 'center' });
+    const focus = o.focus ? o.focus() : d.pid;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); c.globalAlpha = 0.25; c.strokeStyle = t.inkMuted; c.lineWidth = 0.3;
+    for (const sd of d.strands) {                          // thin and grey first
+      if (sd.full) continue;
+      c.beginPath(); let pen = false;
+      sd.rank.forEach((r, i) => { if (r == null) { pen = false; return; } pen ? c.lineTo(X(sd.years[i]), Y(r)) : c.moveTo(X(sd.years[i]), Y(r)); pen = true; });
+      c.stroke();
+    }
+    c.restore();
+    const m = s.mouse, rings = [];
+    let near = null, best = 4;
+    for (const sd of d.strands) {
+      if (!sd.full) continue;
+      c.lineWidth = sd.id === focus ? 1.5 : hot && hot.id === sd.id ? 1.1 : 0.7;
+      for (let i = 1; i < sd.years.length; i++) {
+        const a = sd.rank[i - 1], b = sd.rank[i]; if (a == null || b == null) continue;
+        c.strokeStyle = toy.happyColor(sd.H && sd.H[i] != null ? sd.H[i] : 0.5);
+        c.beginPath(); c.moveTo(X(sd.years[i - 1]), Y(a)); c.lineTo(X(sd.years[i]), Y(b)); c.stroke();
+      }
+      const L = sd.years.length - 1;
+      if (sd.died != null && sd.rank[L] != null) toy.ellipse(c, X(sd.years[L]), Y(sd.rank[L]), 1.2, 1.2, t.stoneShade);
+      for (const p of sd.partners || []) {
+        const i = sd.years.indexOf(p.year); if (i < 0 || sd.rank[i] == null) continue;
+        const x = X(p.year), y = Y(sd.rank[i]); toy.ring(c, x, y, 1.6, { ry: 1.6, width: 0.5, selected: true });
+        rings.push({ x, y, partner: p, sd });
+      }
+      if (m) sd.years.forEach((yr, i) => { if (sd.rank[i] == null) return; const dd = Math.hypot(m.x - X(yr), m.y - Y(sd.rank[i])); if (dd < best) { best = dd; near = { id: sd.id, sd, i }; } });
+    }
+    const ring = m ? rings.find(p => Math.hypot(m.x - p.x, m.y - p.y) < 2.4) : null;
+    hot = ring ? { id: ring.sd.id, partner: ring.partner } : near;
+    const f = d.strands.find(sd => sd.id === focus && sd.full), yr = o.year ? o.year() : null;
+    if (f && yr != null) {
+      const i = f.years.indexOf(Math.max(f.years[0], Math.min(f.years[f.years.length - 1], yr)));
+      if (i >= 0 && f.rank[i] != null) toy.peg(c, X(f.years[i]), Y(f.rank[i]), { color: toy.happyColor(f.H && f.H[i] != null ? f.H[i] : 0.5), k: 1.1 });
+    }
+    if (ring) tag(c, `${ring.partner.name} joins ${ring.sd.name}, year ${ring.partner.year}`, ring.x, ring.y - 3, W);
+    else if (near) tag(c, `${near.sd.name}, year ${near.sd.years[near.i]}: richer than ${Math.round(near.sd.rank[near.i] * 100)} %`, X(near.sd.years[near.i]), Y(near.sd.rank[near.i]) - 3, W);
+    canvas.style.cursor = hot ? 'pointer' : '';
+  }, onClick() {
+    if (!hot) return;
+    if (hot.partner && o.onPartner) o.onPartner(hot.partner); else if (o.onPick) o.onPick(hot.id);
+  } });
+}

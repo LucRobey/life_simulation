@@ -280,6 +280,9 @@
         <div class="chips"><button class="chip" id="rgene"><i class="topic-genes"></i>Follow a gene: patience</button><button class="chip" id="rgrow">Grow again</button></div>
         <p class="note">Invented family. In the app the server lays out the real lineage (M8); toy.js only draws it.</p></div>
     </div>
+    <div class="card"><div class="section-title">The family river (Z3)</div>
+      <canvas class="board wide" id="river"></canvas>
+      <p class="note">shapes.riverBoard(canvas, data, {focus, year, onPick, onPartner}): one strand per person of a family, x = year, height = wealth rank, colour = happiness; a child's strand leaves its parent's when it leaves home; a dot at a death, a ring where a partner joins; the rest of the family thin and grey; the peg stands on the person in focus at the shared year. <code>canvas.board.wide</code> (<code>.wide</code>): a board of 240 × 130. Invented family.</p></div>
   </section>
 
   <section>
@@ -692,6 +695,22 @@ for (const [i, name] of ['Intelligence', 'Desire for children (δ)', 'Pickiness 
   const counts = Array.from({ length: 24 }, (_, b) => Math.round(40 * Math.exp(-((b - 8 - 6 * i) ** 2) / 18)) + (b === 5 ? 30 : 0));
   shapes.stripHist(cv, () => ({ name, lo: 0, hi: 1, counts, mother: 0.25, father: 0.35 + 0.25 * i, q10: 0.22, q50: 0.36 + 0.1 * i, q90: 0.6 + 0.1 * i }));
 }
+/* an invented family river: a founder, three children who leave home at 18, two grandchildren, and grey cousins */
+const life = (id, name, b, d, r0, slope, par, partners = []) => {
+  const years = [], rank = [], H = [];
+  for (let y = b; y <= d; y++) {
+    const own = Math.max(0.03, Math.min(0.97, r0 + slope * (y - b) / 60 + 0.05 * Math.sin(y / 6 + id)));
+    const home = par && y - b < 18 ? par.rank[par.years.indexOf(y)] ?? own : own;
+    years.push(y); rank.push(+home.toFixed(3)); H.push(+(0.55 + 0.3 * Math.sin(y / 15 + id)).toFixed(2));
+  }
+  return { id, name, full: true, years, rank, H, died: d < 160 ? d : null, partners };
+};
+const F0 = life(1, 'Ada Varga', 40, 110, 0.5, 0.2, null, [{ year: 62, id: 9, name: 'Hugo Brandt', surname: 'Brandt' }]);
+const K1 = life(2, 'Rosa Varga', 65, 140, 0.6, 0.3, F0, [{ year: 88, id: 10, name: 'Elias Moreau', surname: 'Moreau' }]);
+const K2 = life(3, 'Leon Varga', 70, 150, 0.4, -0.35, F0), K3 = life(4, 'Mira Varga', 76, 160, 0.5, 0.1, F0);
+const G1 = life(5, 'Ines Moreau', 92, 160, 0.7, 0.15, K1), G2 = life(6, 'Otto Varga', 100, 160, 0.3, -0.1, K2);
+const grey = Array.from({ length: 14 }, (_, i) => ({ ...life(20 + i, '', 50 + i * 6, 120 + i * 3, 0.2 + i * 0.05, Math.sin(i) * 0.3, null), full: false }));
+shapes.riverBoard($('river'), () => ({ title: 'The Varga family (invented)', years: [40, 160], pid: 2, strands: [...grey, F0, K1, K2, K3, G1, G2] }), { year: () => 120 });
 </script>
 </body>
 </html>
