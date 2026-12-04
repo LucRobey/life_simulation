@@ -138,6 +138,9 @@ ancestry is too wide to draw person by person, and too evenly spread for founder
   alike pair with the largest |Δ end| (ties by id); fstable_s42 has 49 alike pairs, the widest
   0.6 of rank apart. The owner can also pick any two people.
   Both lives are aligned by age.
+  Siblings count as alike (owner, 2026-12-04): most alike pairs are siblings born close
+  together (the widest, Dean and Vera Becker, have the same parents), and that is the point:
+  the same start, and luck alone splits them.
 
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
