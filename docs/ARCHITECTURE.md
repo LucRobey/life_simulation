@@ -140,4 +140,8 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   - `winners.parquet`: winners by criterion (trait shifts in SDs, overlaps, Spearman ρ);
   - `insights.json`: `{detectors, cards}`, one card per finding, written by the detectors of
     `analysis/detectors/` (card format in `detectors/cards.py`, docs/APP.md §8.5).
+- Digest v5 (M7, written by `analysis/hypotheses.py`, MODEL.md C5.6): `hypotheses.parquet`, one
+  row per prediction's test or part: e, se, z, n, verdict (supported, refuted, undecided, not
+  testable yet), the word shown, its numbers in words, what an untestable one waits for; the
+  detector `detectors/hypotheses.py` turns each test into one card (lens P6).
 - `meta.json`: digest_version, groups, columns, quantiles.

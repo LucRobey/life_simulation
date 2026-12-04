@@ -2,16 +2,19 @@
  * The island is the village of the shared year (drawn by years.js from the scene's one `village`
  * row, no time bar); a flag stands where each finding lives (the place comes from the server).
  * A flag says its verdict three times: colour, a mark on the cloth, and its word when pointed at.
- * A flag's sheet is an evidence card; the notice board lists every finding and walks into the
- * three rooms: Gene fate (P1), Winners by criterion (P3), the Breeding bench (Z2).
+ * Only supported and refuted findings get a flag (M7); every finding has a sheet, an evidence card.
+ * The notice board lists every finding with chips by verdict and by topic (P5) and walks into the
+ * rooms: the hypothesis board (P6, M7), Gene fate (P1), Winners by criterion (P3), the Breeding bench (Z2).
  * God's hand: pegs turn toward the mouse (F, from the village); a pointed flag rises and shows its
  * word (A); the selected flag keeps a ring while its sheet is open. Idle: the cloths flutter. */
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import * as years from './years.js';
 
-const VERDICT = { supported: ['work', 'ok'], refuted: ['danger', 'no'], 'not testable yet': ['stoneShade', 'wait'] };
-const CLS = { supported: 'ok', refuted: 'no', 'not testable yet': 'wait' };
+const VERDICT = { supported: ['work', 'ok'], refuted: ['danger', 'no'], undecided: ['stoneShade', 'wait'], 'not testable yet': ['stoneShade', 'wait'] };
+const CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not testable yet': 'wait' };
+const pill = (verdict, word) => el('span', 'verdict ' + (CLS[verdict] || 'wait'), word || verdict);
+let byId = {};                       // the scene's objects, for the evidence cards opened inside a room
 const FLAG_K = 2.6;                  // taller than the roofs, as in the mockup
 /* where the flags of one place stand around it (logical units from the place's foot), first ones first */
 const SPOTS = [[9, 2], [-10, 3], [14, -5], [-14, -4], [4, 8], [-5, 9], [18, 4], [-18, 5]];
@@ -19,6 +22,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const q = v => encodeURIComponent(v ?? '');
 
 export function make(scene) {
+  byId = Object.fromEntries(scene.objects.map(o => [o.id, o]));
   const base = years.make({ ...scene, timeline: [scene.village] });
   const count = {};
   const flags = scene.objects.filter(o => o.kind === 'flag').map((o, i) => ({ o, i, n: (count[o.place] = (count[o.place] ?? -1) + 1), lift: 0 }));
@@ -56,7 +60,7 @@ export function make(scene) {
     return hover ? hover.f.o : place;
   };
   view.where = id => { const h = flagHits.find(x => x.id === id); return h ? { x: (h.x + base.shift) / 320, y: h.y / 200 } : base.where(id); };
-  view.sheetPart = evidence;
+  view.sheetPart = (sh, o, shell) => o.id === 'board' ? noticeBoard(sh, o, shell) : evidence(sh, o, shell);
   view.room = room;
   return view;
 }
@@ -64,10 +68,10 @@ export function make(scene) {
 /* ------------------------------------------------------------------ a flag's sheet: the evidence card */
 let wantGene = null;                                     // set by an evidence card before it walks into Gene fate
 
-function evidence(sh, o, shell) {
+function evidence(sh, o, shell, inRoom = false) {
   const ev = o.sheet && o.sheet.evidence; if (!ev) return;
   const box = el('div', 'evidence'), b = ev.board, cv = el('canvas', 'board');
-  box.append(el('span', 'verdict ' + (CLS[ev.verdict] || 'wait'), ev.verdict), cv);
+  box.append(pill(ev.verdict, ev.word), cv);
   let data = null;
   const fail = e => box.append(el('p', 'note', e.message));
   if (b.kind === 'fate') {
@@ -80,21 +84,61 @@ function evidence(sh, o, shell) {
       data = { title: `${d.columns[0].title}: their character`, rows: d.columns[0].rows };
       box.insertBefore(el('p', 'note', d.note), dl);
     }).catch(fail);
+  } else if (b.kind === 'hypothesis') {
+    if (b.z.length) {
+      data = { labels: b.labels, names: b.names, z: b.z, flag: b.flag, grey: b.flag, ylabel: 'z of the test (+ = as predicted)' };
+      shapes.zBars(cv, () => data, { topic: b.topic });
+    } else cv.remove();
   } else {
     data = { labels: b.genes.map(g => b.short[g]), names: b.genes.map(g => b.names[g]), z: b.genes.map(g => b.Z[g]),
       flag: b.flag, grey: 2, ylabel: 'pooled Z of each gene' };
     shapes.zBars(cv, () => data);
   }
-  const dl = el('dl');
-  dl.append(el('dt', null, 'Effect against drift'), el('dd', null, ev.effect), el('dt', null, 'Why this flag'), el('dd', null, `${ev.why} ${ev.here}`));
+  const dl = el('dl'), hyp = b.kind === 'hypothesis';
+  dl.append(el('dt', null, hyp ? 'The test' : 'Effect against drift'), el('dd', null, ev.effect),
+    el('dt', null, hyp ? 'Why it is here' : 'Why this flag'), el('dd', null, `${ev.why} ${ev.here}`));
+  if (hyp && b.z.length) dl.append(el('dd', null, `The board: one bar per part of the test, its z; grey while |z| < ${b.flag}, dashes at ±${b.flag} (the verdict's line).`));
   box.append(dl);
-  const walk = { P1: ['fate', 'Walk into Gene fate'], P3: ['winners', 'Walk into Winners by criterion'] }[ev.lens];
-  if (walk) {
+  const walk = { P1: ['fate', 'Walk into Gene fate'], P3: ['winners', 'Walk into Winners by criterion'],
+    P6: ['hypotheses', 'Walk into the hypothesis board'] }[ev.lens];
+  if (walk && !(inRoom && ev.lens === 'P6')) {
     const p = el('p'), w = el('button', 'pill', walk[1]);
     w.onclick = () => { wantGene = b.gene || (b.genes && b.genes[0]) || null; shell.room(walk[0]); };
     p.append(w); box.append(p);
   }
   sh.append(box);
+}
+
+/* ------------------------------------------------------------------ the notice board: the rooms and P5, every finding with chips */
+function noticeBoard(sh, o, shell) {
+  const d = o.sheet; if (!d.findings) return;
+  sh.append(el('div', 'section-title', 'Rooms'));
+  for (const it of d.rooms) {
+    const r = el('button', 'row'), sp = el('span', null, it.label); sp.append(el('br'), el('small', null, it.value)); r.append(sp);
+    r.onclick = () => shell.room(it.open); sh.append(r);
+  }
+  sh.append(el('div', 'section-title', 'Every finding, the strongest first'));
+  const vchips = el('div', 'chips'), tchips = el('div', 'chips'), list = el('div'), say = el('p', 'note');
+  const want = { verdict: null, topic: null };
+  const chip = (kind, c, box) => {
+    const b = el('button', 'chip', `${c.label} ${c.n}`); b.dataset.id = c.id;
+    if (kind === 'topic') { b.classList.add('topic-' + c.id); b.prepend(el('i')); }
+    b.onclick = () => { want[kind] = want[kind] === c.id ? null : c.id; draw(); };
+    box.append(b);
+  };
+  d.chips.verdicts.forEach(c => chip('verdict', c, vchips)); d.chips.topics.forEach(c => chip('topic', c, tchips));
+  sh.append(vchips, tchips, say, list);
+  function draw() {
+    vchips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.id === want.verdict));
+    tchips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.id === want.topic));
+    const rows = d.findings.filter(it => (!want.verdict || it.verdict === want.verdict) && (!want.topic || it.topic === want.topic));
+    say.textContent = `${rows.length} of ${d.findings.length} findings` + (want.verdict || want.topic ? ` (${[want.verdict, want.topic].filter(Boolean).join(', ')}); click a chip again to show all.` : '; a chip keeps only its verdict or its topic.');
+    list.replaceChildren(...rows.map(it => {
+      const r = el('button', 'row'), sp = el('span', null, it.label); sp.append(el('br'), pill(it.verdict, it.word)); r.append(sp);
+      r.onclick = () => shell.sheet(it.open); return r;
+    }));
+  }
+  draw();
 }
 
 /* ------------------------------------------------------------------ the rooms */
@@ -108,9 +152,40 @@ function head(roomEl, shell, panel, title) {
 
 /** Fill a room of The findings. shell = {api(path), run, year, back(), open(id), room(id), pin(p), pinned(p)}. */
 export async function room(roomEl, o, shell) {
+  if (o.id === 'hypotheses') return hypothesisRoom(roomEl, shell);
   if (o.id === 'fate') return fateRoom(roomEl, shell);
   if (o.id === 'winners') return winnersRoom(roomEl, shell);
   if (o.id === 'bench') return benchRoom(roomEl, shell);
+}
+
+/* P6: every prediction, grouped by where it was written; a row opens its evidence card under it */
+async function hypothesisRoom(roomEl, shell) {
+  head(roomEl, shell, 'P6', 'The hypothesis board');
+  const d = await shell.api(`hypotheses?run=${q(shell.run)}`);
+  roomEl.append(el('p', 'claim', d.say));
+  const fmt = z => z == null ? '–' : `z = ${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1)}`;
+  let open = null;
+  for (const g of d.groups) {
+    roomEl.append(el('div', 'section-title', g.title));
+    for (const r of g.rows) {
+      const b = el('button', 'hyp'), sp = el('span', null, r.prediction), vs = el('span');
+      if (r.waits) sp.append(el('small', null, `Waits for ${r.waits}.`));
+      else if (r.note) sp.append(el('small', null, `${r.note[0].toUpperCase()}${r.note.slice(1)}.`));
+      vs.append(pill(r.verdict, r.word));
+      b.append(el('b', null, r.number), sp, vs, el('span', 'z', fmt(r.z)));
+      b.title = `${r.word}: open its evidence`;
+      b.onclick = () => {
+        const was = open && open.b === b;
+        if (open) { open.b.classList.remove('on'); open.box.remove(); open = null; }
+        if (was || !byId[r.id]) return;
+        const box = el('div'); b.classList.add('on'); b.after(box);
+        evidence(box, byId[r.id], shell, true);
+        const card = box.firstChild; if (card) { box.replaceWith(card); open = { b, box: card }; }
+      };
+      roomEl.append(b);
+    }
+  }
+  roomEl.append(el('p', 'note', d.note));
 }
 
 /* P1: one gene at a time (a switch over every gene), its funnel, its z, the Price split; the joint gradients */

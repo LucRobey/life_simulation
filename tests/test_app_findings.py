@@ -11,7 +11,7 @@ import digest
 from app import scenes
 from app.panels import findings as F
 from app.server import ApiError, App
-from detectors.cards import CARD_KEYS
+from detectors.cards import CARD_KEYS, VERDICTS
 from settings import app_settings
 
 
@@ -44,24 +44,29 @@ def get(app, path):
     return json.loads(body)
 
 
-def test_every_finding_has_a_flag_at_its_place_and_every_flag_opens_a_board(app):
+def test_supported_and_refuted_findings_have_a_flag_at_their_place_and_every_finding_opens_a_board(app):
     sc = get(app, "/api/scene/findings?year=60")
     cards = digest.read_insights(app.runs_dir / "fam_s3")
-    flags = [o for o in sc["objects"] if o["kind"] == "flag"]
-    assert {o["id"] for o in flags} == {c["id"] for c in cards} and len(flags) >= 2
+    shown = [o for o in sc["objects"] if o["kind"] in ("flag", "finding")]
+    flags = [o for o in shown if o["kind"] == "flag"]
+    assert {o["id"] for o in shown} == {c["id"] for c in cards}
+    assert {o["id"] for o in flags} == {c["id"] for c in cards if c["verdict"] in ("supported", "refuted")}
+    assert len(flags) >= 2 and len(shown) > len(flags)                # the family run has untestable predictions
     for c in cards:
         assert set(c) == set(CARD_KEYS)
     places = {o["id"] for o in sc["objects"] if o["kind"] in F.PLACES}
-    for o in flags:
-        assert o["place"] in places | {"board"} and o["verdict"] in ("supported", "refuted", "not testable yet")
+    for o in shown:
+        assert o["place"] in places | {"board"} and o["verdict"] in VERDICTS
         ev = o["sheet"]["evidence"]
-        assert ev["effect"] and ev["why"] and ev["here"]
+        assert ev["effect"] and ev["why"] and ev["here"] and ev["word"]
         b = ev["board"]
         if b["kind"] == "fate":
             d = get(app, f"/api/genes/fate/{b['gene']}")
             assert d["funnel"]["series"][0]["y"] and len(d["z"]["z"]) == d["K"]
         elif b["kind"] == "winners":
             assert get(app, "/api/winners")["testable"]
+        elif b["kind"] == "hypothesis":
+            assert len(b["z"]) == len(b["labels"]) and o["sheet"]["topic"] in F.TOPICS
         else:
             assert b["kind"] == "drift" and set(b["Z"]) == set(b["genes"])
     gene_flags = [o for o in flags if o["sheet"]["evidence"]["board"]["kind"] == "fate"]
@@ -73,19 +78,49 @@ def test_every_finding_has_a_flag_at_its_place_and_every_flag_opens_a_board(app)
     assert sc["village"]["houses"] == json.loads(json.dumps(scenes.marks(v, app.settings)["houses"]))
 
 
-def test_the_notice_board_lists_every_finding_and_walks_into_the_three_rooms(app):
+def test_a_prediction_lives_at_its_genes_place_or_its_topics():
+    hyp = {"id": "hypotheses:C5.6b", "detector": "hypotheses", "data": {"topic": "mind"}}
+    assert F.place_of(hyp) == "square"
+    assert F.place_of(dict(hyp, data={"topic": "money"})) == "manor"
+    assert F.place_of(dict(hyp, data={"topic": "learning"})) == "market"
+    assert F.place_of(dict(hyp, data={"topic": "money", "gene": "altruism"})) == "nursery"
+    assert set(F.PLACE_OF_TOPIC) == set(F.TOPICS) and set(F.PLACE_OF_TOPIC.values()) <= set(F.PLACES)
+
+
+def test_the_notice_board_lists_every_finding_with_chips_and_walks_into_the_rooms(app):
     sc = get(app, "/api/scene/findings")
     objects = {o["id"]: o for o in sc["objects"]}
-    items = objects["board"]["sheet"]["list"]
-    flags = [o["id"] for o in sc["objects"] if o["kind"] == "flag"]
-    assert [it["open"] for it in items if not it.get("room")] == flags
-    rooms = [it["open"] for it in items if it.get("room")]
-    assert rooms == ["fate", "winners", "bench"]
+    sheet = objects["board"]["sheet"]
+    cards = digest.read_insights(app.runs_dir / "fam_s3")
+    assert [it["open"] for it in sheet["findings"]] == [c["id"] for c in cards]
+    assert all(it["word"] and it["topic"] in F.TOPICS for it in sheet["findings"])
+    rooms = [it["open"] for it in sheet["rooms"]]
+    assert rooms == ["hypotheses", "fate", "winners", "bench"]
     for r in rooms:
         assert objects[r]["opens"]["depth"] == "room"
+    ch = sheet["chips"]
+    assert sum(c["n"] for c in ch["verdicts"]) == len(cards) == sum(c["n"] for c in ch["topics"])
+    assert {c["id"] for c in ch["verdicts"]} <= set(VERDICTS)
     for p in F.PLACES:
         if p != "board":
             assert objects[p]["sheet"]["claim"]
+            assert all(it["verdict"] in ("supported", "refuted") for it in objects[p]["sheet"]["list"])
+
+
+def test_the_hypothesis_board_lists_every_prediction_grouped_by_source(app):
+    import hypotheses as H
+    d = get(app, "/api/hypotheses")
+    assert [g["source"] for g in d["groups"]] == ["MODEL C5", "A11 love", "ANALYSIS"]
+    tests = [r["test"] for g in d["groups"] for r in g["rows"]]
+    want = [p[0] for p in H.PREDICTIONS]
+    assert [t for t in tests if t != "C5.5"] == want and tests.index("C5.5") == tests.index("C5.4") + 1
+    cards = {c["id"]: c for c in digest.read_insights(app.runs_dir / "fam_s3")}
+    for g in d["groups"]:
+        for r in g["rows"]:
+            c = cards[r["id"]]                                          # a row opens its evidence card
+            assert r["verdict"] == c["verdict"] and r["prediction"] and r["number"]
+            assert (r["verdict"] != "not testable yet") or r["waits"] or r["test"] == "C5.5"
+    assert sum(d["count"].values()) == len(tests) and d["note"] and d["say"]
 
 
 def test_the_status_counts_verdicts_and_genes_within_drift():
@@ -168,7 +203,8 @@ def test_errors_say_so(app, tmp_path):
     meta.write_text(json.dumps(m))
     a = App(tmp_path / "runs", settings=app.settings)
     a.chapters_file = app.chapters_file
-    for path in ("/api/scene/findings?run=o_s1", "/api/winners?run=o_s1", "/api/genes/gradients?run=o_s1"):
+    for path in ("/api/scene/findings?run=o_s1", "/api/winners?run=o_s1", "/api/genes/gradients?run=o_s1",
+                 "/api/hypotheses?run=o_s1"):
         with pytest.raises(ApiError) as e:
             a.handle("GET", path)
         assert e.value.status == 409, path

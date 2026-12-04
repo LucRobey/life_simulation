@@ -172,7 +172,7 @@ def valid(c):
     assert set(c) == set(CARD_KEYS), c
     assert c["verdict"] in VERDICTS and 0 <= c["score"] <= 1 and c["title"] and c["text"] and c["why"]
     assert c["id"].startswith(c["detector"] + ":") and isinstance(c["detector_version"], int)
-    assert c["links"] and all("panel" in x for x in c["links"]) and c["lens"] in {"P1", "P3"}
+    assert c["links"] and all("panel" in x for x in c["links"]) and c["lens"] in {"P1", "P3", "P6"}
 
 
 def test_one_card_per_flagged_gene_and_one_for_the_rest(fam):
@@ -229,7 +229,7 @@ def test_the_digest_writes_its_insights(tmp_path):
     cards = digest.read_insights(path)
     assert cards and all(set(c) == set(CARD_KEYS) for c in cards)
     doc = json.loads((path / "digest" / "insights.json").read_text(encoding="utf-8"))
-    assert doc["detectors"] == {"gene_selection": 1, "winners": 1}
+    assert doc["detectors"] == {"gene_selection": 1, "winners": 1, "hypotheses": 1}
 
 
 def test_report_has_no_evolution_section():
