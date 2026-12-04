@@ -230,7 +230,11 @@ times the naive one in every bin. The board draws ȳ_b with the band ȳ_b ± 1.9
 **One slope.** OLS y = a + β u + e with u = x, or u = ln x on a log axis, with the same
 clustered variance Var β̂ = G/(G−1) · Σ_g (Σ_{obs ∈ g} ũ ê)² / (Σ ũ²)², ũ = u − ū; z = β̂ / se.
 On a log axis the sentence is "each doubling of x adds β ln 2 to y".
-**Log axis** when x > 0 and q99/q1 > `relation.log_ratio` (20) (the report's rule).
+**Log axis** when no x is below 0 and, over the x > 0, q99/q1 > `relation.log_ratio` (20) **and
+the median would fall in the first of B equal bins between q1 and q99** (the rule of B3; the
+zeros are then left out). Why (m10-data, 2026-12-04): q99/q1 alone sent the wealth rank (0.01
+to 0.99) to a log axis. On fstable_s42 λ gets a log axis; the adults' money per member does not
+(median 6.2 against q1 0.0007 and q99 40: half the adults are spread over the first bins already).
 **Derived columns** (registered in `app/notions.py` with the yearly columns, formula here):
 food share of spending = hh_food_year / (hh_food_year + hh_comfort_year); income per member =
 hh_income_year / n_hh; wealth per member = money_pc + K_pc; wealth rank = within-year rank of
