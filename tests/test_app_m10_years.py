@@ -67,7 +67,7 @@ def test_the_splits_are_the_digest_groups(app):
         q = digest.read_quantiles(run, "H_mean", f"wealth_{k}")
         assert s["y"] == pytest.approx(q["q50"].tolist())
     rp = get(app, "/api/series/col:H_mean?split=1")                    # the old switch is rich_poor
-    assert [s["role"] for s in rp["series"]] == ["main", "poor", "rich"]
+    assert [s["role"] for s in rp["series"]] == ["main", "group", "group"] and rp["series"][2]["k"] == 2
     assert rp["series"][1]["y"] == groups[0]["y"] and rp["series"][2]["y"] == groups[-1]["y"]
     age = get(app, "/api/series/col:H_mean?split=age")
     labels = [s["label"] for s in age["series"] if s["role"] == "group"]

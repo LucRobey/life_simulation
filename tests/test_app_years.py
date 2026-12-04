@@ -47,7 +47,7 @@ def test_a_logged_column_is_its_digest_quantiles(app):
     assert d["series"][0]["y"] == pytest.approx(list(q["q50"]))
     assert d["band"]["lo"] == pytest.approx(list(q["q10"])) and d["band"]["hi"] == pytest.approx(list(q["q90"]))
     poor = digest.read_quantiles(app.runs_dir / "a_s1", column="money_pc", group="wealth_1")
-    assert [s["role"] for s in d["series"]] == ["main", "poor", "rich"]
+    assert [s["role"] for s in d["series"]] == ["main", "group", "group"]   # M10: the groups of a split
     assert d["series"][1]["y"] == pytest.approx(list(poor["q50"]))
     assert get(app, "/api/series/col:edu")["band"] is None          # shown by its mean
 

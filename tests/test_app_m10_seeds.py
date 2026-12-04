@@ -72,8 +72,9 @@ def test_show_the_seeds_draws_each_seed_and_the_band_from_three(app):
     q = digest.read_quantiles(app.runs_dir / "a_s2", "money_pc", "all")
     assert seeds[1]["y"] == pytest.approx(q["q50"].tolist())
     M = np.array([s["y"] for s in seeds])
-    assert d["band"]["hi"] == pytest.approx((M.mean(0) + M.std(0, ddof=1)).tolist()) and d["band"]["of"] == "seeds"
-    assert next(s for s in d["series"] if s["role"] == "world")["y"] == pytest.approx(M.mean(0).tolist())
+    assert d["seed_band"]["hi"] == pytest.approx((M.mean(0) + M.std(0, ddof=1)).tolist())
+    assert d["seed_band"]["mean"] == pytest.approx(M.mean(0).tolist()) and d["band"]["label"] == "middle 80 %"
+    assert {s["world"] for s in seeds} == {"this"}
 
 
 def test_compare_draws_the_other_world_and_its_d(app):
@@ -81,7 +82,7 @@ def test_compare_draws_the_other_world_and_its_d(app):
     b = SD.world_of(cat, "b_s1")["id"]
     d = get(app, f"/api/series/col:money_pc?run=a_s1&compare={b}")
     other = [s for s in d["series"] if s["role"] == "other"]
-    assert len(other) == 1
+    assert len(other) == 1 and other[0]["world"] == "other"
     burn = burn_years(12, app.settings["summary"])
     mine = [np.mean([v for x, v in zip(d["x"], s["y"]) if x >= burn]) for s in
             get(app, "/api/series/col:money_pc?run=a_s1&seeds=1")["series"] if s["role"] == "seed"]

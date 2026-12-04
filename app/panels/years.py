@@ -4,10 +4,10 @@ A series id is either a headline number of the year (`HEADLINES`, from the diges
 yearly_totals) or "col:<column>", a logged column of yearly.parquet summarised each year by its
 median and its 10-90 % band (from the digest's yearly_quantiles). A board is
 {id, title, topic, unit, x, xlabel, ylabel, series: [{label, y, role}], band: {lo, hi} | None,
-split, note}; role = "main", "also" (a second line, dashed) or "poor" / "rich" (the wealth fifths).
+split, note}; role = "main", "also" (a second line, dashed), "group" (a split's groups, with k and of).
 
 M10 (APP.md 9.9): B4 splits a logged column by group (split = rich_poor | fifths | age | sex: each
-group a series {label, y, role: "group", k, of}; rich_poor keeps the roles poor / rich, with k, of);
+group a series {label, y, role: "group", k, of});
 B3 `dist` is a column's distribution year after year (digest/yearly_hist.parquet). The seeds and
 the compared world (B8) are added by app/panels/seeds.py.
 """
@@ -88,7 +88,7 @@ def age_labels(cuts) -> list[str]:
 def split_groups(split: str, age_cuts) -> list[tuple[str, str, str]]:
     """[(digest group, label, role)] of a split, in the order of their rank k."""
     if split == "rich_poor":
-        return [("wealth_1", FIFTHS[0], "poor"), ("wealth_5", FIFTHS[4], "rich")]
+        return [("wealth_1", FIFTHS[0], "group"), ("wealth_5", FIFTHS[4], "group")]
     if split == "fifths":
         return [(f"wealth_{g}", FIFTHS[g - 1], "group") for g in range(1, 6)]
     if split == "age":

@@ -641,8 +641,23 @@ COLUMNS = {
 }
 
 
+# Derived columns of the relation explorer (P4, M10; formulas in docs/ANALYSIS.md "P4"):
+# id: (title, unit, owner, formula, columns it is computed from)
+DERIVED = {
+    "food_share": ("Food share of spending", "share", "spending", "hh_food_year / (hh_food_year + hh_comfort_year)",
+                   ("hh_food_year", "hh_comfort_year")),
+    "income_pc": ("Income per member", "coins a year", "money", "hh_income_year / n_hh", ("hh_income_year", "n_hh")),
+    "wealth_pc": ("Wealth per member", "coins", "security", "money_pc + K_pc", ("money_pc", "K_pc")),
+    "wealth_rank": ("Wealth rank", "0 poorest, 1 richest", "security", "within-year rank of money_pc + K_pc",
+                    ("money_pc", "K_pc")),
+}
+# Columns with one value per household (P4: two of them give one observation per household-year)
+HOUSEHOLD = {"hh_food_year", "hh_comfort_year", "hh_income_year", "money_hh", "money_pc", "K_pc", "n_hh",
+             "aspiration", "lambda_mean", "food_share", "income_pc", "wealth_pc", "wealth_rank"}
+
+
 def column_topic(col: str) -> str:
-    owner = COLUMNS[col][2]
+    owner = COLUMNS[col][2] if col in COLUMNS else DERIVED[col][2]
     return BY_ID[owner].topic if owner in BY_ID else owner
 
 

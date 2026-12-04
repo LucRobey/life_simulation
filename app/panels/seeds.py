@@ -2,7 +2,7 @@
 
 A world W has seeds s = 1..n_W (its runs with a digest). For a series y_s(t):
 - each seed is a faint line (role "seed"); the world's line m_W(t) = mean of the seeds' lines;
-- the seed band m_W(t) ± sd_W(t) only when n_W >= compare.min_seeds;
+- the seed band m_W(t) ± sd_W(t) only when n_W >= compare.min_seeds (`seed_band`, beside the people's `band`);
 - the compared world's mean is a dashed line (role "other");
 - "do these two worlds differ?": per seed its mean after the burn-in ȳ_s, then Welch's
   d = (ȳ_A − ȳ_B) / √(s_A²/n_A + s_B²/n_B), only when both worlds have n >= compare.min_seeds.
@@ -131,8 +131,8 @@ def after_burn(line: dict, burn: float) -> float:
 
 
 def follow(board: dict, cat: dict, run_id: str, runs_dir, settings: dict, seeds: bool, compare: str | None) -> dict:
-    """Add to a series board the seeds of its world (role "seed"), the world's mean ± sd band when it has
-    min_seeds seeds, the compared world's mean (role "other", dashed, with its seeds when shown) and
+    """Add to a series board the seeds of its world (role "seed", world "this"), `seed_band` = the world's mean ± sd
+    when it has min_seeds seeds, the compared world's mean (role "other", dashed, with its seeds when shown, world "other") and
     `diff` = Welch's d of the two worlds, or why it cannot be told."""
     world = world_of(cat, run_id)
     if world is None:
@@ -145,14 +145,12 @@ def follow(board: dict, cat: dict, run_id: str, runs_dir, settings: dict, seeds:
     if seeds:
         for ln in mine:
             board["series"].append({"label": f"seed {ln['seed']}", "y": N.clean(on_years([ln], years)[0]),
-                                    "role": "seed", "world": world["id"], "run": ln["run"]})
+                                    "role": "seed", "world": "this", "world_id": world["id"], "run": ln["run"]})
         if len(mine) >= min_seeds:
             M = on_years(mine, years)
             m, sd = np.nanmean(M, 0), np.nanstd(M, 0, ddof=1)
-            board["series"].append({"label": f"the world's mean over {len(mine)} seeds", "y": N.clean(m),
-                                    "role": "world", "world": world["id"]})
-            board["band"] = {"lo": N.clean(m - sd), "hi": N.clean(m + sd),
-                             "label": f"the world's mean ± one sd over its {len(mine)} seeds", "of": "seeds"}
+            board["seed_band"] = {"lo": N.clean(m - sd), "hi": N.clean(m + sd), "mean": N.clean(m),
+                                  "label": f"the world's mean ± one sd over its {len(mine)} seeds"}
     board["seeds"] = {"world": world["id"], "n": len(mine), "shown": bool(seeds)}
     if compare:
         other = cat["worlds"].get(compare)
@@ -162,12 +160,13 @@ def follow(board: dict, cat: dict, run_id: str, runs_dir, settings: dict, seeds:
         if theirs:
             M = on_years(theirs, years)
             board["series"].append({"label": f"{other['label']} (mean of {len(theirs)} seeds)",
-                                    "y": N.clean(np.nanmean(M, 0)), "role": "other", "world": other["id"]})
+                                    "y": N.clean(np.nanmean(M, 0)), "role": "other", "world": "other",
+                                    "world_id": other["id"]})
             if seeds:
                 for ln in theirs:
                     board["series"].append({"label": f"{other['label']}, seed {ln['seed']}",
                                             "y": N.clean(on_years([ln], years)[0]), "role": "seed",
-                                            "world": other["id"], "run": ln["run"]})
+                                            "world": "other", "world_id": other["id"], "run": ln["run"]})
         a = [after_burn(ln, burn) for ln in mine]
         b = [after_burn(ln, burn_of(other, settings)) for ln in theirs]
         n_a, n_b = len(a), len(b)
