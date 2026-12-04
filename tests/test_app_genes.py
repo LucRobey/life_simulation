@@ -151,12 +151,12 @@ def test_ties_at_the_cut_are_broken_at_random_and_reproducibly():
     assert len(picks) > 1
 
 
-def test_the_digest_writes_version_4(tmp_path):
+def test_the_digest_writes_version_4_or_later(tmp_path):
     path, _ = family_run(tmp_path / "fam_s3")
     s = app_settings()
     s["digest"] = dict(s["digest"], min_cohort=MIN)
     out = digest.write(path, s)
-    assert digest.version(path) == 4
+    assert digest.version(path) >= 4
     for name in digest.SELECTION_PARTS:
         assert (out / f"{name}.parquet").exists()
     g = digest.read_part(path, "genes", [("gene", "=", "d_child")])

@@ -52,7 +52,8 @@ also given as one era.
 The years, app panel B10; owner's idea, 2026-12-03). A lens ℓ cuts the people alive in year t
 into three classes by one value v_ℓ(i, t), with two lines c₁ < c₂ that are fixed for the whole
 run (so a class growing means the value moved, not the ruler):
-  κ_ℓ(i, t) = 0 if v < c₁,   2 if v ≥ c₂,   1 otherwise.
+  κ_ℓ(i, t) = 0 if v < c₁,   2 if v ≥ c₂,   1 otherwise
+(the hunger lens closes its first class, 0 if v ≤ c₁ = 0: "no hunger at all").
 A lens may count only an age band B_ℓ (adults, working age); a person outside it is not in the lens.
 
 | Lens | v (person i, year t) | Lines c₁, c₂ | Who |
@@ -85,7 +86,9 @@ A household lens places a home by its household's value: money by its wealth per
 happiness by its members' mean H; hunger by its hungriest member. The counts n, M, a, d are
 always over people (each person by their own value), so an islet's size is the share of the
 whole population, not of the sample. Gene, education, age, family and wage lenses place people,
-not homes (they are facts about one person).
+not homes (they are facts about one person). The sample is written beside the counts
+(`digest/lenses_members.parquet`, `lenses_homes.parquet`, `lenses_people.parquet`; columns in
+`analysis/lenses.py`).
 
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |

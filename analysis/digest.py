@@ -23,6 +23,10 @@ takes ~36 s). First part (milestone M0):
       written by analysis/selection.py, whose doc lists the columns.
   digest/insights.json              {detectors: {name: version}, cards: [...]}: the findings, one card
       each, written by the detectors of analysis/detectors/ (format in detectors/cards.py, APP.md 8.5).
+  digest/lenses.parquet, lenses_members.parquet, lenses_homes.parquet, lenses_people.parquet
+      (digest v5, M7b): the lenses of The years, three classes per measure with their moves,
+      arrivals and departures over everyone, and the followed households (docs/ANALYSIS.md
+      "Lenses"); written by analysis/lenses.py, whose doc lists the columns.
   digest/meta.json                  digest_version, groups, columns, quantiles.
 
 Later parts (mobility per era, hypothesis tests) add files here.
@@ -42,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 4
+DIGEST_VERSION = 5
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -187,10 +191,17 @@ def write(run_dir, settings: dict | None = None) -> Path:
     write_mobility(run, out_dir, settings)
     write_selection(run, out_dir, settings or app_settings())
     write_insights(run_dir, settings or app_settings())
+    write_lenses(run, out_dir, settings or app_settings())
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return out_dir
+
+
+def write_lenses(run: Run, out_dir: Path, settings: dict) -> None:
+    """Digest v5 (M7b): the lenses and their sample (analysis/lenses.py, ANALYSIS.md "Lenses")."""
+    import lenses
+    lenses.write(run.yearly, out_dir, settings)
 
 
 SELECTION_PARTS = ("genes", "gradients", "people", "winners")
