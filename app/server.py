@@ -108,9 +108,13 @@ class App:
 
     # ---- chapters and scenes
     def default_run(self, cat: dict) -> str | None:
-        """The run a chapter shows when none is asked: the typical seed of the first default
-        world, else of any comparable world, else of a scratch world."""
-        order = cat["baselines"] + [w for e in cat["experiments"] for w in e["worlds"]] + cat["other_worlds"] + cat["scratch"]
+        """The run a chapter shows when none is asked: the typical seed of the largest default
+        world (most years × N₀, so a short test world never replaces the reference), else of any
+        comparable world, else of a scratch world."""
+        def size(wid):
+            w = cat["worlds"].get(wid) or {}
+            return -float(w.get("years") or 0) * float(w.get("n0") or 0)
+        order = sorted(cat["baselines"], key=size) + [w for e in cat["experiments"] for w in e["worlds"]] + cat["other_worlds"] + cat["scratch"]
         for wid in order:
             w = cat["worlds"].get(wid)
             if w and w.get("typical"):

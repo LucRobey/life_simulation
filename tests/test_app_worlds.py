@@ -151,3 +151,13 @@ def test_words():
     assert WD.pm(None) == "not known yet"
     assert WD.mb(165e6) == "165 MB" and WD.mb(1.4e9) == "1.4 GB" and WD.mb(32e3) == "32 kB"
     assert WD.knob_words({"founders.mode": "young"}) == "mode = young"
+
+
+def test_a_short_test_world_never_replaces_the_reference(tmp_path):
+    """The default run is the typical seed of the largest default world (years × N0)."""
+    app = App(tmp_path, version=V)
+    cat = {"baselines": ["default · 2 years · N0 = 100", "default · 300 years"],
+           "experiments": [], "other_worlds": [], "scratch": [], "runs": {"tiny_s42": {}, "big_s42": {}},
+           "worlds": {"default · 2 years · N0 = 100": {"years": 2, "n0": 100, "typical": "tiny_s42"},
+                      "default · 300 years": {"years": 300, "n0": 1000, "typical": "big_s42"}}}
+    assert app.default_run(cat) == "big_s42"

@@ -35,7 +35,9 @@ function layout(sc) {
   const rest = sc.worlds.map(w => w.id).filter(id => !seen.has(id));
   for (let i = 0; i < rest.length; i += 4) rows.push(rest.slice(i, i + 4));
   const most = Math.max(1, ...rows.map(r => r.length)), n = Math.max(1, rows.length);
-  const r = Math.max(13, Math.min(34, (BAND.x1 - BAND.x0) / (most * 2.45), (BAND.y1 - BAND.y0 + 40) / (n * 1.75)));
+  /* an islet with its sign below takes about 1.45 r + 15 units of height: rows must not overlap */
+  const rowH = n === 1 ? 999 : (BAND.y1 - BAND.y0) / (n - 1);
+  const r = Math.max(11, Math.min(34, (BAND.x1 - BAND.x0) / (most * 2.45), (BAND.y1 - BAND.y0 + 40) / (n * 1.75), (rowH - 15) / 1.45));
   const isl = [];
   rows.forEach((row, i) => {
     const y = n === 1 ? (BAND.y0 + BAND.y1) / 2 + 6 : BAND.y0 + (BAND.y1 - BAND.y0) * i / (n - 1);
@@ -87,6 +89,10 @@ export function make(scene, shell) {
       const top = toy.island(c, it.x, y, it.r, { lift: it.lift, side: Math.max(3, it.r * 0.15), ring: w.current ? 'select' : on || view.selected === id ? 'hover' : null });
       H.push({ id, world: w.id, x: it.x, y: top.cy, r: it.r * 0.95, ry: it.r * 0.6, kind: 'islet' });
       const spots = homes(w.runs.length, it.r);
+      /* several houses going up on one islet: one label with their mean progress, above the islet */
+      const going = w.runs.filter(q => q.state === 'running'), building = going.length;
+      if (building > 1) { const pc = Math.round(100 * going.reduce((a, q) => a + (q.progress || 0), 0) / building);
+        items.push({ y: top.cy + it.r, d() { toy.label(c, `${building} building · ${pc} %`, it.x, top.cy - it.r * 0.55 - 3, { size: 3.6, weight: 600, color: t.ink, align: 'center' }); } }); }
       w.runs.forEach((run, i) => {
         const p = spots[i], hx = it.x + p.dx, hy = top.cy + 3 * it.r / 34 + p.dy;
         H.push({ id: run.object, world: w.id, x: hx, y: hy - 4 * p.k, r: 4.2 * p.k, kind: 'house' });
@@ -95,7 +101,7 @@ export function make(scene, shell) {
           c.save(); c.translate(hx, hy); c.scale(p.k, p.k);
           toy.runHouse(c, 0, 0, run.state, { p: run.progress ?? 0.6, roof: run.state === 'digesting' ? (s.reduced ? 0.6 : 0.25 + 0.7 * ((s.t * 0.15 + i * 0.3) % 1)) : 0 });
           c.restore();
-          if (run.state === 'running') toy.label(c, `${Math.round((run.progress || 0) * 100)} %`, hx, hy - 9.5 * p.k, { size: 3.6, weight: 600, color: t.ink, align: 'center' });
+          if (run.state === 'running' && building === 1) toy.label(c, `${Math.round((run.progress || 0) * 100)} %`, hx, hy - 9.5 * p.k, { size: 3.6, weight: 600, color: t.ink, align: 'center' });
         } });
         if (run.state === 'running') {                       // a builder carries logs from the shore to the house
           const u = s.reduced ? 0.5 : (s.t * 0.22 + i * 0.37 + it.ph) % 1, back = u > 0.5, v = back ? 2 - 2 * u : 2 * u;
