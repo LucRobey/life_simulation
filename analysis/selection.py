@@ -189,13 +189,15 @@ def overlap(table: dict, a: str, b: str) -> float:
 
 
 # ---------------------------------------------------------------- all of it
-def compute(run: Run, s: dict, burn: float, adult_age: float = 18) -> dict[str, dict]:
-    """The four tables of the digest v4 for one run (s = the digest settings)."""
+def compute(run: Run, s: dict, burn: float, adult_age: float = 18, with_rows: bool = False):
+    """The four tables of the digest v4 for one run (s = the digest settings); with_rows also returns
+    the generations of evolution.generations (the hypothesis tests of MODEL C5.6 reuse them)."""
     genes = E.genes_in(run)
     if not genes or "type" not in run.events:          # a run without genomes or events: empty tables
         rows, people = [], people_table(None, genes, burn)
     else:
         rows, _, _ = E.generations(run, float(s["gen_years"]), 0, min_cohort=int(s["min_cohort"]))
         people = people_table(run, genes, burn, adult_age)
-    return {"genes": gene_table(rows, genes), "gradients": gradient_table(rows, genes), "people": people,
-            "winners": winners_table(people, float(s["winners_top"]), int(s["tie_seed"]), int(s["min_cohort"]))}
+    tables = {"genes": gene_table(rows, genes), "gradients": gradient_table(rows, genes), "people": people,
+              "winners": winners_table(people, float(s["winners_top"]), int(s["tie_seed"]), int(s["min_cohort"]))}
+    return (tables, rows) if with_rows else tables

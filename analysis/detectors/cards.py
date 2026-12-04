@@ -12,7 +12,7 @@ import math
 
 CARD_KEYS = ("id", "detector", "detector_version", "title", "text", "why", "score", "notions", "lens",
              "shape", "data", "links", "verdict")
-VERDICTS = ("supported", "refuted", "not testable yet")
+VERDICTS = ("supported", "refuted", "undecided", "not testable yet")   # undecided: |z| < z_flag (MODEL C5.6)
 
 
 def card(detector: str, version: int, id_: str, **fields) -> dict:

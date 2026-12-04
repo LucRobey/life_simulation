@@ -21,11 +21,13 @@ takes ~36 s). First part (milestone M0):
       the genes generation by generation (Price split, z, drift funnel, pooled Z), the joint
       Lande-Arnold gradients, one row per person, the winners by criterion (MODEL.md C1.1, C5.5);
       written by analysis/selection.py, whose doc lists the columns.
+  digest/hypotheses.parquet         (digest v5, M7): one row per prediction's test or part (MODEL.md C5.6):
+      effect e, se, z = e / se, verdict; written by analysis/hypotheses.py, whose doc lists the columns.
   digest/insights.json              {detectors: {name: version}, cards: [...]}: the findings, one card
       each, written by the detectors of analysis/detectors/ (format in detectors/cards.py, APP.md 8.5).
   digest/meta.json                  digest_version, groups, columns, quantiles.
 
-Later parts (mobility per era, hypothesis tests) add files here.
+Later parts add files here.
 """
 from __future__ import annotations
 
@@ -42,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 4
+DIGEST_VERSION = 5
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -184,8 +186,9 @@ def write(run_dir, settings: dict | None = None) -> Path:
     events = run.events if (Path(run_dir) / "events.parquet").exists() else None
     totals = yearly_totals(run.daily, run.yearly, events, float((settings or app_settings())["summary"]["edu_age"]))
     pq.write_table(pa.table(totals), out_dir / "yearly_totals.parquet")
-    write_mobility(run, out_dir, settings)
-    write_selection(run, out_dir, settings or app_settings())
+    mob = write_mobility(run, out_dir, settings)
+    rows = write_selection(run, out_dir, settings or app_settings())
+    write_hypotheses(run, out_dir, settings or app_settings(), rows, json.loads(mob.read_text(encoding="utf-8")))
     write_insights(run_dir, settings or app_settings())
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
@@ -196,21 +199,30 @@ def write(run_dir, settings: dict | None = None) -> Path:
 SELECTION_PARTS = ("genes", "gradients", "people", "winners")
 
 
-def write_selection(run: Run, out_dir: Path, settings: dict) -> None:
-    """Digest v4 (M5): genes per generation, joint gradients, people, winners (MODEL.md C1.1, C5.5)."""
+def write_selection(run: Run, out_dir: Path, settings: dict) -> list[dict]:
+    """Digest v4 (M5): genes per generation, joint gradients, people, winners (MODEL.md C1.1, C5.5).
+    Returns the generations (evolution.generations) for the hypothesis tests."""
     import selection  # analysis/selection.py
     from summary import burn_years
     sm = settings["summary"]
     years = float(run.meta.get("years") or run.daily["year"][-1])
-    tables = selection.compute(run, settings["digest"], burn_years(years, sm), float(sm["adult_age"]))
+    tables, rows = selection.compute(run, settings["digest"], burn_years(years, sm), float(sm["adult_age"]), with_rows=True)
     for name in SELECTION_PARTS:
         pq.write_table(pa.table(tables[name]), out_dir / f"{name}.parquet")
+    return rows
+
+
+def write_hypotheses(run: Run, out_dir: Path, settings: dict, rows: list[dict], mob: dict | None) -> None:
+    """Digest v5 (M7): every prediction's test (MODEL.md C5.6) -> digest/hypotheses.parquet."""
+    import hypotheses  # analysis/hypotheses.py
+    genes = read_part(out_dir.parent, "genes")
+    pq.write_table(pa.table(hypotheses.compute(run, settings, rows, genes, mob)), out_dir / "hypotheses.parquet")
 
 
 def write_insights(run_dir, settings: dict) -> list[dict]:
     """Run every detector of analysis/detectors/ on the digest's tables -> digest/insights.json."""
     import detectors  # analysis/detectors/
-    tables = {name: read_part(run_dir, name) for name in SELECTION_PARTS}
+    tables = {name: read_part(run_dir, name) for name in SELECTION_PARTS + ("hypotheses",)}
     cards = detectors.run_all(tables, settings)
     detectors.write(Path(run_dir) / "digest" / "insights.json", cards)
     return cards
