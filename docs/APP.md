@@ -422,7 +422,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | B1 | Run overview | population, births and deaths, food price, Gini, mean H, λ₂ by year | daily, yearly | §9.1 |
 | B2 | Notion panels over time | for each notion, its logged columns: median and 10–90 % band by year | registry `columns` | — |
 | B3 | Distributions moving | histogram of any column as one strip per year | yearly | — |
-| B4 | By class / age / generation | any series split by wealth fifth, age group or generation | yearly | — |
+| B4 | By class / age / sex, and by generation | any series split by wealth fifth, age group or sex; generation is its own board (x = generation, lifetime means), in P7's room (owner, 2026-12-04) | yearly | ANALYSIS M10 |
 | B5 | Mobility | parent → child quintile matrix, λ₂ and −1/ln λ₂, per era | `load.mobility_pairs` | — |
 | B6 | Village replay | the existing `replay.html` | existing | — |
 | B7 | The Gazette | a front page per decade, headlines chosen by rules | detectors | §9.4 |
@@ -445,7 +445,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | P5 | Insight feed | all insight cards of the run, best first, each linking to its view | insights | §8.5 |
 | P6 | Hypothesis board | predictions of ANALYSIS.md and MODEL.md C5, A11 with status: supported / refuted / undecided / not testable yet (MODEL.md C5.6) | detectors | REPORTING.md |
 | P7 | Emerging customs | trends over generations: assortative mating, birth spacing, who does the care, inheritance size | detectors | — |
-| P8 | Personality map | people in trait space (2D projection) coloured by an outcome | yearly | — |
+| P8 | Personality map | an outcome over two chosen traits (6 × 6 map) and each trait by thirds; no PCA: the traits are independent (owner, 2026-12-04) | yearly | ANALYSIS M10 |
 | R1–R4 | Library, run card, launch, delete | | catalog | §4, §6, §7, §9.1 |
 | G1–G3 | Betting Book, Adopt a Newborn, Twin Worlds | | | §9.6–§9.8 |
 
@@ -833,6 +833,225 @@ story, and show the distribution over all available seed pairs as the conclusion
 
 ---
 
+### 9.9 The years and the findings, rest (M10)
+**M10 spec (owner, 2026-12-04).** The math is in `docs/ANALYSIS.md` ("The years and the
+findings, rest (M10)"). Owner's choices: "by generation" is its own board (in the customs
+room); comparing worlds gives a band and a difference only from 3 seeds per world (seed 11 is
+run for both reference worlds); the personality map uses two chosen traits; nothing of the old
+report's leftovers is ported (survival against Gompertz, the written findings list, the birth
+waves, the world tab's text). Numbers measured on the four 300-year reference runs.
+
+**B3 Distributions moving.**
+- **Data:** `digest/yearly_hist.parquet`: columns `column, group (all|sex_0|sex_1), year,
+  zero, below, above, c0…c23`; and `digest/meta.json` gains `hist: {column: {lo, hi, log,
+  values?}}`.
+- **Route:** `GET /api/dist/<column>?run=&group=` →
+  `{id, title, topic, unit, log, edges: [B+1], values: [..] | null, years: [..], shares:
+  [[B] per year], zero: [per year], outside: [[below, above] per year], q50: [per year],
+  note}` (≈ 300 × 24 numbers, about 40 kB). The page scrubs the year without asking again.
+- **Board (new shape `distBoard`, not to be confused with the bench's `stripHist`):** x = the
+  column's value, one thin strip per year stacked top (year 0) to bottom, darkness = share; the
+  shown year's strip is ringed and drawn again as a histogram above, with a peg standing at its
+  median; a "0" cell at the left for the exact zeros. Switch "Everyone | Women and men": for
+  women and men the shown year's histogram is drawn mirrored (age gives the pyramid).
+- **Where:** the notice board of The years → a series → its sheet's view "Over the years |
+  Distribution" (only for logged columns; headline numbers have no distribution).
+- **Done when:** money_pc's strip is on a log axis and its median peg matches the B2 median of
+  that year; age with "Women and men" at year 299 gives the pyramid whose bars sum to the
+  population; the zero cell of wage says about 41 %; pinned, it follows the workbench year.
+
+**B4 By class, age and sex.**
+- **Data:** `yearly_quantiles.parquet` with the new groups (digest v6).
+- **Route:** `GET /api/series/<id>?run=&split=none|rich_poor|fifths|age|sex` (the old
+  `split=1` stays as `rich_poor`). Each group is a series `{label, y, role: "group", k, of}`
+  (k = its rank, of = the number of groups) besides the main line.
+- **Board:** seriesBoard; k ordered groups are a ramp of the topic's colour, light → dark
+  (new rule in DESIGN.md §2 with a style-guide demo, before the page uses it).
+- **Where:** the same sheet's switches: "Everyone · Rich and poor · All five fifths · By age ·
+  Women and men" (headline numbers have no split: they are not per person).
+- **Done when:** for H_mean, the five fifths' medians lie between the poorest and richest of
+  `rich_poor`; the age lines exist from year 0; the legend sentence names the groups.
+
+**B5 Mobility in the richest house.**
+- **Data:** `mobility.json` (+ ige, ige_se, n_ige, curve, eigenvalues per era).
+- **Route:** the existing `GET /api/rules/mobility/matrix?run=` (no new route).
+- **Where:** the richest house's sheet in The years gets a second board (`also: [B5]` in the
+  years scene): the matrix of the era of the shown year (matrixBoard, already built), its
+  memory, rank slope and IGE in words, and "Walk into the mobility room" (The rules' room).
+- **Done when:** the era follows the shared year; an era with too few families says so; the
+  IGE of the whole run equals `report.mobility_stats(...)["ige"]` on a test run (a test
+  written before report.py is deleted, then kept against fixed numbers).
+
+**B8 Seeds and compare.**
+- **Scene:** the years scene gains `seeds: [{run, seed}]` (the current world's runs with a
+  digest) and `compare: [{id, label, n_seeds, years}]` (comparable worlds: same model version,
+  not scratch, the experiment's other worlds first).
+- **Routes:** `GET /api/series/<id>?run=&split=&seeds=1&compare=<world id>` adds series of role
+  `seed` (faint, one per seed of both worlds), `other` (the other world's mean, dashed), a
+  `band` = seed band when n ≥ 3, and `diff: {d, n_a, n_b} | {too_few: "2 seeds"}`.
+  `GET /api/seeds?run=&compare=` → the seeds table `{world, seeds: [..], rows: [{key, label,
+  values: [per seed], mean, sd}], other?: {..}, d: {key: d | null}}`.
+- **Where:** the time bar of The years: a "Compare with" select and a "Show the seeds"
+  checkbox (standard controls, LAYOUT §3.3); every board in a sheet and every pinned board
+  follows them. The seeds table: a row "The seeds of this world" on The years' notice board,
+  and "All its numbers" in A new world's world sheet.
+- **Done when:** with "Show the seeds" on fstable_s42's Gini board shows the line of seed 7
+  too; comparing with the young world draws its dashed line and says "2 seeds each: too few to
+  tell a difference from luck"; with a test world of 3 seeds the band and d appear; the seeds
+  table's mean ± sd matches the catalog's headline for its four keys.
+
+**P4 Relation explorer (My workbench).**
+- **Module:** `analysis/relations.py` (pure: `binned(x, y, cluster, bins, log)`,
+  `slope(x, y, cluster, log)`), `app/panels/relations.py` (columns, groups, cache).
+- **Routes:** `GET /api/relation/columns?run=` → the columns by topic (logged + derived), with
+  unit and whether household-level; `GET /api/relation?run=&x=&y=&group=&years=&compare=` →
+  `{title, xlabel, ylabel, xlog, x: [B], y: [B], lo: [B], hi: [B], n: [B], people: [B],
+  slope: {b, se, z, say}, other?: {x, y}, note}`. group ∈ everyone, adults (18–64), children,
+  retired, wealth_1…wealth_5, women, men; years ∈ after the burn-in (default) | the 10 years up
+  to the shared year (`relation.window`) | all.
+- **Where:** My workbench: "Draw a new chart": show [y] against [x] for [group] in [years],
+  compared with [no world | a world]; four ready-made charts (the report's cross-sections):
+  the Engel curve (food share against income per member), money and happiness, effort against
+  λ (workers), effort against wealth rank (workers). "Keep on the workbench" pins it.
+- **Done when:** the Engel preset on fstable_s42 falls from about 0.82 to 0.41; a curve's
+  points equal a hand computation on `fake_run` output, including the clustered se; the answer
+  comes in under 2 s cold, at once from the cache.
+
+**Pins become general.**
+A pin is `{kind, args, run, world, seed, title}` with kind ∈ series, dist, mobility, relation,
+landscape, customs, personality; a pin without `kind` (stored before M10) is read as a series.
+Each kind redraws from its route; all follow the workbench year, compare and seeds.
+**Done when** an old pin still shows after the upgrade, and each new board can be pinned once.
+
+**P2 Fitness landscape (room).**
+- **Module:** `analysis/landscape.py` (`curve`, `quadratic`, `map2`), `app/panels/findings.py`.
+- **Route:** `GET /api/landscape?run=&trait=&trait2=&half=all|early|late` → `{trait, bins:
+  [{lo, hi, w, se, n}], beta, gamma, se_beta, se_gamma, map?: {rows, cols, value, strength,
+  n}, cohorts: [..], note}`.
+- **Room:** chips for the 16 genes (the character traits first), the curve board (dotWhisker),
+  β and γ in words ("a best inside value" when γ̂ < 0 by ≥ 3 se), a second trait chip row opens
+  the map (heatTable). Reached from The findings' notice board ("Rooms"), pinnable.
+- **Done when:** pooled ω̄ over all bins is 1 by construction (test); γ̂ for θ equals the C5.2
+  number of hypotheses.parquet when computed on the same cohorts; cells under 30 people blank.
+
+**P7 Emerging customs (room + cards).**
+- **Data:** `digest/customs.parquet`: `custom, k, from, to, n, value, se` + one row per custom
+  with `slope, se_slope, z`. A detector `analysis/detectors/customs.py` writes a card per
+  custom with |z| ≥ z_flag: verdict-free (word "a change over generations"), topic family or
+  money, place by topic as the others; listed with a chip "Customs", no flag (flags stay for
+  supported and refuted predictions).
+- **Route:** `GET /api/customs?run=` → `{customs: [{id, title, unit, topic, windows: [{from,
+  to, n, value, se}], slope, se, z, say}], note}`.
+- **Room:** one small board per custom (value per window with its error bar, the trend line),
+  sorted by |z|, then the "By generation" board (a column chip, x = generation); the leaving gift's goods are read from the event's `info` ("goods=76.1").
+- **Done when:** `care_lower_wage` on fstable_s42 falls over the windows as measured above;
+  every number of a card can be recomputed from the logs (test on `fake_run`).
+
+**P8 Personality map (room).**
+- **Route:** `GET /api/personality?run=&outcome=wealth|happiness|fitness&x=&y=` → `{outcome,
+  thirds: [{trait, low, mid, high, gap, se, z}], map: {x, y, rows, cols, value, strength, n},
+  note}`.
+- **Room:** the seven traits list (bars by third, sorted by |gap|), then the map of the two
+  chosen traits (heatTable, coral above the mean, sky below). Pinnable.
+- **Done when:** the thirds equal a hand computation on people.parquet; the default axes are
+  the two largest |gap|; the legend sentence says what a cell's colour means.
+
+**The findings' and The years' lists.**
+- The findings' notice board "Rooms" gains Fitness landscape (P2), Emerging customs (P7),
+  Personality map (P8) (`ROOMS` in `app/panels/findings.py`).
+- The years' notice board gains "The seeds of this world" (B8).
+- `tests` check (as for every milestone) that every new panel is reachable.
+
+**Digest v6.**
+`DIGEST_VERSION = 6`: `yearly_hist.parquet`, the new quantile groups, `customs.parquet`,
+mobility's additions. A run with an older digest keeps every M0–M9 view; the M10 boards say
+"This run's digest is older than the app: compute it again" (the existing words). Measured
+cost: about +6 s and +3 MB per 300-year run. The four reference runs are digested again at the
+end of the branch.
+
+**Retiring `report.py` and `sea.py`.** `report.py` renders two tabs: tab 1 is `analysis/pages/model_page.py`; tab 2 the dashboard.
+Already retired: the headline numbers and two time-series sections (M4), the evolution
+section (M5), the model page's diagram, equations and mechanisms list (M6), the stories'
+life page (M8). What is left:
+
+| Old section | Replaced by | Notes |
+|---|---|---|
+| Header: run, seed, N₀, version, burn-in | the caption's context line; A new world's run sheet | – |
+| Broken-invariant warning | A new world: a run with invariant errors is `failed` (cracked wall) | – |
+| Démographie · age pyramid (last year, by sex) | B3: age, "Women and men", any year | gains every year |
+| Démographie · survival vs Gompertz, age at death by cause | dropped (owner, 2026-12-04) | the graveyard keeps age at death and hunger deaths as series; Gompertz may return with T7 (M12) |
+| Coupes · money per person (log histogram, median, Gini, zeros, top 10 %) | B3 money_pc (log), the Gini series, top10_share in the seeds table | – |
+| Coupes · Engel curve | P4 preset "Engel curve" | see the Engel note below |
+| Coupes · money and happiness | P4 preset; card AN.5b | – |
+| Coupes · effort vs λ, effort by wealth fifth | P4 presets; B4 effort by fifths; card AN.1 | – |
+| Mobilité · matrix, λ₂, generations, rank slope | B5 (richest house) and The rules' room | – |
+| Mobilité · elasticity (IGE) and the log-log scatter | B5: IGE per era + rank–rank curve | the raw scatter of 3,241 pairs is dropped: the binned curve says it |
+| Mobilité · eigenvalue list | B5 board note | – |
+| Personnalité · H and money by trait third | P8 thirds list (wealth rank instead of mean money: robust to the tail) | – |
+| Vies remarquables (stories + PNG family trees) | The people: casting (Z7), a life (Z4), roots (Z1) | `family_tree.py` retired with it |
+| Tab 1 §1 starting situation | The rules: MODEL.md A1 in the sheets; mechanisms on the meadow's notice board | – |
+| Tab 1 §2 a character (16-gene table, state table) | The rules: genome hut (MODEL.md A2) | – |
+| Tab 1 §3 a life, §4 a day in order | dropped (owner, 2026-12-04) | – |
+| Tab 1 §5 founding decisions D-002…D-013 | dropped: `Work History/decisions/` is the source | – |
+| Tab 1 §6 why the curves wave (Leslie) | dropped (owner, 2026-12-04) | may return with T7 (M12) |
+| Tab 1 §7 findings F-001…F-006 | dropped (owner, 2026-12-04) | the findings stay in `findings/F-*.md` |
+
+`sea.py` (La Mer des λ: boats = households, depth = log λ, x = age of the oldest member,
+sail = H, oars = effort, red flag = hunger, dinghies leaving home, sinking boats):
+
+| What it shows | Replaced by |
+|---|---|
+| λ of each household, by life stage | P4: λ against age (B4: λ by age group over the years; B3: λ's distribution, log) |
+| happiness, effort, hunger per household | the Village lens homes and the Happiness / Hunger lenses (B10) |
+| households forming, merging, children leaving, dying | the lenses' homes walking, Follow someone (B10), the family river (Z3) |
+| `rebuild_households` (its check against the snapshots) | dropped with it: its only user is sea.py; the engine's invariants check households every day |
+
+Files deleted: `analysis/report.py`, `analysis/pages/` (model_page.py, `__init__`),
+`analysis/family_tree.py`, `analysis/sea.py`, `analysis/sea/template.html`; the `report` entry
+of `.claude/launch.json`; README.md and ARCHITECTURE.md lose their report lines and say
+`python -m app`. Tests that import them change: `test_mobility.py::test_lambda2_is_the_reports`
+(compare with fixed numbers instead), `test_app_years.py`, `test_app_genes.py`,
+`test_app_rules_rest.py` (their "retired parts are gone" checks become "the file is gone").
+`app/trash.py` keeps `report/` and `sea.html` in `LOG_ITEMS` (old runs still have them).
+
+**Doc fixes in M10** (the data contradicts them): §1's "~36 s / ~370 MB cold read" (measured
+0.57 s and 172 MB for 300 years: re-measure and reword); the predictions waiting for "M10"
+two-world tests (C5.3, C5.6 a, AN.2, AN.4) wait for M11's Atlas instead; §3's reuse of
+`sea.rebuild_households` goes with sea.py; §8.5's shape for B3 is `distBoard` (`stripHist` is the
+breeding bench's); `analysis/selection.py`'s hardcoded 60 becomes `digest.complete_years`.
+**The Engel note:** the test AN.5a averages each household over its life and says "undecided"
+(b = +0.002) while the within-year curve falls from 0.82 to 0.41: a separate spec change, not M10.
+
+**Two branches (D-019).** Split by layer, as M8 and M9: the route JSON above is the contract, frozen by this spec.
+
+**Branch `m10-data` (analysis and server)** owns:
+`analysis/digest.py`, `analysis/mobility.py`, new `analysis/customs.py`, `analysis/relations.py`,
+`analysis/landscape.py`, `analysis/detectors/customs.py` (+ the detectors' list),
+`app/notions.py` (derived columns), `app/scenes.py`, `app/panels/years.py`,
+`app/panels/findings.py`, new `app/panels/relations.py` and `app/panels/seeds.py`,
+`app/server.py`, `app/rules.py` (if the written findings or "the day" list are taken),
+`config/app.yaml`, the retirement (deletions, launch.json, README.md, ARCHITECTURE.md, the four
+tests above), new `tests/test_app_m10_*.py`, re-digesting the four reference runs.
+Order: digest v6 + `/api/dist` + `/api/series` splits first (the page needs them first), then
+seeds/compare, relation, landscape, customs, personality, retirement last.
+
+**Branch `m10-page` (the page)** owns:
+`app/DESIGN.md` + `app/static/theme/tokens.css` (the k-group ramp rule), `theme/base.css`,
+`design/styleguide.html`, `lib/shapes.js` (`distBoard`, group lines in seriesBoard, a
+customs mini-board, error bars on curveBoard if missing), `app/static/app.js` (series sheet
+views and switches, time bar compare/seeds, general pins, workbench "Draw a new chart"),
+`app/static/index.html` (time bar controls), `chapters/years.js` (manor's B5 board),
+`chapters/findings.js` (rooms P2, P7, P8, written findings), `chapters/worlds.js` (the seeds
+table in the world sheet), `tests/test_app_kit.py` if the kit test grows.
+It builds against the JSON of §2 and merges `m10-data`'s route commits as they land.
+
+**Shared, touched by both:** `Work History/logs/<date>.md` (append only; the lead resolves),
+`config/chapters.yaml` (should not need a change; if it does, `m10-data` only). `docs/APP.md`,
+`docs/ANALYSIS.md`, `docs/PARAMETERS.md` are written in the spec step before the branches and
+updated by the lead after the merge ("what was built").
+
+---
+
 ## 10. Build order
 
 Each milestone is useful alone, ends with green tests, a Work History entry and commits
@@ -929,6 +1148,11 @@ Rules for every milestone:
   shares are said in the sheet instead. The server computes the layout.
 - Z5 is deferred past M8 (no new engine logging now); the house's inside shows
   `hh_income_year`, `hh_food_year`, `hh_comfort_year`.
+
+**Decided by the owner for M10 (2026-12-04):** "by generation" is its own board; worlds are
+compared with a band and Welch's d only from 3 seeds per world, and seed 11 is run for both
+reference worlds; P8 uses two chosen traits; none of the old report's leftovers is ported
+(survival against Gompertz, the written findings list, the birth waves, the world tab's text).
 
 **To settle at the start of the milestone concerned (the owner said: later):**
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.

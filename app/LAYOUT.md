@@ -197,7 +197,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   diploma), the market (wage, value of money), the nursery (births). A series that differs
   between people has the "Rich and poor" switch (bottom and top wealth fifth).
 - **The notice board** by the square lists **every** series by topic (**B2**), with the
-  distribution strips (**B3**) and the splits by class, age and generation (**B4**; the
+  distribution strips (**B3**) and the splits by class, age and sex (**B4**, generation is its own board in the customs room; the
   "Rich and poor" switch is the first of them).
 - **Compare** on the time bar = **B8, B9** on every board.
 - **The Gazette (B7):** a newspaper at the square; each decade's front page as the bar passes.

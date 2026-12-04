@@ -142,6 +142,161 @@ ancestry is too wide to draw person by person, and too evenly spread for founder
   together (the widest, Dean and Vera Becker, have the same parents), and that is the point:
   the same start, and luck alone splits them.
 
+**The years and the findings, rest (M10)** (app panels B3, B4, B5, B8, P2, P4, P7, P8; digest
+v6). Measured on the four 300-year reference runs. Each block says what it computes, what each
+term means and why that shape.
+
+**B3: distributions moving (`digest/yearly_hist.parquet`).**
+For each logged column c of `yearly.parquet` and each group G (everyone, women, men):
+- **Edges, one set per column for the whole run**, so that strips of different years can be
+  compared: lo = the run's q(0.005) of c, hi = q(0.995) (`digest.hist_range`). If c is
+  positive and hi / lo > `digest.hist_log_ratio` (20), the B = `digest.hist_bins` (24) bins
+  are equal in ln c (money, λ, possessions: money_pc runs from 0 to 36 at its 99th
+  percentile around a median of 0.8); otherwise equal in c. A column with at most B distinct
+  integer values (sex, edu, school, n_children, n_hh) gets one bin per value.
+- **Counts:** n_{t,b} = number of people of G alive in year t with c in bin b; plus
+  `zero` (c exactly 0), `below` (< lo, not zero) and `above` (> hi). Zero is kept apart because
+  it is a different state, not a small value: 41 % of person-years have wage 0 and effort 0
+  (children, retired), 98 % have hunger 0, 41 % have no child.
+- **What the strip shows:** row t is the share n_{t,b} / N_t (N_t = people of G with c finite),
+  so a strip does not grow with the population; the shape moving is the point.
+- Why fixed edges and not each year's own quantiles: with yearly quantiles every strip would
+  look flat (each bin holds 1/24 by construction) and nothing would move.
+
+Measured: 43 columns × 3 groups × 300 years; computing all counts takes about 1.8 s per group
+on fstable_s42 (393,671 person-years); the file is about 0.4 MB per group (≈ 1.1 MB).
+
+**B4: splits by class, age and sex (`yearly_quantiles.parquet` gains groups).**
+The digest already writes, for each year and column, n, mean, q10, q50, q90 for `all` and
+`wealth_1…wealth_5`. New groups:
+- `age_1…age_4`: age in [0, 18), [18, 40), [40, 65), [65, ∞) (`digest.age_groups` = [18, 40, 65];
+  18 and 65 are `summary.adult_age` and `retire_age`);
+- `sex_0` (women), `sex_1` (men).
+Cost measured: +2.3 s for the age groups; rows grow from 77,400 to about 155,000 and the file
+from 1.9 MB to about 3.7 MB per run. Generation is not a per-year group: in a given year it is almost age (correlation −0.90 in year
+250 of fstable_s42), so it is its own board (owner, 2026-12-04), see "By generation" below.
+
+**B5: two additions to the mobility per era (`mobility.json`).**
+The matrix, λ₂, −1/ln λ₂ and the rank slope stay as in ANALYSIS.md. Added per era (and for the
+whole run), because the report shows them and the app does not:
+- **Intergenerational elasticity (IGE):** the OLS slope β of ln m_child on ln m_parent over
+  the pairs with both > 0 (m_parent = money per member of the parents' household when the
+  child is `child_age`; m_child = the child's mean money per member over `adult_ages`), with
+  its OLS se. β = 0: the child's money forgets the parents'; β = 1: it copies it in
+  proportion. It is the classic measure (ANALYSIS.md core metrics), kept beside the rank slope
+  because it weighs the tails, which ranks do not.
+- **The rank–rank curve:** the pairs cut into `mobility.rank_bins` (10) equal-count bins of the
+  parents' rank; per bin the mean child rank and its se. The rank slope is the straight line
+  through this curve; the curve shows whether the memory sits at the top or the bottom.
+- The full list of eigenvalues of P (the report prints them; one line in the board's note).
+
+**B8: seeds of one world, and two worlds compared.**
+A world W has seeds s = 1…n_W. For a board (a series of one value per year y_s(t)):
+- the world's line is m_W(t) = (1/n_W) Σ_s y_s(t) (for a median series, the mean of the
+  seeds' medians);
+- each seed is drawn as a faint line;
+- the **seed band** m_W(t) ± sd_W(t) is drawn only when n_W ≥ `compare.min_seeds` (3).
+**One number for "do these two worlds differ?"** Per seed, its mean over the years after the
+burn-in, ȳ_s (one value per seed, so seeds are independent). Then
+  d = (ȳ_A − ȳ_B) / √(s_A²/n_A + s_B²/n_B)   (Welch's statistic),
+with s² the variance of the ȳ_s over a world's seeds. d is in "seed spreads": |d| ≥ `digest.z_flag`
+(3) is read as a real difference. Shown only when both worlds have n ≥ `compare.min_seeds`.
+Why the threshold: with 2 seeds the variance has one degree of freedom and |d| ≥ 3 happens by
+chance about one time in ten (Student t with ≈ 2 degrees of freedom). Measured: after year 100
+the stable and young worlds differ no more than two seeds of one world (Gini: 0.0084 between
+worlds, 0.0093–0.0117 between seeds). Owner, 2026-12-04: the band and d only from 3 seeds, and
+seed 11 is run for both reference worlds.
+The **seeds table** applies the same to every numeric key of `summary.json` (about 20).
+
+**P4: one column against another (the relation explorer).**
+**Observations.** O = the person-years (i, t) with t in the chosen years, i in the chosen
+group, x and y finite (x > 0 when the x axis is logarithmic). If x and y are both household
+columns (hh_*, food share, income per member), one observation per household-year (its
+first member), so a household of five does not count five times.
+**Bins.** B = `relation.bins` (15) equal-count bins of x (edges = quantiles of x over O).
+**Each bin's mean and its error.** In bin b: n_b observations from G_b people (or households);
+  ȳ_b = (1/n_b) Σ y_it,
+  se_b² = G_b/(G_b − 1) · Σ_g ( Σ_{(i,t) ∈ b, i ∈ g} (y_it − ȳ_b) )² / n_b²
+(cluster-robust: the observations of one person are summed before squaring). Why: one adult
+is seen about 46 years; treating person-years as independent shrinks se by √(years) at worst.
+Measured on money → happiness (adults 18–64, years 100–300): the clustered se is 1.6 to 2.3
+times the naive one in every bin. The board draws ȳ_b with the band ȳ_b ± 1.96 se_b.
+**One slope.** OLS y = a + β u + e with u = x, or u = ln x on a log axis, with the same
+clustered variance Var β̂ = G/(G−1) · Σ_g (Σ_{obs ∈ g} ũ ê)² / (Σ ũ²)², ũ = u − ū; z = β̂ / se.
+On a log axis the sentence is "each doubling of x adds β ln 2 to y".
+**Log axis** when x > 0 and q99/q1 > `relation.log_ratio` (20) (the report's rule).
+**Derived columns** (registered in `app/notions.py` with the yearly columns, formula here):
+food share of spending = hh_food_year / (hh_food_year + hh_comfort_year); income per member =
+hh_income_year / n_hh; wealth per member = money_pc + K_pc; wealth rank = within-year rank of
+wealth per member (as the lenses and the digest).
+Measured: reading 13 columns of fstable_s42's yearly.parquet and binning: 0.51 s.
+
+**P2: the fitness landscape.**
+Same people and generations as MODEL.md C1.1 (cohorts of `gen_years` = 30 years who reached 18;
+only complete cohorts: t_k + L ≤ end − `digest.complete_years` (60: the children had time to reach 18), n ≥ `min_cohort`), from `digest/people.parquet`.
+- Fitness w_i = children who reached 18; **relative fitness** ω_i = w_i / w̄_k(i), the mean of
+  its own cohort, so cohorts with more or fewer children can be pooled (w̄ is 2.0 to 2.2 in the
+  complete cohorts of fstable_s42, 0.98 in the first censored one).
+- Trait T = σ(g) for the character genes, δ and α; the raw gene for the love genes.
+- **Curve:** the pooled people cut into `landscape.bins` (8) equal-count bins of T; per bin
+  ω̄_b ± 1.96 sd_b/√n_b. A flat line at 1 = no selection on this trait.
+- **Its shape in two numbers:** with x = (T − T̄_k)/sd_k standardised inside each cohort,
+  ω = a + βx + (γ/2)x² (Lande–Arnold, as C5.2), β̂ and γ̂ pooled over cohorts by inverse
+  variance. β: does more of the trait give more children; γ < 0: is there a best inside value.
+- **Map (two traits):** `landscape.map_bins` (6) equal-count bins on each axis, ω̄ per cell;
+  cells with fewer than `landscape.min_cell` (30) people are left blank; colour strength =
+  (ω̄_cell − 1) / se_cell.
+- Switch: all complete cohorts | the earlier half | the later half (per cohort is too noisy:
+  ≈ 550 people a cohort, 8 bins → ±5.5 % of w̄ per bin; pooled ≈ 5,400 → ±1.7 %).
+
+**P7: customs that change over generations (`digest/customs.parquet`).**
+Windows W_k of `digest.gen_years` (30) years of the event's year. **One observation per unit
+and window** (couple, mother, household), as MODEL C5.6 "Independence". The customs, one pure
+function each in `analysis/customs.py`:
+| id | Value in window k | Unit | se |
+|---|---|---|---|
+| `assortative_wealth` | Spearman ρ of the partners' wealth at pairing (`pairs.parquet`) | couple | Fisher: z(ρ) ± 1/√(n−3) |
+| `age_gap` | mean \|age_a − age_b\| of couples formed | couple | sd/√n |
+| `birth_spacing` | mean interval between a mother's consecutive births (second birth in W_k) | mother | sd/√n |
+| `first_birth_age` | mother's age at her first birth | mother | sd/√n |
+| `care_lower_wage` | share of a couple's care carried by the lower-wage partner (yearly care_mean) | couple | sd/√n |
+| `care_women` | share carried by the woman | couple | sd/√n |
+| `leaving_gift` | gift at leaving home (money + goods) / the year's median wealth per member | child | sd/√n |
+| `bequest` | estate received per heir / the year's median wealth per member | heir | sd/√n |
+**Trend:** weighted least squares of v_k on the window's middle (in generations), weights
+1/se_k²: slope s per generation, se_s = 1/√Σ w_k (m_k − m̄_w)², z = s/se_s. A custom whose
+|z| ≥ `z_flag` "changed over generations" and gets a card in the findings list.
+Windows with fewer than `min_cohort` units are skipped. Birth spacing and first-birth age are
+censored near the end (a mother still fertile has not had her next child): windows ending
+after end − `customs.fertile_years` (22 = 42 − 20) are dropped for these two.
+Measured (eras of 100 years, fstable_s42 → the four runs agree in direction):
+care by the lower-wage partner 0.73 → 0.70 → 0.63 (all four runs fall); the man's share of care
+0.55–0.59; age gap of new couples 19.0 → 17.2 → 15.8 years in the stable world, 14.4 → 19.4 →
+20.2 in the young world; wealth ρ at pairing 0.01–0.04 after the first era (0.33–0.36 in the
+young world's first era); birth spacing median 3.8–5.2 years, flat. So P7 has real material.
+
+**By generation.**
+**By generation (owner, 2026-12-04).** Generation g(i) = 0 for a founder, else 1 + the larger
+of the parents' generations. For a column c, the board shows per generation the mean over its
+people of their lifetime mean of c (adult years), with sd/√n; generations with fewer than
+`min_cohort` people are skipped. It answers "did generation 10 live better than generation 6?",
+which the age split cannot. It lives in the customs room (P7).
+
+**P8: the personality map.**
+People with adult years in `digest/people.parquet` (6,379 in fstable_s42), outcome one of:
+wealth rank (mean within-year rank over adult years), happiness (mean H over adult years),
+relative fitness ω (complete cohorts only, as P2).
+- **Map:** two traits as axes, `personality.bins` (6) equal-count bins each (traits sit between
+  about 0.15 and 0.85: equal-width bins would leave the corners empty); per cell the mean
+  outcome minus the overall mean, strength = that difference / (sd_cell/√n_cell); cells under
+  `personality.min_cell` (30) blank. Default axes: the two traits with the largest gap below.
+- **The seven traits list (the report's panel, in numbers):** for each trait, the outcome's
+  mean in its low (< 1/3), middle and high (≥ 2/3) third (`personality.thirds`), the gap
+  high − low, its se and z.
+- Why not a 2D projection (PCA): the seven traits are independent (eigenvalues of their
+  correlation matrix 0.91–1.11 in all four runs), so PCA axes would come from noise (owner,
+  2026-12-04: two chosen traits).
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

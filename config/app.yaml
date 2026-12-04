@@ -31,11 +31,33 @@ digest:
   breed_seed: 7           # breeding bench (Z2): the same parents always give the same children
   breed_n: 400            # children drawn per couple on the breeding bench
   breed_bins: 24          # bars of each gene's histogram on the breeding bench
+  complete_years: 60      # a cohort is complete when it ends this many years before the run's end (its children reached 18)
+  age_groups: [18, 40, 65]     # B4: age groups 0-17, 18-39, 40-64, 65+
+  hist_bins: 24           # B3: bins of a column's strip
+  hist_range: [0.005, 0.995]   # B3: a column's edges = these run-wide quantiles
+  hist_log_ratio: 20      # B3: log bins when the column is positive and hi / lo > this
 mobility:                 # digest/mobility.json (ANALYSIS.md "Mobility per era", B5)
   era_years: 100          # an era = this many years of the children's birth years
   min_pairs: 200          # fewer parent-child pairs in an era -> "too few families", no numbers
   child_age: 10           # the parents' wealth rank is read when the child is this old
   adult_ages: [35, 45]    # the child's rank = mean rank over these ages (inclusive)
+  rank_bins: 10           # B5: bins of the rank-rank curve
+compare:                  # B8: seeds of one world, two worlds compared
+  min_seeds: 3            # the seed band and the difference d need this many seeds per world (owner, 2026-12-04)
+relation:                 # P4, the relation explorer
+  bins: 15                # equal-count bins of x
+  log_ratio: 20           # x on a log axis when positive and q99 / q1 > this
+  window: 10              # "around the shared year" = the 10 years up to it
+landscape:                # P2, the fitness landscape
+  bins: 8                 # equal-count bins of a trait
+  map_bins: 6             # bins per axis of the two-trait map
+  min_cell: 30            # a cell with fewer people is blank
+personality:              # P8, the personality map (two chosen traits, owner 2026-12-04)
+  bins: 6                 # equal-count bins per axis
+  min_cell: 30            # a cell with fewer people is blank
+  thirds: [0.333, 0.667]  # low / middle / high third of a trait
+customs:                  # P7 (windows = digest.gen_years; a window needs digest.min_cohort units)
+  fertile_years: 22       # birth spacing and first-birth age drop windows ending after end - this
 hypotheses:               # digest/hypotheses.parquet (MODEL.md C5.6); the verdict uses digest.z_flag
   couple_ages: [25, 60]   # C5.6 b: adults of these ages compare their years in a couple and single
 lenses:                   # digest/lenses.parquet and the lenses of The years (ANALYSIS.md "Lenses")
