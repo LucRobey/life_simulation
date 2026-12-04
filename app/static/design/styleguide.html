@@ -244,9 +244,23 @@ InvariantError: money is not conserved (day 43 912)</pre>
         <p class="note">shapes.curveBoard(canvas, data, {color, mark}). Invented curve, drawn here in the page; in the app the points come from the model's own function.</p></div>
       <div class="card"><div class="section-title">A series board</div>
         <canvas class="board" id="mdseries"></canvas>
-        <div class="chips"><button class="chip on" id="mdall">Everyone</button><button class="chip" id="mdsplit">Rich and poor</button></div>
+        <div class="chips" id="mdsplits"><button class="chip on" data-k="none" id="mdall">Everyone</button><button class="chip" data-k="rich_poor" id="mdsplit">Rich and poor</button><button class="chip" data-k="fifths">All five fifths</button><button class="chip" data-k="age">By age</button><button class="chip" data-k="sex">Women and men</button></div>
+        <div class="barrow"><label>Compare with <select id="mdcmp"><option value="">no other world</option><option value="2">a world of 2 seeds</option><option value="3">a world of 3 seeds</option></select></label><label><input type="checkbox" id="mdseeds"> Show the seeds</label></div>
         <input type="range" id="mdyear" min="0" max="299" value="180" aria-label="Year">
-        <p class="note">shapes.seriesBoard(canvas, data, {topic, year}): the median, its band (middle 80 %), the poorest and richest fifth; the peg stands at the shared year and follows the mouse. Invented series.</p></div>
+        <p class="readout" id="mdsay">Compare with another world: its mean is dashed, and from 3 seeds a world gets its band and d.</p>
+        <p class="note">shapes.seriesBoard(canvas, data, {topic, year}): the median, its band (middle 80 %); a split's groups (role <code>group</code>, k of n) are a ramp of the topic colour, light → dark, with one key "first → last" (DESIGN.md §2.4c); seeds (role <code>seed</code>) are faint, a compared world (role <code>other</code>) is dashed, the seeds' band (<code>seed_band</code>) is stone; shapes.compareSay(diff) writes the sentence under it. The peg stands at the shared year and follows the mouse. Invented series.</p></div>
+      <div class="card"><div class="section-title">Distributions moving (B3)</div>
+        <canvas class="board tall" id="mddist"></canvas>
+        <div class="switch" id="mddistsw"><button class="on">Everyone</button><button>Women and men</button></div>
+        <p class="note">shapes.distBoard(canvas, data, {topic, year}): one strip per year (first year on top), darkness = share of the people in each bin that year, the exact zeros in the "0" cell; the shown year ringed and drawn above as a histogram with a peg at its median; "Women and men" mirrors it (age gives the pyramid). Point at a strip to read its year. Invented ages.</p></div>
+      <div class="card"><div class="section-title">A custom, by generation (P7)</div>
+        <canvas class="board" id="mdcustom"></canvas>
+        <canvas class="board" id="mdgen"></canvas>
+        <p class="note">shapes.customsBoard(canvas, data): one dot per window of 30 years with ± 1.96 se and the server's trend line (coloured when |z| ≥ 3, grey and dashed below). shapes.generationBoard(canvas, data): the mean of each generation's lifetimes with its error bar (a curve board with <code>lo</code> / <code>hi</code> on its series). Invented customs.</p></div>
+      <div class="card"><div class="section-title">One column against another (P4), a landscape (P2)</div>
+        <canvas class="board" id="mdrel"></canvas>
+        <canvas class="board" id="mdland"></canvas>
+        <p class="note">shapes.relationBoard(canvas, data, {otherLabel}): the mean of y in each bin of x with its band ± 1.96 clustered se; a compared world dashed on its own bins. shapes.landscapeBoard(canvas, data, {name}): relative fitness per bin of a trait, ± 1.96 se, the dashed line at 1 = no selection. Invented values.</p></div>
       <div class="card"><div class="section-title">Stacked shares, a log axis</div>
         <canvas class="board" id="mdstack"></canvas>
         <div class="chips"><button class="chip on" id="mdshare">Shares</button><button class="chip" id="mdlog">Log axis</button></div>
@@ -703,11 +717,44 @@ toy.stage(document.getElementById('demo3'), { onFrame(s) {
     series: [{ label: 'alive', y: xs.map(a => Math.exp(-0.0012 * (Math.exp(0.085 * a) - 1))) }], lines: [{ y: 0.5, label: 'half' }] };
   shapes.curveBoard($('mdboard'), () => data, { color: 'stoneShade', mark: () => ({ x: 62, label: 'someone, 62' }) });
   const yrs = Array.from({ length: 300 }, (_, i) => i), mid = yrs.map(y => 0.55 + 0.15 * Math.tanh((y - 120) / 40));
-  let split = false;
-  const series = () => ({ x: yrs, xlabel: 'year', ylabel: 'happiness (invented)', ymax: 1,
-    band: { lo: mid.map(v => v - 0.18), hi: mid.map(v => v + 0.12) },
-    series: [{ label: 'median', y: mid, role: 'main' }, ...(split ? [{ label: 'the poorest fifth', y: mid.map(v => v - 0.08), role: 'poor' },
-      { label: 'the richest fifth', y: mid.map(v => v + 0.05), role: 'rich' }] : [])] });
+  let split = 'none';
+  const GROUPS = { rich_poor: [['the poorest fifth', -0.08], ['the richest fifth', 0.05]],
+    fifths: [['the poorest fifth', -0.08], ['the second fifth', -0.04], ['the middle fifth', 0], ['the fourth fifth', 0.03], ['the richest fifth', 0.05]],
+    age: [['children (0–17)', 0.06], ['18–39', 0.02], ['40–64', -0.03], ['65 and over', -0.07]], sex: [['women', 0.01], ['men', -0.01]] };
+  const wig = (y, k) => 0.012 * Math.sin(y / 9 + k * 2);
+  const series = () => {
+    const cmp = $('mdcmp').value, seeds = $('mdseeds').checked, n = +cmp || 0;
+    const gs = (GROUPS[split] || []).map(([label, dy], i, all) => ({ label, y: mid.map((v, y) => v + dy + wig(y, i)), role: 'group', k: i + 1, of: all.length }));
+    const sd = seeds ? [1, 2].map(k => ({ label: `seed ${k}`, y: mid.map((v, y) => v + wig(y, k + 7) * 2), role: 'seed' })) : [];
+    const other = n ? [{ label: `the other world (mean of ${n} seeds)`, y: mid.map(v => v - 0.06), role: 'other' }] : [];
+    const osd = n && seeds ? Array.from({ length: n }, (_, k) => ({ label: `other seed ${k}`, y: mid.map((v, y) => v - 0.06 + wig(y, k + 3) * 2), role: 'seed', world: 'other' })) : [];
+    return { x: yrs, xlabel: 'year', ylabel: 'happiness (invented)', ymax: 1,
+      band: split === 'none' ? { lo: mid.map(v => v - 0.18), hi: mid.map(v => v + 0.12) } : null,
+      seed_band: n >= 3 ? { lo: mid.map(v => v - 0.02), hi: mid.map(v => v + 0.02) } : null,
+      series: [{ label: 'median', y: mid, role: 'main' }, ...gs, ...sd, ...osd, ...other] };
+  };
+  const say = () => { const n = +$('mdcmp').value; $('mdsay').textContent = n ? shapes.compareSay(n >= 3 ? { d: 4.2, n_a: 3, n_b: 3 } : { too_few: '2 seeds' })
+    : 'Compare with another world: its mean is dashed, and from 3 seeds a world gets its band and d.'; };
+  $('mdcmp').onchange = say;
+  const ages = Array.from({ length: 300 }, (_, y) => y);
+  const distOf = (shift, scale) => ({ title: 'Age (invented)', topic: 'body', unit: 'years', log: false, values: null,
+    edges: Array.from({ length: 25 }, (_, b) => b * 4), years: ages,
+    shares: ages.map(y => { const r = Array.from({ length: 24 }, (_, b) => Math.exp(-b / (6 + y / 60)) * (1 + 0.3 * Math.sin(b / 2 + y / 20 + shift))); const s = r.reduce((a, v) => a + v, 0); return r.map(v => v / s); }),
+    zero: ages.map(() => 0), q50: ages.map(y => 18 + y / 15 + shift), n: ages.map(y => Math.round((600 + y * 3) * scale)) });
+  const dAll = distOf(0, 1), dW = distOf(0.4, 0.5), dM = distOf(-0.4, 0.5);
+  let mirror = false;
+  shapes.distBoard($('mddist'), () => ({ all: dAll, women: dW, men: dM, mirror }), { year: () => +$('mdyear').value });
+  $('mddistsw').querySelectorAll('button').forEach((b, i) => b.onclick = () => { mirror = !!i; $('mddistsw').querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === i)); });
+  const cw = [0.73, 0.72, 0.70, 0.68, 0.66, 0.64, 0.63, 0.61];
+  shapes.customsBoard($('mdcustom'), () => ({ title: 'Care carried by the lower-wage partner (invented)', unit: 'share', topic: 'family',
+    windows: cw.map((v, i) => ({ from: 30 * i, to: 30 * i + 30, n: 400, value: v, se: 0.012 })), slope: -0.017, se: 0.003, z: -5.7 }));
+  const rx = Array.from({ length: 15 }, (_, i) => 300 * Math.pow(1.25, i)), ry = rx.map(v => 0.82 - 0.06 * Math.log2(v / 300));
+  shapes.relationBoard($('mdrel'), () => ({ xlabel: 'income per member (invented)', ylabel: 'food share of spending (invented)', xlog: true, x: rx, y: ry,
+    lo: ry.map(v => v - 0.02), hi: ry.map(v => v + 0.02), other: { x: rx.map(v => v * 1.1), y: ry.map(v => v + 0.03) } }), { otherLabel: () => 'the young world' });
+  shapes.landscapeBoard($('mdland'), () => ({ trait: 'patience', bins: Array.from({ length: 8 }, (_, i) => ({ lo: 0.1 * i + 0.1, hi: 0.1 * i + 0.2, w: 1 + 0.06 * Math.sin(i / 2) - 0.01 * (i - 4) ** 2 / 4, se: 0.017, n: 670 })) }),
+    { name: () => 'patience (invented)' });
+  shapes.generationBoard($('mdgen'), () => ({ column: 'H_mean', title: 'Happiness (invented)', unit: '0 to 1',
+    rows: Array.from({ length: 11 }, (_, g) => ({ g, mean: 0.52 + 0.015 * g + 0.01 * Math.sin(g), se: 0.006 + 0.002 * g, n: 900 - 60 * g })) }), { topic: 'mind' });
   shapes.seriesBoard($('mdseries'), series, { topic: 'mind', year: () => +$('mdyear').value });
   const price = () => ({ x: yrs, xlabel: 'year', ylabel: 'coins for a day of food (invented)', series: [{ label: 'food price', y: yrs.map(y => 1 + y / 500), role: 'main' }] });
   toy.rider($('mdbench'));
@@ -727,8 +774,7 @@ toy.stage(document.getElementById('demo3'), { onFrame(s) {
   const P = [[0.31, 0.24, 0.19, 0.15, 0.11], [0.24, 0.23, 0.2, 0.18, 0.15], [0.19, 0.2, 0.22, 0.2, 0.19], [0.15, 0.18, 0.2, 0.23, 0.24], [0.11, 0.15, 0.19, 0.24, 0.31]];
   shapes.matrixBoard($('mdmatrix'), () => ({ P, title: 'Born 100–200 (invented)', rows: "parents' fifth", cols: "child's fifth at 35–45",
     side: { x: [0, 100, 200], y: [null, 0.62, 0.48], at: 1, xlabel: 'children born', ylabel: 'memory, generations' } }), { topic: 'money' });
-  $('mdall').onclick = () => { split = false; $('mdall').classList.add('on'); $('mdsplit').classList.remove('on'); };
-  $('mdsplit').onclick = () => { split = true; $('mdsplit').classList.add('on'); $('mdall').classList.remove('on'); };
+  $('mdsplits').querySelectorAll('.chip').forEach(b => b.onclick = () => { split = b.dataset.k; $('mdsplits').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
 }
 </script>
 <script type="module">

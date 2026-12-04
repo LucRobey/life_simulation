@@ -12,8 +12,14 @@ export { fmt as number };
  * `data()` = {x, series: [{label, y, role}], xlabel, ylabel, xlog, xint, ymax, ymin, bars,
  * band: {lo, hi}, lines: [{x | y, label}], ylog, stack, colors} and a hiker peg on the first
  * curve, following the mouse (or resting at o.rest() = an x value). role: "main" (the first),
- * "also" (dashed), "poor" / "rich" (thin lines of the poorest and richest fifth). band = a shaded
- * strip around the first curve (the middle 80 %). ylog = a logarithmic y axis. stack = the series
+ * "also" (dashed), "poor" / "rich" (thin lines of the poorest and richest fifth), "group" (group k
+ * of `of` ordered groups: a thin line in the ramp of the topic colour, DESIGN.md §2.4c; one key
+ * "first → last" at the top), "seed" (one seed of the world: faint; `world: "other"` = a seed of
+ * the compared world, faint and dashed), "other" (the compared world's mean: dashed, ink).
+ * A series may carry error bars: lo / hi (one value per x) are drawn as whiskers with a dot; `dots`
+ * = no line between them; its own `x` (a compared world's bins), drawn on the board's axis.
+ * band = a shaded strip around the first curve (the middle 80 %); seed_band = the world's seed band
+ * (mean ± sd over its seeds, B8), a second strip in stone. ylog = a logarithmic y axis. stack = the series
  * are shares of a whole, drawn as stacked bars (colors = one token name per layer, default the
  * topic's colour then wood and sky); the hiker stands on the first layer and reads every share.
  * o.mark() = {x, label} puts a real person on the curve.
@@ -63,8 +69,16 @@ export function curveBoard(canvas, data, o = {}) {
       for (let i = n - 1; i >= 0; i--) if (d.band.lo[i] != null) c.lineTo(X(xs[i]), Y(d.band.lo[i]));
       c.closePath(); c.fill(); c.restore();
     }
-    const ROLE = { also: [t.inkMuted, 0.8, [2, 1.5]], poor: [t.school, 0.7, []], rich: [t.coral, 0.7, []] };
+    const sb = d.seed_band || d.seedBand;
+    if (sb) {                                              // the seeds' band (B8): mean ± sd of the world's seeds
+      c.save(); c.globalAlpha = 0.28; c.fillStyle = t.stoneShade; c.beginPath(); let started = false;
+      sb.hi.forEach((v, i) => { if (v == null) return; started ? c.lineTo(X(xs[i]), Y(v)) : c.moveTo(X(xs[i]), Y(v)); started = true; });
+      for (let i = n - 1; i >= 0; i--) if (sb.lo[i] != null) c.lineTo(X(xs[i]), Y(sb.lo[i]));
+      c.closePath(); c.fill(); c.restore();
+    }
+    const ROLE = { also: [t.inkMuted, 0.8, [2, 1.5]], poor: [t.school, 0.7, []], rich: [t.coral, 0.7, []], other: [t.inkSoft, 1, [2.4, 1.6]] };
     let legend = 0;
+    const groups = d.series.filter(se => se.role === 'group');
     if (cum) {                                             // stacked shares: one bar per x, one layer per series
       const fills = d.series.map((se, k) => (d.colors && t[d.colors[k]]) || [col, t.wood, t.sky][k % 3]);
       const bw = Math.max(0.6, (x1 - x0) / n * 0.8);
@@ -79,14 +93,39 @@ export function curveBoard(canvas, data, o = {}) {
         toy.label(c, se.label, x1, yy, { size: 3.8, color: t.inkSoft, align: 'right' });
       });
     }
-    else d.series.forEach((se, k) => {
-      const role = se.role || (k ? 'also' : 'main'), [stroke, lw, dash] = role === 'main' ? [col, 1.3, []] : ROLE[role] || ROLE.also;
-      c.strokeStyle = stroke; c.fillStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.setLineDash(dash);
-      if (d.bars && !k) { const bw = Math.max(0.6, (x1 - x0) / n * 0.7); se.y.forEach((v, i) => { if (v == null) return; c.fillRect(X(xs[i]) - bw / 2, Y(v), bw, yb - Y(v)); }); }
-      else { c.beginPath(); let pen = false; se.y.forEach((v, i) => { if (v == null) { pen = false; return; } pen ? c.lineTo(X(xs[i]), Y(v)) : c.moveTo(X(xs[i]), Y(v)); pen = true; }); c.stroke(); }
-      c.setLineDash([]);
-      if (k) toy.label(c, se.label, x1, yt - 6 - 4.5 * legend++, { size: 3.8, color: stroke, align: 'right' });
-    });
+    else {
+      /* faint things first (seeds), then the groups, then the main line and the compared world on top */
+      const order = d.series.map((se, k) => [se, k]).sort(([a], [b]) => (a.role === 'seed' ? 0 : a.role === 'group' ? 1 : 2) - (b.role === 'seed' ? 0 : b.role === 'group' ? 1 : 2));
+      for (const [se, k] of order) {
+        const role = se.role || (k ? 'also' : 'main');
+        let [stroke, lw, dash] = role === 'main' ? [col, 1.3, []] : ROLE[role] || ROLE.also, a = 1;
+        if (role === 'group') [stroke, lw, dash] = [toy.rampColor(col, se.k || 1, se.of || 1), 0.75, []];
+        if (role === 'seed') { [stroke, lw, dash] = [se.world === 'other' ? t.inkSoft : col, 0.45, se.world === 'other' ? [1.6, 1.2] : []]; a = 0.4; }
+        const sx = se.x || xs; c.save(); c.globalAlpha = a; c.beginPath(); c.rect(x0 - 1, yt - 9, x1 - x0 + 2, yb - yt + 10); c.clip();
+        c.strokeStyle = stroke; c.fillStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.setLineDash(dash);
+        if (d.bars && !k) { const bw = Math.max(0.6, (x1 - x0) / n * 0.7); se.y.forEach((v, i) => { if (v == null) return; c.fillRect(X(xs[i]) - bw / 2, Y(v), bw, yb - Y(v)); }); }
+        else if (!se.dots) { c.beginPath(); let pen = false; se.y.forEach((v, i) => { if (v == null) { pen = false; return; } pen ? c.lineTo(X(sx[i]), Y(v)) : c.moveTo(X(sx[i]), Y(v)); pen = true; }); c.stroke(); }
+        c.setLineDash([]);
+        if (se.lo && se.hi) {                              // error bars: a whisker and a dot at each point
+          c.lineWidth = 0.5;
+          se.y.forEach((v, i) => { if (v == null || se.lo[i] == null || se.hi[i] == null) return;
+            const xx = X(sx[i]); c.beginPath(); c.moveTo(xx, Y(se.lo[i])); c.lineTo(xx, Y(se.hi[i]));
+            c.moveTo(xx - 0.8, Y(se.lo[i])); c.lineTo(xx + 0.8, Y(se.lo[i])); c.moveTo(xx - 0.8, Y(se.hi[i])); c.lineTo(xx + 0.8, Y(se.hi[i])); c.stroke();
+            toy.ellipse(c, xx, Y(v), 1, 1, stroke); });
+        }
+        c.restore();
+        if (k && role !== 'group' && role !== 'seed') toy.label(c, se.label, x1, yt - 6 - 4.5 * legend++, { size: 3.8, color: stroke, align: 'right' });
+      }
+      const seeds = d.series.filter(se => se.role === 'seed');
+      if (seeds.length) toy.label(c, `faint: ${seeds.length} seeds`, x1, yt - 6 - 4.5 * legend++, { size: 3.6, color: t.inkMuted, align: 'right' });
+      if (groups.length) {                                 // one key for the ordered groups: first → last, light → dark
+        const a0 = groups[0].short || groups[0].label, a1 = groups[groups.length - 1].short || groups[groups.length - 1].label;
+        const yy = yt - 6 - 4.5 * legend++, txt = `${a0} → ${a1}`;
+        c.font = `500 3.6px ${t.font}`; const w = c.measureText(txt).width;
+        toy.label(c, txt, x1, yy, { size: 3.6, color: t.inkSoft, align: 'right' });
+        groups.forEach((g, j) => { c.fillStyle = toy.rampColor(col, g.k || j + 1, g.of || groups.length); c.fillRect(x1 - w - 2 - 3 * (groups.length - j), yy - 2.5, 2.6, 2.6); });
+      }
+    }
     /* the value of the first curve at x (between its points: straight line, as drawn) */
     const at = v => { const y = cum ? cum[0] : d.series[0].y; let i = 1; while (i < n - 1 && lx(xs[i]) < lx(v)) i++;
       const a = lx(xs[i - 1]), b = lx(xs[i]), f = Math.max(0, Math.min(1, (lx(v) - a) / ((b - a) || 1)));
@@ -112,14 +151,206 @@ export function curveBoard(canvas, data, o = {}) {
 }
 
 /**
- * A series board (The years, B1 / B2): a curve board over the run's years. data() = a board of
- * /api/series/<id> (median line, its band, the poorest and richest fifth when split). The peg
+ * A series board (The years, B1 / B2 / B4 / B8): a curve board over the run's years. data() = a board of
+ * /api/series/<id> (median line, its band; the groups of a split, role "group"; the seeds, role
+ * "seed"; the compared world, role "other"; the seeds' band seed_band). The peg
  * stands at the shared year o.year() and follows the mouse while it is on the board.
  * o.topic = the series' topic (default: data().topic). Returns the stage. Canvas: canvas.board.
  */
 export function seriesBoard(canvas, data, o = {}) {
   return curveBoard(canvas, () => { const d = data(); return d && { ...d, xint: true }; },
     { get topic() { const d = data(); return o.topic || (d && d.topic); }, rest: o.year, waiting: 'reading the run…' });
+}
+
+/**
+ * The sentence under a board that compares two worlds (B8): diff = {d, n_a, n_b} | {too_few} from
+ * /api/series. d is Welch's statistic in "seed spreads" (docs/ANALYSIS.md B8); flag = z_flag (3).
+ * Returns a plain sentence (or '' when nothing is compared).
+ */
+export function compareSay(diff, flag = 3) {
+  if (!diff) return '';
+  if (diff.too_few) return `${diff.too_few} each: too few to tell a difference from luck (the band and d need at least 3 seeds per world).`;
+  if (diff.d == null) return 'The two worlds cannot be compared on this board.';
+  const big = Math.abs(diff.d) >= flag;
+  return `d = ${diff.d >= 0 ? '+' : '−'}${Math.abs(diff.d).toFixed(1)} seed spreads (${diff.n_a} and ${diff.n_b} seeds): `
+    + (big ? `a real difference (|d| ≥ ${flag}), this world ${diff.d > 0 ? 'above' : 'below'} the other.` : `no more than luck between seeds (|d| < ${flag}).`);
+}
+
+/**
+ * Distributions moving (B3): one thin strip per year stacked from the first year (top) to the last
+ * (bottom), x = the column's value (bins equal in ln c when log), darkness = the share of the people
+ * in each bin that year; a "0" cell on the left for the exact zeros. The shown year's strip is ringed
+ * and drawn again above as a histogram with a peg at its median. data() = {all: a body of
+ * /api/dist/<column>, women?, men? (the same for group=sex_0, sex_1), mirror: bool}. With mirror the
+ * histogram shows women above and men below the line (age gives the pyramid; heights are people when
+ * the body has n per year, else shares). The year is o.year(), or the strip under the mouse.
+ * o.topic = the colour. Canvas: canvas.board.tall (160 x 130).
+ */
+export function distBoard(canvas, data, o = {}) {
+  const W = 160, H = 130, x0 = 24, x1 = 152, zx = 9, zw = 10, yt = 21, yh = 56, ys0 = 64, ys1 = 112;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const D = data(), d = D && D.all, c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    if (!d || !d.shares || !d.years.length) {
+      toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+      toy.label(c, (D && D.say) || o.waiting || 'reading the run…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return;
+    }
+    const col = toy.topicColor(o.topic || d.topic), B = d.shares[0].length, bw = (x1 - x0) / B, ny = d.years.length;
+    const m = s.mouse, rowH = (ys1 - ys0) / ny;
+    const hoverRow = m && m.y >= ys0 && m.y < ys1 && m.x > zx - 2 && m.x < x1 + 2 ? Math.floor((m.y - ys0) / rowH) : null;
+    const want = o.year ? o.year() : null;
+    let yi = hoverRow != null ? hoverRow : want == null ? ny - 1 : d.years.reduce((b, y, i) => Math.abs(y - want) < Math.abs(d.years[b] - want) ? i : b, 0);
+    yi = Math.max(0, Math.min(ny - 1, yi));
+    toy.board(c, 2, 1, W - 4, H - 5, { title: `${d.title} · year ${d.years[yi]}` });
+    let top = 1e-9; for (const r of d.shares) for (const v of r) if (v > top) top = v;
+    /* the strips: one per year, darkness = share (the zero cell on the same scale, capped) */
+    c.fillStyle = t.card2; c.fillRect(x0, ys0, x1 - x0, ys1 - ys0); c.fillRect(zx, ys0, zw, ys1 - ys0);
+    c.fillStyle = col;
+    for (let i = 0; i < ny; i++) {
+      const y = ys0 + i * rowH, h = Math.max(rowH, 0.25), r = d.shares[i];
+      for (let b = 0; b < B; b++) { if (!r[b]) continue; c.globalAlpha = Math.min(1, r[b] / top); c.fillRect(x0 + b * bw, y, bw + 0.05, h); }
+      if (d.zero && d.zero[i]) { c.globalAlpha = Math.min(1, d.zero[i] / top); c.fillRect(zx, y, zw, h); }
+    }
+    c.globalAlpha = 1;
+    c.strokeStyle = t.ink; c.lineWidth = 0.5; c.strokeRect(zx - 0.6, ys0 + yi * rowH - 0.6, x1 - zx + 1.2, Math.max(rowH, 0.25) + 1.2);
+    toy.label(c, `year ${d.years[0]}`, x1, ys0 - 1.5, { size: 3.2, color: t.inkMuted, align: 'right' });
+    toy.label(c, `year ${d.years[ny - 1]}`, x1, ys1 + 3.6, { size: 3.2, color: t.inkMuted, align: 'right' });
+    /* the x axis: the bins' edges (or one value per bin) */
+    if (d.values) { const every = Math.ceil(B / 8); d.values.forEach((v, b) => { if (b % every === 0) toy.label(c, fmt(v), x0 + (b + 0.5) * bw, ys1 + 3.6, { size: 3.2, color: t.inkMuted, align: 'center' }); }); }
+    else { toy.label(c, fmt(d.edges[0]), x0, ys1 + 3.6, { size: 3.2, color: t.inkMuted }); toy.label(c, fmt(d.edges[Math.floor(B / 2)]), x0 + (x1 - x0) / 2, ys1 + 3.6, { size: 3.2, color: t.inkMuted, align: 'center' }); }
+    if (!d.values) toy.label(c, '0', zx + zw / 2, ys1 + 3.6, { size: 3.2, color: t.inkMuted, align: 'center' });
+    toy.label(c, `${d.unit || d.title}${d.log ? ' (log axis)' : ''} · darker = more people that year`, (x0 + x1) / 2, ys1 + 9, { size: 3.6, color: t.inkSoft, align: 'center' });
+    /* the shown year as a histogram (mirrored: women above, men below) */
+    const mir = D.mirror && D.women && D.men && D.women.shares && D.men.shares;
+    const parts = mir ? [[D.women, -1, 1], [D.men, 1, 2]] : [[d, -1, 0]];
+    const mid = mir ? (yt + yh) / 2 : yh, room = mir ? (yh - yt) / 2 : yh - yt;
+    const val = (g, i, b) => { const sh = b < 0 ? g.zero && g.zero[i] : g.shares[i][b]; return (sh || 0) * (mir && g.n ? g.n[i] : 1); };
+    let hmax = 1e-9;
+    for (const [g] of parts) for (let i = 0; i < g.shares.length; i++) for (let b = d.values ? 0 : -1; b < B; b++) { const v = val(g, i, b); if (v > hmax) hmax = v; }
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.4; c.beginPath(); c.moveTo(zx, mid); c.lineTo(x1, mid); c.stroke();
+    let hot = null;
+    for (const [g, dir, k] of parts) {
+      const gi = Math.min(yi, g.shares.length - 1);
+      c.fillStyle = k ? toy.rampColor(col, k, 2) : col;
+      for (let b = d.values ? 0 : -1; b < B; b++) {
+        const v = val(g, gi, b), h = v / hmax * room * 0.95, x = b < 0 ? zx : x0 + b * bw, w = b < 0 ? zw : bw;
+        if (h > 0) c.fillRect(x + 0.15, dir < 0 ? mid - h : mid, w - 0.3, h);
+        if (m && m.y > yt && m.y < yh + 2 && m.x >= x && m.x < x + w && (!mir || (dir < 0) === (m.y < mid))) hot = { b, x: x + w / 2, y: dir < 0 ? mid - h : mid + h, g, gi, k };
+      }
+    }
+    if (mir) { toy.label(c, 'women', x1, yt + 3, { size: 3.4, color: t.inkSoft, align: 'right' }); toy.label(c, 'men', x1, yh - 1, { size: 3.4, color: t.inkSoft, align: 'right' }); }
+    /* the peg at the median of the shown year (everyone) */
+    const q = d.q50 && d.q50[yi];
+    if (q != null) {
+      let px;
+      if (q === 0 && !d.values) px = zx + zw / 2;
+      else if (d.values) { const b = d.values.findIndex(v => v >= q); px = x0 + ((b < 0 ? B - 1 : b) + 0.5) * bw; }
+      else {
+        const L = v => d.log ? Math.log(Math.max(v, 1e-12)) : v, e0 = L(d.edges[0]), e1 = L(d.edges[B]);
+        px = x0 + Math.max(0, Math.min(1, (L(q) - e0) / ((e1 - e0) || 1))) * (x1 - x0);
+      }
+      toy.peg(c, px, mid, { fam: 0, k: 0.9 });
+      if (!hot) tag(c, `median ${fmt(q)}${d.unit ? ' ' + d.unit : ''}`, px, mid - 8, W);
+    }
+    if (hot) {
+      const who = hot.k === 1 ? 'women, ' : hot.k === 2 ? 'men, ' : '';
+      const range = hot.b < 0 ? 'exactly 0' : d.values ? `${fmt(d.values[hot.b])}` : `${fmt(d.edges[hot.b])} to ${fmt(d.edges[hot.b + 1])}`;
+      const sh = (hot.b < 0 ? hot.g.zero[hot.gi] : hot.g.shares[hot.gi][hot.b]) || 0;
+      tag(c, `${who}${range}: ${Math.round(100 * sh)} %${mir && hot.g.n ? ` (${Math.round(sh * hot.g.n[hot.gi])} people)` : ''}`, hot.x, Math.max(yt + 8, hot.y), W);
+    }
+  } });
+}
+
+/**
+ * One custom over the generations (P7, a small board): data() = a custom of /api/customs: {title,
+ * unit, topic, windows: [{from, to, n, value, se}], slope, se, z}. One dot per window of years at its
+ * middle with ±1.96 se, and the trend: the weighted least-squares line the server fitted (its slope
+ * per generation, drawn through the weighted mean of the windows, where a WLS line passes).
+ * The line is in the topic colour when |z| ≥ o.flag (3), grey and dashed otherwise. Canvas: canvas.board.
+ */
+export function customsBoard(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 20, x1 = 152, yt = 20, yb = 80;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    const ws = d && d.windows ? d.windows.filter(w => w.value != null) : [];
+    if (!ws.length) { toy.label(c, (d && d.say) || 'reading the run…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const mids = ws.map(w => (w.from + w.to) / 2), gen = ws[0].to - ws[0].from || 30;
+    let lo = Infinity, hi = -Infinity;
+    for (const w of ws) { lo = Math.min(lo, w.value - 1.96 * (w.se || 0)); hi = Math.max(hi, w.value + 1.96 * (w.se || 0)); }
+    const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.1 || 1; lo -= pad; hi += pad;
+    const xa = ws[0].from, xz = ws[ws.length - 1].to;
+    const X = v => x0 + (v - xa) / ((xz - xa) || 1) * (x1 - x0), Y = v => yb - (v - lo) / ((hi - lo) || 1) * (yb - yt);
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 3); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    toy.label(c, fmt(hi), x0 - 1.5, yt + 1, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, fmt(lo), x0 - 1.5, yb + 1, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, `year ${xa}`, x0, yb + 5, { size: 3.6, color: t.inkMuted });
+    toy.label(c, `year ${xz}`, x1, yb + 5, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, `${d.unit}, one dot per ${gen} years (± 1.96 se)`, (x0 + x1) / 2, yb + 10, { size: 3.8, color: t.inkSoft, align: 'center' });
+    const col = toy.topicColor(o.topic || d.topic), big = Math.abs(d.z || 0) >= (o.flag || 3);
+    if (d.slope != null) {                                 // the server's trend, through the weighted mean of the windows
+      let sw = 0, sx = 0, sy = 0;
+      ws.forEach((w, i) => { const wt = w.se ? 1 / (w.se * w.se) : 1; sw += wt; sx += wt * mids[i]; sy += wt * w.value; });
+      const mx = sx / sw, my = sy / sw, k = d.slope / gen;
+      c.strokeStyle = big ? col : t.stoneShade; c.lineWidth = 0.8; c.setLineDash(big ? [] : [2, 1.5]);
+      c.beginPath(); c.moveTo(X(xa), Y(my + k * (xa - mx))); c.lineTo(X(xz), Y(my + k * (xz - mx))); c.stroke(); c.setLineDash([]);
+    }
+    const m = s.mouse; let hot = null;
+    ws.forEach((w, i) => {
+      const x = X(mids[i]);
+      c.strokeStyle = t.inkSoft; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x, Y(w.value - 1.96 * w.se)); c.lineTo(x, Y(w.value + 1.96 * w.se)); c.stroke();
+      toy.ellipse(c, x, Y(w.value), 1.3, 1.3, t.ink);
+      if (m && Math.abs(m.x - x) < (x1 - x0) / ws.length / 2 && m.y > yt - 6 && m.y < yb) hot = { w, x };
+    });
+    if (hot) { toy.peg(c, hot.x, Y(hot.w.value) - 1, { fam: 0, k: 0.8 }); tag(c, `${hot.w.from}–${hot.w.to}: ${fmt(hot.w.value)} ± ${fmt(1.96 * hot.w.se)} (${hot.w.n} units)`, hot.x, Y(hot.w.value) - 6, W); }
+    else if (d.z != null) toy.label(c, `z = ${d.z >= 0 ? '+' : '−'}${Math.abs(d.z).toFixed(1)}`, x1, yt - 3, { size: 3.8, weight: 600, color: big ? t.ink : t.inkMuted, align: 'right' });
+  } });
+}
+
+/**
+ * By generation (P7's room): data() = /api/generations: {column, title?, unit?, rows: [{g, mean, se, n}]}.
+ * One dot per generation (0 = the founders) with ±1.96 se, joined by a thin line; the hiker reads it.
+ * A curve board with error bars. o.title = the column's name when the body has none. Canvas: canvas.board.
+ */
+export function generationBoard(canvas, data, o = {}) {
+  return curveBoard(canvas, () => {
+    const d = data(); if (!d || !d.rows) return null;
+    const r = d.rows.filter(x => x.mean != null), name = d.title || (o.title && o.title()) || d.column;
+    return { x: r.map(x => x.g), xint: true, xlabel: 'generation (0 = the founders)', ylabel: `${name}${d.unit ? ', ' + d.unit : ''}: mean of a lifetime`,
+      series: [{ label: 'mean', y: r.map(x => x.mean), lo: r.map(x => x.mean - 1.96 * x.se), hi: r.map(x => x.mean + 1.96 * x.se), role: 'main' }] };
+  }, { topic: o.topic, rest: o.rest, waiting: 'reading the run…' });
+}
+
+/**
+ * One column against another (P4, the workbench's "Draw a new chart"): data() = /api/relation:
+ * {xlabel, ylabel, xlog, x, y, lo, hi, other?: {x, y}}. The mean of y in each bin of x, its band
+ * ± 1.96 clustered se (lo, hi), and the compared world's means dashed (o.otherLabel names it).
+ * A curve board. Canvas: canvas.board.
+ */
+export function relationBoard(canvas, data, o = {}) {
+  return curveBoard(canvas, () => {
+    const d = data(); if (!d || !d.x) return null;
+    const ys = [{ label: 'mean in each bin', y: d.y, role: 'main' }];
+    if (d.other && d.other.x) ys.push({ label: (o.otherLabel && o.otherLabel()) || 'the other world', x: d.other.x, y: d.other.y, role: 'other' });
+    return { x: d.x, xlog: d.xlog, xlabel: d.xlabel, ylabel: d.ylabel, band: d.lo && d.hi ? { lo: d.lo, hi: d.hi } : null, series: ys,
+      ymin: Math.min(0, ...[...d.lo || d.y].filter(v => v != null)) };
+  }, { topic: o.topic, color: o.color || 'sky', waiting: o.waiting || 'reading the run…' });
+}
+
+/**
+ * The fitness landscape (P2): data() = /api/landscape: {trait, bins: [{lo, hi, w, se, n}]}. Relative
+ * fitness ω̄ per bin of the trait (± 1.96 se), at each bin's middle; the dashed line at 1 is "no
+ * selection". o.name() = the trait's name. A curve board with error bars. Canvas: canvas.board.
+ */
+export function landscapeBoard(canvas, data, o = {}) {
+  return curveBoard(canvas, () => {
+    const d = data(); if (!d || !d.bins || !d.bins.length) return null;
+    const b = d.bins, w = b.map(x => x.w);
+    return { x: b.map(x => (x.lo + x.hi) / 2), xlabel: (o.name && o.name()) || d.trait, ylabel: 'relative fitness ω (children who reached 18 ÷ their cohort\'s mean)',
+      ymin: Math.min(0.8, ...b.map(x => x.w - 2 * x.se)), ymax: Math.max(1.2, ...b.map(x => x.w + 2 * x.se)), lines: [{ y: 1, label: 'no selection' }],
+      series: [{ label: 'ω̄', y: w, lo: b.map(x => x.w - 1.96 * x.se), hi: b.map(x => x.w + 1.96 * x.se), role: 'main' }] };
+  }, { topic: o.topic || 'genes', waiting: 'reading the run…' });
 }
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
