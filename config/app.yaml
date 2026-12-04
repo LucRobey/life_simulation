@@ -43,6 +43,12 @@ lenses:                   # digest/lenses.parquet and the lenses of The years (A
   stay_window: 20         # an islet's expected stay 1 / (1 - P_kk) pools the moves of this many years
 people:                   # The people (M8): the island's sample is lenses.sample_every (the same homes)
   roots_thick: 3          # generations above a person drawn one by one, as thick roots with a face
+  roots_children: 8       # children on the island's edge; more fold into "+n"
+  soil_years: 50          # a line in the soil every this many birth years
+  fates:                  # two fates (Z8): two people are alike when
+    birth: 10             #   born at most this many years apart,
+    rank: 0.05            #   parents' wealth rank at age 10 at most this far apart,
+    traits: 0.15          #   and the seven traits at most this far apart (Euclidean)
 catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)

@@ -598,6 +598,53 @@ workbench: sliders that redraw the curve.
   Each card says how the family was selected, in one line.
 - Search box: by name or id, anywhere in the run.
 
+**M8 spec (owner, 2026-12-04).** The math of the roots, the gene thread and two fates is in
+`docs/ANALYSIS.md` ("The people: ancestry, roots and gene threads"); the sample and the roots'
+size are decided in §12.
+
+- **Modules.** `analysis/names.py` (above); `analysis/ancestry.py`: pure functions on the
+  parent arrays (`slots(pid, depth)`, `bundles(pid, depth)`, `founder_shares(pid)`,
+  `gene_thread(pid, k)`, `alike_pairs(...)`), each tested on a hand-drawn family of about
+  twelve people (a folded line included); `analysis/stories.py` gains the family finders
+  above. Nothing new in the digest: everything is computed on request from `yearly.parquet`,
+  `events.parquet` and the digest's `lenses_*` and `people.parquet`, and cached
+  (`app_cache/`).
+- **Scene `people`** (`GET /scene/people?run=&year=`): `context`, `status` ("134 people of
+  1,312 · 1 in 10 households"), and `people`: one entry per member of the sample alive that
+  year, `{id, name, sex, age, hh, family (founder line, for the colour), H, hunger (the year's
+  mean, drawn with the peg states of `DESIGN.md` §5 as in the lenses), cast: [casting ids that
+  match]}`, plus
+  `homes` as in the years scene. Positions are the years scene's (same homes, same spots).
+- **Routes.** `GET /runs/<id>/person/<pid>` (§5, plus `name`, `family`, `founders`: the n and
+  top five shares), `GET /runs/<id>/roots/<pid>` (the layout below), `GET /runs/<id>/thread/<pid>?gene=<k>`
+  (the list of `{id, year, from: mother|father, knot: bool}` down to the founder),
+  `GET /runs/<id>/family/<pid>` (the river, §9.3), `GET /runs/<id>/casting`,
+  `GET /runs/<id>/fates?a=<pid>&b=<pid>` (no ids: the first alike pair), `GET /runs/<id>/search?q=`
+  (name prefix or id, at most 20 results).
+- **Roots layout** (Python): faces `{id, name, slot: [g, s], x, birth}` for the 14 slots (a
+  person in several slots once, with every slot listed), bundles `{b, n, x, birth, colour}`
+  for the 16 next slots, children `{id, name}` (folded into "+n" past `people.roots_children`
+  = 8), and the soil lines. x is the slot's position in a balanced binary tree (mother left),
+  depth y is the birth year; the page only scales and draws. Thread and bundles use the same x.
+- **Retire** `analysis/pages/life_page.py`, `analysis/pages/life_v2.py` and `analysis/replay.py` (the bench of §9.2 keeps the
+  part of `life_v2.py` it uses, moved into `app/`), after the people chapter covers them.
+
+**Done when:**
+- the island of The people shows the sample of the chosen year from `/scene/people`; its
+  caption gives the count and the rule; the year is the shared year;
+- each casting chip lights its people (or says that its family has nobody in the sample
+  that year) and its card says how it was chosen;
+- picking someone up opens their life (Z4) with the name, story and board; the search finds
+  anyone by name or id;
+- lifting the island shows the roots of the picked person: 14 faces at most, ≤ 16 bundles
+  whose n matches a count by hand on the test family, depth = birth year; clicking a face or a
+  bundle refocuses; the keys ← → ↑ S Esc work;
+- the gene chip draws one thread to a founder with its knots; on fstable_s42 the share of
+  exact copies is 98 %;
+- the family river (Z3) and two fates (Z8) open from the roots and the hand;
+- the people's story sheet of The years (M7b) links to the life;
+- tests green, the page compared with the mockup at 1000 and 1400 px.
+
 **Done when:** on `runs/fstable_s42` (300 years) the casting returns in under 10 s the first time,
 each family opens as a river, and every person's strand agrees with their yearly rows (test on
 `analysis/fake_run.py` output: ranks, birth and death years).
@@ -776,8 +823,10 @@ Rules for every milestone:
 - The people's sample is the lenses' homes (households whose id is a multiple of
   `lenses.sample_every`), the same homes as The years.
 - Family roots: the last `people.roots_thick` = 3 generations one by one; older ancestors
-  (about 800 per person after 300 years) as one hair-root bundle per founder family, sized by
-  its share of the ancestry; the server computes the layout.
+  (about 800 per person after 300 years) as one bundle per great-great-grandparent (≤ 16),
+  thickness ∝ √(people in it). Founder bundles were tried first and dropped: a person
+  descends from about 360 founders, the largest at about 1.3 % (ANALYSIS.md); the founder
+  shares are said in the sheet instead. The server computes the layout.
 - Z5 is deferred past M8 (no new engine logging now); the house's inside shows
   `hh_income_year`, `hh_food_year`, `hh_comfort_year`.
 

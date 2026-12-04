@@ -91,6 +91,51 @@ not homes (they are facts about one person). The sample is written beside the co
 (`digest/lenses_members.parquet`, `lenses_homes.parquet`, `lenses_people.parquet`; columns in
 `analysis/lenses.py`).
 
+**The people: ancestry, roots and gene threads** (`analysis/ancestry.py`; The people, app
+panels Z1, Z6, Z8; M8). Parents are known for everyone born in the run; the founders are the
+ids below `n0` and have none. Measured in fstable_s42, year 300: a person has about 800 distinct
+ancestors (260 to 1,250) and descends from about 360 of the 1,000 founders (240 to 420), the
+largest founder carrying only about 1.3 % of their genes. A family is not a small tree: the
+ancestry is too wide to draw person by person, and too evenly spread for founders to explain it.
+
+- **Pedigree slots.** The ancestors of person i are placed in slots: slot (g, s) is the
+  ancestor reached by the path s ∈ {mother, father}^g, g generations up (g = 1 parents, 2
+  grandparents, 3 great-grandparents: 2 + 4 + 8 = 14 slots for `people.roots_thick` = 3). The
+  same person can fill several slots when the line folds back on itself (two grandparents who
+  were cousins): they are drawn once, with one root to each slot (shared ancestors merge).
+- **Bundles.** Each slot of generation `roots_thick` + 1 (≤ 16 great-great-grandparents b)
+  starts a bundle: B_b = {b} ∪ every ancestor of b. Its size is n_b = |B_b| and its thickness
+  is ∝ √n_b, like the islets (area ∝ head count). Bundles of a folded line overlap, so the n_b
+  can add up to more than the person's ancestors; the sheet says both numbers. Clicking a
+  bundle makes b the person in focus: the roots regrow around b, so any branch can be walked
+  down to the founders.
+- **Founder shares** (said in the sheet, not drawn). The expected share of i's genes copied
+  from founder f, a_f(i), obeys the rule of inheritance (MODEL.md A2: each gene comes from
+  the mother or the father with probability ½):
+    a_f(f′) = 1 if f′ = f, 0 otherwise, for a founder f′;   a_f(i) = ½ a_f(mother) + ½ a_f(father).
+  By induction Σ_f a_f(i) = 1 for everyone. The sheet says "descends from n of 1,000
+  founders" (n = #{f : a_f(i) > 0}) and lists the five largest a_f with the founder's name.
+- **Depth is birth year.** A face or a bundle hangs at the birth year of its person (a bundle
+  at its b), with a line in the soil every `people.soil_years` = 50 years; the vertical axis
+  is data, not generations.
+- **A gene's thread (Z6).** For gene k the engine copies one parent's value exactly, then
+  mutates it with probability μ. So the source of i's copy is read from the values:
+    src_k(i) = mother if g_k(i) = g_k(mother); father if g_k(i) = g_k(father);
+    otherwise a mutation (a knot), and the source is the parent with the nearer value.
+  If both parents carry the same value (0.8 % of genes in fstable_s42), it is the same copy
+  and the mother is taken. Following src_k from i gives one path that ends at a founder (or at
+  an ancestor never observed in a yearly snapshot, said as such). Measured: 48 % of copies
+  match the mother exactly, 51 % the father, 2 % neither (μ = 0.02). Equality is exact
+  because `genetics.inherit` copies the float. A test checks it on a run.
+- **Two fates (Z8).** Two people with the same start and different ends. Start = birth year,
+  the parents' wealth rank at age `mobility.child_age` (10), and the seven traits T = σ(g).
+  Two people are alike when |Δ birth| ≤ 10 years, |Δ rank| ≤ `people.fates.rank`
+  (0.05) and the Euclidean distance between their traits is ≤ `people.fates.traits` (0.15).
+  End = mean wealth rank over `mobility.adult_ages` (35–45). The pair shown first is the
+  alike pair with the largest |Δ end| (ties by id); fstable_s42 has 49 alike pairs, the widest
+  0.6 of rank apart. The owner can also pick any two people.
+  Both lives are aligned by age.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

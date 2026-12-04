@@ -206,11 +206,13 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 - The island shows **a sample of the people alive in the chosen year**: the members of the
   homes of The years' lenses (households whose id is a multiple of `lenses.sample_every`,
   about 130 people of 1,300 in fstable_s42), so a person can be followed across both chapters.
-  The caption says it: "1 in 10 households". A dot over a head is the most
-  urgent need.
+  The caption says it: "1 in 10 households". A peg shows its year with the lenses' states
+  (colour = H, slump when unhappy, bread bubble or pale when hungry, `DESIGN.md` §5).
 - **Show me chips = casting (Z7):** the richest, the biggest fall, the longest line, the
   hungry… each lights the matching people and fades the rest. **Search = Z9.**
-- **Pick someone up (Z4):** the peg lifts, three need bubbles appear, the family stays bright
+- **Pick someone up (Z4):** the peg lifts, three bubbles appear (what the yearly
+  log holds per person: food = hunger, work = effort, comfort = the household's comfort
+  spending per member against the aspiration; fatigue and security are not logged per person), the family stays bright
   and its houses get a ring. The sheet tells the life in words and shows its board.
 - **Lift the island: the family roots (Z1, Z6).** No page change: the island rises and
   shrinks to the top of the stage, a block of earth hangs under it over the sea, and the roots
@@ -219,9 +221,11 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   - **A root has the colour of that ancestor's family:** a marriage is another colour joining.
   - The last three generations (`people.roots_thick`: parents, grandparents,
     great-grandparents, at most 14) are thick roots with a face. Older ancestors are too many
-    to draw one by one (after 300 years a person has about 800, up to 1,250): they merge into
-    **one hair-root bundle per founder family**, as thick as that family's share of the
-    person's ancestry; pointing at a bundle opens it. Shared ancestors merge.
+    to draw one by one (after 300 years a person has about 800, up to 1,250): each
+    great-great-grandparent (≤ 16) starts **one hair-root bundle** holding everyone behind
+    them, thickness ∝ √(people in it); clicking a bundle makes that ancestor the person in
+    focus and the roots regrow. Shared ancestors merge. The sheet says "descends from 357 of
+    1,000 founders" and the five largest founder shares (ANALYSIS.md).
   - **Children stand on the edge of the island**; big branches collapse to "+n".
   - **Follow a gene:** a chip lights one thread from the person down to the founder it came
     from, with a knot where it mutated.

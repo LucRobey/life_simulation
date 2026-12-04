@@ -164,7 +164,9 @@ These never enter the model: they only change how the app reads, summarises and 
 | lenses | money, happiness, hunger, family | ½–2, 0.6–0.75, 0–0.1, 1–3 | the two lines that cut each lens into three islets (ANALYSIS.md "Lenses"); genes and wage use the founders' thirds, education its levels, age `summary.adult_age` and `retire_age` |
 | lenses | home_conditions | ¼, ½, 2, 3 | a home of the sample is a ruin below ¼ of the year's median wealth per member, a shack below ½, a house, a nice house from 2×, a manor from 3× (DESIGN.md §5) |
 | lenses | stay_window | 20 years | an islet's expected stay 1 / (1 − P_kk) pools the moves of the last 20 years (ANALYSIS.md "Lenses") |
-| people | roots_thick | 3 | the family roots draw parents, grandparents and great-grandparents (≤ 14) one by one; older ancestors merge into one hair-root bundle per founder family, as thick as that family's share of the ancestry. The island's sample is `lenses.sample_every` |
+| people | roots_thick | 3 | the family roots draw parents, grandparents and great-grandparents (≤ 14) one by one; each great-great-grandparent (≤ 16) starts a bundle of everyone behind them, thickness ∝ √n (ANALYSIS.md "The people"). The island's sample is `lenses.sample_every` |
+| people | roots_children, soil_years | 8, 50 | children on the island's edge before "+n"; a line in the soil every 50 birth years |
+| people | fates.birth, fates.rank, fates.traits | 10, 0.05, 0.15 | two fates (Z8): alike = born ≤ 10 years apart, parents' rank at age 10 ≤ 0.05 apart, traits ≤ 0.15 apart (Euclidean); fstable_s42 has 49 such pairs |
 | catalog | max_knobs | 2 | an experiment varies at most this many parameters |
 | catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
 | catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |
