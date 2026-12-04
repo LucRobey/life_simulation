@@ -5,6 +5,11 @@ yearly_totals) or "col:<column>", a logged column of yearly.parquet summarised e
 median and its 10-90 % band (from the digest's yearly_quantiles). A board is
 {id, title, topic, unit, x, xlabel, ylabel, series: [{label, y, role}], band: {lo, hi} | None,
 split, note}; role = "main", "also" (a second line, dashed) or "poor" / "rich" (the wealth fifths).
+
+M10 (APP.md 9.9): B4 splits a logged column by group (split = rich_poor | fifths | age | sex: each
+group a series {label, y, role: "group", k, of}; rich_poor keeps the roles poor / rich, with k, of);
+B3 `dist` is a column's distribution year after year (digest/yearly_hist.parquet). The seeds and
+the compared world (B8) are added by app/panels/seeds.py.
 """
 from __future__ import annotations
 
@@ -62,8 +67,47 @@ def title_of(sid: str) -> tuple[str, str, str]:
     return title, N.column_topic(col), unit
 
 
-def series(run_dir, sid: str, split: bool = False) -> dict:
-    """The board of one series (panel B1 for a headline number, B2 for a logged column)."""
+SPLITS = ("none", "rich_poor", "fifths", "age", "sex")
+OLDER = "This run's digest is older than the app: compute it again."
+
+
+def split_name(value) -> str:
+    """The split asked by the page: the old split=1 (or true) is rich_poor; anything unknown is none."""
+    if value in ("1", "true", True):
+        return "rich_poor"
+    return value if value in SPLITS else "none"
+
+
+def age_labels(cuts) -> list[str]:
+    """[18, 40, 65] -> ["0 to 17", "18 to 39", "40 to 64", "65 and over"]."""
+    cuts = [int(c) for c in cuts]
+    lows = [0] + cuts
+    return [f"{a} to {b - 1}" for a, b in zip(lows, cuts)] + [f"{cuts[-1]} and over"]
+
+
+def split_groups(split: str, age_cuts) -> list[tuple[str, str, str]]:
+    """[(digest group, label, role)] of a split, in the order of their rank k."""
+    if split == "rich_poor":
+        return [("wealth_1", FIFTHS[0], "poor"), ("wealth_5", FIFTHS[4], "rich")]
+    if split == "fifths":
+        return [(f"wealth_{g}", FIFTHS[g - 1], "group") for g in range(1, 6)]
+    if split == "age":
+        return [(f"age_{k + 1}", f"aged {lab}", "group") for k, lab in enumerate(age_labels(age_cuts))]
+    if split == "sex":
+        return [("sex_0", "women", "group"), ("sex_1", "men", "group")]
+    return []
+
+
+SPLIT_NOTE = {"rich_poor": " The two thin lines follow the poorest and the richest fifth (by money + possessions per member).",
+              "fifths": " The five lines follow the wealth fifths (money + possessions per member), light for the poorest, dark for the richest.",
+              "age": " The lines follow the age groups, light for the youngest, dark for the oldest.",
+              "sex": " The two lines follow women and men."}
+
+
+def series(run_dir, sid: str, split="none", age_cuts=(18, 40, 65)) -> dict:
+    """The board of one series (panel B1 for a headline number, B2 for a logged column); a logged
+    column may be split by group (B4)."""
+    split = split_name(split) if not isinstance(split, bool) else ("rich_poor" if split else "none")
     import digest  # analysis/digest.py
     if sid in HEADLINES:
         title, topic, unit, cols, note = HEADLINES[sid]
@@ -96,17 +140,60 @@ def series(run_dir, sid: str, split: bool = False) -> dict:
         _, lo = line("all", "q10")
         _, hi = line("all", "q90")
         band = {"lo": N.clean(lo), "hi": N.clean(hi), "label": "middle 80 %"}
-    if split:
-        for g, role in ((1, "poor"), (5, "rich")):
-            ys, v = line(f"wealth_{g}", "mean" if mean_only else "q50")
-            full = dict(zip(ys.tolist(), v.tolist()))
-            out.append({"label": FIFTHS[g - 1], "y": N.clean([full.get(y, np.nan) for y in years]), "role": role})
+    groups = split_groups(split, age_cuts)
+    if groups and not any((q["group"] == g).any() for g, _, _ in groups):
+        raise LookupError(OLDER)
+    for k, (g, label, role) in enumerate(groups):
+        ys, v = line(g, "mean" if mean_only else "q50")
+        full = dict(zip(ys.tolist(), v.tolist()))
+        out.append({"label": label, "y": N.clean([full.get(y, np.nan) for y in years]), "role": role,
+                    "k": k + 1, "of": len(groups)})
     note = (f"Mean of everyone alive each year." if mean_only else
             "Median of everyone alive each year; the band holds the middle 80 % (from the 10th to the 90th percentile).")
-    if split:
-        note += " The two thin lines follow the poorest and the richest fifth (by money + possessions per member)."
+    note += SPLIT_NOTE.get(split, "")
     return {"id": sid, "title": title, "topic": topic, "unit": unit, "x": years.tolist(), "xlabel": "year",
-            "ylabel": unit, "series": out, "band": band, "split": True, "note": note}
+            "ylabel": unit, "series": out, "band": band, "split": True, "group_split": split,
+            "splits": list(SPLITS), "note": note}
+
+
+# ---------------------------------------------------------------- B3: a column's distribution, year after year
+DIST_GROUPS = ("all", "sex_0", "sex_1")
+DIST_WHO = {"all": "everyone alive", "sex_0": "the women alive", "sex_1": "the men alive"}
+
+
+def dist(run_dir, column: str, group: str = "all") -> dict:
+    """B3 (ANALYSIS.md): the share of people in each bin of the column's run-wide edges, every year,
+    with the exact zeros and the people outside the edges apart, and the year's median (B2's)."""
+    import digest  # analysis/digest.py
+    if column not in N.COLUMNS:
+        raise KeyError(column)
+    if group not in DIST_GROUPS:
+        raise ValueError(group)
+    meta = digest.read_meta(run_dir)
+    if int(meta.get("digest_version", 0)) < 6 or not (Path(run_dir) / "digest" / "yearly_hist.parquet").exists():
+        raise LookupError(OLDER)
+    e = meta["hist"].get(column)
+    if e is None:
+        raise LookupError(f"This run did not log {N.COLUMNS[column][0].lower()}.")
+    title, topic, unit = title_of(f"col:{column}")
+    h = digest.read_hist(run_dir, column, group)
+    B = max(len(e["edges"]) - 1, 0)
+    C = np.column_stack([h[f"c{b}"] for b in range(B)]).astype(float) if B else np.zeros((len(h["year"]), 0))
+    total = C.sum(1) + h["zero"] + h["below"] + h["above"]
+    div = np.where(total > 0, total, 1.0)
+    q = _quantiles(run_dir, columns=[column], group=group)
+    med = dict(zip(q["year"].astype(int).tolist(), q["q50"].astype(float).tolist()))
+    years = h["year"].astype(int).tolist()
+    values = e.get("values")
+    axis = ("one bar per value" if values else "on a log axis (equal steps of ln)" if e["log"] else "equal steps")
+    note = (f"Each strip is one year: the share of {DIST_WHO[group]} in each bin of {title.lower()}, "
+            f"{axis}, the same bins every year (from the run's 0.5 % to 99.5 % quantiles). "
+            f"Exactly 0 has its own cell; the few beyond the edges are counted apart. The peg is the year's median.")
+    return {"id": f"col:{column}", "column": column, "group": group, "title": title, "topic": topic, "unit": unit,
+            "log": bool(e["log"]), "edges": [float(x) for x in e["edges"]], "values": values, "years": years,
+            "shares": [N.clean(r) for r in np.round(C / div[:, None], 5)], "zero": N.clean(np.round(h["zero"] / div, 5)),
+            "outside": [N.clean(r) for r in np.round(np.column_stack([h["below"] / div, h["above"] / div]), 5)],
+            "n": total.astype(int).tolist(), "q50": N.clean([med.get(y, np.nan) for y in years]), "note": note}
 
 
 def notice_board(meta_columns: list[str]) -> list[dict]:

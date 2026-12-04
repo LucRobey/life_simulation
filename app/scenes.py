@@ -294,17 +294,18 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
     objects = []
     for pid, label, sids, text in P.PLACES:
         title, topic, _ = P.title_of(sids[0])
+        sheet = {"topic": topic, "title": label, "claim": text, "series": sids, "titles": [P.title_of(x)[0] for x in sids]}
+        if pid == "manor":          # B5 (M10): the mobility of the era of the shown year, /api/rules/mobility/matrix
+            sheet["also"] = ["B5"]
         objects.append({"id": pid, "kind": pid, "label": label, "tip": f"{title}, year after year",
-                        "sheet": {"topic": topic, "title": label, "claim": text, "series": sids,
-                                  "titles": [P.title_of(x)[0] for x in sids]},
-                        "opens": {"depth": "sheet"}})
+                        "sheet": sheet, "opens": {"depth": "sheet"}})
     groups = P.notice_board(P.meta_columns(run_dir))
     n_series = sum(len(g["items"]) for g in groups)
     objects.append({"id": "board", "kind": "board", "label": "The notice board",
                     "tip": f"Every series of this run ({n_series}), by topic",
                     "sheet": {"title": "The notice board", "claim": f"Everything this run recorded, year after year: "
                               f"{n_series} series by topic. The places on the island are shortcuts to some of them.",
-                              "groups": groups},
+                              "groups": groups, "rows": [SEEDS_ROW]},
                     "opens": {"depth": "sheet"}})
     s = settings["scene"]
     legend = (f"One grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, trees for mean "
@@ -318,4 +319,10 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
             "objects": objects, "timeline": timeline, "lenses": LN.chips(), "lens": block,
             "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
             "sample_every": int(settings["lenses"]["sample_every"]),
-            "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]}
+            "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]
+            + [{"title": "This world", "topic": "money", "items": [SEEDS_ROW]}]}
+
+
+# B8 (M10): the notice board's row that opens the seeds table (GET /api/seeds)
+SEEDS_ROW = {"label": "The seeds of this world", "value": "every headline number of each seed, mean and spread",
+             "open": "seeds", "panel": "B8"}

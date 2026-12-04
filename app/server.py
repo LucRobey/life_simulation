@@ -13,6 +13,10 @@ Routes (milestone M0):
                                     placed on stable slots (app/panels/lenses.py, B10, M7b)
   GET  /api/lens/<lens>/story/<id>?run=&gene=   a followed person's life in the sample, in this lens
   GET  /api/series/<id>?run=&split=1   a series over the years, median and band (app/panels/years.py, M4)
+                                    M10: split=none|rich_poor|fifths|age|sex (B4; 1 = rich_poor),
+                                    seeds=1&compare=<world id> (B8, app/panels/seeds.py)
+  GET  /api/dist/<column>?run=&group=all|sex_0|sex_1   B3: a column's distribution, year after year (M10)
+  GET  /api/seeds?run=&compare=<world id>   B8: the seeds table of the run's world (and another's), Welch's d
   GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
@@ -168,9 +172,15 @@ class App:
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             try:
-                return scenes.years_scene(run_dir, run, world, self.settings, year, lens, gene)
+                out = scenes.years_scene(run_dir, run, world, self.settings, year, lens, gene)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
+            from .panels import seeds as SD                     # B8 (M10): the time bar's seeds and compare
+            cat = self.catalog()
+            w = SD.world_of(cat, run["id"])
+            out["seeds"] = SD.seed_runs(cat, w, self.runs_dir) if w else []
+            out["compare"] = SD.compare_list(cat, w, self.runs_dir)
+            return out
         if chapter["id"] == "findings" and chapter.get("built"):
             from .panels import findings
             if not has:
@@ -243,10 +253,45 @@ class App:
         run, _, run_dir = self.current(query.get("run"))
         if run is None or not scenes.has_digest(run_dir):
             raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        compare = query.get("compare") or None
         try:
-            return years.series(run_dir, sid, query.get("split") in ("1", "fifths", "true"))
+            out = years.series(run_dir, sid, years.split_name(query.get("split")), self.settings["digest"]["age_groups"])
         except KeyError:
             raise ApiError(404, f"There is no series called '{sid}'.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        if query.get("seeds") in ("1", "true") or compare:
+            from .panels import seeds as SD
+            try:
+                return SD.follow(out, self.catalog(), run["id"], self.runs_dir, self.settings,
+                                 query.get("seeds") in ("1", "true"), compare)
+            except KeyError:
+                raise ApiError(404, f"There is no world called '{compare}'.") from None
+        return out
+
+    def seeds_table(self, query: dict) -> dict:
+        """B8 (M10): the seeds table of the run's world, compared with another world."""
+        from .panels import seeds as SD
+        run, _, _ = self.current(query.get("run"))
+        if run is None:
+            raise ApiError(409, "There is no run yet.")
+        try:
+            return SD.table(self.catalog(), run["id"], self.settings, query.get("compare") or None)
+        except KeyError:
+            raise ApiError(404, f"There is no world called '{query.get('compare')}'.") from None
+
+    def dist(self, column: str, query: dict) -> dict:
+        """B3 (M10): a logged column's distribution, every year (app/panels/years.py)."""
+        from .panels import years
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        try:
+            return years.dist(run_dir, column, query.get("group") or "all")
+        except KeyError:
+            raise ApiError(404, f"There is no logged column called '{column}'.") from None
+        except ValueError:
+            raise ApiError(400, "The group is all, sex_0 (women) or sex_1 (men).") from None
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
@@ -477,6 +522,10 @@ class App:
             return self.json(self.lens(parts[1:], query))
         if method == "GET" and len(parts) == 2 and parts[0] == "series":
             return self.json(self.series(parts[1], query))
+        if method == "GET" and len(parts) == 2 and parts[0] == "dist":
+            return self.json(self.dist(parts[1], query))
+        if method == "GET" and parts == ["seeds"]:
+            return self.json(self.seeds_table(query))
         if method == "GET" and (parts in (["winners"], ["hypotheses"]) or (parts[:1] == ["genes"] and 2 <= len(parts) <= 3)):
             return self.json(self.genes(parts, query))
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":

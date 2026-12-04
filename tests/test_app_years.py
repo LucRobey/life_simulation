@@ -32,7 +32,7 @@ def get(app, path):
 
 def test_every_series_is_reachable_and_every_place_shows_real_series(app):
     sc = get(app, "/api/scene/years")
-    listed = {it["series"] for g in sc["lists"] for it in g["items"]}
+    listed = {it["series"] for g in sc["lists"] for it in g["items"] if "series" in it}   # M10: + the seeds row
     assert listed == set(P.series_ids(P.meta_columns(app.runs_dir / "a_s1")))
     for o in sc["objects"]:
         for sid in o["sheet"].get("series", []):
