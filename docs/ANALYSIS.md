@@ -93,9 +93,12 @@ not homes (they are facts about one person). The sample is written beside the co
 
 **The people: ancestry, roots and gene threads** (`analysis/ancestry.py`; The people, app
 panels Z1, Z6, Z8; M8). Parents are known for everyone born in the run; the founders are the
-ids below `n0` and have none. Measured in fstable_s42, year 300: a person has about 800 distinct
-ancestors (260 to 1,250) and descends from about 360 of the 1,000 founders (240 to 420), the
-largest founder carrying only about 1.3 % of their genes. A family is not a small tree: the
+ids below `n0`. In the stable start (D-014) about a quarter of the founders are children of other
+founders, born before year 0: their parents are recorded, but every rule below stops at a founder
+(a founder has no parents in the story). Measured in fstable_s42 on the 1,538 people alive in
+year 299 (median, and 5 % to 95 %): a person has about 1,000 distinct ancestors (480 to 1,610) and
+descends from about 360 of the 1,000 founders (210 to 430), the largest founder carrying only
+about 1.3 % of their genes (0.9 % to 3.1 %). A family is not a small tree: the
 ancestry is too wide to draw person by person, and too evenly spread for founders to explain it.
 
 - **Pedigree slots.** The ancestors of person i are placed in slots: slot (g, s) is the

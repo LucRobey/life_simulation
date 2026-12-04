@@ -823,7 +823,7 @@ Rules for every milestone:
 - The people's sample is the lenses' homes (households whose id is a multiple of
   `lenses.sample_every`), the same homes as The years.
 - Family roots: the last `people.roots_thick` = 3 generations one by one; older ancestors
-  (about 800 per person after 300 years) as one bundle per great-great-grandparent (≤ 16),
+  (about 1,000 per person after 300 years) as one bundle per great-great-grandparent (≤ 16),
   thickness ∝ √(people in it). Founder bundles were tried first and dropped: a person
   descends from about 360 founders, the largest at about 1.3 % (ANALYSIS.md); the founder
   shares are said in the sheet instead. The server computes the layout.
