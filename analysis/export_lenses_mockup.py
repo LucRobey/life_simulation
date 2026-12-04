@@ -3,8 +3,9 @@
 Usage: python analysis/export_lenses_mockup.py runs/fstable_s42 [--every 10]
 
 Writes app/static/design/lenses/<run>.json:
-- `people`: {id: [sex, birth year, I, D, A, W, P, C, G]} for everyone of the sampled households
-  (traits as sigmoid values x 100);
+- `people`: {id: [sex, birth year, I, D, A, W, P, C, G, last year]} for everyone of the sampled
+  households (traits as sigmoid values x 100; last year = the last year alive anywhere in the
+  world, -1 if alive at the end), so a followed person's story can end in a death;
 - `years`: one row per year: the sampled households alive that year, each [hh, r, smoke, members],
   r = wealth (money_pc + K_pc) / that year's median, smoke = every member ate enough all year
   (hunger_mean == 0), members = [[id, H x 100, hunger x 1000, edu, living children, wage x 100], ...];
@@ -62,6 +63,9 @@ def main():
     adult, retire = float(sm["adult_age"]), float(sm["retire_age"])
 
     # ---- the sample: whole households, followed for their whole life
+    order = np.argsort(year, kind="stable")
+    last = dict(zip(pid[order].tolist(), year[order].tolist()))       # the last year each person is alive
+    end = int(year.max())
     years_out, people = [], {}
     for y in np.unique(year):
         m = (year == y) & (hh % a.every == 0)
@@ -74,7 +78,8 @@ def main():
             for i in k:
                 if int(pid[i]) not in people:
                     people[int(pid[i])] = [int(t["sex"][i]), int(y - round(float(t["age"][i]))),
-                                           *[round(float(t[g][i]) * 100) for g in TRAITS]]
+                                           *[round(float(t[g][i]) * 100) for g in TRAITS],
+                                           -1 if last[int(pid[i])] == end else int(last[int(pid[i])])]
         years_out.append({"year": int(y), "households": rows})
 
     # ---- the lenses, over everyone
