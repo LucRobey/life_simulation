@@ -92,7 +92,6 @@ def test_every_logged_column_has_a_title():
 
 
 def test_the_report_no_longer_draws_what_the_years_show():
-    import report  # analysis/report.py
-    titles = [t for t, _ in report.SECTIONS]
-    assert not [t for t in titles if t.startswith(("La population au fil", "Bien-être, inégalités"))]
-    assert not hasattr(report, "kpis") and not hasattr(report, "fig_population")
+    """M4 moved the report's time series to The years; M10 retired the report and the sea (APP.md 9.9)."""
+    for gone in ("report.py", "sea.py", "family_tree.py", "pages", "sea"):
+        assert not (ROOT / "analysis" / gone).exists(), gone

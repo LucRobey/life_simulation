@@ -18,11 +18,7 @@ mathematical rules, and are then analyzed.
 $env:PYTHONPATH="src"; python -m lifesim run --years 150 --n0 1000 --seed 42 --out runs/demo
 ```
 
-```powershell
-python analysis/report.py runs/demo
-```
-
-Then open `runs/demo/report/report.html` in a browser. Change any parameter with
+Then look at it in the app (below): `python -m app`. Change any parameter with
 `--set section.name=value`, e.g. `--set economy.Phi=1.6`.
 
 The app: every run grouped into worlds and experiments. In the chapter *A new world* you can
@@ -44,14 +40,10 @@ Then open http://127.0.0.1:8766/.
 If the server stops while runs are being built, they are marked *interrupted* at the next start
 and the queue waits: press "resume" (or `POST /api/jobs/resume`) to build them again.
 
-Life story of one person, and their family tree:
+Life story of one person (the app's chapter *The people* draws a life, its roots and its family):
 
 ```powershell
 python analysis/biography.py runs/demo 1234
-```
-
-```powershell
-python analysis/family_tree.py runs/demo 1234
 ```
 
 Tests:

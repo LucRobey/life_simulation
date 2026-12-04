@@ -11,18 +11,6 @@
       "port": 8766
     },
     {
-      "name": "report",
-      "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8765",
-        "--directory",
-        "runs"
-      ],
-      "port": 8765
-    },
-    {
       "name": "styleguide",
       "runtimeExecutable": "python",
       "runtimeArgs": [

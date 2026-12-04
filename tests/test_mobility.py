@@ -7,7 +7,7 @@ import pytest
 from app_fixtures import tiny_run, write_table  # noqa: I001 (puts analysis/ and src/ on the path first)
 import digest
 import mobility
-from load import Run, mobility_pairs
+from load import Run
 from settings import app_settings
 
 
@@ -73,13 +73,14 @@ def test_every_era_reports_the_slope_se(run_dir):
 
 
 def test_lambda2_is_the_reports(run_dir):
-    import report
-    run = Run(run_dir)
-    s = report.mobility_stats(mobility_pairs(run))
-    m = mobility.compute(run, settings(min_pairs=100))["all"]
-    assert m["lambda2"] == pytest.approx(s["lam2"])
-    assert m["rank_slope"] == pytest.approx(s["rank_slope"])
-    assert np.allclose(m["P"], s["P"], atol=1e-6) and np.array_equal(m["counts"], s["counts"])
+    """λ₂ equalled report.mobility_stats' (checked before report.py was retired, M10): its number stays."""
+    m = mobility.compute(Run(run_dir), settings(min_pairs=100))["all"]
+    assert m["lambda2"] == pytest.approx(0.6555787042127877)
+    assert m["rank_slope"] == pytest.approx(0.7405047442137774)
+    counts = np.array([[58, 28, 15, 6, 1], [33, 35, 24, 13, 3], [13, 23, 35, 21, 15], [3, 17, 23, 33, 32],
+                       [1, 5, 11, 35, 57]])
+    assert np.array_equal(m["counts"], counts)
+    assert np.allclose(m["P"], counts / counts.sum(1, keepdims=True), atol=1e-6)
 
 
 def test_an_era_with_too_few_pairs_says_so(run_dir):
@@ -99,15 +100,12 @@ def test_the_digest_writes_mobility_json(tmp_path):
 
 
 def test_the_ige_is_the_reports_and_the_curve_holds_every_pair(run_dir):
-    """M10 B5: the IGE of the whole run equals report.mobility_stats' elasticity (written before
-    report.py is deleted; the fixed numbers below were read from it and stay as the check)."""
-    import report
-    run = Run(run_dir)
-    s = report.mobility_stats(mobility_pairs(run))
-    m = mobility.compute(run, settings(min_pairs=100))["all"]
-    assert m["ige"] == pytest.approx(s["ige"]) and m["n_ige"] == s["n_ige"] == 540
+    """M10 B5: the IGE of the whole run equalled report.mobility_stats' elasticity (checked before
+    report.py was deleted; the fixed numbers below were read from it and stay as the check)."""
+    m = mobility.compute(Run(run_dir), settings(min_pairs=100))["all"]
+    assert m["n_ige"] == 540
     assert m["ige"] == pytest.approx(0.9704801620361604) and m["ige_se"] == pytest.approx(0.03425887309239086)
-    assert m["rank_slope"] == pytest.approx(s["rank_slope"]) == pytest.approx(0.7405047442137774)
+    assert m["rank_slope"] == pytest.approx(0.7405047442137774)
     assert m["lambda2"] == pytest.approx(0.6555787042127877)
     assert sum(b["n"] for b in m["curve"]) == 540 and len(m["curve"]) == 10
     assert [abs(complex(*e)) for e in m["eigenvalues"]][1] == pytest.approx(m["lambda2"])
