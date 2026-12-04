@@ -103,15 +103,18 @@ def test_chapters_route(server):
     assert [c["id"] for c in d["chapters"]] == IDS
     assert d["chapters"][0]["status"] == "year 9 · 4 alive"
     assert d["chapters"][1]["status"] == "ready"
-    assert d["chapters"][2]["status"] == "built in M9"
+    assert d["chapters"][2]["status"].startswith("1 world · ")         # A new world (M9): its worlds and disk
+    assert d["chapters"][6]["status"] == "built in M13"
     assert get(server + "/api/chapters?run=b_s2")[1]["chapters"][0]["status"] == "no digest yet"
 
 
 def test_scene_route(server):
     status, d = get(server + "/api/scene/cover?run=a_s1&year=3")
     assert status == 200 and d["context"]["year"] == 3 and d["context"]["run"] == "a_s1"
+    status, d = get(server + "/api/scene/bets?run=a_s1")
+    assert status == 200 and d["objects"][0]["kind"] == "site" and d["status"] == "built in M13"
     status, d = get(server + "/api/scene/worlds?run=a_s1")
-    assert status == 200 and d["objects"][0]["kind"] == "site" and d["status"] == "built in M9"
+    assert status == 200 and d["objects"][0]["kind"] == "islet" and d["worlds"][0]["current"]
     status, d = get(server + "/api/scene/rules?run=a_s1")
     assert status == 200 and d["objects"][0]["kind"] == "hut"
     assert get(server + "/api/scene/cover?run=b_s2")[0] == 409        # no digest: say so

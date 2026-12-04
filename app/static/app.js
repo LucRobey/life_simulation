@@ -13,12 +13,13 @@ import * as years from './chapters/years.js';
 import * as workbench from './chapters/workbench.js';
 import * as findings from './chapters/findings.js';
 import * as people from './chapters/people.js';
+import * as worlds from './chapters/worlds.js';
 import * as shapes from './lib/shapes.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
-const MODULES = { cover, rules, years, workbench, findings, people };
+const MODULES = { cover, rules, years, workbench, findings, people, worlds };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
@@ -259,7 +260,12 @@ function chapterShell() {
     open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
     room: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
     sheet: arg => { if (objects[arg]) { openObject(arg); return null; } return sheetFrame(arg); },   // an object's sheet, or an empty one (a class)
-    pin: p => pins.add(own(p)), pinned: p => pins.has(own(p)) };
+    pin: p => pins.add(own(p)), pinned: p => pins.has(own(p)),
+    /* A new world (M9): a scene asked again (the queue moves), the current world, the job indicator */
+    setScene: sc => { scene = sc; objects = Object.fromEntries(sc.objects.map(o => [o.id, o]));
+      const i = document.querySelector(`#signs .sign[data-id="${address().chapter}"] i`); if (i && sc.status) i.textContent = sc.status; },
+    useRun: run => use(run), reload: () => route(),
+    jobs: text => { $('jobs').classList.toggle('hide', !text); $('jobsay').textContent = text || ''; } };
 }
 let roomToken = 0;
 function openRoom(o) {
@@ -345,6 +351,7 @@ let token = 0;
 async function route() {
   const a = address(), ch = chapters.find(c => c.id === a.chapter) || chapters[0], mine = ++token;
   mark(ch.id);
+  if (ch.id !== 'worlds') $('jobs').classList.add('hide');                   // A new world keeps it up to date
   $('room').classList.remove('open'); $('room').replaceChildren(); $('wrap').classList.remove('in');
   let sc;
   $('lenses').classList.add('hide'); $('genes').classList.add('hide');            // The years shows its lens chips
@@ -425,6 +432,7 @@ $('world').onclick = pickWorld;
 
 /* computing a missing summary or digest: the job indicator carries a log meanwhile */
 toy.carrier($('jobpeg'));
+$('jobs').onclick = () => go('worlds');                    // the runs being built live in A new world
 async function compute(run) {
   $('jobs').classList.remove('hide'); $('jobsay').textContent = 'reading the run…';
   try {

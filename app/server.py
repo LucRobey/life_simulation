@@ -123,8 +123,7 @@ class App:
                 from .panels import findings
                 status = findings.run_status(run_dir)
             if c["id"] == "worlds" and c.get("built"):
-                from .panels import worlds
-                status = worlds.status(self.catalog(), self.job_list())
+                status = self.worlds_scene(run_id)["status"]
             out.append({k: c.get(k) for k in ("id", "sign", "title", "question", "todo", "bridge",
                                                "milestone", "built", "bench", "soon")} | {"status": status})
         return {"chapters": out, "run": run["id"] if run else None, "world": world["id"] if world else None}

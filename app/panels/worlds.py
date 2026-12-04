@@ -97,13 +97,6 @@ def trash_summary(runs_dir) -> dict:
     return {"n": len(items), "bytes": sum(folder_bytes(p) for p in items)}
 
 
-def status(cat: dict, jobs) -> str:
-    """The sign's line: '4 worlds · 2 being built · 230 MB'."""
-    n = sum(1 for w in cat["worlds"].values() if w["comparable"] and not w["scratch"])
-    b = sum(1 for j in jobs or [] if isinstance(j, dict) and j.get("state") in BUILDING)
-    return plural(n, "world") + (f" · {n_(b)} being built" if b else "") + f" · {mb(cat['bytes_total'])}"
-
-
 def rates(cat: dict, settings: dict) -> dict:
     """The launch form's estimate (docs/APP.md 6): median seconds and kB per (year x 1000 founders)
     over the summarised runs of the current version that still have their logs; the config's
@@ -375,5 +368,5 @@ def _run_object(r: dict, e: dict, run: dict | None, job: dict | None, runs_dir) 
             "cancellable": state in ("queued", "running") and r["job"] is not None,
             "sheet": {"title": f"Seed {seed}", "claim": claim, "facts": rows,
                       "note": "A run is one folder: one config, one seed, one history." if run
-                              else "Its folder appears when its years are done."},
+                              else None if state == "failed" else "Its folder appears when its years are done."},
             "opens": {"depth": "sheet"}}

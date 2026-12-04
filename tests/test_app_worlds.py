@@ -119,7 +119,7 @@ def test_app_scene_reads_the_queue_and_needs_no_run(tmp_path, runs):
     sc = app.worlds_scene("no-such-run")                               # a stale run in the browser: the default
     assert any(w["pending"] for w in sc["worlds"])
     assert sc["context"]["run"] == app.default_run(app.catalog())
-    assert "being built" in app.chapters()["chapters"][2]["status"] or not app.chapters()["chapters"][2].get("built")
+    assert app.chapters()["chapters"][2]["status"].startswith("4 worlds · 3 being built · ")   # the sign of A new world
 
 
 def test_trash_is_counted(runs):
