@@ -25,16 +25,14 @@ const EDU = ['no school', 'basic school', 'advanced school'];
 const far = (p, list, d) => list.every(q => Math.hypot(p.x - q.x, (p.y - q.y) * 1.4) > d);
 const sun = (i, N) => { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / N); return [d * Math.cos(a), d * Math.sin(a)]; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const WOMAN = 0;                                         // sex 0 = woman (src/lifesim/state.py); toy.peg wants 1 for a woman
+export const pegSex = sex => (sex === WOMAN ? 1 : 0);
 
-export function make(scene, shell = {}) {
-  const obj = id => scene.objects.find(o => o.id === id);
-  const rows = scene.timeline, byYear = new Map(rows.map((r, i) => [r.year, i]));
-  const people = scene.people, chips = scene.lenses || [];
-  let lens = scene.lens, yi = rows.length - 1, row = rows[yi];
-  const blocks = new Map([[lens.id + ':' + lens.gene, lens]]);
-
-  /* the village's spots: a sunflower spiral around the places, the first ones in the middle */
-  const most = Math.max(6, ...lens.id === 'village' ? lens.used.map(u => u[0]) : [80]);
+/* The village's layout, shared with The people (same homes on the same spots, M8). */
+export const VILLAGE = { CX, CY, IR, HOUSE_K, TREE_K, HOME_K, PLACES };
+/* the homes' spots: a sunflower spiral around the places, the first ones in the middle; `most` = the
+   largest slot count of the run (lens.used), so the same run always gets the same spots */
+export function villageSpots(most) {
   const spots = [], avoid = Object.values(PLACES), N0 = Math.max(most, 60);
   let spotI = 0;
   const spotsFor = n => { for (; spots.length < n && spotI < N0 * 12; spotI++) {
@@ -43,11 +41,27 @@ export function make(scene, shell = {}) {
     if (far(p, [...avoid, ...spots], 13)) spots.push({ x: p.x + (hash('h' + i) - 0.5) * 2, y: p.y + (hash(i + 'h') - 0.5) * 1.5 });
   } };
   spotsFor(most);
-  const treeSpots = [];
+  return { spots, spotsFor };
+}
+export function villageTrees() {
+  const treeSpots = [], avoid = Object.values(PLACES);
   for (let i = 0; treeSpots.length < 24 && i < 160; i++) {
     const a = hash('tree' + i) * 6.283, p = { x: CX + 106 * Math.cos(a), y: CY - 2 + 53 * Math.sin(a) };
     if (far(p, [...avoid, ...treeSpots], 12)) treeSpots.push({ ...p, ph: hash('ph' + i) * 6 });
   }
+  return treeSpots;
+}
+
+export function make(scene, shell = {}) {
+  const obj = id => scene.objects.find(o => o.id === id);
+  const rows = scene.timeline, byYear = new Map(rows.map((r, i) => [r.year, i]));
+  const people = scene.people, chips = scene.lenses || [];
+  let lens = scene.lens, yi = rows.length - 1, row = rows[yi];
+  const blocks = new Map([[lens.id + ':' + lens.gene, lens]]);
+
+  const most = Math.max(6, ...lens.id === 'village' ? lens.used.map(u => u[0]) : [80]);
+  const { spots, spotsFor } = villageSpots(most);
+  const treeSpots = villageTrees();
 
   const view = { selected: null, sheetOpen: 0, hits: [], timeline: rows };
   const tf = { k: 1, x: 0, y: 0 };                      // the world shrinks left while a sheet is open
@@ -148,10 +162,10 @@ export function make(scene, shell = {}) {
     const p = people[id], age = row.year - p[1], H = m[1] / 100, ph = (id * 0.618) % 1 * 6.28;
     const happy = m[2] === 0 && H >= 0.75 && !s.reduced;
     const lift = happy && Math.sin(s.t * 0.9 + ph) > 0.8 ? toy.hop(s.t, ph, 1.2) * k : 0;
-    toy.peg(c, x, y, { color: toy.happyColor(H), sex: p[0], child: age < 16, old: age >= 60, k,
+    toy.peg(c, x, y, { color: toy.happyColor(H), sex: pegSex(p[0]), child: age < 16, old: age >= 60, k,
       slump: m[2] / 100, need: m[3], t: s.t + ph, lift });
   }
-  const who = id => { const p = people[id], a = row.year - p[1]; return `${a < 16 ? (p[0] ? 'girl' : 'boy') : p[0] ? 'woman' : 'man'}, ${a}`; };
+  const who = id => { const p = people[id], a = row.year - p[1]; return `${a < 16 ? (p[0] === WOMAN ? 'girl' : 'boy') : p[0] === WOMAN ? 'woman' : 'man'}, ${a}`; };
   const fed = m => m[7] > 0 ? ` · hunger ${(m[7] / 1000).toFixed(2)}` : '';
   function homeTip(h) {
     const ms = h[3].map(m => `${who(m[0])}: H ${(m[1] / 100).toFixed(2)}${fed(m)}`).join('<br>');
@@ -314,7 +328,9 @@ export function make(scene, shell = {}) {
     if (more) storyBox.append(el('p', 'note', 'Press Play to see what comes next.'));
     storyBox.append(el('p', 'note', `${story.note} The dotted trail is their path; a grave ends it.`));
     const stop = el('button', 'pill', 'Stop following'); stop.onclick = () => shell.closeSheet && shell.closeSheet();
-    storyBox.append(stop);
+    const life = el('button', 'pill', 'Open their life →'), id = pinned.id;                 // Z4 in The people (M8)
+    life.onclick = () => shell.go && shell.go('people', { open: 'person:' + id, year: String(row.year) });
+    storyBox.append(life, ' ', stop);
   }
   function pick(id) {
     const sh = shell.sheet && shell.sheet('topic-family');

@@ -54,11 +54,13 @@ chapters:
     sign: Chapter 4
     title: The people
     question: What happened to this family, this life?
-    todo: The people alive in the chosen year will stand here; picking one up will show their life and their roots.
+    todo: Each peg is a real person of the followed households in the chosen year. Light a family with a Show me chip, find anyone with the search box, click someone to pick them up and read their life, take a second one to compare two fates, or lift the island to see the roots.
     bridge: One life is a story. Is it a pattern?
     milestone: M8
-    built: false
+    built: true
     soon: a sample of the people alive that year, their lives, and the family roots under the lifted island.
+    objects:
+      - {kind: board, opens: {depth: sheet}}
 
   - id: findings
     sign: Chapter 5

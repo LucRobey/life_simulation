@@ -12,12 +12,13 @@ import * as rules from './chapters/rules.js';
 import * as years from './chapters/years.js';
 import * as workbench from './chapters/workbench.js';
 import * as findings from './chapters/findings.js';
+import * as people from './chapters/people.js';
 import * as shapes from './lib/shapes.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
-const MODULES = { cover, rules, years, workbench, findings };
+const MODULES = { cover, rules, years, workbench, findings, people };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
@@ -247,15 +248,17 @@ const VERDICT_CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not te
 function chapterShell() {
   const ctx = scene.context || {}, room = $('room');
   const own = p => ({ ...p, split: false, run: ctx.run, world: ctx.world, seed: ctx.seed });
-  return { api, run: ctx.run, year: ctx.year, back: closeRoom,
-    sheet: cls => sheetFrame(cls), closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
+  return { api, run: ctx.run, year: ctx.year, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
+    closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
+    roomEl: () => room, walkIn: (at, keep) => walkIn(at, keep), stage: () => st, wrap: $('wrap'),
+    setYear: y => setYear(y), address: (open) => write({ ...address(), open: open || '' }),
     legend: text => { $('legend').textContent = text ? 'How to read the island: ' + text : ''; },
     refreshBar: () => { if (curYear != null) setYear(curYear); },
     question: q => { const ch = chapters.find(c => c.id === address().chapter); $('capq2').textContent = q || (ch ? ch.question : ''); },
     setLens: (lens, gene) => write({ ...address(), lens: lens === 'village' ? '' : lens, gene: lens === 'genes' ? gene : '' }),
     open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
     room: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
-    sheet: id => { if (objects[id]) openObject(id); },
+    sheet: arg => { if (objects[arg]) { openObject(arg); return null; } return sheetFrame(arg); },   // an object's sheet, or an empty one (a class)
     pin: p => pins.add(own(p)), pinned: p => pins.has(own(p)) };
 }
 let roomToken = 0;
@@ -276,6 +279,14 @@ function openRoom(o) {
   closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in');
   write({ ...address(), open: 'room:' + o.id });
 }
+/* a room a chapter fills itself (The people: the family river, two fates): open it, zoomed from `at` */
+function walkIn(at, keep) {
+  const room = $('room'); ++roomToken; room.replaceChildren(); room.className = 'inside room';
+  room.style.setProperty('--zx', at ? at.x * 100 + '%' : '50%'); room.style.setProperty('--zy', at ? at.y * 100 + '%' : '50%');
+  closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in'); room.scrollTop = 0;
+  if (keep) write({ ...address(), open: keep });
+  return room;
+}
 function closeRoom() { $('room').classList.remove('open'); $('wrap').classList.remove('in'); write({ ...address(), open: '' }); }
 
 /* ---------------- the time bar (The years): one shared year, Play only when pressed ---------------- */
@@ -286,6 +297,7 @@ function stopPlay() { playing = false; $('tplay').textContent = '▶ Play'; }
 function showBar() {
   const on = !!(view && view.timeline);
   $('timebar').classList.toggle('hide', !on); stopPlay();
+  $('timebar').classList.toggle('slim', !!(view && view.slim));               // The people: a slim strip with its chips
   if (!on) return;
   const ys = view.timeline.map(r => r.year);
   trange.min = ys[0]; trange.max = ys[ys.length - 1];
@@ -336,6 +348,7 @@ async function route() {
   $('room').classList.remove('open'); $('room').replaceChildren(); $('wrap').classList.remove('in');
   let sc;
   $('lenses').classList.add('hide'); $('genes').classList.add('hide');            // The years shows its lens chips
+  $('tbar').classList.add('hide'); $('tbar').replaceChildren();                   // The people shows its casting chips
   const lensq = ch.id === 'years' && a.lens ? `&lens=${encodeURIComponent(a.lens)}&gene=${encodeURIComponent(a.gene)}` : '';
   try { sc = await api(`scene/${ch.id}?run=${encodeURIComponent(a.run)}&year=${encodeURIComponent(a.year)}${lensq}`); }
   catch (e) {
@@ -361,6 +374,7 @@ async function route() {
   else if (a.open.startsWith('room:') && objects[a.open.slice(5)]) openRoom(objects[a.open.slice(5)]);
   else if (a.open === 'worlds') pickWorld();
   else if (a.open.startsWith('series:') && view.timeline) openSeries(a.open.slice(7));
+  else if (view.openAddress && view.openAddress(a.open)) { /* the chapter opened it (The people: person:, river:, fates:) */ }
   else if (objects[a.open]) openObject(a.open);
 }
 addEventListener('hashchange', route);
@@ -422,16 +436,26 @@ async function compute(run) {
   await refreshSigns(run); route();
 }
 
-/* ---------------- search: chapters and runs (rules, people and places come later) ---------------- */
+/* ---------------- search: chapters, runs and people (Z9: by name or id, M8) ---------------- */
+let findToken = 0;
 $('find').oninput = async e => {
-  const q = e.target.value.trim().toLowerCase(), box = $('results');
+  const q = e.target.value.trim().toLowerCase(), box = $('results'), mine = ++findToken;
   if (!catalog) catalog = await api('catalog');
-  const hits = [];
+  const hits = [], run = (scene && scene.context && scene.context.run) || address().run || defaultRun;
   if (q) {
     for (const c of chapters) if ((c.title + ' ' + c.question).toLowerCase().includes(q)) hits.push([c.title, c.sign.toLowerCase(), () => go(c.id)]);
     for (const [id, r] of Object.entries(catalog.runs)) if ((id + ' ' + (r.world || '')).toLowerCase().includes(q)) hits.push([id, 'a run', () => use(id)]);
+    if (run && (q.length >= 2 || /^#?\d+$/.test(q))) {
+      try {
+        const d = await api(`runs/${encodeURIComponent(run)}/search?q=${encodeURIComponent(q)}`);
+        if (mine !== findToken) return;
+        for (const p of d.results) hits.push([p.name, `a person · ${p.born ?? '?'}–${p.died ?? ''} · #${p.id}${p.sample ? ' · on the island' : ''}`,
+          () => go('people', { open: 'person:' + p.id })]);
+      } catch { /* a run without logs: no people to find */ }
+    }
   }
-  box.replaceChildren(...hits.slice(0, 8).map(([t, k, f]) => { const b = el('button', 'row'); b.append(el('span', null, t), el('small', null, k));
+  if (mine !== findToken) return;
+  box.replaceChildren(...hits.slice(0, 12).map(([t, k, f]) => { const b = el('button', 'row'); b.append(el('span', null, t), el('small', null, k));
     b.onclick = () => { f(); e.target.value = ''; box.classList.add('hide'); }; return b; }));
   box.classList.toggle('hide', !hits.length);
 };
