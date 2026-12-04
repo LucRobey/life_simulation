@@ -149,11 +149,17 @@ term means and why that shape.
 **B3: distributions moving (`digest/yearly_hist.parquet`).**
 For each logged column c of `yearly.parquet` and each group G (everyone, women, men):
 - **Edges, one set per column for the whole run**, so that strips of different years can be
-  compared: lo = the run's q(0.005) of c, hi = q(0.995) (`digest.hist_range`). If c is
-  positive and hi / lo > `digest.hist_log_ratio` (20), the B = `digest.hist_bins` (24) bins
-  are equal in ln c (money, λ, possessions: money_pc runs from 0 to 36 at its 99th
-  percentile around a median of 0.8); otherwise equal in c. A column with at most B distinct
-  integer values (sex, edu, school, n_children, n_hh) gets one bin per value.
+  compared: lo = the run's q(0.005) of c, hi = q(0.995) (`digest.hist_range`), both taken
+  over the values that are not exactly 0 (zero has its own cell, below). If c is positive,
+  hi / lo > `digest.hist_log_ratio` (20) **and its median would fall in the first of B equal
+  bins** (q50 < lo + (hi − lo)/B), the B = `digest.hist_bins` (24) bins are equal in ln c
+  (money, λ, hunger: money_pc runs from 0 to 36 at its 99th percentile around a median of 0.8);
+  otherwise equal in c. Why the median test (m10-data, 2026-12-04): hi / lo alone also sent age
+  (lo 0.3, hi 88), effort, care and ambition to a log axis, where the pyramid and the shares
+  would be bent; the reason for a log axis is that equal bins would crush half the people into
+  the first bin, and that is what the test says. On fstable_s42 it picks money_pc, money_hh,
+  λ and hunger; possessions (median at 23 % of the range) stay linear. A column with at most
+  B distinct integer values (sex, edu, school, n_children, n_hh) gets one bin per value.
 - **Counts:** n_{t,b} = number of people of G alive in year t with c in bin b; plus
   `zero` (c exactly 0), `below` (< lo, not zero) and `above` (> hi). Zero is kept apart because
   it is a different state, not a small value: 41 % of person-years have wage 0 and effort 0
