@@ -52,6 +52,26 @@ def test_every_row_sums_to_one_and_eras_split_the_pairs(run_dir):
         assert 0 < block["rank_slope"] < 1                      # the child's rank follows the parents'
 
 
+def test_the_rank_slope_has_its_ols_standard_error():
+    """y = 0.4 x + noise of sd 0.1 over n points: se = 0.1 / sqrt(Σ(x − x̄)²), and b, se match a direct fit."""
+    rng = np.random.default_rng(5)
+    x = rng.random(4000)
+    y = 0.4 * x + rng.normal(0, 0.1, x.size)
+    b, se = mobility.rank_slope(x, y)
+    assert b == pytest.approx(0.4, abs=4 * se)
+    assert se == pytest.approx(0.1 / np.sqrt(((x - x.mean()) ** 2).sum()), rel=0.05)
+    _, cov = np.polyfit(x, y, 1, cov="unscaled")
+    resid = y - np.polyval(np.polyfit(x, y, 1), x)
+    assert se == pytest.approx(np.sqrt(cov[0, 0] * resid @ resid / (x.size - 2)))
+    assert mobility.rank_slope(np.ones(9), y[:9]) == (None, None)
+
+
+def test_every_era_reports_the_slope_se(run_dir):
+    m = mobility.compute(run_dir, settings(min_pairs=100))
+    for block in [m["all"], *m["eras"]]:
+        assert 0 < block["rank_slope_se"] < block["rank_slope"]
+
+
 def test_lambda2_is_the_reports(run_dir):
     import report
     run = Run(run_dir)

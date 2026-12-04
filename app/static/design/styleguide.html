@@ -236,7 +236,7 @@
           <canvas class="board" id="fdfunnel"></canvas>
           <dl><dt>Effect against drift</dt><dd>Z = +5.2 over 9 generations; the mean moved 2.2× the drift band.</dd>
             <dt>Why this flag</dt><dd>|Z| is at least 3, the flag for selection.</dd></dl></div>
-        <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict wait">not testable yet</span></p>
+        <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict wait">undecided</span> <span class="verdict wait">not testable yet</span></p>
         <p class="note">shapes.funnelBoard(canvas, data, {at}): the mean of each generation in its drift funnel (±2σ, grey); the peg stands at the shared year's generation.</p>
         <p class="note"><code>.evidence</code> holds a finding's verdict, its board and two plain lines (a <code>dl</code>). <code>.verdict.wait</code>: not testable yet. Invented numbers.</p></div>
       <div class="card"><div class="section-title">z-scores and joint gradients</div>
@@ -244,6 +244,15 @@
         <p class="note">shapes.zBars(canvas, data, {at}): grey below |z| = 2, dashes at ±3 (the flag).</p>
         <canvas class="board tall" id="fdheat"></canvas>
         <p class="note">shapes.heatTable(canvas, data, {valueName, strengthName}): warm for positive, cool for negative, pale while |t| &lt; 2. Invented gradients.</p></div>
+    </div>
+    <div class="section-title">The hypothesis board (P6): one row per prediction</div>
+    <div class="card">
+      <button class="hyp"><b>4</b><span>Dynasties appear: the wealth correlation within couples rises and mobility falls.</span><span><span class="verdict wait">undecided</span></span><span class="z">z = −0.5</span></button>
+      <button class="hyp on"><b>6b</b><span>Couples are worth more than singles.</span><span><span class="verdict no">refuted</span></span><span class="z">z = −7.2</span></button>
+      <div class="evidence"><span class="verdict no">refuted</span><dl><dt>Effect</dt><dd>Paired difference −0.016 (se 0.002).</dd></dl></div>
+      <button class="hyp"><b>4</b><span>β_wealth and β_wage stay weak.</span><span><span class="verdict ok">within drift</span></span><span class="z">z = −2.5</span></button>
+      <button class="hyp"><b>3</b><span>Scarcity trap: hungry teenagers choose work over school.<small>Waits for a test of the school choices of hungry teenagers.</small></span><span><span class="verdict wait">not testable yet</span></span><span class="z">–</span></button>
+      <p class="note"><code>button.hyp</code>: number, the prediction (a <code>small</code> says what an untestable one waits for), its verdict, its z; <code>.on</code> while its evidence card is open below it (<code>.hyp + .evidence</code>). A verdict always carries the flag's mark before its word: a tick, a cross, a dot. <em>Undecided</em> (|z| below the flag) has the grey dot of <em>not testable yet</em> and its own word; <em>within drift</em> is a supported "no effect" prediction. Invented numbers.</p>
     </div>
     <div class="section-title">Three boards side by side, a breeding bench</div>
     <div class="trio" id="fdtrio">

@@ -117,7 +117,7 @@ function openObject(id) {
   if (room && row.childNodes.length) sh.append(row);                 // a room is the main way on: show it first
   if (d.list) for (const it of d.list) {                              // a row opens an object's sheet, or walks into a room
     const r = el('button', 'row'), sp = el('span', null, it.label);
-    sp.append(el('br'), it.verdict ? el('span', 'verdict ' + (VERDICT_CLS[it.verdict] || 'wait'), it.verdict) : el('small', null, it.value)); r.append(sp);
+    sp.append(el('br'), it.verdict ? el('span', 'verdict ' + (VERDICT_CLS[it.verdict] || 'wait'), it.word || it.verdict) : el('small', null, it.value)); r.append(sp);
     r.onclick = () => it.room && objects[it.open] ? openRoom(objects[it.open]) : openObject(it.open); sh.append(r);
   }
   if (d.note) sh.append(el('p', 'note', d.note));
@@ -238,7 +238,7 @@ function table(tb) {
   for (const r of tb.rows) { const tr = el('tr'); r.forEach((v, i) => tr.append(el('td', i ? 'n' : null, v))); t.append(tr); }
   return t;
 }
-const VERDICT_CLS = { supported: 'ok', refuted: 'no', 'not testable yet': 'wait' };
+const VERDICT_CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not testable yet': 'wait' };
 /* what a chapter module may ask of the shell (its rooms and its sheet parts) */
 function chapterShell() {
   const ctx = scene.context || {}, room = $('room');
@@ -246,6 +246,7 @@ function chapterShell() {
   return { api, run: ctx.run, year: ctx.year, back: closeRoom,
     open: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
     room: id => { if (objects[id]) { openRoom(objects[id]); room.scrollTop = 0; } },
+    sheet: id => { if (objects[id]) openObject(id); },
     pin: p => pins.add(own(p)), pinned: p => pins.has(own(p)) };
 }
 let roomToken = 0;

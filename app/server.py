@@ -15,6 +15,7 @@ Routes (milestone M0):
   GET  /api/genes/fate/<gene>?run=&year=  P1: a gene's mean in its drift funnel, z, Price split (M5)
   GET  /api/genes/gradients?run=     P1: joint selection gradients, generation x gene
   GET  /api/winners?run=             P3: winners by criterion (MODEL.md C5.5)
+  GET  /api/hypotheses?run=          P6: the hypothesis board, every prediction and its verdict (MODEL.md C5.6, M7)
   GET  /api/genes/breed?run=&mother=<id|random>&father=<id|random>&year=&n=&draw=   Z2: breeding bench
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
@@ -188,7 +189,7 @@ class App:
             raise ApiError(409, str(e)) from None
 
     def genes(self, parts: list[str], query: dict) -> dict:
-        """The findings' panels (M5): fate/<gene>, gradients, breed; winners is parts == ['winners']."""
+        """The findings' panels (M5, M7): fate/<gene>, gradients, breed; ['winners'] (P3); ['hypotheses'] (P6)."""
         from .panels import findings
         run, _, run_dir = self.current(query.get("run"))
         if run is None or not scenes.has_digest(run_dir):
@@ -197,6 +198,8 @@ class App:
             findings.need_v4(run_dir, run["id"])
             if parts == ["winners"]:
                 return findings.winners(run_dir, self.settings)
+            if parts == ["hypotheses"]:
+                return findings.hypothesis_board(run_dir, self.settings)
             if parts[:2] == ["genes", "fate"] and len(parts) == 3:
                 return findings.fate(run_dir, parts[2], self.settings, query.get("year"))
             if parts == ["genes", "gradients"]:
@@ -234,7 +237,7 @@ class App:
             return self.json(self.scene(parts[1], query.get("run"), query.get("year")))
         if method == "GET" and len(parts) == 2 and parts[0] == "series":
             return self.json(self.series(parts[1], query))
-        if method == "GET" and (parts == ["winners"] or (parts[:1] == ["genes"] and 2 <= len(parts) <= 3)):
+        if method == "GET" and (parts in (["winners"], ["hypotheses"]) or (parts[:1] == ["genes"] and 2 <= len(parts) <= 3)):
             return self.json(self.genes(parts, query))
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":
             return self.json(self.rule(parts[1], parts[2] if len(parts) == 3 else None, query))

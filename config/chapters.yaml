@@ -64,7 +64,7 @@ chapters:
     sign: Chapter 5
     title: The findings
     question: What emerged, and is it real?
-    todo: A flag stands where each finding lives; green holds, red is refuted, grey cannot be tested yet. Click a flag for its evidence; the notice board lists every finding and opens the rooms.
+    todo: A flag stands where each supported (green) or refuted (red) finding lives; click it for its evidence. The notice board lists every finding and opens the rooms, the hypothesis board first.
     bridge: Some findings hold. What would a different rule do? Bet before you look.
     milestone: M5
     built: true

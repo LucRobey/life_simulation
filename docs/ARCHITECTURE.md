@@ -127,7 +127,7 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   A number the run did not log is NaN. `digest.version(run)` returns the version written.
 - `mobility.json` (from digest v4, M6; written by `analysis/mobility.py`): the parent → child
   wealth-fifth matrix `P` (rows sum to 1) with `counts`, `lambda2`, `memory` (−1/ln λ₂, null when
-  λ₂ ≥ 1), `rank_slope`, `n_pairs`, for the whole run (`all`) and per era of `mobility.era_years` of the
+  λ₂ ≥ 1), `rank_slope` and its OLS `rank_slope_se` (M7), `n_pairs`, for the whole run (`all`) and per era of `mobility.era_years` of the
   children's birth years (`eras`: `from`, `to`); an era with fewer than `mobility.min_pairs` pairs has
   `too_few: true` and a `say` sentence instead of numbers (docs/ANALYSIS.md "Mobility per era").
 - Digest v4 (M5, written by `analysis/selection.py`, MODEL.md C1.1 and C5.5; columns in its doc):
@@ -140,4 +140,8 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   - `winners.parquet`: winners by criterion (trait shifts in SDs, overlaps, Spearman ρ);
   - `insights.json`: `{detectors, cards}`, one card per finding, written by the detectors of
     `analysis/detectors/` (card format in `detectors/cards.py`, docs/APP.md §8.5).
+- Digest v5 (M7, written by `analysis/hypotheses.py`, MODEL.md C5.6): `hypotheses.parquet`, one
+  row per prediction's test or part: e, se, z, n, verdict (supported, refuted, undecided, not
+  testable yet), the word shown, its numbers in words, what an untestable one waits for; the
+  detector `detectors/hypotheses.py` turns each test into one card (lens P6).
 - `meta.json`: digest_version, groups, columns, quantiles.

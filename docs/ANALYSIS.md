@@ -43,7 +43,8 @@ within the era's pairs, and
   P_qr = n_qr / Σ_r n_qr   (a row with no pair is spread evenly, 0.2),
 so every row sums to 1. λ₂ = the second-largest eigenvalue modulus of P; the memory is
 −1 / ln λ₂ generations (infinite when λ₂ ≥ 1, zero when λ₂ = 0); the **rank slope** is the OLS
-slope of the child's rank on the parents' rank (0 = no memory, 1 = rank fully inherited).
+slope of the child's rank on the parents' rank (0 = no memory, 1 = rank fully inherited), with its
+OLS standard error se² = s² / Σ(x − x̄)², s² = RSS / (n − 2) (used by the test of MODEL.md C5.6, C5.4 b).
 An era with fewer than `min_pairs` = 200 pairs is reported as "too few families" without
 numbers (25 random pairs per row are not enough to tell λ₂ = 0.3 from 0.5). The whole run is
 also given as one era.

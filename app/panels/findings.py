@@ -7,6 +7,8 @@ The page never computes a number: every board below is sent whole.
 """
 from __future__ import annotations
 
+import re
+
 import numpy as np
 
 from .. import notions as N
@@ -30,7 +32,24 @@ WHY_HERE = {"bakery": "the bakery holds the price of food; no gene lives here",
             "square": "the square is where people meet: warmth, patience and the tastes of the love market",
             "graveyard": "the graveyard is where lives are counted whole: descendants, wealth and happiness",
             "board": "the genes not flagged have no place of their own: they stay on the notice board"}
-ROOMS = [("fate", "Gene fate", "P1", "Every gene, generation by generation: its mean against the drift funnel, its "
+# A prediction that is not about one gene lives at the place of its topic (M7).
+PLACE_OF_TOPIC = {"money": "manor", "body": "bakery", "mind": "square", "family": "nursery", "learning": "market",
+                  "genes": "board"}
+WHY_TOPIC = {"money": "the richest house holds wealth: dynasties, what money buys and what it does to happiness",
+             "body": "the bakery holds food and its price",
+             "mind": "the square holds happiness and where people meet",
+             "family": "the nursery holds couples, children and who cares for them",
+             "learning": "the market holds work: effort, skill and wages",
+             "genes": "the notice board holds what has no place of its own"}
+FLAG_VERDICTS = ("supported", "refuted")          # only these get a flag (LAYOUT.md 4.5); the rest live in the list
+VERDICT_ORDER = ("supported", "refuted", "undecided", "not testable yet")
+TOPICS = ("money", "body", "mind", "family", "learning", "genes")
+BOARD_SOURCES = [("MODEL C5", "MODEL.md C5: evolution of character, love and children"),
+                 ("A11 love", "MODEL.md A11: the love market"),
+                 ("ANALYSIS", "ANALYSIS.md: the first hypotheses")]
+ROOMS = [("hypotheses", "The hypothesis board", "P6", "Every prediction written before the runs, one row each, with "
+          "its verdict and its z: supported, refuted, undecided or not testable yet."),
+         ("fate", "Gene fate", "P1", "Every gene, generation by generation: its mean against the drift funnel, its "
           "z-scores, the Price split and the joint gradients."),
          ("winners", "Winners by criterion", "P3", "The people with the most descendants, the richest and the happiest: "
           "their character and how often they are the same people."),
@@ -72,16 +91,48 @@ def need_v4(run_dir, run_id: str) -> None:
 
 # ---------------------------------------------------------------- the findings and where they live
 def place_of(c: dict) -> str:
+    """The place of a finding: a gene's place, the winners' graveyard, or (a prediction not about one
+    gene) the place of its topic."""
+    data = c.get("data") or {}
     if c["id"] == "gene_selection:drift":
         return DRIFT_PLACE
     if c["detector"] in PLACE_OF_DETECTOR:
         return PLACE_OF_DETECTOR[c["detector"]]
-    return PLACE_OF_GENE.get((c.get("data") or {}).get("gene"), DRIFT_PLACE)
+    if data.get("gene") in PLACE_OF_GENE:
+        return PLACE_OF_GENE[data["gene"]]
+    return PLACE_OF_TOPIC.get(data.get("topic"), DRIFT_PLACE)
+
+
+def topic_of(c: dict) -> str:
+    """The topic of a finding (its chip and its sheet's edge): a prediction's own, genes otherwise."""
+    return (c.get("data") or {}).get("topic") or ("family" if c["detector"] == "winners" else "genes")
+
+
+def word_of(c: dict) -> str:
+    """The word the list writes: the verdict, or "within drift" for a supported "no effect" finding."""
+    if c["id"] == "gene_selection:drift" and c["verdict"] == "supported":
+        return "within drift"
+    return (c.get("data") or {}).get("word") or c["verdict"]
+
+
+def subject_of(c: dict) -> str:
+    data = c.get("data") or {}
+    if c["detector"] == "hypotheses":
+        return f"Prediction {data['number']} of {dict(BOARD_SOURCES)[data['source']].split(':')[0]}"
+    if data.get("gene"):
+        return cap(gene_name(data["gene"]))
+    return "Winners by criterion" if c["detector"] == "winners" else "The genes within drift"
 
 
 def board_of(c: dict) -> dict:
-    """What the evidence card draws: a gene's fate, the winners, or the z of the drifting genes."""
+    """What the evidence card draws: a gene's fate, the winners, the z of the drifting genes, or the z
+    of a prediction's parts (none when it cannot be tested)."""
     data = c.get("data") or {}
+    if c["detector"] == "hypotheses":
+        parts = [p for p in data.get("parts", []) if p.get("z") is not None]
+        return {"kind": "hypothesis", "topic": data.get("topic"), "labels": [p["label"] for p in parts],
+                "names": [f"{p['label']}: {p['word']}" for p in parts], "z": [p["z"] for p in parts],
+                "waits": data.get("waits") or ""}
     if c["detector"] == "winners":
         return {"kind": "winners"}
     if c["id"] == "gene_selection:drift":
@@ -92,10 +143,10 @@ def board_of(c: dict) -> dict:
 
 
 def status(cards: list[dict]) -> str:
-    """The sign's line: '8 supported · 9 within drift'."""
+    """The sign's line: '8 supported · 2 refuted · 9 within drift'."""
     if not cards:
         return "no finding yet"
-    count = {v: 0 for v in ("supported", "refuted", "not testable yet")}
+    count = {v: 0 for v in VERDICT_ORDER}
     drift = 0
     for c in cards:
         if c["id"] == "gene_selection:drift" and c["verdict"] == "supported":
@@ -112,66 +163,126 @@ def run_status(run_dir) -> str:
     return status(_digest().read_insights(run_dir)) if _digest().version(run_dir) >= 4 else "digest too old"
 
 
+def item(c: dict) -> dict:
+    """A finding in a list: its title, verdict, word and topic; it opens the finding's sheet."""
+    return {"label": c["title"], "value": word_of(c), "open": c["id"], "verdict": c["verdict"], "word": word_of(c),
+            "topic": topic_of(c)}
+
+
+def chips(cards: list[dict]) -> dict:
+    """The chips of the findings list (P5): one per verdict and one per topic present, with counts."""
+    by_v = {v: sum(c["verdict"] == v for c in cards) for v in VERDICT_ORDER}
+    by_t = {t: sum(topic_of(c) == t for c in cards) for t in TOPICS}
+    return {"verdicts": [{"id": v, "label": v, "n": k} for v, k in by_v.items() if k],
+            "topics": [{"id": t, "label": t, "n": k} for t, k in by_t.items() if k]}
+
+
 def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
-    """The findings (LAYOUT.md 4.5): the village of the shared year, a flag per finding, the places
-    (each lists its findings), the notice board (every finding and the three rooms) and the rooms."""
+    """The findings (LAYOUT.md 4.5): the village of the shared year, a flag per supported or refuted
+    finding at its place, the places (each lists its flags), the notice board (every finding with chips
+    by verdict and topic, P5, and the rooms) and the rooms (P6 hypothesis board, P1, P3, Z2)."""
     from ..scenes import digest_years
     need_v4(run_dir, run["id"])
     cards = _digest().read_insights(run_dir)
     y = pick_year(digest_years(run_dir), year)
     v = village(run_dir, y, settings)
+    flag = float(settings["digest"]["z_flag"])
     objects, at = [], {p: [] for p in PLACES}
     for c in cards:
         p = place_of(c)
-        at[p].append(c)
-        subject = gene_name(c["data"]["gene"]) if (c.get("data") or {}).get("gene") else (
-            "Winners by criterion" if c["detector"] == "winners" else "The genes within drift")
+        planted = c["verdict"] in FLAG_VERDICTS
+        if planted:
+            at[p].append(c)
+        why_here = WHY_HERE[p] if (c.get("data") or {}).get("gene") or c["detector"] != "hypotheses" else \
+            WHY_TOPIC.get(topic_of(c), WHY_HERE[p])
+        here = (f"Planted at {PLACES[p].lower()}: {why_here}." if planted else
+                f"No flag: only supported and refuted findings get one. It lives in the notice board's list"
+                + (" and on the hypothesis board." if c["detector"] == "hypotheses" else "."))
+        subject = subject_of(c)
         objects.append({
-            "id": c["id"], "kind": "flag", "place": p, "verdict": c["verdict"], "label": cap(subject),
-            "tip": f"{c['verdict']}: {c['title']}",
-            "sheet": {"topic": "genes", "title": cap(subject), "claim": c["title"],
-                      "evidence": {"verdict": c["verdict"], "effect": c["text"], "why": c["why"],
-                                   "here": f"Planted at {PLACES[p].lower()}: {WHY_HERE[p]}.",
-                                   "board": board_of(c) | {"flag": float(settings["digest"]["z_flag"])},
-                                   "lens": c["lens"]},
-                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5)."},
+            "id": c["id"], "kind": "flag" if planted else "finding", "place": p, "verdict": c["verdict"],
+            "word": word_of(c), "topic": topic_of(c), "label": cap(subject), "tip": f"{word_of(c)}: {c['title']}",
+            "sheet": {"topic": topic_of(c), "title": cap(subject), "claim": c["title"],
+                      "evidence": {"verdict": c["verdict"], "word": word_of(c), "effect": c["text"], "why": c["why"],
+                                   "here": here, "board": board_of(c) | {"flag": flag}, "lens": c["lens"]},
+                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5, C5.6)."},
             "opens": {"depth": "sheet"}})
     for p, title in PLACES.items():
         if p == "board":
             continue
         mine = at[p]
         objects.append({"id": p, "kind": p, "label": title,
-                        "tip": plural(len(mine), "finding") + " here" if mine else "No finding lives here yet",
+                        "tip": plural(len(mine), "flag") + " here" if mine else "No flag stands here",
                         "sheet": {"topic": PLACE_TOPIC[p], "title": title,
                                   "claim": (f"{plural(len(mine), 'finding')} planted here: {WHY_HERE[p]}." if mine else
-                                            f"No finding lives here yet; {WHY_HERE[p]}."),
-                                  "list": [{"label": c["title"], "value": c["verdict"], "open": c["id"], "verdict": c["verdict"]}
-                                           for c in mine]},
+                                            f"No flag stands here; {WHY_HERE[p]}."),
+                                  "list": [item(c) for c in mine]},
                         "opens": {"depth": "sheet"}})
     for rid, title, panel, text in ROOMS:
         objects.append({"id": rid, "kind": "room", "label": title, "tip": text, "panel": panel,
                         "sheet": {"topic": "genes", "title": title, "claim": text}, "opens": {"depth": "room"}})
-    findings = [{"label": c["title"], "value": c["verdict"], "open": c["id"], "verdict": c["verdict"]} for c in cards]
+    findings = [item(c) for c in cards]
     rooms = [{"label": title, "value": text, "open": rid, "room": True} for rid, title, _, text in ROOMS]
+    n_flags = sum(c["verdict"] in FLAG_VERDICTS for c in cards)
     objects.append({"id": "board", "kind": "board", "label": "The notice board",
-                    "tip": f"Every finding of this run ({len(cards)}) and the three rooms",
+                    "tip": f"Every finding of this run ({len(cards)}) and the {len(ROOMS)} rooms",
                     "sheet": {"topic": "genes", "title": "The notice board",
-                              "claim": f"{plural(len(cards), 'finding')} of this run, the strongest first ({status(cards)}). "
-                                       f"Below, the rooms where they come from.",
-                              "list": findings + rooms},
+                              "claim": f"{plural(len(cards), 'finding')} of this run, the strongest first ({status(cards)}); "
+                                       f"{plural(n_flags, 'flag')} on the island, for the supported and refuted ones.",
+                              "rooms": rooms, "findings": findings, "chips": chips(cards)},
                     "opens": {"depth": "sheet"}})
     mk = marks(v, settings)
     s = settings["scene"]
     legend = (f"The village of year {y}, the shared year: one house per {s['people_per_house']} people, one peg per "
               f"{s['people_per_peg']} people coloured by its fifth's happiness, one grave per {s['deaths_per_grave']} deaths "
-              f"of the last {s['grave_years']} years, trees for mean happiness. One flag per finding, planted where it "
-              f"lives; its colour, the mark on its cloth and its word give the verdict: green with a tick \"supported\", "
-              f"red with a cross \"refuted\", grey with a dot \"not testable yet\". Click a flag for its evidence, a place for "
-              f"what lives there; the notice board lists every finding and opens the rooms.")
+              f"of the last {s['grave_years']} years, trees for mean happiness. A flag stands where each supported or "
+              f"refuted finding lives; its colour, the mark on its cloth and its word give the verdict: green with a tick "
+              f"\"supported\", red with a cross \"refuted\". Undecided findings (grey dot, |z| below {flag:g}) and those not "
+              f"testable yet (grey dot) have no flag: the notice board lists every finding and opens the rooms, the "
+              f"hypothesis board first.")
     return {"context": context(run, world, y), "status": status(cards), "legend": legend, "objects": objects,
             "village": {"year": y, "pop": v["pop"], **mk, "say": f"{n_(v['pop'])} alive in year {y}"},
             "lists": [{"title": "Findings", "topic": "genes", "items": findings},
                       {"title": "Rooms", "topic": "genes", "items": rooms}]}
+
+
+# ---------------------------------------------------------------- P6: the hypothesis board
+C5_5 = ("MODEL C5", "5", "The character with the most descendants is not the happiest.", "family")
+
+
+def hypothesis_board(run_dir, settings: dict) -> dict:
+    """P6 (LAYOUT.md 4.5): every prediction, grouped by where it was written, one row each (number,
+    prediction, verdict and word, z, what an untestable one waits for), in the order written; a row
+    opens its evidence card (the card's id). Read from the hypotheses detector's cards and, for C5.5,
+    the winners' card (MODEL.md C5.5, C5.6)."""
+    if _digest().version(run_dir) < 5:
+        raise LookupError("This run's digest is older than the hypothesis tests (digest v5): compute it again.")
+    cards = _digest().read_insights(run_dir)
+    flag = float(settings["digest"]["z_flag"])
+    rows = {s: [] for s, _ in BOARD_SOURCES}
+    for c in (c for c in cards if c["detector"] == "hypotheses"):
+        d = c["data"]
+        rows[d["source"]].append({"id": c["id"], "test": d["test"], "number": d["number"], "prediction": d["prediction"],
+                                  "verdict": c["verdict"], "word": d["word"], "z": d["z"], "topic": d["topic"],
+                                  "waits": d.get("waits") or ""})
+    w = next((c for c in cards if c["id"] == "winners:c5_5"), None)
+    if w is not None:
+        src, num, pred, topic = C5_5
+        rows[src].append({"id": w["id"], "test": "C5.5", "number": num, "prediction": pred, "verdict": w["verdict"],
+                          "word": w["verdict"], "z": None, "topic": topic, "waits": "",
+                          "note": "tested by the share of winners in common, not by a z (MODEL.md C5.5)"})
+    order = lambda r: [int(x) if x.isdigit() else x for x in re.findall(r"\d+|\D+", r["number"])]  # noqa: E731
+    groups = [{"source": s, "title": title, "rows": sorted(rows[s], key=order)} for s, title in BOARD_SOURCES]
+    every = [r for g in groups for r in g["rows"]]
+    count = {v: sum(r["verdict"] == v for r in every) for v in VERDICT_ORDER}
+    say = " · ".join(f"{k} {v}" for v, k in count.items() if k)
+    return {"flag": flag, "groups": groups, "count": count, "say": f"{len(every)} predictions: {say}.",
+            "note": f"Each test is written so that the prediction says \"the effect is positive\": z = effect / its "
+                    f"standard error. Supported when z ≥ {flag:g}, refuted when z ≤ −{flag:g}, undecided between (this "
+                    f"run cannot tell); a \"no effect\" prediction is supported, \"within drift\", when every |Z| < "
+                    f"{flag:g}. Not testable yet: the run lacks what the test needs, or the test compares two worlds. One "
+                    f"observation per person, couple or household (MODEL.md C5.6). ANALYSIS.md 8 (cobweb cycles in "
+                    f"sectors) was removed with the sectors (D-002)."}
 
 
 # ---------------------------------------------------------------- P1: a gene's fate

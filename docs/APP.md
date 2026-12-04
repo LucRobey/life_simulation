@@ -422,7 +422,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | P3 | Winners by criterion | characters with most descendants vs most wealth vs most happiness | yearly | MODEL C5.5 |
 | P4 | Relation explorer | any two columns → binned curve or scatter, any years or group | yearly | — |
 | P5 | Insight feed | all insight cards of the run, best first, each linking to its view | insights | §8.5 |
-| P6 | Hypothesis board | predictions of ANALYSIS.md and MODEL.md C5 with status: supported / refuted / not testable yet | detectors | REPORTING.md |
+| P6 | Hypothesis board | predictions of ANALYSIS.md and MODEL.md C5, A11 with status: supported / refuted / undecided / not testable yet (MODEL.md C5.6) | detectors | REPORTING.md |
 | P7 | Emerging customs | trends over generations: assortative mating, birth spacing, who does the care, inheritance size | detectors | — |
 | P8 | Personality map | people in trait space (2D projection) coloured by an outcome | yearly | — |
 | R1–R4 | Library, run card, launch, delete | | catalog | §4, §6, §7, §9.1 |

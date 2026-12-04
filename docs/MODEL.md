@@ -747,8 +747,9 @@ and a verdict. Written by `analysis/hypotheses.py`, one function per test, read 
   yet" but with its own word, so "the data cannot tell" is never confused with "nothing to test");
 - *not testable yet* when the run lacks what the test needs (too few people: fewer than
   `min_cohort`; or the test compares two worlds, which a single run cannot do).
-A test with two parts (a and b) is supported when both are, refuted when either is, undecided
-otherwise. Why a z-score and not a p-value: it is the same "times the noise" language as the
+A test with two parts (a and b) is supported when both are, refuted when either is, not testable
+yet when neither can be tested, undecided otherwise (a part this run cannot test next to a
+supported one leaves the test open). Why a z-score and not a p-value: it is the same "times the noise" language as the
 genes' Z of C1.1, and a sign tells the direction.
 
 **Independence.** A person appears in many years; treating person-years as independent would
@@ -775,7 +776,8 @@ The run's own Z of b_wealth is reported in the card's text.
 **C5.4 Dynasties appear.** Eras of `mobility.era_years` (100) years, as in ANALYSIS.md.
 - a. *Wealth correlation within couples rises.* For each couple formed (`pairs.parquet`: the two
   partners' wealth per member of their households just before pairing), Spearman ρ of the two
-  wealths among the couples of an era. With Fisher's z(ρ) = atanh ρ, se ≈ 1/√(n − 3):
+  wealths among the couples of an era (the era of the year the couple formed; an era with fewer
+  than `min_cohort` couples is skipped, and the first and last remaining eras are compared). With Fisher's z(ρ) = atanh ρ, se ≈ 1/√(n − 3):
   e = z(ρ_last era) − z(ρ_first era),   se = √(1/(n_first − 3) + 1/(n_last − 3)).
 - b. *Mobility falls.* The rank slope of `mobility.json` (child's rank on parents' rank), last era
   minus first era, se = √(se_first² + se_last²) from the two OLS fits (the slope's se is added to
@@ -790,15 +792,19 @@ The run's own Z of b_wealth is reported in the card's text.
   differences, se = their sd / √n (a paired comparison: each person is their own control, so
   character does not bias it).
 - c. *The partner with the lower wage takes more of the care.* Couple-years with a child under
-  a_care and both partners working; for each couple, the share of its years in which the
-  lower-wage partner has the higher care_mean; s = mean over couples of that share. Under "care
+  a_care in the household and both partners working (wage_mean > 0 that year; years with equal
+  wages are left out: there is no lower-wage partner); for each couple, the share of its years in
+  which the lower-wage partner has the higher care_mean (equal care counts ½); s = mean over
+  couples of that share. Under "care
   does not follow wages" s = ½: e = s − ½, se = sd of the couples' shares / √n.
 
 **A11 (love) predictions.** 1. β_age negative: e = −Z_b_age (C1.1). 2. Couples similar in age:
-e = mean |age_a − age_b| of the first era minus the last era's (se from the two eras' sds).
+e = mean |age_a − age_b| of the first era minus the last era's (se = √(sd₁²/n₁ + sd₂²/n₂); eras of
+the year the couple formed, skipped below `min_cohort` couples, as in C5.4 a).
 4. β_wealth and β_wage stay weak: supported when |Z| < z_flag for both, refuted when either is
 beyond (this is a "no effect" prediction: its verdict word is "within drift" when supported).
-5. β_happy and β_similar drift: the same "no effect" test. 3 is C5.2. 6 (fertility dips then
+5. β_happy and β_similar drift: the same "no effect" test (each gene is one part, e = Z_g, se = 1).
+3 is C5.2 (its row on the board repeats C5.2's numbers). 6 (fertility dips then
 recovers) waits for a test of shape over time (later).
 
 **ANALYSIS 1: the poor work harder.** People of working age with a wage, one point per person:
@@ -807,9 +813,9 @@ e = −b (the prediction says effort falls with wealth), se = OLS se of b.
 
 **ANALYSIS 5: Engel's law and a concave money–happiness curve.**
 - a. *Engel.* One point per household: f = Σ food / Σ income over its years, x = ln(mean income
-  per member). OLS f = a + b x: e = −b.
+  per member) (households with a positive income). OLS f = a + b x: e = −b.
 - b. *Concave.* One point per adult: H̄ and the mean wealth per member relative to that year's
-  median, r̄. OLS H̄ = a + b r̄ + c r̄²: e = −c (a curve that flattens has c < 0). Reported too:
+  median, r̄ (years whose median is 0 are left out). OLS H̄ = a + b r̄ + c r̄²: e = −c (a curve that flattens has c < 0). Reported too:
   R² of H̄ on ln r̄ against R² on r̄ (the log fits better if the curve is ≈ log).
 
 **The other hypotheses of ANALYSIS.md** (2, 3, 4, 6, 7, 9; 8 is gone with sectors, D-002) are
