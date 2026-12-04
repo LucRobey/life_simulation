@@ -110,7 +110,7 @@ def scan_run(path: Path, default: dict) -> dict | None:
         "runtime_s": meta.get("runtime_s"),
         "bytes": folder_bytes(path),
         "scratch": path.name.startswith("_"),
-        "failed": bool(meta.get("invariant_errors")) or "error" in meta,
+        "failed": bool(meta.get("invariant_errors")) or "error" in meta or (path / "failed.json").exists(),
         "logs_deleted": bool(summary and summary.get("logs_deleted")) or not has_logs,
         "summary_missing": summary is None,
         "summary": summary,
