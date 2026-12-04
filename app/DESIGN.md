@@ -216,6 +216,11 @@ Added in M2: `table.plain` (a room's table of numbers, `td.n` right-aligned figu
 `button.row` (a list row that opens what it names).
 Added in M7: `button.hyp` (a row of the hypothesis board: number, prediction, verdict, z; `.on`
 while its evidence card is open under it) and the mark before a `.verdict`'s word (✓, ✕, ●).
+Added in M9: the launch form `.form` of `.field` (`.changed` = differs from the default, `.wide`),
+`details.group` (a config section), `.choice` (a radio row), `.confirm` (before an action that
+cannot be undone), `.warn` (one warning line) and `pre.lines` (a job's last output lines); in
+`toy.js`, `runHouse` (a run's house by job state: queued, running, digesting, done, failed),
+`emptyPlot` and `crate` (the trash).
 `tests/test_app_kit.py` fails if a `base.css` class or a `toy.js` export is missing from the style guide.
 **A page that needs a new component adds it to `base.css` and the style guide; it does not
 style things locally.**

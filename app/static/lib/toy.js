@@ -431,6 +431,97 @@ export function buildingHouse(ctx, x, y, size = 1, p = 0) {
 }
 
 /**
+ * A run's house by the state of its job (A new world, docs/APP.md §9.1). (x, y) = front-bottom
+ * corner, like house(). o = {size (0 hut, 1 house, 2 manor), p (0..1: year / years), roof (0..1)}.
+ *  'queued'    a staked-out plot with a pause sign: it waits for a free builder;
+ *  'running'   buildingHouse(p): the walls rise with the years done, scaffolding and logs;
+ *  'digesting' the walls are up and the roof goes on (roof = share of it laid, rafters above);
+ *  'done'      a finished house();
+ *  'failed'    the walls stop where the run stopped, grey stone with a crack, no scaffolding.
+ */
+export function runHouse(ctx, x, y, state = 'done', o = {}) {
+  const size = o.size ?? 1, p = Math.max(0, Math.min(1, o.p ?? 0));
+  if (state === 'done') return house(ctx, x, y, size);
+  if (state === 'running') return buildingHouse(ctx, x, y, size, Math.min(0.999, p));
+  const t = tokens(), w = [2.2, 3, 3.8][size], H = [2.2, 3, 3.6][size];
+  const fB = [x, y], lB = [x - w, y - w / 2], rB = [x + w, y - w / 2], bB = [x, y - w];
+  const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  if (state === 'queued') {
+    ellipse(ctx, x, y - w / 2, w * 1.25, w * 0.62, t.sand);                       // the plot, staked out
+    ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.18; ctx.beginPath();
+    ctx.moveTo(...fB); ctx.lineTo(...rB); ctx.lineTo(...bB); ctx.lineTo(...lB); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = t.woodDark; for (const [sx, sy] of [fB, rB, bB, lB]) ctx.fillRect(sx - 0.18, sy - 1, 0.36, 1.1);
+    const px = x + w + 1.4, py = y - 0.4;                                          // the pause sign on its post
+    shadow(ctx, px + 0.4, py, 1.2, 0.5, 0.15);
+    ctx.fillRect(px - 0.2, py - 4.4, 0.4, 4.4);
+    ellipse(ctx, px, py - 4.6, 1.5, 1.5, t.lip); ellipse(ctx, px, py - 4.9, 1.5, 1.5, t.card);
+    ctx.fillStyle = t.inkSoft; ctx.fillRect(px - 0.65, py - 5.6, 0.4, 1.4); ctx.fillRect(px + 0.25, py - 5.6, 0.4, 1.4);
+    return;
+  }
+  if (state === 'digesting') {
+    buildingHouse(ctx, x, y, size, 0.999);
+    const r = Math.max(0, Math.min(1, o.roof ?? 0.5));
+    const fT = [x, y - H], lT = [x - w, y - w / 2 - H], rT = [x + w, y - w / 2 - H], ap = [x, y - w / 2 - H - w * 0.9];
+    ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.2; ctx.beginPath();             // the rafters, waiting for tiles
+    ctx.moveTo(...lT); ctx.lineTo(...ap); ctx.lineTo(...rT); ctx.moveTo(...fT); ctx.lineTo(...ap); ctx.stroke();
+    poly(ctx, [lT, fT, mix(fT, ap, r), mix(lT, ap, r)], t.roof);                   // the tiles laid from the eaves up
+    poly(ctx, [fT, rT, mix(rT, ap, r), mix(fT, ap, r)], t.roofShade);
+    return;
+  }
+  /* failed: the walls stopped at p; grey stone, a crack, no scaffolding */
+  const h = H * Math.max(0.3, p);
+  shadow(ctx, x + 1, y - 0.6, w * 1.4, w * 0.6, 0.15);
+  ellipse(ctx, x, y - w / 2, w * 1.25, w * 0.62, t.sand);
+  const fT = [x, y - h], lT = [x - w, y - w / 2 - h], rT = [x + w, y - w / 2 - h];
+  poly(ctx, [lB, fB, fT, lT], t.stone); poly(ctx, [fB, rB, rT, fT], t.stoneShade);
+  poly(ctx, [lT, fT, rT, [x, y - w - h]], shade(t.stone, 1.06));
+  ctx.strokeStyle = t.ink; ctx.lineWidth = 0.22; ctx.lineCap = 'round'; ctx.beginPath();   // the crack
+  ctx.moveTo(x - w * 0.35, y - w * 0.17 - h); ctx.lineTo(x - w * 0.5, y - w * 0.25 - h * 0.62);
+  ctx.lineTo(x - w * 0.32, y - w * 0.16 - h * 0.4); ctx.lineTo(x - w * 0.48, y - w * 0.24 - h * 0.1); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = t.wood; ctx.save(); ctx.translate(x + w + 1.6, y - 0.4); ctx.rotate(0.5); ctx.fillRect(-1.3, -0.3, 2.6, 0.6); ctx.restore();  // a dropped log
+}
+
+/**
+ * The empty plot of A new world (it opens the launch form): four stakes, a string and a round
+ * sign with a "+" in the middle of an islet. (x, y) = the centre of the plot; o = {k, lift}.
+ */
+export function emptyPlot(ctx, x, y, k = 1, o = {}) {
+  const t = tokens(), l = o.lift || 0, rx = 9 * k, ry = 4.5 * k;
+  ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.3 * k; ctx.setLineDash([1.2 * k, 0.8 * k]);
+  ctx.beginPath(); ctx.moveTo(x - rx, y); ctx.lineTo(x, y - ry); ctx.lineTo(x + rx, y); ctx.lineTo(x, y + ry); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = t.woodDark; for (const [sx, sy] of [[x - rx, y], [x, y - ry], [x + rx, y], [x, y + ry]]) ctx.fillRect(sx - 0.25 * k, sy - 1.6 * k, 0.5 * k, 1.7 * k);
+  shadow(ctx, x + 0.8 * k, y + 0.6 * k, 3 * k, 1.1 * k, 0.15);
+  ctx.fillRect(x - 0.3 * k, y - 5 * k - l, 0.6 * k, 5 * k + l);
+  ellipse(ctx, x, y - 7 * k - l, 3.2 * k, 3.2 * k, t.lip); ellipse(ctx, x, y - 7.5 * k - l, 3.2 * k, 3.2 * k, t.card);
+  ctx.fillStyle = t.inkSoft; ctx.fillRect(x - 1.7 * k, y - 7.85 * k - l, 3.4 * k, 0.7 * k); ctx.fillRect(x - 0.35 * k, y - 9.2 * k - l, 0.7 * k, 3.4 * k);
+}
+
+/**
+ * The trash crate on the shore of A new world: a wooden crate; n > 0 puts papers (trashed runs)
+ * in it, up to three. (x, y) = front-bottom corner; o = {k, n, lift}.
+ */
+export function crate(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, w = 3 * k, h = 2.6 * k, l = o.lift || 0;
+  shadow(ctx, x + 1 * k, y - 0.4 * k, w * 1.5, w * 0.6, 0.16);
+  y -= l;
+  const fB = [x, y], lB = [x - w, y - w / 2], rB = [x + w, y - w / 2], fT = [x, y - h], lT = [x - w, y - w / 2 - h], rT = [x + w, y - w / 2 - h], bT = [x, y - w - h];
+  poly(ctx, [lT, fT, rT, bT], t.woodDark);                                         // the open top
+  const n = Math.max(0, Math.min(3, o.n || 0));
+  for (let i = 0; i < n; i++) {                                                     // papers sticking out
+    const px = x - w * 0.5 + i * w * 0.45, py = y - w / 2 - h + 0.3 * k;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-0.25 + i * 0.25);
+    ctx.fillStyle = t.card; ctx.fillRect(-0.8 * k, -2.2 * k, 1.6 * k, 2.2 * k);
+    ctx.fillStyle = t.wallShade; ctx.fillRect(-0.5 * k, -1.7 * k, 1 * k, 0.2 * k); ctx.restore();
+  }
+  poly(ctx, [lB, fB, fT, lT], t.wood); poly(ctx, [fB, rB, rT, fT], shade(t.wood, 0.86));
+  ctx.fillStyle = t.woodDark;                                                       // the slats
+  for (const f of [0.35, 0.7]) {
+    ctx.beginPath(); ctx.moveTo(lB[0], lB[1] - h * f); ctx.lineTo(x, y - h * f); ctx.lineTo(rB[0], rB[1] - h * f);
+    ctx.lineTo(rB[0], rB[1] - h * f - 0.3 * k); ctx.lineTo(x, y - h * f - 0.3 * k); ctx.lineTo(lB[0], lB[1] - h * f - 0.3 * k); ctx.closePath(); ctx.fill();
+  }
+}
+
+/**
  * A rule's hut on the meadow of The rules: a small house with the sign post of its topic.
  * o = {k (scale), built (false: still under scaffolding), lift}. (x, y) = front-bottom corner.
  */
