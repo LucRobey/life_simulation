@@ -7,7 +7,8 @@ Routes (milestone M0):
   GET  /api/chapters?run=<id>       the chapters (config/chapters.yaml), each with its sign's
                                     status line, and the default world and run (M2)
   GET  /api/scene/<chapter>?run=<id>&year=<y>   what the island shows (app/scenes.py, APP.md 8.6);
-                                    The years also takes &lens=<money|...|genes>&gene=<I..G> (M7b)
+                                    The years also takes &lens=<money|...|genes>&gene=<I..G> (M7b);
+                                    worlds = the sea of worlds with the queue's jobs (app/panels/worlds.py, M9)
   GET  /api/lens/<lens>?run=&gene=  The years through one lens: islets, crossings, homes and people
                                     placed on stable slots (app/panels/lenses.py, B10, M7b)
   GET  /api/lens/<lens>/story/<id>?run=&gene=   a followed person's life in the sample, in this lens
@@ -121,6 +122,9 @@ class App:
             if c["id"] == "findings" and c.get("built") and run_dir is not None and scenes.has_digest(run_dir):
                 from .panels import findings
                 status = findings.run_status(run_dir)
+            if c["id"] == "worlds" and c.get("built"):
+                from .panels import worlds
+                status = worlds.status(self.catalog(), self.job_list())
             out.append({k: c.get(k) for k in ("id", "sign", "title", "question", "todo", "bridge",
                                                "milestone", "built", "bench", "soon")} | {"status": status})
         return {"chapters": out, "run": run["id"] if run else None, "world": world["id"] if world else None}
@@ -130,6 +134,8 @@ class App:
         chapter = next((c for c in chapters if c["id"] == chapter_id), None)
         if chapter is None:
             raise ApiError(404, f"There is no chapter called '{chapter_id}'.")
+        if chapter["id"] == "worlds" and chapter.get("built"):
+            return self.worlds_scene(run_id)
         run, world, run_dir = self.current(run_id)
         if run is None:
             raise ApiError(409, "There is no run yet. Launch one from the command line: python -m lifesim.")
@@ -169,6 +175,21 @@ class App:
             return scenes.cover(run_dir, run, world, self.settings, year)
         y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
         return scenes.building(chapter, chapters, run, world, y)
+
+    def job_list(self) -> list[dict]:
+        """The queue's jobs (app/jobs.py, M9) if this app has a queue, else none."""
+        q = getattr(self, "jobs", None)
+        return list(q.snapshot()) if q is not None and hasattr(q, "snapshot") else []
+
+    def worlds_scene(self, run_id=None) -> dict:
+        """A new world (M9): the sea of worlds; it needs no run (the current world may not exist yet)."""
+        from .panels import worlds
+        cat = self.catalog(fresh=True)
+        try:
+            run, world, _ = self.current(run_id)
+        except ApiError:                                       # a run kept by the browser was deleted
+            run, world, _ = self.current(None)
+        return worlds.scene(cat, self.job_list(), run, world, self.settings, self.runs_dir)
 
     def rule(self, notion_id: str, part: str | None, query: dict) -> dict:
         from . import notions
