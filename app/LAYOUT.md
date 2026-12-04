@@ -203,8 +203,10 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 - **The Gazette (B7):** a newspaper at the square; each decade's front page as the bar passes.
 
 ### 4 · The people
-- The island shows **a sample of the people alive in the chosen year** (the rule for the
-  sample is written in the caption, for example "1 in 90"). A dot over a head is the most
+- The island shows **a sample of the people alive in the chosen year**: the members of the
+  homes of The years' lenses (households whose id is a multiple of `lenses.sample_every`,
+  about 130 people of 1,300 in fstable_s42), so a person can be followed across both chapters.
+  The caption says it: "1 in 10 households". A dot over a head is the most
   urgent need.
 - **Show me chips = casting (Z7):** the richest, the biggest fall, the longest line, the
   hungry… each lights the matching people and fades the rest. **Search = Z9.**
@@ -215,16 +217,21 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   grow down one generation at a time.
   - **Depth is birth year** (a line in the soil every 50 years), so the vertical axis is data.
   - **A root has the colour of that ancestor's family:** a marriage is another colour joining.
-  - The last three generations are thick roots with a face; older ones are hair roots that
-    thicken when pointed at. Shared ancestors merge.
+  - The last three generations (`people.roots_thick`: parents, grandparents,
+    great-grandparents, at most 14) are thick roots with a face. Older ancestors are too many
+    to draw one by one (after 300 years a person has about 800, up to 1,250): they merge into
+    **one hair-root bundle per founder family**, as thick as that family's share of the
+    person's ancestry; pointing at a bundle opens it. Shared ancestors merge.
   - **Children stand on the edge of the island**; big branches collapse to "+n".
   - **Follow a gene:** a chip lights one thread from the person down to the founder it came
     from, with a knot where it mutated.
   - **Move:** click anyone (the roots regrow around them and the year follows), or keys:
     ← father, → mother, ↑ first child, S spouse, Esc puts the island down.
-  - The layout of a real family (200+ people) is computed by the server.
+  - The layout (faces and bundles) is computed by the server; a founder can have 3,600
+    descendants, so the children on the edge are always the person's own, never a founder's.
 - **Family river (Z3)** is a room opened from the roots. **A household's year (Z5)** is the
-  inside of a house. **Two fates (Z8):** two people in hand at once. **Breeding bench (Z2):**
+  inside of a house: deferred past M8 (owner, 2026-12-04); until then a house's inside shows
+  the year's income, food and comfort already in `yearly.parquet`. **Two fates (Z8):** two people in hand at once. **Breeding bench (Z2):**
   from the roots, pair two people.
 
 ### 5 · The findings

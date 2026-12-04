@@ -709,7 +709,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M6 | The rules, rest | expose the missing pure functions (skill S*, wage, spending for one household, hunger, gifts) and their rooms; mobility matrix per era in the mobility hut's room (`digest/mobility.json`); retire `model_page.py` §5 and §6 (owner: only what the app covers), its list of mechanisms moves to the meadow's notice board | `spec`, `code` |
 | M7 | Hypotheses | the tests of MODEL.md C5.6 in `analysis/hypotheses.py` (one function per prediction, `digest/hypotheses.parquet`), one detector for their cards, the verdict *undecided*, the rank slope's se in `mobility.json`; P6 board (a room), P5 list with chips, flags for supported and refuted cards | `spec`, `analysis`, `code` |
 | M7b | The years, lenses | `analysis/lenses.py` (`digest/lenses.parquet`: n, moves, arrivals, departures per lens, year and class) and the sample; scene `years` gets a `lens`: the server places homes and people (stable spots, the islets' sizes) and writes a followed person's story; kit: `toy.home` and peg states already in, plus bridge, islet moods (dry, lush), trail; the chips, the islets, the follow sheet (B10). Built beside M7 (D-019) | `analysis`, `code` |
-| M8 | The people | names, search (Z9), the sample alive in a year, casting (Z7), a life (Z4), the family roots under the lifted island (Z1, Z6) with the layout from Python, family river (Z3), two fates (Z8); Z5 waits for the owner (§12); retire `life_page.py`, `life_v2.py`, `replay.py` | `analysis`, `code` |
+| M8 | The people | names, search (Z9), the sample alive in a year, casting (Z7), a life (Z4), the family roots under the lifted island (Z1, Z6) with the layout from Python, family river (Z3), two fates (Z8); Z5 deferred (§12); the sample and the roots as decided in §12; retire `life_page.py`, `life_v2.py`, `replay.py` | `analysis`, `code` |
 | M9 | A new world | the sea of worlds (R1), world sheet (R2), trash (R4), launch as building, queue, sweeps (R3) | `code` |
 | M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
 | M11 | Stories and worlds | the Gazette (B7); the Atlas along the sea (B9) once the 20-seed baseline exists | `analysis`, `code` |
@@ -772,11 +772,18 @@ Rules for every milestone:
 4. Bets are stored in Git under `findings/bets.yaml`.
 5. Hypothesis tests start with MODEL.md C5, then ANALYSIS 1 and 5.
 
+**Decided by the owner for M8 (2026-12-04):**
+- The people's sample is the lenses' homes (households whose id is a multiple of
+  `lenses.sample_every`), the same homes as The years.
+- Family roots: the last `people.roots_thick` = 3 generations one by one; older ancestors
+  (about 800 per person after 300 years) as one hair-root bundle per founder family, sized by
+  its share of the ancestry; the server computes the layout.
+- Z5 is deferred past M8 (no new engine logging now); the house's inside shows
+  `hh_income_year`, `hh_food_year`, `hh_comfort_year`.
+
 **To settle at the start of the milestone concerned (the owner said: later):**
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.
-- M8: the server-side layout of a family of 200+ people; the rule for the sample of people
-  shown in a year.
 - Z5 "a household's year": add household-level logging (savings, child costs, gifts per
-  year: a spec change and more disk) or drop the panel?
+  year: a spec change and more disk) or drop the panel? Deferred past M8.
 - Which outcomes are the four "headline numbers" of a world (now: population, Gini of
   wealth, mean happiness, λ₂)?
