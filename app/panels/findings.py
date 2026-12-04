@@ -233,15 +233,20 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                     "opens": {"depth": "sheet"}})
     mk = marks(v, settings)
     s = settings["scene"]
-    legend = (f"The village of year {y}, the shared year: one house per {s['people_per_house']} people, one peg per "
-              f"{s['people_per_peg']} people coloured by its fifth's happiness, one grave per {s['deaths_per_grave']} deaths "
-              f"of the last {s['grave_years']} years, trees for mean happiness. A flag stands where each supported or "
+    from . import lenses as LN
+    legend = (f"The village of year {y}, the shared year. " + LN.village_legend(settings) + " A flag stands where each supported or "
               f"refuted finding lives; its colour, the mark on its cloth and its word give the verdict: green with a tick "
               f"\"supported\", red with a cross \"refuted\". Undecided findings (grey dot, |z| below {flag:g}) and those not "
               f"testable yet (grey dot) have no flag: the notice board lists every finding and opens the rooms, the "
               f"hypothesis board first.")
+    from . import lenses as LN                      # the village is The years' Village lens of year y (M7b)
+    homes = LN.homes(run_dir, settings).get(y, [])
+    who = {m[0] for h in homes for m in h[3]}
+    people = {i: v for i, v in LN.people(run_dir).items() if i in who}
     return {"context": context(run, world, y), "status": status(cards), "legend": legend, "objects": objects,
             "village": {"year": y, "pop": v["pop"], **mk, "say": f"{n_(v['pop'])} alive in year {y}"},
+            "lens": LN.block(run_dir, settings, "village", None, [y]), "homes": [homes], "people": people,
+            "lenses": [], "sample_every": int(settings["lenses"]["sample_every"]),
             "lists": [{"title": "Findings", "topic": "genes", "items": findings},
                       {"title": "Rooms", "topic": "genes", "items": rooms}]}
 

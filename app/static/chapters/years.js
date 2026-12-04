@@ -115,6 +115,7 @@ export function make(scene, shell = {}) {
   const traits = (chips.find(c => c.id === 'genes') || { traits: [] }).traits;
   function showChips() {
     if (!lensEl) return;
+    if (!chips.length) { lensEl.classList.add('hide'); geneEl.classList.add('hide'); return; }   // the findings borrow the Village: no chips
     chipRow(lensEl, chips.map(c => [c.id, c.chip]), lens.id, id => setLens(id, lens.gene));
     chipRow(geneEl, traits.map(g => [g.id, `${g.name} ${g.id}`]), lens.gene, g => setLens('genes', g));
     geneEl.classList.toggle('hide', lens.id !== 'genes');
