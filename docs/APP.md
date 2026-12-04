@@ -586,7 +586,7 @@ workbench: sliders that redraw the curve.
   descendants in full, the rest thin and grey, and let the owner pick the generation depth.
 - **Click a strand** → the person panel: name, dates, traits in words (`biography.traits_in_words`),
   start and end class, children, and the narrated life (`biography.story`), with a link to
-  the full "Une vie racontée" page of the report and to The rules with this person on the bench.
+  The rules with this person on the bench (the report's "Une vie racontée" page is retired in M8).
 - **Casting** (`GET /casting`): extend `analysis/stories.py` (which already finds the largest
   rise, the richest dynasty, the happiest, unhappiest and longest lives) with family-level
   finders, each returning a family, a caption, and the numbers behind it:
@@ -596,6 +596,36 @@ workbench: sliders that redraw the curve.
   founder whose gene variant is most over-represented at the end compared with drift,
   reusing `analysis/evolution.py`), the extinct line, the longest couple.
   Each card says how the family was selected, in one line.
+- **The casting, exactly (M8).** Two kinds of family. A **line** ℓ(i) is the founder reached
+  through the father, else the mother (the surname line, as for the names); its generation is
+  g(i) = 0 for the founder, g(parent on the line) + 1 otherwise. A **founder's family** D_f is f
+  and every descendant of f through sons and daughters. A person's **adult rank** r_i is their
+  mean within-year wealth rank (of `money_pc`) over the ages `mobility.adult_ages` (35–45), as in
+  the mobility pairs; a line's rank in generation g is R_ℓ(g) = mean of r_i over its members of
+  generation g who have one, kept only when at least `people.casting.min_members` (3) do.
+  - *The fall*: the (ℓ, g) with the largest R_ℓ(g) − R_ℓ(g + 2); *the climb*: the largest
+    R_ℓ(g + 2) − R_ℓ(g). *The floor*: the line with the longest run of consecutive generations
+    with R_ℓ(g) < 0.2 (the bottom fifth); *the ceiling*: the same with R_ℓ(g) ≥ 0.8. Ties: the
+    line with more members, then the smaller founder id.
+  - *The biggest family*: the f with most living descendants at the end, |{i ∈ D_f alive}|.
+    *The extinct line*: among the f with no descendant alive at the end, the one with most
+    descendants ever.
+  - *The spread gene*: for founder f and trait gene k, c_fk = number of people alive at the end
+    who carry f's value of gene k exactly (an exact copy, as in the gene thread of ANALYSIS.md).
+    Every founder starts with one copy among N₀, frequency p₀ = 1/N₀; under neutral drift the
+    end frequency p has mean p₀ (less with mutation) and variance
+    V = p₀(1 − p₀)(1 − Π_t (1 − 1/N_t)), with N_t the people alive at the start of each
+    generation of `digest.gen_years` (30) years (Wright–Fisher, haploid: each gene is copied
+    from one parent). The card is the (f, k) with the largest z = (c_fk / N_end − p₀) / √V;
+    since p₀ and V are the same for every founder, it is also the largest c_fk.
+  - *The longest couple*: the woman and man who are each other's partner in the most yearly
+    snapshots. The person finders already in `stories.py` stay (rags to riches, richest dynasty,
+    happiest, unhappiest and longest life).
+  - A card is `{id, chip, kind: line | family | gene | couple | person, pid (the person a chip
+    opens: the line's or family's youngest member alive at the end, else its founder), how (one
+    line: how it was chosen), caption, numbers: [[label, value]], n (people lit)}`. The people it
+    lights on the island: the line's members, the founder's family, the gene's carriers, the
+    couple, the person.
 - Search box: by name or id, anywhere in the run.
 
 **M8 spec (owner, 2026-12-04).** The math of the roots, the gene thread and two fates is in
@@ -604,8 +634,9 @@ size are decided in §12.
 
 - **Modules.** `analysis/names.py` (above); `analysis/ancestry.py`: pure functions on the
   parent arrays (`slots(pid, depth)`, `bundles(pid, depth)`, `founder_shares(pid)`,
-  `gene_thread(pid, k)`, `alike_pairs(...)`), each tested on a hand-drawn family of about
-  twelve people (a folded line included); `analysis/stories.py` gains the family finders
+  `gene_thread(pid, k)`), each tested on a hand-drawn family of about
+  twelve people (a folded line included); `analysis/fates.py`: `alike_pairs(...)` (two
+  fates, Z8), tested on a small table; `analysis/stories.py` gains the family finders
   above. Nothing new in the digest: everything is computed on request from `yearly.parquet`,
   `events.parquet` and the digest's `lenses_*` and `people.parquet`, and cached
   (`app_cache/`).
@@ -615,6 +646,16 @@ size are decided in §12.
   mean, drawn with the peg states of `DESIGN.md` §5 as in the lenses), cast: [casting ids that
   match]}`, plus
   `homes` as in the years scene. Positions are the years scene's (same homes, same spots).
+  To scrub the year without asking the server again, the scene also carries every year as the
+  years scene does (`timeline`, `homes` per year, the Village's `lens` slots) and `sample`: the
+  static facts of every person of the sample (`{id: [sex, birth, last, name, family, cast]}`).
+- **The three bubbles** of a person in hand (LAYOUT.md "The people"), from their yearly row:
+  food = the year's mean hunger h (clipped to 1); work = the year's mean effort e; comfort =
+  1 − s_c(κ, a), the comfort need of the model's own function (MODEL.md A4,
+  `happiness.satisfactions`) at the household's possessions per member κ = `K_pc` and its
+  aspiration a. (The household's comfort *spending* is a flow per year while the aspiration is a
+  level of possessions, so the stock κ is the one compared with it.) The bubble's fullness is
+  the need, as in the mockup.
 - **Routes.** `GET /runs/<id>/person/<pid>` (§5, plus `name`, `family`, `founders`: the n and
   top five shares), `GET /runs/<id>/roots/<pid>` (the layout below), `GET /runs/<id>/thread/<pid>?gene=<k>`
   (the list of `{id, year, from: mother|father, knot: bool}` down to the founder),

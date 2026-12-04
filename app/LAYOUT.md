@@ -211,8 +211,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 - **Show me chips = casting (Z7):** the richest, the biggest fall, the longest line, the
   hungry… each lights the matching people and fades the rest. **Search = Z9.**
 - **Pick someone up (Z4):** the peg lifts, three bubbles appear (what the yearly
-  log holds per person: food = hunger, work = effort, comfort = the household's comfort
-  spending per member against the aspiration; fatigue and security are not logged per person), the family stays bright
+  log holds per person: food = hunger, work = effort, comfort = the need left by the
+  household's possessions per member against its aspiration, 1 − s_c, APP.md §9.3; fatigue and security are not logged per person), the family stays bright
   and its houses get a ring. The sheet tells the life in words and shows its board.
 - **Lift the island: the family roots (Z1, Z6).** No page change: the island rises and
   shrinks to the top of the stage, a block of earth hangs under it over the sea, and the roots

@@ -167,6 +167,8 @@ These never enter the model: they only change how the app reads, summarises and 
 | people | roots_thick | 3 | the family roots draw parents, grandparents and great-grandparents (≤ 14) one by one; each great-great-grandparent (≤ 16) starts a bundle of everyone behind them, thickness ∝ √n (ANALYSIS.md "The people"). The island's sample is `lenses.sample_every` |
 | people | roots_children, soil_years | 8, 50 | children on the island's edge before "+n"; a line in the soil every 50 birth years |
 | people | fates.birth, fates.rank, fates.traits | 10, 0.05, 0.15 | two fates (Z8): alike = born ≤ 10 years apart, parents' rank at age 10 ≤ 0.05 apart, traits ≤ 0.15 apart (Euclidean); fstable_s42 has 49 such pairs |
+| people | casting.min_members | 3 | the casting (Z7): a line's mean adult rank in one generation counts only when at least 3 of its members have one (APP.md §9.3) |
+| people | river_strands, search_max | 60, 20 | the family river (Z3) draws the 60 strands nearest the person in hand in full, the rest thin and grey; the search (Z9) returns at most 20 people |
 | catalog | max_knobs | 2 | an experiment varies at most this many parameters |
 | catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
 | catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |
