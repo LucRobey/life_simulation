@@ -94,7 +94,7 @@ def test_a_followed_persons_story(app):
     assert "crosses from Middle to Richest" in texts and "goes short of food for the first time" in texts
     assert "living children 0 → 1" in texts and s["last"] == -1
     d = get(app, "/api/lens/age/story/3")
-    assert d["events"][-1] == [2, "last year alive, at 12"] and d["title"].startswith("A woman")
+    assert d["events"][-1] == [2, "last year alive, at 12"] and d["title"].startswith("A man")      # sex 1 = man (src/lifesim/state.py)
 
 
 def test_the_lens_routes_say_what_is_wrong(app):
