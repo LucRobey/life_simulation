@@ -24,9 +24,13 @@ analysis/                  report.py (2-tab HTML: model page, dashboard),
                            summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),
                            mobility.py (mobility per era), selection.py (genes per generation, winners),
                            detectors/ (one module per finding detector: digest/insights.json)
-app/                       the local app (docs/APP.md): python -m app; catalog.py, server.py, static/
+app/                       the local app (docs/APP.md): python -m app; catalog.py, server.py, static/,
+                           launch.py (the launch form), jobs.py (the queue of runs), trash.py (deleting runs)
 config/app.yaml            app settings (docs/PARAMETERS.md Part C)
 runs/<run_name>/           outputs of one run (not tracked in git)
+runs/_running/<job_id>/     a run being computed by the app's queue; renamed runs/<run_id>/ when it succeeds
+runs/_trash/<run_id>__<t>/  deleted runs or logs (docs/APP.md 7) until the trash is emptied
+runs/_jobs.json            the app's queue: every job and its state
 ```
 
 Run from the project root (PowerShell):
@@ -54,6 +58,8 @@ All tables are parquet files (read with `pyarrow.parquet.read_table(path).to_pyd
 Exact config used; meta = seed, years, n0, runtime_s, version, n_persons_ever, invariant_errors,
 and (written by the CLI) commit (`git rev-parse HEAD` or null), dirty (uncommitted changes),
 created (ISO date and time).
+A run that failed in the app's queue also has `failed.json` (exit code, last 50 lines of output).
+`summary.json` (analysis/summary.py) gets `logs_deleted: true` when its logs went to the trash.
 
 ### `daily.parquet` — one row per day
 | column | meaning |

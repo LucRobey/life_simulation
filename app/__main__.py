@@ -12,13 +12,16 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=s["server"]["port"])
     ap.add_argument("--runs", default=str(ROOT / "runs"))
     a = ap.parse_args(argv)
-    httpd = serve(App(a.runs, settings=s), a.port)
+    app = App(a.runs, settings=s)
+    app.jobs.start()            # running jobs of a previous server become "interrupted" (APP.md 6)
+    httpd = serve(app, a.port)
     print(f"Life Sim app: http://127.0.0.1:{httpd.server_address[1]}/  (runs: {a.runs}; Ctrl+C stops)", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        app.jobs.shutdown()
         httpd.server_close()
 
 

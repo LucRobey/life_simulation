@@ -7,12 +7,16 @@ cancelled, killed or fail within a second or two.
 import copy
 import hashlib
 import json
+import threading
 import time
+import urllib.error
+import urllib.request
 
 import pytest
 
 from app import catalog, launch, trash
 from app.jobs import Queue
+from app.server import App, serve
 from app_fixtures import tiny_run
 from settings import app_settings
 
@@ -249,3 +253,79 @@ def test_delete_all_then_empty_frees_the_size(tmp_path):
     assert listed["n"] == 1 and listed["bytes"] >= size
     freed = trash.empty(runs)
     assert freed == {"n": 1, "bytes": listed["bytes"]} and catalog.folder_bytes(runs / "_trash") == 0
+
+
+# ---------------------------------------------------------------- the routes
+@pytest.fixture
+def server(tmp_path):
+    runs = tmp_path / "runs"
+    make_runs(runs)
+    app = App(runs, static_dir=tmp_path, settings=settings(), version="v-test")
+    app.quiet = True
+    httpd = serve(app, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}", runs, app
+    app.jobs.shutdown()
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def call(url, method="GET", body=None):
+    data = json.dumps(body).encode("utf-8") if body is not None else (b"" if method == "POST" else None)
+    req = urllib.request.Request(url, method=method, data=data, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+
+
+def test_routes_params_preview_and_jobs(server):
+    base, runs, app = server
+    status, p = call(base + "/api/params")
+    assert status == 200 and p["defaults"]["years"] == 300 and p["sections"][0]["name"] == "founders"
+    status, out = call(base + "/api/jobs/preview", "POST", {"sweep": {"family.tau": [0.3, 0.7]}, "seeds": [1, 2],
+                                                            "years": 2, "n0": 100})
+    assert status == 200 and len(out["runs"]) == 4 and len(out["worlds"]) == 2 and out["estimate"]["runs"] == 4
+    status, out = call(base + "/api/jobs", "POST", {"set": {"family.nope": 1}})
+    assert status == 400 and "no parameter" in out["error"]
+    status, out = call(base + "/api/jobs")
+    assert status == 200 and out["jobs"] == [] and out["paused"] is False
+    status, out = call(base + "/api/jobs/nope/cancel", "POST")
+    assert status == 404
+
+
+def test_routes_delete_restore_and_bulk(server):
+    base, runs, _ = server
+    status, out = call(base + "/api/runs/a_s1/delete", "POST", {"mode": "logs"})
+    assert status == 200 and out["trashed"][0]["mode"] == "logs"
+    status, out = call(base + "/api/trash")
+    assert status == 200 and out["n"] == 1
+    name = out["items"][0]["name"]
+    status, out = call(f"{base}/api/trash/{name}/restore", "POST")
+    assert status == 200 and out == {"run_id": "a_s1", "mode": "logs"}
+    status, out = call(base + "/api/runs/delete", "POST", {"mode": "all", "group": "scratch"})
+    assert status == 200 and [t["run_id"] for t in out["trashed"]] == ["_scratch"]
+    status, out = call(base + "/api/runs/delete", "POST", {"mode": "all", "runs": ["a_s1"]})
+    assert status == 200 and not (runs / "a_s1").exists()
+    status, out = call(base + "/api/trash/empty", "POST")
+    assert status == 200 and out["n"] == 2 and out["bytes"] > 0
+
+
+@pytest.mark.parametrize("path", ["/api/runs/../delete", "/api/runs/..%2Fa_s1/delete", "/api/runs/a_s1%2F..%2F..%2Fx/delete",
+                                  "/api/runs/%2E%2E/delete", "/api/trash/..%2F..%2Fruns/restore",
+                                  "/api/trash/%2E%2E/restore", "/api/jobs/..%2F_jobs/cancel"])
+def test_bad_ids_are_refused(server, path):
+    base, runs, _ = server
+    status, out = call(base + path, "POST", {"mode": "all"})
+    assert status in (400, 404) and "error" in out
+    assert (runs / "a_s1" / "config.yaml").exists()
+
+
+def test_bad_mode_and_body(server):
+    base, _, _ = server
+    assert call(base + "/api/runs/a_s1/delete", "POST", {"mode": "everything"})[0] == 400
+    req = urllib.request.Request(base + "/api/jobs", method="POST", data=b"{not json")
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(req)
+    assert e.value.code == 400

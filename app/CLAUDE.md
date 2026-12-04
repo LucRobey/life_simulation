@@ -71,6 +71,7 @@ app/
                            evidence cards, the findings list with chips, rooms Hypothesis board, Gene fate, Winners,
                            Breeding bench), workbench.js, building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
+  launch.py jobs.py trash.py       the launch form, the queue of runs, deleting runs (M9, docs/APP.md §6, §7)
   notions.py rules.py      the notion registry and the rules chapter's routes (M3, docs/APP.md §8.5)
   panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;

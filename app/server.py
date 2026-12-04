@@ -26,6 +26,13 @@ Routes (milestone M0):
   GET  /api/runs/<id>/person/<pid>  Z4: a life (name, dates, traits, yearly path, needs, events, story) (M8)
   GET  /api/runs/<id>/family/<pid>?depth=&measure=   Z3: the family river of the founder's family
   GET  /api/runs/<id>/casting       Z7: the casting cards; /fates?a=&b= Z8 two fates; /search?q= Z9
+  GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
+  GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
+  POST /api/jobs                    queue a launch {label?, seeds | n_seeds, years, n0, set: {}, sweep: {}}
+  POST /api/jobs/preview            the same body, nothing queued: runs, world labels, estimate
+  POST /api/jobs/<id>/cancel        POST /api/jobs/resume
+  POST /api/runs/<id>/delete        {"mode": "logs" | "all"}; POST /api/runs/delete {mode, runs: [] | group}
+  GET  /api/trash                   POST /api/trash/<name>/restore   POST /api/trash/empty
   GET  /<path>                      static files from app/static ("/" -> index.html)
 
 Every run id from the browser is checked against the catalog before any file access.
@@ -68,6 +75,20 @@ class App:
         self.chapters_file = scenes.CHAPTERS_FILE
         self._catalog, self._built = None, 0.0
         self._lock = threading.Lock()
+        self._jobs = None
+
+    # ---- the queue (M9, app/jobs.py): built on first use; python -m app calls jobs.start()
+    @property
+    def jobs(self):
+        with self._lock:
+            if self._jobs is None:
+                from .jobs import Queue
+                self._jobs = Queue(self.runs_dir, self.settings, on_change=self.forget_catalog)
+            return self._jobs
+
+    def forget_catalog(self):
+        with self._lock:
+            self._catalog = None
 
     # ---- catalog
     def catalog(self, fresh: bool = False) -> dict:
@@ -305,20 +326,123 @@ class App:
             raise ApiError(409, "This run's yearly logs were deleted: The people needs them.") from None
         raise ApiError(404, "Unknown address.")
 
+    # ---- A new world (M9): the launch form, the queue, deleting and the trash (APP.md 6, 7)
+    LAUNCH = ("params", "jobs", "trash")
+
+    def launch_api(self, method: str, parts: list[str], body: dict):
+        """-> a JSON-ready answer, or None when the address is not one of these routes."""
+        from . import launch, trash
+        if method == "GET" and parts == ["params"]:
+            return launch.params(self.settings, self.catalog())
+        if parts[:1] == ["jobs"]:
+            q = self.jobs
+            if method == "GET" and parts == ["jobs"]:
+                return {"jobs": q.snapshot(), "paused": q.paused, "running": q.running_count(),
+                        "max_workers": self.settings["jobs"]["max_workers"]}
+            try:
+                if method == "POST" and parts == ["jobs"]:
+                    return {"queued": q.submit(body)}
+                if method == "POST" and parts == ["jobs", "preview"]:
+                    return q.preview(body, self.catalog())
+            except launch.InvalidLaunch as e:
+                raise ApiError(400, str(e)) from None
+            if method == "POST" and parts == ["jobs", "resume"]:
+                return {"jobs": q.resume(), "paused": q.paused}
+            if method == "POST" and len(parts) == 3 and parts[2] == "cancel":
+                try:
+                    return q.cancel(parts[1])
+                except KeyError:
+                    raise ApiError(404, f"There is no job called '{parts[1]}'.") from None
+                except ValueError as e:
+                    raise ApiError(409, str(e)) from None
+            return None
+        if parts[:1] == ["trash"]:
+            try:
+                if method == "GET" and parts == ["trash"]:
+                    return trash.listing(self.runs_dir)
+                if method == "POST" and parts == ["trash", "empty"]:
+                    return trash.empty(self.runs_dir)
+                if method == "POST" and len(parts) == 3 and parts[2] == "restore":
+                    return trash.restore(self.runs_dir, parts[1])
+            except KeyError:
+                raise ApiError(404, f"There is nothing called '{parts[1]}' in the trash.") from None
+            except FileExistsError as e:
+                raise ApiError(409, str(e)) from None
+            finally:
+                self.forget_catalog()
+            return None
+        if method == "POST" and parts == ["runs", "delete"]:
+            return self.delete_many(body)
+        if method == "POST" and len(parts) == 3 and parts[0] == "runs" and parts[2] == "delete":
+            return self.delete_runs([parts[1]], body.get("mode", "logs"))
+        return None
+
+    def delete_runs(self, run_ids: list[str], mode: str) -> dict:
+        from . import trash
+        if mode not in ("logs", "all"):
+            raise ApiError(400, "The mode is 'logs' or 'all'.")
+        cat = self.catalog(fresh=True)
+        unknown = [r for r in run_ids if not isinstance(r, str) or r not in cat["runs"]]
+        if unknown:
+            raise ApiError(404, f"There is no run called '{unknown[0]}'.")
+        building = {j["run_id"] for j in self.jobs.snapshot() if j["state"] == "digesting"}
+        if building & set(run_ids):
+            raise ApiError(409, f"The run '{sorted(building & set(run_ids))[0]}' is still being digested.")
+        out, skipped = [], []
+        try:
+            for rid in run_ids:
+                try:
+                    out.append(trash.delete(self.runs_dir, cat["runs"][rid]["id"], mode, self.settings))
+                except LookupError as e:
+                    skipped.append({"run_id": rid, "reason": str(e)})
+        finally:
+            self.forget_catalog()
+        return {"trashed": out, "skipped": skipped, "bytes": sum(t["bytes"] for t in out)}
+
+    def delete_many(self, body: dict) -> dict:
+        """Bulk delete: {"runs": [ids]} or {"group": "scratch" | "older"}, with a mode."""
+        mode = body.get("mode", "logs")
+        if "runs" in body:
+            ids = body["runs"]
+            if not isinstance(ids, list):
+                raise ApiError(400, "'runs' is a list of run ids.")
+        elif body.get("group") in ("scratch", "older"):
+            cat = self.catalog(fresh=True)
+            if body["group"] == "older":
+                ids = list(cat["older"]["runs"])
+            else:
+                ids = [r for wid in cat["scratch"] for r in cat["worlds"][wid]["runs"]]
+        else:
+            raise ApiError(400, "Give 'runs' (a list of ids) or 'group' ('scratch' or 'older').")
+        return self.delete_runs(ids, mode)
+
     # ---- routing
-    def handle(self, method: str, path: str):
-        """-> (status, content type, bytes). path may carry a query (?run=...)."""
+    def handle(self, method: str, path: str, body: bytes | None = None):
+        """-> (status, content type, bytes). path may carry a query (?run=...); body = a POST's JSON."""
         url = urlsplit(path)
         parts = [unquote(p) for p in url.path.split("/") if p]
         query = {k: v[-1] for k, v in parse_qs(url.query).items()}
         if parts[:1] == ["api"]:
-            return self.api(method, parts[1:], query)
+            return self.api(method, parts[1:], query, body)
         if method != "GET":
             raise ApiError(405, "Only GET is allowed here.")
         return self.static(parts)
 
-    def api(self, method, parts, query=None):
+    def api(self, method, parts, query=None, body: bytes | None = None):
         query = query or {}
+        if parts[:1] in (["params"], ["jobs"], ["trash"]) or (parts[:1] == ["runs"] and parts[-1:] == ["delete"]):
+            try:
+                data = json.loads(body.decode("utf-8")) if body else {}
+            except (UnicodeDecodeError, ValueError):
+                raise ApiError(400, "The request body is not JSON.") from None
+            if not isinstance(data, dict):
+                raise ApiError(400, "The request body is a JSON object.")
+            if any(p in ("", ".", "..") or "/" in p or "\\" in p for p in parts):
+                raise ApiError(404, "Unknown address.")
+            out = self.launch_api(method, parts, data)
+            if out is not None:
+                return self.json(out)
+            raise ApiError(404, "Unknown address.")
         if method == "GET" and parts == ["catalog"]:
             return self.json(self.catalog(fresh=True))
         if method == "GET" and parts == ["chapters"]:
@@ -375,9 +499,10 @@ def make_handler(app: App):
             try:
                 if method == "POST":
                     n = int(self.headers.get("Content-Length") or 0)
-                    if n:
-                        self.rfile.read(n)
-                status, ctype, body = app.handle(method, path)
+                    data = self.rfile.read(n) if n else None
+                    status, ctype, body = app.handle(method, path, data)
+                else:
+                    status, ctype, body = app.handle(method, path)
             except ApiError as e:
                 status, ctype, body = App.json({"error": str(e)}, e.status)
             except Exception as e:  # noqa: BLE001 — report, keep serving
