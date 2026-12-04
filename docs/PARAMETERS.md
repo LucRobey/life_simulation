@@ -161,10 +161,10 @@ These never enter the model: they only change how the app reads, summarises and 
 | digest | breed_seed, breed_n, breed_bins | 7, 400, 24 | breeding bench (Z2): seed of the children drawn by `genetics.inherit`, how many, bars of each gene's histogram |
 | digest | complete_years | 60 | a cohort is complete when it ends 60 years before the run's end, so its children reached 18 (MODEL C1.1, P2; was a hidden number) |
 | digest | age_groups | 18, 40, 65 | B4: age groups 0–17, 18–39, 40–64, 65+ (18 and 65 are `summary.adult_age` and `retire_age`) |
-| digest | hist_bins, hist_range, hist_log_ratio | 24, 0.005–0.995, 20 | B3: 24 bins between the run's 0.5 % and 99.5 % quantiles of a column, in ln c when positive and hi / lo > 20 (ANALYSIS.md M10) |
+| digest | hist_bins, hist_range, hist_log_ratio | 24, 0.005–0.995, 20 | B3: 24 bins between the run's 0.5 % and 99.5 % quantiles of a column (zeros apart), in ln c when positive, hi / lo > 20 and the median falls in the first equal bin (ANALYSIS.md M10) |
 | mobility | rank_bins | 10 | B5: equal-count bins of the parents' rank for the rank–rank curve |
 | compare | min_seeds | 3 | B8: the seed band and Welch's d need 3 seeds per world: with 2, \|d\| ≥ 3 happens by chance about 1 time in 10 (owner, 2026-12-04) |
-| relation | bins, log_ratio, window | 15, 20, 10 | P4: 15 equal-count bins of x; log axis when q99 / q1 > 20; "around the shared year" = 10 years |
+| relation | bins, log_ratio, window | 15, 20, 10 | P4: 15 equal-count bins of x; log axis when q99 / q1 > 20 and the median falls in the first equal bin; "around the shared year" = 10 years |
 | landscape | bins, map_bins, min_cell | 8, 6, 30 | P2: 8 bins of a trait; 6 × 6 two-trait map; cells under 30 people blank |
 | personality | bins, min_cell, thirds | 6, 30, ⅓–⅔ | P8: 6 × 6 map of two chosen traits; cells under 30 blank; traits cut in thirds |
 | customs | fertile_years | 22 | P7: birth spacing and first-birth age drop windows ending in the last 22 years (still-fertile mothers censor them) |

@@ -79,7 +79,8 @@ def reached_adult(run: Run) -> set[int]:
     return adults
 
 
-def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | None = None, min_cohort: int = 50):
+def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | None = None, min_cohort: int = 50,
+                complete_years: float = 60):
     """Price decomposition per generation (MODEL.md C1.1). sex = 0 (women) or 1 (men) restricts the
     parents. Each row also keeps its cohort: res["cohort"] = {ids, Z (parents' genes), w, zk}."""
     G = genomes(run)
@@ -95,7 +96,7 @@ def generations(run: Run, gen_years: float = 30, burn: float = 0, sex: int | Non
     rows = []
     start = min(births.values()) if births else 0.0
     t = max(start, burn - 40)
-    while t + gen_years <= end - 60:   # children of the cohort must have had time to reach 18
+    while t + gen_years <= end - complete_years:   # children of the cohort must have had time to reach 18 (digest.complete_years)
         cohort = [p for p, b in births.items() if t <= b < t + gen_years and p in adults and p in G]
         t0 = t
         t += gen_years

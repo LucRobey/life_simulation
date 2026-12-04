@@ -17,12 +17,12 @@ src/lifesim/
   systems/                 one file per mechanism; each declares READS / WRITES
   __main__.py              CLI: python -m lifesim run ...
 tests/                     unit tests, analytic prediction tests, determinism
-analysis/                  report.py (2-tab HTML: model page, dashboard),
-                           pages/ (model_page.py), biography.py, stories.py,
-                           family_tree.py, compare.py (runs side by side), leslie.py (demography),
+analysis/                  biography.py, stories.py, compare.py (runs side by side), leslie.py (demography),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
                            summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),
                            mobility.py (mobility per era), selection.py (genes per generation, winners),
+                           customs.py (customs over generations), relations.py (the relation explorer),
+                           landscape.py (fitness landscape, personality map),
                            detectors/ (one module per finding detector: digest/insights.json)
 app/                       the local app (docs/APP.md): python -m app; catalog.py, server.py, static/,
                            launch.py (the launch form), jobs.py (the queue of runs), trash.py (deleting runs)
@@ -36,7 +36,7 @@ runs/_jobs.json            the app's queue: every job and its state
 Run from the project root (PowerShell):
 ```
 $env:PYTHONPATH="src"; python -m lifesim run --config config/default.yaml --years 100 --seed 42 --out runs/demo
-python analysis/report.py runs/demo
+python -m app          # the app: http://127.0.0.1:8766
 ```
 
 Note: pandas cannot be imported on this machine (Windows application control blocks one of

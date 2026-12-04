@@ -19,7 +19,7 @@ def test_quantiles_by_hand(tmp_path):
     assert q["q50"] == pytest.approx(10) and q["mean"] == pytest.approx(12.5) and set(q["n"]) == {4}
     # ranks of 10, 10, 0, 30 -> (0.5, 0.5, 0.125, 0.875) -> fifths 3, 3, 1, 5; fifths 2 and 4 empty
     groups = set(digest.read_quantiles(run, column="money_pc")["group"])
-    assert groups == {"all", "wealth_1", "wealth_3", "wealth_5"}
+    assert groups == {"all", "wealth_1", "wealth_3", "wealth_5", "age_1", "age_2", "age_4"}   # age groups: digest v6
     w3 = digest.read_quantiles(run, column="money_pc", group="wealth_3")
     assert w3["mean"] == pytest.approx(10) and set(w3["n"]) == {2}
     sk = digest.read_quantiles(run, column="skill", group="all")

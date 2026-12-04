@@ -108,7 +108,8 @@ def gradient_table(rows: list[dict], genes: list[str]) -> dict[str, np.ndarray]:
 
 
 # ---------------------------------------------------------------- people and winners (C5.5)
-def people_table(run: Run, genes: list[str], burn: float, adult_age: float = 18) -> dict[str, np.ndarray]:
+def people_table(run: Run, genes: list[str], burn: float, adult_age: float = 18,
+                 complete_years: float = 60) -> dict[str, np.ndarray]:
     """One row per person ever seen in the yearly snapshots (see the module doc); run None = no row."""
     if run is None:
         out = {"id": np.zeros(0, np.int64), "sex": np.zeros(0, np.int64), "birth": np.zeros(0), "adult": np.zeros(0, bool),
@@ -135,7 +136,7 @@ def people_table(run: Run, genes: list[str], burn: float, adult_age: float = 18)
         for i, v in zip(u.tolist(), m.tolist()):
             if int(i) in pos:
                 arr[pos[int(i)]] = v
-    eligible = adult & (birth >= burn) & (birth <= end - 60) & np.isfinite(wealth) & np.isfinite(H)
+    eligible = adult & (birth >= burn) & (birth <= end - complete_years) & np.isfinite(wealth) & np.isfinite(H)
     out = {"id": ids, "sex": sex, "birth": birth, "adult": adult, "w": w.astype(np.int64),
            "wealth": wealth, "H": H, "eligible": eligible}
     M = np.array([G[int(i)] for i in ids]) if len(ids) else np.zeros((0, len(genes)))
@@ -198,8 +199,9 @@ def compute(run: Run, s: dict, burn: float, adult_age: float = 18, with_rows: bo
     if not genes or "type" not in run.events:          # a run without genomes or events: empty tables
         rows, people = [], people_table(None, genes, burn)
     else:
-        rows, _, _ = E.generations(run, float(s["gen_years"]), 0, min_cohort=int(s["min_cohort"]))
-        people = people_table(run, genes, burn, adult_age)
+        cy = float(s.get("complete_years", 60))
+        rows, _, _ = E.generations(run, float(s["gen_years"]), 0, min_cohort=int(s["min_cohort"]), complete_years=cy)
+        people = people_table(run, genes, burn, adult_age, cy)
     tables = {"genes": gene_table(rows, genes), "gradients": gradient_table(rows, genes), "people": people,
               "winners": winners_table(people, float(s["winners_top"]), int(s["tie_seed"]), int(s["min_cohort"]))}
     return (tables, rows) if with_rows else tables

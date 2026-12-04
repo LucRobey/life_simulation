@@ -11,7 +11,7 @@ import digest
 from app import scenes
 from app.panels import findings as F
 from app.server import ApiError, App
-from detectors.cards import CARD_KEYS, VERDICTS
+from detectors.cards import CARD_KEYS, KINDS, VERDICTS
 from settings import app_settings
 
 
@@ -56,7 +56,7 @@ def test_supported_and_refuted_findings_have_a_flag_at_their_place_and_every_fin
         assert set(c) == set(CARD_KEYS)
     places = {o["id"] for o in sc["objects"] if o["kind"] in F.PLACES}
     for o in shown:
-        assert o["place"] in places | {"board"} and o["verdict"] in VERDICTS
+        assert o["place"] in places | {"board"} and o["verdict"] in KINDS
         ev = o["sheet"]["evidence"]
         assert ev["effect"] and ev["why"] and ev["here"] and ev["word"]
         b = ev["board"]
@@ -67,6 +67,8 @@ def test_supported_and_refuted_findings_have_a_flag_at_their_place_and_every_fin
             assert get(app, "/api/winners")["testable"]
         elif b["kind"] == "hypothesis":
             assert len(b["z"]) == len(b["labels"]) and o["sheet"]["topic"] in F.TOPICS
+        elif b["kind"] == "custom":                                    # M10 P7: no flag, its windows drawn
+            assert o["kind"] == "finding" and b["windows"] and abs(b["z"]) >= b["flag"]
         else:
             assert b["kind"] == "drift" and set(b["Z"]) == set(b["genes"])
     gene_flags = [o for o in flags if o["sheet"]["evidence"]["board"]["kind"] == "fate"]
@@ -95,12 +97,12 @@ def test_the_notice_board_lists_every_finding_with_chips_and_walks_into_the_room
     assert [it["open"] for it in sheet["findings"]] == [c["id"] for c in cards]
     assert all(it["word"] and it["topic"] in F.TOPICS for it in sheet["findings"])
     rooms = [it["open"] for it in sheet["rooms"]]
-    assert rooms == ["hypotheses", "fate", "winners", "bench"]
+    assert rooms == ["hypotheses", "fate", "winners", "bench", "landscape", "customs", "personality"]   # M10: P2, P7, P8
     for r in rooms:
         assert objects[r]["opens"]["depth"] == "room"
     ch = sheet["chips"]
     assert sum(c["n"] for c in ch["verdicts"]) == len(cards) == sum(c["n"] for c in ch["topics"])
-    assert {c["id"] for c in ch["verdicts"]} <= set(VERDICTS)
+    assert {c["id"] for c in ch["verdicts"]} <= set(KINDS)
     for p in F.PLACES:
         if p != "board":
             assert objects[p]["sheet"]["claim"]

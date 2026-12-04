@@ -149,11 +149,17 @@ term means and why that shape.
 **B3: distributions moving (`digest/yearly_hist.parquet`).**
 For each logged column c of `yearly.parquet` and each group G (everyone, women, men):
 - **Edges, one set per column for the whole run**, so that strips of different years can be
-  compared: lo = the run's q(0.005) of c, hi = q(0.995) (`digest.hist_range`). If c is
-  positive and hi / lo > `digest.hist_log_ratio` (20), the B = `digest.hist_bins` (24) bins
-  are equal in ln c (money, λ, possessions: money_pc runs from 0 to 36 at its 99th
-  percentile around a median of 0.8); otherwise equal in c. A column with at most B distinct
-  integer values (sex, edu, school, n_children, n_hh) gets one bin per value.
+  compared: lo = the run's q(0.005) of c, hi = q(0.995) (`digest.hist_range`), both taken
+  over the values that are not exactly 0 (zero has its own cell, below). If c is positive,
+  hi / lo > `digest.hist_log_ratio` (20) **and its median would fall in the first of B equal
+  bins** (q50 < lo + (hi − lo)/B), the B = `digest.hist_bins` (24) bins are equal in ln c
+  (money, λ, hunger: money_pc runs from 0 to 36 at its 99th percentile around a median of 0.8);
+  otherwise equal in c. Why the median test (m10-data, 2026-12-04): hi / lo alone also sent age
+  (lo 0.3, hi 88), effort, care and ambition to a log axis, where the pyramid and the shares
+  would be bent; the reason for a log axis is that equal bins would crush half the people into
+  the first bin, and that is what the test says. On fstable_s42 it picks money_pc, money_hh,
+  λ and hunger; possessions (median at 23 % of the range) stay linear. A column with at most
+  B distinct integer values (sex, edu, school, n_children, n_hh) gets one bin per value.
 - **Counts:** n_{t,b} = number of people of G alive in year t with c in bin b; plus
   `zero` (c exactly 0), `below` (< lo, not zero) and `above` (> hi). Zero is kept apart because
   it is a different state, not a small value: 41 % of person-years have wage 0 and effort 0
@@ -224,7 +230,11 @@ times the naive one in every bin. The board draws ȳ_b with the band ȳ_b ± 1.9
 **One slope.** OLS y = a + β u + e with u = x, or u = ln x on a log axis, with the same
 clustered variance Var β̂ = G/(G−1) · Σ_g (Σ_{obs ∈ g} ũ ê)² / (Σ ũ²)², ũ = u − ū; z = β̂ / se.
 On a log axis the sentence is "each doubling of x adds β ln 2 to y".
-**Log axis** when x > 0 and q99/q1 > `relation.log_ratio` (20) (the report's rule).
+**Log axis** when no x is below 0 and, over the x > 0, q99/q1 > `relation.log_ratio` (20) **and
+the median would fall in the first of B equal bins between q1 and q99** (the rule of B3; the
+zeros are then left out). Why (m10-data, 2026-12-04): q99/q1 alone sent the wealth rank (0.01
+to 0.99) to a log axis. On fstable_s42 λ gets a log axis; the adults' money per member does not
+(median 6.2 against q1 0.0007 and q99 40: half the adults are spread over the first bins already).
 **Derived columns** (registered in `app/notions.py` with the yearly columns, formula here):
 food share of spending = hh_food_year / (hh_food_year + hh_comfort_year); income per member =
 hh_income_year / n_hh; wealth per member = money_pc + K_pc; wealth rank = within-year rank of

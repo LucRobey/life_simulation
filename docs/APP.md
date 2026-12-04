@@ -71,8 +71,10 @@ work in. It is a tool for the owner on his own machine: no accounts, no internet
   `sea.py`, `pages/model_page.py`, `pages/life_page.py`, `pages/life_v2.py`. Port their logic
   into panel functions (reuse, do not rewrite), then delete the old page in the milestone where
   its last panel exists. Until then they keep working from the command line.
-- **Precompute at the end of a run, not per click.** Reading a long run's yearly table cold
-  takes ~36 s and ~370 MB. So `analysis/digest.py` runs once at the end of each run and writes
+- **Precompute at the end of a run, not per click.** Reading a 300-year run's whole yearly
+  table (393,671 person-years, 49 columns) takes about 0.5 s and 160 MB (measured on fstable_s42,
+  2026-12-04; the "36 s, 370 MB" written at M0 was for the first, slower reader), and every panel
+  would redo the same group-bys on it. So `analysis/digest.py` runs once at the end of each run and writes
   small files in `runs/<id>/digest/`: per-year quantiles of every yearly column (overall and by
   wealth fifth, age group, generation), the mobility matrix per era, gene trajectories and
   selection numbers, the hypothesis results and the insight cards. Panels read the digest; only
@@ -136,7 +138,7 @@ tests/
 
 - `app/` imports `analysis/` (`app/__init__.py` adds `analysis/` and `src/` to the path).
   Reuse `analysis/load.py` (`Run`, `gini`, `mobility_pairs`, `rank01`…), `analysis/stories.py`,
-  `analysis/biography.py`, `analysis/sea.py` (`rebuild_households`) before writing anything new.
+  `analysis/biography.py` before writing anything new.
 - The server binds to **127.0.0.1 only**. Every route that changes something on disk is `POST`.
   Every run id received from the browser is checked against the catalog before any file access
   (never join a raw string into a path).
@@ -495,7 +497,8 @@ knows anything specific to a run.** It reads three things.
    finders of `analysis/stories.py` (Z7), records and Gazette rules (B7), correlations that
    changed over generations (P7). All of this is written by `digest.py` (§1).
 3. **Shapes** (`app/static/lib/shapes.js`): the only drawing code for data, on top of
-   `toy.js`: `curve_sliders`, `line_band`, `strip_hist`, `heatmap`, `binned_scatter`,
+   `toy.js`: `curve_sliders`, `line_band`, `strip_hist` (the breeding bench), `distBoard` (B3,
+   a column's distribution year after year), `heatmap`, `binned_scatter`,
    `tree`, `river`, `life_timeline`, `table`, `text_card`. Every panel and every insight card
    is a list of these. A truly new kind of picture is the only reason to add app code.
 
@@ -864,7 +867,10 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
 - **Data:** `yearly_quantiles.parquet` with the new groups (digest v6).
 - **Route:** `GET /api/series/<id>?run=&split=none|rich_poor|fifths|age|sex` (the old
   `split=1` stays as `rich_poor`). Each group is a series `{label, y, role: "group", k, of}`
-  (k = its rank, of = the number of groups) besides the main line.
+  (k = its rank, of = the number of groups) besides the main line; `rich_poor` too (role
+  "group", k 1 and 2 of 2: the roles "poor" / "rich" of M4 are gone, m10-data with the page,
+  2026-12-04). The body also says `split` (bool: whether the switch shows), `group_split` (the
+  split drawn) and `splits` (the names).
 - **Board:** seriesBoard; k ordered groups are a ramp of the topic's colour, light → dark
   (new rule in DESIGN.md §2 with a style-guide demo, before the page uses it).
 - **Where:** the same sheet's switches: "Everyone · Rich and poor · All five fifths · By age ·
@@ -887,8 +893,10 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
   digest) and `compare: [{id, label, n_seeds, years}]` (comparable worlds: same model version,
   not scratch, the experiment's other worlds first).
 - **Routes:** `GET /api/series/<id>?run=&split=&seeds=1&compare=<world id>` adds series of role
-  `seed` (faint, one per seed of both worlds), `other` (the other world's mean, dashed), a
-  `band` = seed band when n ≥ 3, and `diff: {d, n_a, n_b} | {too_few: "2 seeds"}`.
+  `seed` (faint, one per seed of both worlds; `world: "this" | "other"`, `world_id`, `run`),
+  `other` (the other world's mean, dashed, `world: "other"`), `seed_band: {lo, hi, mean, label}`
+  = the world's mean ± sd when n ≥ 3 (the people's `band` stays), and `diff: {d, n_a, n_b,
+  mean_a, mean_b, say} | {too_few: "2 seeds", n_a, n_b, say}`.
   `GET /api/seeds?run=&compare=` → the seeds table `{world, seeds: [..], rows: [{key, label,
   values: [per seed], mean, sd}], other?: {..}, d: {key: d | null}}`.
 - **Where:** the time bar of The years: a "Compare with" select and a "Show the seeds"
@@ -904,11 +912,15 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
 - **Module:** `analysis/relations.py` (pure: `binned(x, y, cluster, bins, log)`,
   `slope(x, y, cluster, log)`), `app/panels/relations.py` (columns, groups, cache).
 - **Routes:** `GET /api/relation/columns?run=` → the columns by topic (logged + derived), with
-  unit and whether household-level; `GET /api/relation?run=&x=&y=&group=&years=&compare=` →
-  `{title, xlabel, ylabel, xlog, x: [B], y: [B], lo: [B], hi: [B], n: [B], people: [B],
-  slope: {b, se, z, say}, other?: {x, y}, note}`. group ∈ everyone, adults (18–64), children,
-  retired, wealth_1…wealth_5, women, men; years ∈ after the burn-in (default) | the 10 years up
-  to the shared year (`relation.window`) | all.
+  unit and whether household-level (`{topics: [{topic, title, columns: [{id, title, unit,
+  household, derived}]}], groups, years, presets}`); `GET
+  /api/relation?run=&x=&y=&group=&years=&year=&compare=` → `{title, xlabel, ylabel, xlog, x: [B],
+  y: [B], lo: [B], hi: [B], n: [B], people: [B], slope: {b, se, z, say}, other?: {x, y, lo, hi},
+  note}`. group ∈ everyone, adults (18–64), children, retired, wealth_1…wealth_5, women, men;
+  years ∈ `burn` (after the burn-in, default) | `window` (the `relation.window` = 10 years up to
+  `year`, the shared year; no year = the last) | `all`. The derived columns' ids are
+  `food_share`, `income_pc` (income per member), `wealth_pc`, `wealth_rank`; compare = a world
+  id, drawn from its typical seed.
 - **Where:** My workbench: "Draw a new chart": show [y] against [x] for [group] in [years],
   compared with [no world | a world]; four ready-made charts (the report's cross-sections):
   the Engel curve (food share against income per member), money and happiness, effort against
@@ -944,13 +956,26 @@ Each kind redraws from its route; all follow the workbench year, compare and see
   to, n, value, se}], slope, se, z, say}], note}`.
 - **Room:** one small board per custom (value per window with its error bar, the trend line),
   sorted by |z|, then the "By generation" board (a column chip, x = generation); the leaving gift's goods are read from the event's `info` ("goods=76.1").
+- **By generation's route (m10-data's choice, 2026-12-04):** `GET /api/generations?run=&column=`
+  → `{column, title, unit, rows: [{g, mean, se, n}], note}` (a logged column of yearly.parquet;
+  computed from the yearly logs and cached, so a run whose logs were deleted says so). The
+  room's column chips are the series of the notice board's logged columns.
+- **The cards:** a custom's card has `verdict: "custom"` (not a verdict: never a flag, counted
+  apart in the sign's line as "k customs"), word "a change over generations"; the findings list's
+  chips gain `{id: "custom", label: "Customs"}` in the same row as the verdicts, so the list filters
+  it like a verdict.
+- **ρ's se:** the window's value is ρ and its se is Fisher's 1/√(n−3) carried back to ρ's scale,
+  (1 − ρ²)/√(n−3), so the trend weighs every custom the same way.
+- **Units:** a mother's interval or first-birth age is the mean of hers in the window (one value
+  per mother); a heir's bequest is the sum of what he received in the window; a child leaving
+  home with no gift counts as a gift of 0 (the share given is the custom).
 - **Done when:** `care_lower_wage` on fstable_s42 falls over the windows as measured above;
   every number of a card can be recomputed from the logs (test on `fake_run`).
 
 **P8 Personality map (room).**
 - **Route:** `GET /api/personality?run=&outcome=wealth|happiness|fitness&x=&y=` → `{outcome,
-  thirds: [{trait, low, mid, high, gap, se, z}], map: {x, y, rows, cols, value, strength, n},
-  note}`.
+  thirds: [{id, trait, name, low, mid, high, n, gap, se, z}], map: {x, y, mean, rows, cols, value,
+  strength, n}, note}` (id = trait = the gene id used for x and y).
 - **Room:** the seven traits list (bars by third, sorted by |gap|), then the map of the two
   chosen traits (heatTable, coral above the mean, sky below). Pinnable.
 - **Done when:** the thirds equal a hand computation on people.parquet; the default axes are

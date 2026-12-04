@@ -32,7 +32,7 @@ def get(app, path):
 
 def test_every_series_is_reachable_and_every_place_shows_real_series(app):
     sc = get(app, "/api/scene/years")
-    listed = {it["series"] for g in sc["lists"] for it in g["items"]}
+    listed = {it["series"] for g in sc["lists"] for it in g["items"] if "series" in it}   # M10: + the seeds row
     assert listed == set(P.series_ids(P.meta_columns(app.runs_dir / "a_s1")))
     for o in sc["objects"]:
         for sid in o["sheet"].get("series", []):
@@ -47,7 +47,7 @@ def test_a_logged_column_is_its_digest_quantiles(app):
     assert d["series"][0]["y"] == pytest.approx(list(q["q50"]))
     assert d["band"]["lo"] == pytest.approx(list(q["q10"])) and d["band"]["hi"] == pytest.approx(list(q["q90"]))
     poor = digest.read_quantiles(app.runs_dir / "a_s1", column="money_pc", group="wealth_1")
-    assert [s["role"] for s in d["series"]] == ["main", "poor", "rich"]
+    assert [s["role"] for s in d["series"]] == ["main", "group", "group"]   # M10: the groups of a split
     assert d["series"][1]["y"] == pytest.approx(list(poor["q50"]))
     assert get(app, "/api/series/col:edu")["band"] is None          # shown by its mean
 
@@ -92,7 +92,6 @@ def test_every_logged_column_has_a_title():
 
 
 def test_the_report_no_longer_draws_what_the_years_show():
-    import report  # analysis/report.py
-    titles = [t for t, _ in report.SECTIONS]
-    assert not [t for t in titles if t.startswith(("La population au fil", "Bien-être, inégalités"))]
-    assert not hasattr(report, "kpis") and not hasattr(report, "fig_population")
+    """M4 moved the report's time series to The years; M10 retired the report and the sea (APP.md 9.9)."""
+    for gone in ("report.py", "sea.py", "family_tree.py", "pages", "sea"):
+        assert not (ROOT / "analysis" / gone).exists(), gone

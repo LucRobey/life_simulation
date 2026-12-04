@@ -220,7 +220,7 @@ def test_the_digest_v5_writes_every_prediction(tmp_path):
     s["digest"] = dict(s["digest"], min_cohort=5)
     path, _ = family_run(tmp_path / "fam_s3")
     digest.write(path, s)
-    assert digest.version(path) == digest.DIGEST_VERSION == 5
+    assert digest.version(path) == digest.DIGEST_VERSION == 6
     t = digest.read_part(path, "hypotheses")
     assert set(t["test"]) == {p[0] for p in H.PREDICTIONS}
     row = {i: k for k, i in enumerate(t["id"].tolist())}

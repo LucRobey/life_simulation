@@ -13,6 +13,16 @@ Routes (milestone M0):
                                     placed on stable slots (app/panels/lenses.py, B10, M7b)
   GET  /api/lens/<lens>/story/<id>?run=&gene=   a followed person's life in the sample, in this lens
   GET  /api/series/<id>?run=&split=1   a series over the years, median and band (app/panels/years.py, M4)
+                                    M10: split=none|rich_poor|fifths|age|sex (B4; 1 = rich_poor),
+                                    seeds=1&compare=<world id> (B8, app/panels/seeds.py)
+  GET  /api/dist/<column>?run=&group=all|sex_0|sex_1   B3: a column's distribution, year after year (M10)
+  GET  /api/seeds?run=&compare=<world id>   B8: the seeds table of the run's world (and another's), Welch's d
+  GET  /api/relation/columns?run=   P4: the columns the relation explorer can draw, by topic, and its choices
+  GET  /api/relation?run=&x=&y=&group=&years=&year=&compare=   P4: y against x, binned, clustered se, slope
+  GET  /api/landscape?run=&trait=&trait2=&half=   P2: the fitness landscape of a trait (or a map of two)
+  GET  /api/customs?run=            P7: the customs over generations, with their trend
+  GET  /api/generations?run=&column=   P7: a column's lifetime adult mean by generation
+  GET  /api/personality?run=&outcome=&x=&y=   P8: the seven traits by third and the map of two
   GET  /api/rules/<id>?run=<id>     a rule's schoolroom: equation, terms, sliders, doors, section (M3)
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
@@ -168,9 +178,15 @@ class App:
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             try:
-                return scenes.years_scene(run_dir, run, world, self.settings, year, lens, gene)
+                out = scenes.years_scene(run_dir, run, world, self.settings, year, lens, gene)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
+            from .panels import seeds as SD                     # B8 (M10): the time bar's seeds and compare
+            cat = self.catalog()
+            w = SD.world_of(cat, run["id"])
+            out["seeds"] = SD.seed_runs(cat, w, self.runs_dir) if w else []
+            out["compare"] = SD.compare_list(cat, w, self.runs_dir)
+            return out
         if chapter["id"] == "findings" and chapter.get("built"):
             from .panels import findings
             if not has:
@@ -243,10 +259,105 @@ class App:
         run, _, run_dir = self.current(query.get("run"))
         if run is None or not scenes.has_digest(run_dir):
             raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        compare = query.get("compare") or None
         try:
-            return years.series(run_dir, sid, query.get("split") in ("1", "fifths", "true"))
+            out = years.series(run_dir, sid, years.split_name(query.get("split")), self.settings["digest"]["age_groups"])
         except KeyError:
             raise ApiError(404, f"There is no series called '{sid}'.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        if query.get("seeds") in ("1", "true") or compare:
+            from .panels import seeds as SD
+            try:
+                return SD.follow(out, self.catalog(), run["id"], self.runs_dir, self.settings,
+                                 query.get("seeds") in ("1", "true"), compare)
+            except KeyError:
+                raise ApiError(404, f"There is no world called '{compare}'.") from None
+        return out
+
+    def seeds_table(self, query: dict) -> dict:
+        """B8 (M10): the seeds table of the run's world, compared with another world."""
+        from .panels import seeds as SD
+        run, _, _ = self.current(query.get("run"))
+        if run is None:
+            raise ApiError(409, "There is no run yet.")
+        try:
+            return SD.table(self.catalog(), run["id"], self.settings, query.get("compare") or None)
+        except KeyError:
+            raise ApiError(404, f"There is no world called '{query.get('compare')}'.") from None
+
+    def burn(self, run: dict) -> float:
+        from summary import burn_years
+        return burn_years(float(run.get("years") or 0), self.settings["summary"])
+
+    def relation(self, parts: list[str], query: dict) -> dict:
+        """P4 (M10): the relation explorer's columns, or one relation (app/panels/relations.py)."""
+        from .panels import relations as RL
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        if parts == ["columns"]:
+            return RL.columns(run_dir)
+        other_dir = other_burn = None
+        if query.get("compare"):
+            cat = self.catalog()
+            w = cat["worlds"].get(query["compare"])
+            if w is None or not w.get("typical"):
+                raise ApiError(404, f"There is no world called '{query['compare']}'.")
+            o = cat["runs"][w["typical"]]
+            other_dir, other_burn = self.runs_dir / o["id"], self.burn(o)
+        try:
+            return RL.relation(run_dir, query.get("x") or "", query.get("y") or "", query.get("group") or "everyone",
+                               query.get("years") or "burn", self.settings, self.burn(run), query.get("year"),
+                               other_dir, other_burn)
+        except KeyError as e:
+            raise ApiError(404, f"There is no column called '{str(e).strip(chr(39))}'.") from None
+        except ValueError:
+            raise ApiError(400, "The group or the years are not one of the explorer's choices.") from None
+        except FileNotFoundError:
+            raise ApiError(409, "This run's yearly logs were deleted: the relation explorer needs them.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
+    ROOMS = ("landscape", "customs", "generations", "personality")
+
+    def room(self, what: str, query: dict) -> dict:
+        """The findings' rooms of M10: P2 landscape, P7 customs and generations, P8 personality."""
+        from .panels import findings
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        try:
+            if what == "landscape":
+                return findings.landscape(run_dir, self.settings, query.get("trait") or "theta",
+                                          query.get("trait2") or None, query.get("half") or "all")
+            if what == "customs":
+                return findings.customs_room(run_dir, self.settings)
+            if what == "generations":
+                return findings.by_generation(run_dir, self.settings, query.get("column") or "H_mean")
+            return findings.personality(run_dir, self.settings, query.get("outcome") or "wealth",
+                                        query.get("x") or None, query.get("y") or None)
+        except KeyError as e:
+            raise ApiError(404, f"There is no gene or column called '{str(e).strip(chr(39))}'.") from None
+        except ValueError:
+            raise ApiError(400, "The half, or the outcome, is not one of the room's choices.") from None
+        except FileNotFoundError:
+            raise ApiError(409, "This run's yearly logs were deleted: this board needs them.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
+    def dist(self, column: str, query: dict) -> dict:
+        """B3 (M10): a logged column's distribution, every year (app/panels/years.py)."""
+        from .panels import years
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        try:
+            return years.dist(run_dir, column, query.get("group") or "all")
+        except KeyError:
+            raise ApiError(404, f"There is no logged column called '{column}'.") from None
+        except ValueError:
+            raise ApiError(400, "The group is all, sex_0 (women) or sex_1 (men).") from None
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
@@ -477,6 +588,14 @@ class App:
             return self.json(self.lens(parts[1:], query))
         if method == "GET" and len(parts) == 2 and parts[0] == "series":
             return self.json(self.series(parts[1], query))
+        if method == "GET" and len(parts) == 2 and parts[0] == "dist":
+            return self.json(self.dist(parts[1], query))
+        if method == "GET" and parts == ["seeds"]:
+            return self.json(self.seeds_table(query))
+        if method == "GET" and parts[:1] == ["relation"] and parts[1:] in ([], ["columns"]):
+            return self.json(self.relation(parts[1:], query))
+        if method == "GET" and len(parts) == 1 and parts[0] in self.ROOMS:
+            return self.json(self.room(parts[0], query))
         if method == "GET" and (parts in (["winners"], ["hypotheses"]) or (parts[:1] == ["genes"] and 2 <= len(parts) <= 3)):
             return self.json(self.genes(parts, query))
         if method == "GET" and 2 <= len(parts) <= 3 and parts[0] == "rules":

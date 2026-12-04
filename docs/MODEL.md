@@ -782,7 +782,7 @@ e = −γ̂ (the prediction says γ < 0). Part b: the optimum lies inside the la
 q5 ≤ x* ≤ q95 (a check, reported in the text; not a z-score).
 
 **C5.3 β_wealth becomes positive only in world B.** Compares two worlds (with and without
-parents' resources helping their children): *not testable yet* in one run (it needs M10's worlds).
+parents' resources helping their children): *not testable yet* in one run (it needs two worlds: M11's Atlas).
 The run's own Z of b_wealth is reported in the card's text.
 
 **C5.4 Dynasties appear.** Eras of `mobility.era_years` (100) years, as in ANALYSIS.md.
@@ -798,7 +798,7 @@ The run's own Z of b_wealth is reported in the card's text.
 **C5.5** is tested as written above (winners), with the same verdict rule: e = c − O, z = e / se_O.
 
 **C5.6 With care fatigue…** three parts, three cards:
-- a. *Births get spaced.* "With" compares two worlds: *not testable yet* (M10).
+- a. *Births get spaced.* "With" compares two worlds: *not testable yet* (M11's Atlas).
 - b. *Couples are worth more than singles.* Adults 25–60: each person's mean H over the years in a
   couple and over the years single (people with both kinds of years). e = mean of the paired
   differences, se = their sd / √n (a paired comparison: each person is their own control, so

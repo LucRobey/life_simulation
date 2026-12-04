@@ -41,11 +41,11 @@ PREDICTIONS = [
      "fewer children.", "family", ""),
     ("C5.3", "MODEL C5", "3", "The taste for wealth β_wealth becomes positive only in a world where parents' resources "
      "help their children, and only after α has risen.", "family",
-     "two worlds, with and without parents' resources helping their children (experiments, M10)"),
+     "two worlds, with and without parents' resources helping their children (experiments, M11's Atlas)"),
     ("C5.4", "MODEL C5", "4", "Dynasties appear: the wealth correlation within couples rises over generations and "
      "mobility falls.", "money", ""),
     ("C5.6a", "MODEL C5", "6a", "With care fatigue, births get spaced.", "family",
-     "two worlds, with and without care fatigue (experiments, M10)"),
+     "two worlds, with and without care fatigue (experiments, M11's Atlas)"),
     ("C5.6b", "MODEL C5", "6b", "Couples are worth more than singles: a person is happier in their years in a couple.",
      "mind", ""),
     ("C5.6c", "MODEL C5", "6c", "The partner with the lower wage takes more of the care.", "family", ""),
@@ -58,11 +58,11 @@ PREDICTIONS = [
      "a test of a shape over time (a dip then a recovery), not written yet"),
     ("AN.1", "ANALYSIS", "1", "The poor work harder: effort falls with wealth.", "learning", ""),
     ("AN.2", "ANALYSIS", "2", "Head starts fade when skill does not compound, and persist when it does.", "learning",
-     "two worlds, with and without skill compounding (experiments, M10)"),
+     "two worlds, with and without skill compounding (experiments, M11's Atlas)"),
     ("AN.3", "ANALYSIS", "3", "Scarcity trap: hungry teenagers choose work over school even when school pays more.",
      "learning", "a test of the school choices of hungry teenagers, not written yet"),
     ("AN.4", "ANALYSIS", "4", "Poverty trap: with expensive school and no loans, dynasty wealth splits into two "
-     "stable groups.", "money", "two worlds, cheap and expensive school, and a test of two stable groups (M10)"),
+     "stable groups.", "money", "two worlds, cheap and expensive school, and a test of two stable groups (M11's Atlas)"),
     ("AN.5", "ANALYSIS", "5", "Engel's law and a concave (≈ log) money–happiness curve emerge without being coded.",
      "money", ""),
     ("AN.6", "ANALYSIS", "6", "Rich but unhappy: ambitious, comparing people get rich and stay unhappy; simple, warm "

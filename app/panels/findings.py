@@ -54,7 +54,14 @@ ROOMS = [("hypotheses", "The hypothesis board", "P6", "Every prediction written 
          ("winners", "Winners by criterion", "P3", "The people with the most descendants, the richest and the happiest: "
           "their character and how often they are the same people."),
          ("bench", "The breeding bench", "Z2", "Pick two parents: the model's own inheritance draws their children, "
-          "then the people of the run who look like them.")]
+          "then the people of the run who look like them."),
+         ("landscape", "Fitness landscape", "P2", "Who has more children who reach 18, trait by trait: the curve of "
+          "relative fitness, its slope and its bend, and the map of two traits at once."),
+         ("customs", "Emerging customs", "P7", "What couples, mothers and heirs do, generation after generation: "
+          "each custom's value per window of 30 years and its trend, then any column by generation."),
+         ("personality", "Personality map", "P8", "Which characters end richer, happier or with more children: "
+          "the seven traits by third, then the map of two chosen traits.")]
+CUSTOM = "custom"                                   # a custom's card (P7): not a verdict, never a flag (APP.md 9.9)
 CRITERIA_TITLES = {"descendants": "Most descendants", "wealth": "Richest", "happiness": "Happiest"}
 WHO = {"descendants": "people with the most descendants", "wealth": "richest", "happiness": "happiest"}
 CRITERIA_SAY = {"descendants": "children who reached 18", "wealth": "mean wealth rank over the adult years",
@@ -117,6 +124,8 @@ def word_of(c: dict) -> str:
 
 def subject_of(c: dict) -> str:
     data = c.get("data") or {}
+    if c["verdict"] == CUSTOM:
+        return f"A custom: {c['title'].split(':')[0]}"
     if c["detector"] == "hypotheses":
         return f"Prediction {data['number']} of {dict(BOARD_SOURCES)[data['source']].split(':')[0]}"
     if data.get("gene"):
@@ -128,6 +137,9 @@ def board_of(c: dict) -> dict:
     """What the evidence card draws: a gene's fate, the winners, the z of the drifting genes, or the z
     of a prediction's parts (none when it cannot be tested)."""
     data = c.get("data") or {}
+    if c["verdict"] == CUSTOM:
+        return {"kind": "custom", "custom": data.get("custom"), "topic": data.get("topic"), "unit": data.get("unit"),
+                "windows": data.get("windows", []), "slope": data.get("slope"), "se": data.get("se"), "z": data.get("z")}
     if c["detector"] == "hypotheses":
         parts = [p for p in data.get("parts", []) if p.get("z") is not None]
         return {"kind": "hypothesis", "topic": data.get("topic"), "labels": [p["label"] for p in parts],
@@ -146,16 +158,18 @@ def status(cards: list[dict]) -> str:
     """The sign's line: '8 supported · 2 refuted · 9 within drift'."""
     if not cards:
         return "no finding yet"
-    count = {v: 0 for v in VERDICT_ORDER}
+    count = {v: 0 for v in VERDICT_ORDER + (CUSTOM,)}
     drift = 0
     for c in cards:
         if c["id"] == "gene_selection:drift" and c["verdict"] == "supported":
             drift = len((c.get("data") or {}).get("genes", []))
         else:
             count[c["verdict"]] += 1
-    parts = [f"{k} {v}" for v, k in count.items() if k]
+    parts = [f"{k} {v}" for v, k in count.items() if k and v != CUSTOM]
     if drift:
         parts.append(f"{drift} within drift")
+    if count[CUSTOM]:
+        parts.append(plural(count[CUSTOM], "custom"))
     return " · ".join(parts)
 
 
@@ -171,9 +185,9 @@ def item(c: dict) -> dict:
 
 def chips(cards: list[dict]) -> dict:
     """The chips of the findings list (P5): one per verdict and one per topic present, with counts."""
-    by_v = {v: sum(c["verdict"] == v for c in cards) for v in VERDICT_ORDER}
+    by_v = {v: sum(c["verdict"] == v for c in cards) for v in VERDICT_ORDER + (CUSTOM,)}
     by_t = {t: sum(topic_of(c) == t for c in cards) for t in TOPICS}
-    return {"verdicts": [{"id": v, "label": v, "n": k} for v, k in by_v.items() if k],
+    return {"verdicts": [{"id": v, "label": "Customs" if v == CUSTOM else v, "n": k} for v, k in by_v.items() if k],
             "topics": [{"id": t, "label": t, "n": k} for t, k in by_t.items() if k]}
 
 
@@ -196,6 +210,8 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
         why_here = WHY_HERE[p] if (c.get("data") or {}).get("gene") or c["detector"] != "hypotheses" else \
             WHY_TOPIC.get(topic_of(c), WHY_HERE[p])
         here = (f"Planted at {PLACES[p].lower()}: {why_here}." if planted else
+                "No flag: a custom is a change over generations, not a verdict. It lives in the notice board's list "
+                "and in the room Emerging customs." if c["verdict"] == CUSTOM else
                 f"No flag: only supported and refuted findings get one. It lives in the notice board's list"
                 + (" and on the hypothesis board." if c["detector"] == "hypotheses" else "."))
         subject = subject_of(c)
@@ -205,7 +221,8 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
             "sheet": {"topic": topic_of(c), "title": cap(subject), "claim": c["title"],
                       "evidence": {"verdict": c["verdict"], "word": word_of(c), "effect": c["text"], "why": c["why"],
                                    "here": here, "board": board_of(c) | {"flag": flag}, "lens": c["lens"]},
-                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5, C5.6)."},
+                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5, C5.6; "
+                              "ANALYSIS.md P7 for the customs)."},
             "opens": {"depth": "sheet"}})
     for p, title in PLACES.items():
         if p == "board":
@@ -487,3 +504,223 @@ def breed(run_dir, settings: dict, mother="random", father="random", year=None, 
                     f"now and then), always with the seed {s['breed_seed']}: the same parents give the same children. "
                     f"Traits and δ, α are shown as σ(gene) between 0 and 1; tastes and pickiness as the gene itself. "
                     f"Coral mark: the mother; sky mark: the father; ticks: the children's 10th, 50th and 90th percentiles."}
+
+
+# ---------------------------------------------------------------- M10: the rooms P2, P7, P8 (APP.md 9.9)
+GENES16 = ["I", "D", "A", "W", "P", "C", "G", "d_child", "altruism",
+           "b_age", "b_gap", "b_wealth", "b_wage", "b_happy", "b_similar", "theta"]   # the character traits first
+HALVES = ("all", "early", "late")
+OLDER = "This run's digest is older than the app: compute it again."
+
+
+def need_v6(run_dir) -> None:
+    if _digest().version(run_dir) < 6:
+        raise LookupError(OLDER)
+
+
+def run_end(run_dir) -> float:
+    """The run's last day in years (evolution.generations reads it from daily.parquet)."""
+    import json
+    from pathlib import Path
+    import pyarrow.parquet as pq
+    daily = Path(run_dir) / "daily.parquet"
+    if daily.exists():
+        y = pq.read_table(daily, columns=["year"]).column("year").to_numpy()
+        return float(y[-1])
+    meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+    return float(meta.get("years") or 0) - 1 / 365
+
+
+def complete_cohorts(run_dir, settings: dict, people: dict | None = None):
+    """(people, the complete cohorts of MODEL C1.1, ω and the people's index) from digest/people.parquet."""
+    import landscape as LS  # analysis/landscape.py
+    s = settings["digest"]
+    people = people if people is not None else _digest().read_part(run_dir, "people")
+    groups = LS.cohorts(people["birth"], people["adult"], people["w"], float(s["gen_years"]), int(s["min_cohort"]),
+                        run_end(run_dir), float(s["complete_years"]))
+    om, idx = LS.relative_fitness(people["w"], groups)
+    return people, groups, om, idx
+
+
+def landscape(run_dir, settings: dict, trait: str = "theta", trait2: str | None = None, half: str = "all") -> dict:
+    """P2 (ANALYSIS.md): relative fitness against a trait, its β and γ, and the map of two traits."""
+    import landscape as LS
+    need_v6(run_dir)
+    if trait not in GENES16 or (trait2 and trait2 not in GENES16):
+        raise KeyError(trait2 if trait in GENES16 else trait)
+    if half not in HALVES:
+        raise ValueError(half)
+    people, groups, _, _ = complete_cohorts(run_dir, settings)
+    if "g_" + trait not in people:
+        raise LookupError(f"This run has no gene {gene_name(trait)}.")
+    k = len(groups)
+    groups = groups[: k // 2] if half == "early" else groups[k // 2:] if half == "late" else groups
+    om, idx = LS.relative_fitness(people["w"], groups)
+    T = LS.trait_values(people, trait)
+    L = settings["landscape"]
+    q = LS.quadratic([(np.asarray(people["w"], float)[c["idx"]], T[c["idx"]]) for c in groups])
+    flag = float(settings["digest"]["z_flag"])
+    if q["gamma"] is None:
+        say = "No complete generation could be fitted."
+    else:
+        bend = ("a best inside value (γ below 0 by at least " f"{flag:g} se)" if q["gamma"] < -flag * q["se_gamma"]
+                else "a worst inside value (γ above 0 by at least " f"{flag:g} se)" if q["gamma"] > flag * q["se_gamma"]
+                else "no clear bend")
+        say = (f"One sd more of {gene_name(trait)} gives {q['beta']:+.3f} ± {q['se_beta']:.3f} children who reach 18, "
+               f"relative to the cohort's mean; the curve has {bend}: γ = {q['gamma']:+.3f} ± {q['se_gamma']:.3f}.")
+    out = {"trait": trait, "name": cap(gene_name(trait)), "half": half, "bins": LS.curve(T[idx], om, int(L["bins"])),
+           "beta": q["beta"], "gamma": q["gamma"], "se_beta": q["se_beta"], "se_gamma": q["se_gamma"], "say": say,
+           "cohorts": [{"from": float(c["from"]), "to": float(c["to"]), "n": int(c["idx"].size),
+                        "wbar": float(np.asarray(people["w"], float)[c["idx"]].mean())} for c in groups],
+           "genes": [{"id": g, "name": cap(gene_name(g)), "short": short_name(g)} for g in GENES16 if "g_" + g in people],
+           "note": (f"{n_(om.size)} people of {len(groups)} complete generations of {settings['digest']['gen_years']} years "
+                    f"(their children had time to reach 18). Relative fitness = children who reached 18 divided by the "
+                    f"mean of the person's own generation, so 1 is average; a flat line at 1 means no selection. "
+                    f"Each dot is a bin of equal count with ± 1.96 se. "
+                    + ("The trait is σ(gene), between 0 and 1." if trait in LS.SIGMOID else "The trait is the gene itself."))}
+    if trait2:
+        out["map"] = LS.map2(T[idx], LS.trait_values(people, trait2)[idx], om, int(L["map_bins"]), int(L["min_cell"]))
+        out["map"] |= {"x": trait, "y": trait2}
+        out["note"] += (f" The map: {L['map_bins']} bins of equal count on each trait; a cell is the mean relative fitness "
+                        f"of its people, its colour (ω̄ − 1)/se; cells with fewer than {L['min_cell']} people are blank.")
+    return out
+
+
+def customs_room(run_dir, settings: dict) -> dict:
+    """P7: every custom of digest/customs.parquet, its windows and trend, strongest |z| first."""
+    from customs import CUSTOMS  # analysis/customs.py
+    need_v6(run_dir)
+    t = _digest().read_part(run_dir, "customs")
+    flag = float(settings["digest"]["z_flag"])
+    out = []
+    for cid, (title, unit, topic, units, what) in CUSTOMS.items():
+        m = t["custom"] == cid
+        tr = m & (t["k"] == -1)
+        if not tr.any():
+            continue
+        w = m & (t["k"] >= 0)
+        slope, se, z = (float(t[c][tr][0]) for c in ("slope", "se_slope", "z"))
+        fin = np.isfinite(z)
+        say = (f"{'Rises' if slope > 0 else 'Falls'} by {abs(slope):.3g} {unit} per generation (z = {z:+.1f}): "
+               + ("a change over generations." if abs(z) >= flag else f"no clearer than luck (|z| < {flag:g}).")) if fin else \
+            "Fewer than two windows with enough people: no trend."
+        out.append({"id": cid, "title": title, "unit": unit, "topic": topic, "units": units, "what": what,
+                    "windows": [{"from": float(a), "to": float(b), "n": int(n), "value": float(v),
+                                 "se": float(e) if np.isfinite(e) else None}
+                                for a, b, n, v, e in zip(t["from"][w], t["to"][w], t["n"][w], t["value"][w], t["se"][w])],
+                    "slope": slope if np.isfinite(slope) else None, "se": se if np.isfinite(se) else None,
+                    "z": z if fin else None, "say": say})
+    out.sort(key=lambda c: -abs(c["z"] or 0))
+    s = settings["digest"]
+    return {"customs": out,
+            "note": (f"Windows of {s['gen_years']} years of the event's year; one value per unit (a couple, a mother, a "
+                     f"child leaving home, an heir) in each window, windows with fewer than {s['min_cohort']} units "
+                     f"left out; error bars ± 1.96 se. The line is a weighted least-squares trend over the windows "
+                     f"(weights 1/se²), in generations of {s['gen_years']} years; |z| ≥ {flag:g} counts as a change. "
+                     f"Birth spacing and the mother's first-birth age drop the windows ending in the last "
+                     f"{settings['customs']['fertile_years']} years (mothers still fertile).")}
+
+
+_gen_cache: dict = {}
+
+
+def generation_map(run_dir) -> dict[int, int]:
+    """person id -> generation (0 founder, else 1 + the older parent's), from the yearly logs and births."""
+    from pathlib import Path
+    import pyarrow.parquet as pq
+    from customs import generations
+    path = Path(run_dir) / "yearly.parquet"
+    if not path.exists():
+        raise FileNotFoundError(path)
+    key = (str(run_dir), path.stat().st_mtime)
+    if key in _gen_cache:
+        return _gen_cache[key]
+    t = pq.read_table(path, columns=["id", "mother", "father"])
+    ids, mo, fa = (t.column(c).to_numpy() for c in ("id", "mother", "father"))
+    _, first = np.unique(ids, return_index=True)
+    par = {int(i): (int(m), int(f)) for i, m, f in zip(ids[first], mo[first], fa[first])}
+    ev = Path(run_dir) / "events.parquet"
+    if ev.exists():
+        e = pq.read_table(ev, columns=["type", "person", "other", "value"]).to_pydict()
+        for typ, p, m, f in zip(e["type"], e["person"], e["other"], e["value"]):
+            if typ == "birth":
+                par[int(p)] = (int(m), int(f))
+    keys = list(par)
+    g = generations(keys, [par[k][0] for k in keys], [par[k][1] for k in keys])
+    out = dict(zip(keys, g.tolist()))
+    _gen_cache.clear()
+    _gen_cache[key] = out
+    return out
+
+
+def by_generation(run_dir, settings: dict, column: str) -> dict:
+    """P7's "By generation" board: per generation, the mean of its people's lifetime adult mean of a column."""
+    from pathlib import Path
+    import pyarrow.parquet as pq
+    from customs import by_generation as bg
+    if column not in N.COLUMNS:
+        raise KeyError(column)
+    path = Path(run_dir) / "yearly.parquet"
+    if not path.exists():
+        raise FileNotFoundError(path)
+    if column not in pq.read_schema(path).names:
+        raise LookupError(f"This run did not log {N.COLUMNS[column][0].lower()}.")
+    gen = generation_map(run_dir)
+    t = pq.read_table(path, columns=["id", "age", column])
+    ids, age, v = (t.column(c).to_numpy() for c in ("id", "age", column))
+    adult = age >= float(settings["summary"]["adult_age"])
+    rows = bg(ids[adult], np.asarray(v, float)[adult], gen, int(settings["digest"]["min_cohort"]))
+    title, unit, _ = N.COLUMNS[column]
+    return {"column": column, "title": title, "unit": unit, "rows": rows,
+            "note": (f"Generation 0 = the founders; a child is one generation more than the older of its parents. "
+                     f"Each person counts once: the mean of {title.lower()} over the years he or she was an adult "
+                     f"(from {settings['summary']['adult_age']}); per generation the mean of those, ± 1.96 se; generations "
+                     f"with fewer than {settings['digest']['min_cohort']} people are left out.")}
+
+
+OUTCOMES = {"wealth": ("wealth rank", "mean within-year wealth rank over the adult years (0 poorest, 1 richest)"),
+            "happiness": ("happiness", "mean happiness H over the adult years"),
+            "fitness": ("relative fitness", "children who reached 18 over the mean of the person's generation "
+                                            "(complete generations only)")}
+
+
+def personality(run_dir, settings: dict, outcome: str = "wealth", x: str | None = None, y: str | None = None) -> dict:
+    """P8 (ANALYSIS.md): the seven traits by third of an outcome, and the map of two chosen traits."""
+    import landscape as LS
+    need_v6(run_dir)
+    if outcome not in OUTCOMES:
+        raise ValueError(outcome)
+    for t in (x, y):
+        if t and t not in TRAITS:
+            raise KeyError(t)
+    people = _digest().read_part(run_dir, "people")
+    if outcome == "fitness":
+        _, _, om, idx = complete_cohorts(run_dir, settings, people)
+        value = om
+    else:
+        col = "wealth" if outcome == "wealth" else "H"
+        v = np.asarray(people[col], float)
+        idx = np.flatnonzero(np.isfinite(v) & np.asarray(people["adult"], bool))
+        value = v[idx]
+    P = settings["personality"]
+    traits = [t for t in TRAITS if "g_" + t in people]
+    rows = []
+    for t in traits:
+        r = LS.thirds(LS.trait_values(people, t)[idx], value, tuple(P["thirds"]))
+        rows.append({"id": t, "trait": t, "name": cap(gene_name(t))} | r)
+    rows.sort(key=lambda r: -abs(r["gap"] or 0))
+    x = x or (rows[0]["trait"] if rows else None)
+    y = y or next((r["trait"] for r in rows if r["trait"] != x), None)
+    out = {"outcome": outcome, "label": OUTCOMES[outcome][0], "thirds": rows, "n": int(len(value))}
+    if x and y and len(value):
+        mean = float(np.mean(value))
+        m = LS.map2(LS.trait_values(people, x)[idx], LS.trait_values(people, y)[idx], value, int(P["bins"]),
+                    int(P["min_cell"]), centre=mean, minus=True)
+        out["map"] = {"x": x, "y": y, "mean": mean} | m
+    lo, hi = P["thirds"]
+    out["note"] = (f"{n_(len(value))} people; outcome: {OUTCOMES[outcome][1]}. Low, middle and high third of a trait: "
+                   f"below {lo}, between, from {hi}; the gap is high minus low with its se and z. The map: "
+                   f"{P['bins']} bins of equal count on each trait; a cell is its people's mean minus everyone's mean, "
+                   f"coral above the mean and sky below, the stronger the colour the further from luck "
+                   f"((cell − mean)/se); cells with fewer than {P['min_cell']} people are blank.")
+    return out

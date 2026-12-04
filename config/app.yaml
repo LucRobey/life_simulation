@@ -35,7 +35,7 @@ digest:
   age_groups: [18, 40, 65]     # B4: age groups 0-17, 18-39, 40-64, 65+
   hist_bins: 24           # B3: bins of a column's strip
   hist_range: [0.005, 0.995]   # B3: a column's edges = these run-wide quantiles
-  hist_log_ratio: 20      # B3: log bins when the column is positive and hi / lo > this
+  hist_log_ratio: 20      # B3: log bins when the column is positive, hi / lo > this and its median falls in the first equal bin
 mobility:                 # digest/mobility.json (ANALYSIS.md "Mobility per era", B5)
   era_years: 100          # an era = this many years of the children's birth years
   min_pairs: 200          # fewer parent-child pairs in an era -> "too few families", no numbers

@@ -4,7 +4,7 @@
 - title: the claim in one sentence; text: its numbers and caveat; why: how it was selected;
 - score in [0, 1] orders the feed; notions: registry ids (app/notions.py); lens: the panel id that
   shows it (P1, P3...); shape: the shapes.js function that draws it; data: what that shape needs;
-  links: [{panel, args}] the views that open it; verdict: one of VERDICTS.
+  links: [{panel, args}] the views that open it; verdict: one of VERDICTS, or "custom" (KINDS).
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import math
 CARD_KEYS = ("id", "detector", "detector_version", "title", "text", "why", "score", "notions", "lens",
              "shape", "data", "links", "verdict")
 VERDICTS = ("supported", "refuted", "undecided", "not testable yet")   # undecided: |z| < z_flag (MODEL C5.6)
+KINDS = VERDICTS + ("custom",)     # "custom": a custom that changed over generations (P7), verdict-free, never a flag
 
 
 def card(detector: str, version: int, id_: str, **fields) -> dict:
@@ -20,7 +21,7 @@ def card(detector: str, version: int, id_: str, **fields) -> dict:
     c = {k: None for k in CARD_KEYS} | {"notions": [], "links": [], "data": {}}
     c.update(fields)
     c.update(id=f"{detector}:{id_}", detector=detector, detector_version=version)
-    assert set(c) == set(CARD_KEYS) and c["verdict"] in VERDICTS, c
+    assert set(c) == set(CARD_KEYS) and c["verdict"] in KINDS, c
     return c
 
 

@@ -144,9 +144,5 @@ def test_a_real_household_on_the_spending_board():
 
 
 def test_the_report_model_page_retired_what_the_rules_show(tmp_path):
-    from pages import model_page
-    html = model_page.render(str(tiny_run(tmp_path / "a_s1", years=3)))
-    assert "Qui influence quoi" not in html and "Les équations" not in html
-    assert "<table class=\"data\"><tr><th>Mécanisme" not in html                 # now on the meadow's board
-    assert "La situation de départ" in html and "Les choix de départ" in html
-    assert not hasattr(model_page, "DIAGRAM")
+    """M6 moved the model page's diagram and equations to The rules; M10 retired the page (APP.md 9.9)."""
+    assert not (ROOT / "analysis" / "pages").exists()

@@ -231,15 +231,14 @@ def test_the_digest_writes_its_insights(tmp_path):
     cards = digest.read_insights(path)
     assert cards and all(set(c) == set(CARD_KEYS) for c in cards)
     doc = json.loads((path / "digest" / "insights.json").read_text(encoding="utf-8"))
-    assert doc["detectors"] == {"gene_selection": 1, "winners": 2, "hypotheses": 1}
+    assert doc["detectors"] == {"gene_selection": 1, "winners": 2, "hypotheses": 1, "customs": 1}
 
 
 def test_report_has_no_evolution_section():
-    """M5 retires the report's evolution figure: the app's Gene fate room shows it now."""
-    import report
+    """M5 retired the report's evolution figure; M10 retired the report itself (APP.md 9.9)."""
     import evolution
-    assert not hasattr(report, "fig_evolution")
-    assert not any("volution" in title for title, _ in report.SECTIONS)
+    from app_fixtures import ROOT
+    assert not (ROOT / "analysis" / "report.py").exists()
     assert not hasattr(evolution, "plot")
     assert callable(evolution.generations) and callable(evolution.price)
 
