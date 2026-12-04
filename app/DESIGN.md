@@ -72,6 +72,19 @@ Money `--money` · Body `--food` · Mind `--happy-4` · Family `--love` · Learn
 Genes `--gene` (`#9b87c9`, a soft violet kept clearly apart from `--fam-4`, which is for people).
 `toy.topicColor(topic)` returns the colour of a topic in canvas code.
 
+### 2.4c Ordered groups: a ramp of one colour (M10)
+When a board splits people into **k ordered groups** (the wealth fifths, the age groups, the poor
+and the rich), the groups are **one ramp of the board's topic colour, light → dark**, never k
+different hues: the order is read from the colour, and the topic stays one colour (law 5).
+Group k of n (k = 1 the lowest rank: poorest, youngest) is
+- for k ≤ the middle: the topic colour laid over `--card` at a strength from `--ramp-light`
+  (0.45, the first group) up to 1 (the middle group);
+- above the middle: the topic colour mixed toward `--ink` up to `--ramp-dark` (0.45, the last group).
+Two groups (rich and poor) are the two ends. Groups without an order (women and men) use the same
+ramp with n = 2 and say so in the legend sentence, which always names the groups.
+The main line (everyone) stays the plain topic colour and thicker; groups are thin lines.
+`toy.rampColor(color, k, n)` returns group k's colour (color = a token value or a topic name).
+
 ### 2.5 Families
 Eight peg colors, `--fam-1` … `--fam-8`: `#f28b82 #fbbc6a #8ab4f8 #c58af9 #81c995 #f6aea9 #78d9ec #e6c36a`.
 A family keeps its color in every room (index = founder lineage id mod 8). **Family colors are

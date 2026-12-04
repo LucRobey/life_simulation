@@ -130,6 +130,7 @@ canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;poin
 .timecard.slim .barrow{margin-top:6px;grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
 .timecard.slim .barrow>*{flex:none}
 .stagewrap.has-sheet .timecard.slim{right:404px}
+.stagewrap.has-sheet .timecard:not(.slim){width:min(52%,500px,calc(100% - 428px))}
 canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 @media (max-width:999px){.timecard,.timecard.slim{position:static;width:auto;grid-template-columns:1fr;border-radius:0}}
 
