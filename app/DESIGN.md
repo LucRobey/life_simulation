@@ -125,6 +125,12 @@ meaning: pick one.
   histogram.
 - **Islands** (`toy.island`) are worlds (runs grouped by config). **Boards** (`toy.board`)
   hold charts, so a chart is always an object on the desk, never a bare plot.
+- **Flags** (`toy.flag`) are findings planted where they live. A verdict is said three times,
+  on the flag and on its paper pill (`.verdict`) alike: colour, mark and word. Supported = green
+  with a tick, refuted = red with a cross, not testable yet = grey with a dot. **Undecided** (M7:
+  the run cannot tell, |z| below the flag) has the same grey dot but its own word, so "the data
+  cannot tell" is never read as "nothing to test"; **within drift** is a supported "no effect"
+  finding (green tick). Only supported and refuted findings get a flag; the others live in lists.
 - Drawing a new kind of object? Add it to `toy.js` and to the style guide first, then use it.
 
 ## 6. Motion: the world is alive
@@ -201,6 +207,8 @@ topic edge `.topic-money` … `.topic-genes`), `.inside` (room, `.room`) with `.
 `toy.js` (`branch`, `climber`, `rider`, `carrier`, `blackboardTeacher`).
 Added in M2: `table.plain` (a room's table of numbers, `td.n` right-aligned figures) and
 `button.row` (a list row that opens what it names).
+Added in M7: `button.hyp` (a row of the hypothesis board: number, prediction, verdict, z; `.on`
+while its evidence card is open under it) and the mark before a `.verdict`'s word (✓, ✕, ●).
 `tests/test_app_kit.py` fails if a `base.css` class or a `toy.js` export is missing from the style guide.
 **A page that needs a new component adds it to `base.css` and the style guide; it does not
 style things locally.**
