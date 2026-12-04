@@ -21,7 +21,6 @@ digest:
   gen_years: 30           # genes (MODEL C1.1): a generation = parents born in a window of this many years
   min_cohort: 50          # a generation (or the C5.5 population) needs this many people to count
   winners_top: 0.1        # winners of a criterion (MODEL C5.5) = the top share of this size
-  winners_same: 0.5       # C5.5 refuted if this share of the most-descendant people are also among the happiest
   tie_seed: 0             # seed that breaks ties at the winners' cut
   z_flag: 3               # a gene is flagged as selected when |pooled Z| >= z_flag
   breed_seed: 7           # breeding bench (Z2): the same parents always give the same children

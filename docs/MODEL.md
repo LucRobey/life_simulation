@@ -728,9 +728,21 @@ deviations of everyone:
 were independent, 1 if the same people win both. Spearman ρ between the criteria (correlation of
 ranks, ties sharing their mean rank) says the same over everyone, not only the top.
 
-**Verdict.** Prediction 5 is *supported* when O_descendants,happiness < `winners_same` (½): most of
-the people with the most descendants are not among the happiest; *refuted* otherwise; *not
-testable yet* when n < `min_cohort`.
+**Verdict (the z-rule of C5.6).** Read the prediction as "having many descendants does not go with
+being among the happiest": the descendants' winners are among the happiest *less often than chance*.
+If the two criteria were independent, the m descendants' winners would be m draws without
+replacement from n people of whom m are happiness winners, so |W_d ∩ W_h| is hypergeometric:
+  mean = m·c,   variance = m·c(1 − c)·(n − m)/(n − 1),   with c = m/n (the chance overlap, ≈ q).
+Divided by m, the overlap O = |W_d ∩ W_h| / m has mean c and
+  se_O = √( c(1 − c)(n − m) / (m (n − 1)) )
+(the (n − m)/(n − 1) is the finite-population correction: drawing all n people would leave no noise).
+The effect, signed so that the prediction says e > 0, is
+  e = c − O_descendants,happiness,   z = e / se_O,
+and the verdict follows C5.6: *supported* when z ≥ `z_flag`, *refuted* when z ≤ −`z_flag` (the
+people with the most descendants are clearly *more* often among the happiest than chance),
+*undecided* between; *not testable yet* when n < `min_cohort`. Spearman ρ (above) is reported
+next to it in the card's text. (Until 2026-12-04 the rule was "supported when O < ½": it compared
+O with a fixed share instead of with chance, so it almost never refuted.)
 
 ### C5.6 How the other predictions are tested (digest `hypotheses.parquet`, app panels P5 and P6)
 Every prediction of C5, of A11 (love) and of `ANALYSIS.md` (hypotheses) becomes one **test**: a
@@ -783,7 +795,7 @@ The run's own Z of b_wealth is reported in the card's text.
   minus first era, se = √(se_first² + se_last²) from the two OLS fits (the slope's se is added to
   `mobility.json`). Eras with too few pairs are skipped; fewer than two eras → not testable yet.
 
-**C5.5** is tested as written above (winners).
+**C5.5** is tested as written above (winners), with the same verdict rule: e = c − O, z = e / se_O.
 
 **C5.6 With care fatigue…** three parts, three cards:
 - a. *Births get spaced.* "With" compares two worlds: *not testable yet* (M10).
