@@ -96,3 +96,28 @@ def test_the_digest_writes_mobility_json(tmp_path):
     m = json.loads((out / "mobility.json").read_text(encoding="utf-8"))
     assert m["n_pairs"] == 0 and m["all"]["too_few"] and m["eras"] == []
     assert m["era_years"] == app_settings()["mobility"]["era_years"]
+
+
+def test_the_ige_is_the_reports_and_the_curve_holds_every_pair(run_dir):
+    """M10 B5: the IGE of the whole run equals report.mobility_stats' elasticity (written before
+    report.py is deleted; the fixed numbers below were read from it and stay as the check)."""
+    import report
+    run = Run(run_dir)
+    s = report.mobility_stats(mobility_pairs(run))
+    m = mobility.compute(run, settings(min_pairs=100))["all"]
+    assert m["ige"] == pytest.approx(s["ige"]) and m["n_ige"] == s["n_ige"] == 540
+    assert m["ige"] == pytest.approx(0.9704801620361604) and m["ige_se"] == pytest.approx(0.03425887309239086)
+    assert m["rank_slope"] == pytest.approx(s["rank_slope"]) == pytest.approx(0.7405047442137774)
+    assert m["lambda2"] == pytest.approx(0.6555787042127877)
+    assert sum(b["n"] for b in m["curve"]) == 540 and len(m["curve"]) == 10
+    assert [abs(complex(*e)) for e in m["eigenvalues"]][1] == pytest.approx(m["lambda2"])
+
+
+def test_the_ige_on_a_known_line():
+    """ln c = 0.3 ln p + noise: the slope is 0.3 within its se, and pairs with a zero are left out."""
+    rng = np.random.default_rng(2)
+    p = rng.lognormal(0, 1, 3000)
+    c = np.exp(0.3 * np.log(p) + rng.normal(0, 0.2, p.size))
+    p[:10] = 0
+    b, se, n = mobility.ige(p, c)
+    assert n == 2990 and b == pytest.approx(0.3, abs=4 * se)

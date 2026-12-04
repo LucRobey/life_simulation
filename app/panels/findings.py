@@ -54,7 +54,14 @@ ROOMS = [("hypotheses", "The hypothesis board", "P6", "Every prediction written 
          ("winners", "Winners by criterion", "P3", "The people with the most descendants, the richest and the happiest: "
           "their character and how often they are the same people."),
          ("bench", "The breeding bench", "Z2", "Pick two parents: the model's own inheritance draws their children, "
-          "then the people of the run who look like them.")]
+          "then the people of the run who look like them."),
+         ("landscape", "Fitness landscape", "P2", "Who has more children who reach 18, trait by trait: the curve of "
+          "relative fitness, its slope and its bend, and the map of two traits at once."),
+         ("customs", "Emerging customs", "P7", "What couples, mothers and heirs do, generation after generation: "
+          "each custom's value per window of 30 years and its trend, then any column by generation."),
+         ("personality", "Personality map", "P8", "Which characters end richer, happier or with more children: "
+          "the seven traits by third, then the map of two chosen traits.")]
+CUSTOM = "custom"                                   # a custom's card (P7): not a verdict, never a flag (APP.md 9.9)
 CRITERIA_TITLES = {"descendants": "Most descendants", "wealth": "Richest", "happiness": "Happiest"}
 WHO = {"descendants": "people with the most descendants", "wealth": "richest", "happiness": "happiest"}
 CRITERIA_SAY = {"descendants": "children who reached 18", "wealth": "mean wealth rank over the adult years",
@@ -117,6 +124,8 @@ def word_of(c: dict) -> str:
 
 def subject_of(c: dict) -> str:
     data = c.get("data") or {}
+    if c["verdict"] == CUSTOM:
+        return f"A custom: {c['title'].split(':')[0]}"
     if c["detector"] == "hypotheses":
         return f"Prediction {data['number']} of {dict(BOARD_SOURCES)[data['source']].split(':')[0]}"
     if data.get("gene"):
@@ -128,6 +137,9 @@ def board_of(c: dict) -> dict:
     """What the evidence card draws: a gene's fate, the winners, the z of the drifting genes, or the z
     of a prediction's parts (none when it cannot be tested)."""
     data = c.get("data") or {}
+    if c["verdict"] == CUSTOM:
+        return {"kind": "custom", "custom": data.get("custom"), "topic": data.get("topic"), "unit": data.get("unit"),
+                "windows": data.get("windows", []), "slope": data.get("slope"), "se": data.get("se"), "z": data.get("z")}
     if c["detector"] == "hypotheses":
         parts = [p for p in data.get("parts", []) if p.get("z") is not None]
         return {"kind": "hypothesis", "topic": data.get("topic"), "labels": [p["label"] for p in parts],
@@ -146,16 +158,18 @@ def status(cards: list[dict]) -> str:
     """The sign's line: '8 supported · 2 refuted · 9 within drift'."""
     if not cards:
         return "no finding yet"
-    count = {v: 0 for v in VERDICT_ORDER}
+    count = {v: 0 for v in VERDICT_ORDER + (CUSTOM,)}
     drift = 0
     for c in cards:
         if c["id"] == "gene_selection:drift" and c["verdict"] == "supported":
             drift = len((c.get("data") or {}).get("genes", []))
         else:
             count[c["verdict"]] += 1
-    parts = [f"{k} {v}" for v, k in count.items() if k]
+    parts = [f"{k} {v}" for v, k in count.items() if k and v != CUSTOM]
     if drift:
         parts.append(f"{drift} within drift")
+    if count[CUSTOM]:
+        parts.append(plural(count[CUSTOM], "custom"))
     return " · ".join(parts)
 
 
@@ -171,9 +185,9 @@ def item(c: dict) -> dict:
 
 def chips(cards: list[dict]) -> dict:
     """The chips of the findings list (P5): one per verdict and one per topic present, with counts."""
-    by_v = {v: sum(c["verdict"] == v for c in cards) for v in VERDICT_ORDER}
+    by_v = {v: sum(c["verdict"] == v for c in cards) for v in VERDICT_ORDER + (CUSTOM,)}
     by_t = {t: sum(topic_of(c) == t for c in cards) for t in TOPICS}
-    return {"verdicts": [{"id": v, "label": v, "n": k} for v, k in by_v.items() if k],
+    return {"verdicts": [{"id": v, "label": "Customs" if v == CUSTOM else v, "n": k} for v, k in by_v.items() if k],
             "topics": [{"id": t, "label": t, "n": k} for t, k in by_t.items() if k]}
 
 
@@ -196,6 +210,8 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
         why_here = WHY_HERE[p] if (c.get("data") or {}).get("gene") or c["detector"] != "hypotheses" else \
             WHY_TOPIC.get(topic_of(c), WHY_HERE[p])
         here = (f"Planted at {PLACES[p].lower()}: {why_here}." if planted else
+                "No flag: a custom is a change over generations, not a verdict. It lives in the notice board's list "
+                "and in the room Emerging customs." if c["verdict"] == CUSTOM else
                 f"No flag: only supported and refuted findings get one. It lives in the notice board's list"
                 + (" and on the hypothesis board." if c["detector"] == "hypotheses" else "."))
         subject = subject_of(c)
@@ -205,7 +221,8 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
             "sheet": {"topic": topic_of(c), "title": cap(subject), "claim": c["title"],
                       "evidence": {"verdict": c["verdict"], "word": word_of(c), "effect": c["text"], "why": c["why"],
                                    "here": here, "board": board_of(c) | {"flag": flag}, "lens": c["lens"]},
-                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5, C5.6)."},
+                      "note": "Found by the checks this run ran when its digest was written (MODEL.md C1.1, C5.5, C5.6; "
+                              "ANALYSIS.md P7 for the customs)."},
             "opens": {"depth": "sheet"}})
     for p, title in PLACES.items():
         if p == "board":

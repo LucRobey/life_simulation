@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import gene_selection, hypotheses, winners
+from . import customs, gene_selection, hypotheses, winners
 from .cards import clean
 
-DETECTORS = (gene_selection, winners, hypotheses)
+DETECTORS = (gene_selection, winners, hypotheses, customs)
 
 
 def run_all(tables: dict, settings: dict) -> list[dict]:

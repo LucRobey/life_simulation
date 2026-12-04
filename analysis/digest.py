@@ -29,7 +29,15 @@ takes ~36 s). First part (milestone M0):
       (digest v5, M7b): the lenses of The years, three classes per measure with their moves,
       arrivals and departures over everyone, and the followed households (docs/ANALYSIS.md
       "Lenses"); written by analysis/lenses.py, whose doc lists the columns.
-  digest/meta.json                  digest_version, groups, columns, quantiles.
+  digest v6 (M10, docs/ANALYSIS.md "The years and the findings, rest"):
+      yearly_quantiles.parquet gains the groups age_1..age_4 (age cut at digest.age_groups) and
+          sex_0 (women), sex_1 (men);
+      digest/yearly_hist.parquet    one row per (column, group, year), group = all | sex_0 | sex_1:
+          zero, below, above, c0..c<B-1> (people counted; B = digest.hist_bins). The edges are one set
+          per column for the whole run (meta.json "hist": {column: {lo, hi, log, edges, values}}): see hist_edges;
+      digest/customs.parquet        the customs over generations (analysis/customs.py);
+      mobility.json gains the IGE, the rank-rank curve and the eigenvalues (analysis/mobility.py).
+  digest/meta.json                  digest_version, groups, columns, quantiles, age_groups, hist_bins, hist.
 
 Later parts add files here.
 """
@@ -48,7 +56,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 5
+DIGEST_VERSION = 6
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -62,23 +70,50 @@ def wealth_group(y: dict, k: int) -> np.ndarray:
     return np.minimum((r * k).astype(int), k - 1) + 1
 
 
-def yearly_quantiles(y: dict, quantiles, k: int) -> dict[str, np.ndarray]:
+def group_names(k: int, age_groups=None, sexes: bool = False) -> list[str]:
+    """The groups of yearly_quantiles: all, wealth_1..k, then (digest v6) age_1..age_<len+1>, sex_0, sex_1."""
+    names = ["all"] + [f"wealth_{g}" for g in range(1, k + 1)]
+    if age_groups is not None:
+        names += [f"age_{a}" for a in range(1, len(age_groups) + 2)]
+    if sexes:
+        names += ["sex_0", "sex_1"]
+    return names
+
+
+def group_codes(y: dict, k: int, age_groups=None) -> dict[str, np.ndarray]:
+    """Per yearly row: its wealth group (1..k), age group (1..len+1: age below the first cut is 1) and sex."""
+    out = {"wealth": wealth_group(y, k)}
+    if age_groups is not None and "age" in y:
+        out["age"] = np.searchsorted(np.asarray(age_groups, float), np.asarray(y["age"], float), side="right") + 1
+    if "sex" in y:
+        out["sex"] = np.asarray(y["sex"])
+    return out
+
+
+def yearly_quantiles(y: dict, quantiles, k: int, age_groups=None) -> dict[str, np.ndarray]:
     cols = [c for c in y if c not in NOT_SERIES and np.issubdtype(np.asarray(y[c]).dtype, np.number)]
     M = np.column_stack([np.asarray(y[c], dtype=float) for c in cols])
-    group = wealth_group(y, k)
+    codes = group_codes(y, k, age_groups)
+    names = group_names(k, age_groups if "age" in codes else None, "sex" in codes)
     years = np.asarray(y["year"])
     order = np.argsort(years, kind="mergesort")
     cut = np.flatnonzero(np.diff(years[order])) + 1
     out = {"year": [], "group": [], "column": [], "n": [], "mean": []}
     for q in quantiles:
         out[qname(q)] = []
-    names = ["all"] + [f"wealth_{g}" for g in range(1, k + 1)]
+
+    def select(rows, name):
+        if name == "all":
+            return rows
+        kind, v = name.rsplit("_", 1)
+        return rows[codes[kind][rows] == int(v)]
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)        # all-NaN slices -> NaN
         for rows in np.split(order, cut):
             yr = int(years[rows[0]])
-            for gi, name in enumerate(names):
-                sel = rows if gi == 0 else rows[group[rows] == gi]
+            for name in names:
+                sel = select(rows, name)
                 if sel.size == 0:
                     continue
                 X = M[sel]
@@ -92,6 +127,107 @@ def yearly_quantiles(y: dict, quantiles, k: int) -> dict[str, np.ndarray]:
                 for qi, q in enumerate(quantiles):
                     out[qname(q)] += Q[qi].tolist()
     return {k_: np.asarray(v) for k_, v in out.items()}, cols, names
+
+
+# ---------------------------------------------------------------- B3: distributions moving (digest v6)
+def hist_edges(x, bins: int, q_range=(0.005, 0.995), log_ratio: float = 20) -> dict:
+    """One set of edges for a column over the whole run (ANALYSIS.md B3). Exact zeros are kept apart,
+    so the edges come from the finite non-zero values: a column with at most `bins` distinct integer
+    values gets one bin per value (`values`, edges halfway between them); otherwise lo, hi = the
+    run's q_range quantiles, bins equal in ln c when every value is positive, hi / lo > log_ratio and the
+    median would fall in the first equal bin,
+    else equal in c. -> {lo, hi, log, edges, values}."""
+    x = np.asarray(x, float)
+    v = x[np.isfinite(x) & (x != 0)]
+    if v.size == 0:
+        return {"lo": None, "hi": None, "log": False, "edges": [], "values": None}
+    u = np.unique(v)
+    if u.size <= bins and np.all(u == np.round(u)):
+        mids = (u[1:] + u[:-1]) / 2
+        edges = np.r_[u[0] - 0.5, mids, u[-1] + 0.5]
+        return {"lo": float(edges[0]), "hi": float(edges[-1]), "log": False, "edges": edges.tolist(),
+                "values": u.tolist()}
+    lo, mid, hi = (float(q) for q in np.quantile(v, [q_range[0], 0.5, q_range[1]]))
+    if hi <= lo:
+        hi = lo + 1.0
+    log = bool(v.min() > 0 and lo > 0 and hi / lo > log_ratio and mid < lo + (hi - lo) / bins)
+    edges = np.exp(np.linspace(np.log(lo), np.log(hi), bins + 1)) if log else np.linspace(lo, hi, bins + 1)
+    return {"lo": lo, "hi": hi, "log": log, "edges": edges.tolist(), "values": None}
+
+
+def hist_slots(x, e: dict, bins: int) -> np.ndarray:
+    """Slot of each value: 0..bins-1 a bin, bins = exactly zero, bins+1 below lo, bins+2 above hi,
+    -1 not finite."""
+    x = np.asarray(x, float)
+    out = np.full(x.size, -1, dtype=np.int64)
+    fin = np.isfinite(x)
+    out[fin & (x == 0)] = bins
+    if not e["edges"]:
+        return out
+    edges = np.asarray(e["edges"])
+    nb = len(edges) - 1
+    rest = fin & (x != 0)
+    below, above = rest & (x < edges[0]), rest & (x > edges[-1])
+    out[below], out[above] = bins + 1, bins + 2
+    inside = rest & ~below & ~above
+    xi = x[inside]
+    if e["log"]:
+        k = np.floor((np.log(xi) - np.log(edges[0])) / (np.log(edges[-1]) - np.log(edges[0])) * nb)
+    else:
+        k = np.searchsorted(edges, xi, side="right") - 1
+    out[inside] = np.clip(k, 0, nb - 1).astype(np.int64)
+    return out
+
+
+HIST_GROUPS = ("all", "sex_0", "sex_1")
+
+
+def yearly_hist(y: dict, cols: list[str], bins: int, q_range=(0.005, 0.995), log_ratio: float = 20):
+    """digest/yearly_hist.parquet (ANALYSIS.md B3): per column, group and year, the people counted in
+    each bin of the column's run-wide edges, at exactly zero, below lo and above hi. -> (table, edges)."""
+    years = np.asarray(y["year"]).astype(int)
+    uy, yi = np.unique(years, return_inverse=True)
+    sex = np.asarray(y["sex"]) if "sex" in y else None
+    groups = [g for g in HIST_GROUPS if g == "all" or sex is not None]
+    S = bins + 3
+    out = {"column": [], "group": [], "year": [], "zero": [], "below": [], "above": []}
+    for k in range(bins):
+        out[f"c{k}"] = []
+    edges = {}
+    for c in cols:
+        x = np.asarray(y[c], float)
+        e = hist_edges(x, bins, q_range, log_ratio)
+        edges[c] = e
+        slot = hist_slots(x, e, bins)
+        for g in groups:
+            keep = slot >= 0
+            if g != "all":
+                keep &= sex == int(g[-1])
+            n = np.bincount(yi[keep] * S + slot[keep], minlength=uy.size * S).reshape(uy.size, S)
+            out["column"] += [c] * uy.size
+            out["group"] += [g] * uy.size
+            out["year"] += uy.tolist()
+            out["zero"] += n[:, bins].tolist()
+            out["below"] += n[:, bins + 1].tolist()
+            out["above"] += n[:, bins + 2].tolist()
+            for k in range(bins):
+                out[f"c{k}"] += n[:, k].tolist()
+    table = {k: np.asarray(v, dtype=str if k in ("column", "group") else np.int64) for k, v in out.items()}
+    return table, edges
+
+
+def read_hist(run_dir, column: str, group: str = "all") -> dict:
+    """One column and group of digest/yearly_hist.parquet as {field: array}, sorted by year."""
+    t = pq.read_table(Path(run_dir) / "digest" / "yearly_hist.parquet",
+                      filters=[("column", "=", column), ("group", "=", group)])
+    d = {c: t.column(c).to_numpy(zero_copy_only=False) for c in t.column_names}
+    o = np.argsort(d["year"], kind="mergesort")
+    return {k: v[o] for k, v in d.items()}
+
+
+def read_meta(run_dir) -> dict:
+    path = Path(run_dir) / "digest" / "meta.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 TOTALS = ("births", "deaths", "deaths_starvation")
@@ -185,20 +321,32 @@ def write(run_dir, settings: dict | None = None) -> Path:
     run = Run(run_dir)
     out_dir = Path(run_dir) / "digest"
     out_dir.mkdir(exist_ok=True)
-    table, cols, groups = yearly_quantiles(run.yearly, list(s["quantiles"]), int(s["wealth_groups"]))
+    table, cols, groups = yearly_quantiles(run.yearly, list(s["quantiles"]), int(s["wealth_groups"]),
+                                           list(s["age_groups"]))
     pq.write_table(pa.table(table), out_dir / "yearly_quantiles.parquet")
+    bins = int(s["hist_bins"])
+    hist, edges = yearly_hist(run.yearly, cols, bins, tuple(s["hist_range"]), float(s["hist_log_ratio"]))
+    pq.write_table(pa.table(hist), out_dir / "yearly_hist.parquet")
     events = run.events if (Path(run_dir) / "events.parquet").exists() else None
     totals = yearly_totals(run.daily, run.yearly, events, float((settings or app_settings())["summary"]["edu_age"]))
     pq.write_table(pa.table(totals), out_dir / "yearly_totals.parquet")
     mob = write_mobility(run, out_dir, settings)
     rows = write_selection(run, out_dir, settings or app_settings())
     write_hypotheses(run, out_dir, settings or app_settings(), rows, json.loads(mob.read_text(encoding="utf-8")))
+    write_customs(run, out_dir, settings or app_settings())
     write_insights(run_dir, settings or app_settings())
     write_lenses(run, out_dir, settings or app_settings())
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
-            "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols}
+            "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols,
+            "age_groups": list(s["age_groups"]), "hist_bins": bins, "hist": edges}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return out_dir
+
+
+def write_customs(run: Run, out_dir: Path, settings: dict) -> None:
+    """Digest v6 (M10): the customs over generations (analysis/customs.py) -> digest/customs.parquet."""
+    import customs
+    pq.write_table(pa.table(customs.compute(run, settings)), out_dir / "customs.parquet")
 
 
 def write_lenses(run: Run, out_dir: Path, settings: dict) -> None:
@@ -234,6 +382,8 @@ def write_insights(run_dir, settings: dict) -> list[dict]:
     """Run every detector of analysis/detectors/ on the digest's tables -> digest/insights.json."""
     import detectors  # analysis/detectors/
     tables = {name: read_part(run_dir, name) for name in SELECTION_PARTS + ("hypotheses",)}
+    if (Path(run_dir) / "digest" / "customs.parquet").exists():
+        tables["customs"] = read_part(run_dir, "customs")
     cards = detectors.run_all(tables, settings)
     detectors.write(Path(run_dir) / "digest" / "insights.json", cards)
     return cards
