@@ -944,6 +944,19 @@ Each kind redraws from its route; all follow the workbench year, compare and see
   to, n, value, se}], slope, se, z, say}], note}`.
 - **Room:** one small board per custom (value per window with its error bar, the trend line),
   sorted by |z|, then the "By generation" board (a column chip, x = generation); the leaving gift's goods are read from the event's `info` ("goods=76.1").
+- **By generation's route (m10-data's choice, 2026-12-04):** `GET /api/generations?run=&column=`
+  → `{column, title, unit, rows: [{g, mean, se, n}], note}` (a logged column of yearly.parquet;
+  computed from the yearly logs and cached, so a run whose logs were deleted says so). The
+  room's column chips are the series of the notice board's logged columns.
+- **The cards:** a custom's card has `verdict: "custom"` (not a verdict: never a flag, counted
+  apart in the sign's line as "k customs"), word "a change over generations"; the findings list's
+  chips gain `{id: "custom", label: "Customs"}` in the same row as the verdicts, so the list filters
+  it like a verdict.
+- **ρ's se:** the window's value is ρ and its se is Fisher's 1/√(n−3) carried back to ρ's scale,
+  (1 − ρ²)/√(n−3), so the trend weighs every custom the same way.
+- **Units:** a mother's interval or first-birth age is the mean of hers in the window (one value
+  per mother); a heir's bequest is the sum of what he received in the window; a child leaving
+  home with no gift counts as a gift of 0 (the share given is the custom).
 - **Done when:** `care_lower_wage` on fstable_s42 falls over the windows as measured above;
   every number of a card can be recomputed from the logs (test on `fake_run`).
 
