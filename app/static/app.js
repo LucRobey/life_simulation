@@ -298,7 +298,7 @@ async function seedsTable(box, run, compare) {
   try { d = await api(`seeds?run=${enc(run)}${compare ? '&compare=' + enc(compare) : ''}`); }
   catch (e) { box.replaceChildren(el('p', 'note', missing(e))); return; }
   const f = v => v == null ? '–' : shapes.number(v), other = d.other && Object.fromEntries(d.other.rows.map(r => [r.key, r]));
-  const columns = ['Number', ...d.seeds.map(s => `seed ${s}`), 'mean ± sd'];
+  const columns = ['Number', ...d.seeds.map(s => `seed ${s.seed ?? s}`), 'mean ± sd'];
   if (other) columns.push(`${worldName(d.other.world)} (${d.other.seeds.length} seeds)`, 'd');
   const rows = d.rows.map(r => {
     const row = [r.label, ...r.values.map(f), `${f(r.mean)} ± ${f(r.sd)}`];

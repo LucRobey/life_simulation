@@ -305,7 +305,7 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
                     "tip": f"Every series of this run ({n_series}), by topic",
                     "sheet": {"title": "The notice board", "claim": f"Everything this run recorded, year after year: "
                               f"{n_series} series by topic. The places on the island are shortcuts to some of them.",
-                              "groups": groups, "rows": [SEEDS_ROW]},
+                              "groups": groups},
                     "opens": {"depth": "sheet"}})
     s = settings["scene"]
     legend = (f"One grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, trees for mean "
@@ -319,10 +319,5 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
             "objects": objects, "timeline": timeline, "lenses": LN.chips(), "lens": block,
             "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
             "sample_every": int(settings["lenses"]["sample_every"]),
-            "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]
-            + [{"title": "This world", "topic": "money", "items": [SEEDS_ROW]}]}
+            "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]}
 
-
-# B8 (M10): the notice board's row that opens the seeds table (GET /api/seeds)
-SEEDS_ROW = {"label": "The seeds of this world", "value": "every headline number of each seed, mean and spread",
-             "open": "seeds", "panel": "B8"}

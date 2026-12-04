@@ -62,7 +62,7 @@ def test_the_scene_lists_the_seeds_and_the_worlds_to_compare(app):
     manor = next(o for o in sc["objects"] if o["id"] == "manor")
     assert manor["sheet"]["also"] == ["B5"]
     board = next(o for o in sc["objects"] if o["id"] == "board")
-    assert board["sheet"]["rows"][0]["open"] == "seeds"
+    assert "rows" not in board["sheet"]   # the page draws "The seeds of this world" itself, from sc["seeds"]
 
 
 def test_show_the_seeds_draws_each_seed_and_the_band_from_three(app):

@@ -84,7 +84,7 @@ export function mobilityPart(box, o) {
     say.textContent = e ? words(e) : `Before the first era: the whole run instead. ${words({ ...m.all, from: m.eras.length ? m.eras[0].from : 0, to: m.eras.length ? m.eras[m.eras.length - 1].to : 0 })}`;
     const ev = (e && e.eigenvalues) || (m.all && m.all.eigenvalues);
     note.textContent = 'Each row is the parents\' wealth fifth when the child was 10, each column the child\'s fifth at 35–45; a darker cell is a more likely move, the ringed diagonal is staying. '
-      + (ev ? `Eigenvalues of the matrix: ${ev.map(f).join(', ')}.` : '');
+      + (ev ? `Eigenvalues of the matrix: ${ev.map(z => Array.isArray(z) ? (Math.abs(z[1]) > 1e-9 ? `${f(z[0])} ${z[1] < 0 ? '−' : '+'} ${f(Math.abs(z[1]))}i` : f(z[0])) : f(z)).join(', ')}.` : '');   // [re, im] pairs
     return e;
   };
   shapes.matrixBoard(cv, () => {
@@ -423,7 +423,7 @@ export function make(scene, shell = {}) {
   view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x * tf.k + tf.x) / 320, y: (h.y * tf.k + tf.y) / 200 } : null; };
   /* the richest house's second board (B5, `also: ["B5"]` in the scene): the mobility of the shown year's era */
   view.sheetEnd = (sh, o, sh2) => {
-    if (!((o.also || []).includes('B5'))) return;
+    if (!((o.also || (o.sheet && o.sheet.also) || []).includes('B5'))) return;
     mobilityPart(sh, { api: sh2.api, run: scene.context.run, year: sh2.yearNow, go: sh2.go, pin: sh2.pin, pinned: sh2.pinned });
   };
   onYear(true);
