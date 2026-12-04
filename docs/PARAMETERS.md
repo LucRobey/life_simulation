@@ -147,6 +147,8 @@ These never enter the model: they only change how the app reads, summarises and 
 |---|---|---|---|
 | server | port, open_runs | 8766, 3 | local port (127.0.0.1 only); full runs kept in memory |
 | jobs | max_workers | 8 | runs computed in parallel |
+| jobs | years, seeds | 300, [42, 7, 11] | the launch form's defaults: the reference worlds' length and the usual three seeds (owner, 2026-12-04) |
+| jobs | sec_per_year_k, kb_per_year_k | 3.8, 180 | estimate per (year × 1000 people) when no reference run exists (fstable_s42: 1,141 s, 51 MB for 300 years) |
 | summary | burn_share, burn_years_max | 0.4, 100 | burn-in = min(burn_years_max, burn_share × years); summaries use the years after it |
 | summary | mobility_min_pairs | 50 | fewer parent–child pairs → mobility numbers are null |
 | summary | adult_age, retire_age | 18, 65 | adults (age ≥ 18) for happiness, λ and food share; workers (18 ≤ age < 65) for effort |

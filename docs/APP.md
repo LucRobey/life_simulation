@@ -249,7 +249,6 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /catalog` | experiments → worlds → runs, each run with its summary, flags (`logs_deleted`, `comparable`, `typical`), disk size |
 | `POST /runs/<id>/summarise` | computes `summary.json` |
 | `GET /runs/<id>/overview` | yearly series for the run page: population, mean H, Gini, food price (one point per year, from `daily` and `yearly`) |
-| `GET /runs/<id>/views` | which classic views exist (`report/report.html`, `replay.html`, `sea.html`); `POST /runs/<id>/views/<name>` builds one by calling the existing script's `build`/`main` |
 | `GET /runs/<id>/person/<pid>` | name, dates, traits, yearly path (wealth rank, H, effort, skill, edu), events, the text of `biography.story` |
 | `GET /runs/<id>/family/<pid>` | the river data of §9.3 for the founder line containing `pid` |
 | `GET /runs/<id>/casting` | the notable families and people of §9.3 |
@@ -287,8 +286,11 @@ highlighted, and the form shows the resulting world label live.
 
 The owner chooses:
 - **Label** (optional; default = generated from the diff).
-- **Seeds**: a list, default `42, 7, 11` (the project's convention so far) or "n seeds from 1".
-- **Years** and **N₀** (these are `sim.years` and `sim.n0`).
+- **Seeds**: a list, default `jobs.seeds` = `42, 7, 11` (the project's convention so far) or
+  "n seeds from 1".
+- **Years** and **N₀** (these are `sim.years` and `sim.n0`), default `jobs.years` = 300 and
+  N₀ = 1,000 (owner, 2026-12-04: a new world compares directly with the reference worlds; three
+  seeds build side by side in about 20 minutes and take about 165 MB).
 - Optionally **sweep** one or two fields: give a list of values for each. The app queues the
   cartesian product × seeds. This is how an experiment for the Atlas is created.
 
@@ -296,7 +298,8 @@ Before confirming, the form shows the number of runs, the **estimated time** and
 **estimated disk use**. Estimate from the catalog: median of `runtime_s / (years × n0)` and of
 `bytes / (years × n0)` over summarised runs of the current version, times the new
 years × n0, with time divided by `min(max_workers, number of runs)`. With no reference run,
-use 2.3 s and 180 kB per (year × 1000 people).
+use 3.8 s and 180 kB per (year × 1000 people) (fstable_s42: 1,141 s and 51 MB for 300 years,
+population about 1,400).
 
 If the working tree is dirty the form says so in one line ("the code has uncommitted changes;
 these runs cannot be reproduced exactly later") and still allows the launch.
@@ -309,8 +312,15 @@ these runs cannot be reproduced exactly later") and still allows the launch.
 - **Progress**: the CLI prints `  year  N  pop  P` every 10 simulated years; a reader thread
   parses these lines. Progress = year / years. Also keep the last 50 lines of output for the
   job's detail view.
-- **Success** (exit code 0): rename `runs/_running/<job_id>` to `runs/<run_id>`, run
-  `analysis/summary.py` on it, refresh the catalog.
+- **Success** (exit code 0): rename `runs/_running/<job_id>` to `runs/<run_id>`, then a second
+  subprocess computes the summary and the digest (`analysis/summary.py`, then
+  `analysis/digest.py`, which also writes the insights), so the run opens in every chapter as soon
+  as its roof is on (owner, 2026-12-04). Then refresh the catalog.
+- **Run id**: the world's short label made safe for a folder (letters, digits, `.`, `-`, `_`;
+  `default` for the default world, a knob as `<last key part><value>`, e.g. `tau0.7`), then
+  `_y<years>_s<seed>`, e.g. `default_y300_s42`; if the folder exists, `_b`, `_c`… is added.
+- **States** of a job: `queued`, `running` (progress = year / years), `digesting`, `done`,
+  `failed`, `cancelled`, `interrupted`. A house shows them (§9.1).
 - **Failure** (non-zero exit, for example a broken invariant): keep the folder as
   `runs/<run_id>` (the CLI already writes the logs for debugging), mark the job failed with
   the last output lines. The run shows in the catalog with a "failed" flag.
@@ -524,11 +534,49 @@ model versions". Per world: label, number of seeds, mean ± spread of four headl
 (population, Gini of wealth, mean happiness, λ₂). Per run: seed, years, date, size, flags,
 buttons (open, delete). Buttons: "New run", "Trash". A click on a world makes it the
 current world; a click on a run opens its page: identity card (version, commit, config diff),
-the overview series, and links to the panels and to the classic views (report, village replay,
-La Mer des λ), built on demand.
+the overview series, and links to the chapters. No links to the old views (`report.html`,
+`sea.html`): the app replaces them and M10 deletes them (owner, 2026-12-04).
 
-**Done when:** the existing 80 folders are listed and grouped with readable labels in under
-2 s; opening a 600-year run shows the overview in under 5 s the first time and under 1 s after.
+**M9 spec (owner, 2026-12-04).** What A new world shows and does (`app/LAYOUT.md` §2, the
+reference mockup's sea of worlds):
+- **Scene `worlds`** (`GET /api/scene/worlds`): `context`, `status` ("4 worlds · 2 being built ·
+  230 MB"), and `worlds`: one per catalog world `{id, label, experiment, knobs, current,
+  n_seeds, headline: {key: {mean, sd, n}}, bytes, runs: [{id, seed, state, progress, failed,
+  logs_deleted}]}` (a run being built is a job of the queue, with its state and progress);
+  `plot` (the empty plot), `trash` `{n, bytes}`, `idle_builders` = `max_workers` − running jobs.
+  Islets of one experiment stand in a row ordered by the knob's value (the Atlas comes in M11);
+  positions are computed in the page from stable ids. Scratch and older-version worlds are
+  listed in the notice board only.
+- **A world's sign and sheet (R2)** give the four headline numbers `catalog.headline`
+  (population, Gini of wealth, mean happiness, λ₂: kept by the owner, 2026-12-04) as mean ±
+  sd over seeds, its seeds with their state, "Enter this world" (makes it the current world:
+  every chapter then opens its typical seed), "Move to trash".
+- **A house per run (R3):** walls rise with progress, scaffolding and pegs carrying logs while
+  `running`, a pause sign while `queued`, the roof goes on during `digesting` and is finished
+  at `done`; a cracked wall = `failed` (its sheet shows the last 50 lines); `cancelled` and
+  `interrupted` houses are removed. Idle builders fish from the shore.
+- **The empty plot** opens the launch form (§6, a plain form in a sheet): defaults, sweeps,
+  the live world label, the estimate, the dirty-tree warning, "Build".
+- **Trash (R4):** a crate on the shore; its sheet lists the trashed runs with size, "Restore"
+  and "Empty the trash" (confirmation with number and size). The delete dialog offers `logs`
+  (preselected) or `all`, for a run, a world, "all scratch runs" or "all runs of an older
+  model version".
+- **Routes** (§5): `/catalog`, `/params`, `/jobs` (GET, POST), `/jobs/<id>/cancel`,
+  `/jobs/resume`, `/runs/<id>/delete`, `/trash`, `/trash/<name>/restore`, `/trash/empty`,
+  `/scene/worlds`. Every path is checked against the runs folder (no `..`, no slash in an id).
+
+**Done when:**
+- the catalog lists the existing runs grouped into worlds in under 2 s; the sea shows one islet
+  per world, one house per seed, the current world flagged, and the headline numbers;
+- a launch from the form with 2 years and N₀ = 100 builds a house whose walls rise, then gets
+  its roof once the summary and digest exist, and opens in The years and The people;
+- a sweep of one knob over two values × two seeds queues 4 runs and draws two islets in a row;
+- cancel removes the job's folder; a failed run shows its last lines; after a server restart a
+  running job is `interrupted` and the queue waits for "resume";
+- delete `logs` then restore gives back identical files; delete `all` moves the folder to the
+  trash; emptying the trash frees the stated size;
+- tests green (§11: the real engine for 2 years with `--n0 100` in a temporary folder, never
+  the real `runs/`); the page compared with the mockup at 1000 and 1400 px.
 
 ### 9.2 The rules: registry, curves and edges (T1–T3, T8)
 A clickable influence map of the notions; a side panel with the
@@ -875,5 +923,5 @@ Rules for every milestone:
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.
 - Z5 "a household's year": add household-level logging (savings, child costs, gifts per
   year: a spec change and more disk) or drop the panel? Deferred past M8.
-- Which outcomes are the four "headline numbers" of a world (now: population, Gini of
-  wealth, mean happiness, λ₂)?
+- ~~Which outcomes are the four "headline numbers"~~: kept as population, Gini of wealth, mean
+  happiness, λ₂ (owner, 2026-12-04).

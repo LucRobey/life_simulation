@@ -6,6 +6,10 @@ server:
   open_runs: 3            # full runs kept in memory (least recently used is dropped)
 jobs:
   max_workers: 8          # runs computed in parallel, one process each
+  years: 300              # the launch form's default length (the reference worlds' length)
+  seeds: [42, 7, 11]      # the launch form's default seeds
+  sec_per_year_k: 3.8     # time estimate with no reference run: seconds per (year x 1000 people)
+  kb_per_year_k: 180      # disk estimate with no reference run: kB per (year x 1000 people)
 summary:
   burn_share: 0.4         # burn-in = min(burn_years_max, burn_share * years)
   burn_years_max: 100
