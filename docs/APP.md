@@ -864,7 +864,10 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
 - **Data:** `yearly_quantiles.parquet` with the new groups (digest v6).
 - **Route:** `GET /api/series/<id>?run=&split=none|rich_poor|fifths|age|sex` (the old
   `split=1` stays as `rich_poor`). Each group is a series `{label, y, role: "group", k, of}`
-  (k = its rank, of = the number of groups) besides the main line.
+  (k = its rank, of = the number of groups) besides the main line; `rich_poor` too (role
+  "group", k 1 and 2 of 2: the roles "poor" / "rich" of M4 are gone, m10-data with the page,
+  2026-12-04). The body also says `split` (bool: whether the switch shows), `group_split` (the
+  split drawn) and `splits` (the names).
 - **Board:** seriesBoard; k ordered groups are a ramp of the topic's colour, light → dark
   (new rule in DESIGN.md §2 with a style-guide demo, before the page uses it).
 - **Where:** the same sheet's switches: "Everyone · Rich and poor · All five fifths · By age ·
@@ -887,8 +890,10 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
   digest) and `compare: [{id, label, n_seeds, years}]` (comparable worlds: same model version,
   not scratch, the experiment's other worlds first).
 - **Routes:** `GET /api/series/<id>?run=&split=&seeds=1&compare=<world id>` adds series of role
-  `seed` (faint, one per seed of both worlds), `other` (the other world's mean, dashed), a
-  `band` = seed band when n ≥ 3, and `diff: {d, n_a, n_b} | {too_few: "2 seeds"}`.
+  `seed` (faint, one per seed of both worlds; `world: "this" | "other"`, `world_id`, `run`),
+  `other` (the other world's mean, dashed, `world: "other"`), `seed_band: {lo, hi, mean, label}`
+  = the world's mean ± sd when n ≥ 3 (the people's `band` stays), and `diff: {d, n_a, n_b,
+  mean_a, mean_b, say} | {too_few: "2 seeds", n_a, n_b, say}`.
   `GET /api/seeds?run=&compare=` → the seeds table `{world, seeds: [..], rows: [{key, label,
   values: [per seed], mean, sd}], other?: {..}, d: {key: d | null}}`.
 - **Where:** the time bar of The years: a "Compare with" select and a "Show the seeds"
@@ -904,11 +909,15 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
 - **Module:** `analysis/relations.py` (pure: `binned(x, y, cluster, bins, log)`,
   `slope(x, y, cluster, log)`), `app/panels/relations.py` (columns, groups, cache).
 - **Routes:** `GET /api/relation/columns?run=` → the columns by topic (logged + derived), with
-  unit and whether household-level; `GET /api/relation?run=&x=&y=&group=&years=&compare=` →
-  `{title, xlabel, ylabel, xlog, x: [B], y: [B], lo: [B], hi: [B], n: [B], people: [B],
-  slope: {b, se, z, say}, other?: {x, y}, note}`. group ∈ everyone, adults (18–64), children,
-  retired, wealth_1…wealth_5, women, men; years ∈ after the burn-in (default) | the 10 years up
-  to the shared year (`relation.window`) | all.
+  unit and whether household-level (`{topics: [{topic, title, columns: [{id, title, unit,
+  household, derived}]}], groups, years, presets}`); `GET
+  /api/relation?run=&x=&y=&group=&years=&year=&compare=` → `{title, xlabel, ylabel, xlog, x: [B],
+  y: [B], lo: [B], hi: [B], n: [B], people: [B], slope: {b, se, z, say}, other?: {x, y, lo, hi},
+  note}`. group ∈ everyone, adults (18–64), children, retired, wealth_1…wealth_5, women, men;
+  years ∈ `burn` (after the burn-in, default) | `window` (the `relation.window` = 10 years up to
+  `year`, the shared year; no year = the last) | `all`. The derived columns' ids are
+  `food_share`, `income_pc` (income per member), `wealth_pc`, `wealth_rank`; compare = a world
+  id, drawn from its typical seed.
 - **Where:** My workbench: "Draw a new chart": show [y] against [x] for [group] in [years],
   compared with [no world | a world]; four ready-made charts (the report's cross-sections):
   the Engel curve (food share against income per member), money and happiness, effort against
@@ -962,8 +971,8 @@ Each kind redraws from its route; all follow the workbench year, compare and see
 
 **P8 Personality map (room).**
 - **Route:** `GET /api/personality?run=&outcome=wealth|happiness|fitness&x=&y=` → `{outcome,
-  thirds: [{trait, low, mid, high, gap, se, z}], map: {x, y, rows, cols, value, strength, n},
-  note}`.
+  thirds: [{id, trait, name, low, mid, high, n, gap, se, z}], map: {x, y, mean, rows, cols, value,
+  strength, n}, note}` (id = trait = the gene id used for x and y).
 - **Room:** the seven traits list (bars by third, sorted by |gap|), then the map of the two
   chosen traits (heatTable, coral above the mean, sky below). Pinnable.
 - **Done when:** the thirds equal a hand computation on people.parquet; the default axes are
