@@ -126,6 +126,40 @@
   </section>
 
   <section>
+    <h2>The Gazette <small>toy.js · base.css · APP.md §9.4</small></h2>
+    <p class="why">A small village newspaper at the square of The years. The pile beside the stand grows by one paper per issue printed; while Play crosses an issue the paper boy runs out along the island's edge waving the new paper, its lead headline on a small sign over him (reduced motion: the sign alone, over the stand). Click the stand or the boy: the front page opens on paper, with the strip of small papers to move between issues. Every name is a link to The people.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="gazdemo"></canvas></div>
+      <div class="card">
+        <p><b>newsStand(x, y, k, papers)</b>: the kiosk and its pile (one paper per issue, up to 40 drawn).</p>
+        <p><b>paperBoy(x, y, {t, run, dir})</b>: a child peg with a satchel waving the paper.</p>
+        <p><b>paperSign(x, y, text, {maxW, lines, size})</b>: the headline on a paper sign, wrapped, an ellipsis past the last line.</p>
+        <p class="note">Invented headlines; the pile cycles from 0 to 30 issues.</p>
+      </div>
+    </div>
+    <div class="demo">
+      <div>
+        <div class="papers"><button>1</button><button>2</button><button class="on">3</button><button class="later">4</button><button class="later">5</button></div>
+        <div class="gazette">
+          <div class="mast"><small><span>No. 3</span><span>Years 20–29</span></small><b>The Island Gazette</b></div>
+          <div class="leadstory"><h3>Rags to riches: <a class="who">Ada Moreau</a>, born among the poorest, now among the richest</h3>
+            <span class="why">chosen because: the largest climb from the poorest fifth at birth to the richest fifth</span>
+            <p><a class="who">Ada Moreau</a> was born in year 4 in the poorest fifth (wealth percentile 6). In year 27, aged 23, she stands at percentile 93, in the richest fifth.</p></div>
+          <div class="cols">
+            <div class="story"><h4>Bread at record price: 1.9 coins a day</h4><span class="why">chosen because: a new record food price</span><p>In year 24 food cost 1.90 coins a day on average, above the old record of 1.71 (year 12).</p></div>
+            <div class="story"><h4>The Lefèvre family tumbles two rungs</h4><span class="why">chosen because: the largest fall of a family's wealth in this decade</span><p>Mean wealth fifth 4.2 → 2.1 of 5. Hardest hit: <a class="who">Hugo Lefèvre</a>.</p></div>
+            <div class="story"><h4>Farewell to <a class="who">Rosa Varga</a>, 97</h4><span class="why">chosen because: the oldest person who died in this decade</span><p>Born in year −70, died of old age in year 27.</p></div>
+          </div>
+          <div class="numbers"><span class="t">The numbers</span><span>People alive (year 29)</span><b>1,084</b><span>Births</span><b>187</b><span>Deaths of hunger</span><b>28</b><span>Gini of wealth (change)</span><b>0.361 (−0.005)</b></div>
+        </div>
+      </div>
+      <div class="card"><p><b>.gazette</b>: <code>.mast</code> (masthead), <code>.leadstory</code> (h3 + <code>.why</code> + p), <code>.cols</code> of <code>.story</code> (h4 + <code>.why</code> + p), <code>.quiet</code> ("A quiet decade"), <code>.numbers</code> (label, value pairs), <code>a.who</code> a person.</p>
+        <p><b>.papers</b>: the strip of issues; <code>.on</code> the page shown, <code>.later</code> not printed yet at the shown year.</p>
+        <p class="note">Invented page. In the app every word comes from <code>/api/gazette</code>.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The page <small>base.css · LAYOUT.md §3</small></h2>
     <p class="why">Every chapter is this skeleton. Click the signs (the climber climbs to the one you choose; "The people" makes the time bar slim), click the island to open a sheet, and walk into the room. Standard controls stay standard: a sign is a button, the time bar a slider.</p>
     <div class="shell" id="skel">
@@ -579,6 +613,25 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
     things.sort((a, b) => a.y - b.y).forEach(o => { if (o === hov) toy.ring(c, o.x, o.y + 4, o.r); o.draw(); });
     toy.tip(wtip, m, hov ? hov.tip : null);
   }});
+}
+
+/* the Gazette: the stand, its pile, the paper boy running the island's edge with his sign */
+{
+  const heads = ['Rags to riches: Ada Moreau, born among the poorest, now among the richest', 'Bread at record price: 1.9 coins a day', 'The Lefèvre family tumbles two rungs'];
+  toy.stage(document.getElementById('gazdemo'), { w: 100, h: 50, onFrame(s) {
+    const c = s.ctx, cyc = s.reduced ? 0.5 : (s.t / 4) % 1, issue = s.reduced ? 12 : Math.floor(s.t / 4) % 31;
+    toy.sea(c, 100, 50, s.t);
+    const g = toy.island(c, 50, 24 + toy.bob(s.t, 0, 0.3), 46, { side: 4 });
+    const sx = 36, sy = 30;
+    toy.newsStand(c, sx, sy, 1.2, issue);
+    const text = heads[issue % heads.length];
+    if (s.reduced) { toy.paperSign(c, sx, sy - 16, text, { maxW: 44, size: 2.4 }); return; }
+    const out = Math.min(1, cyc / 0.2), a0 = Math.PI * 0.62, a = a0 - Math.max(0, cyc - 0.2) * 1.4;   // out of the stand, then along the edge
+    const ex = g.cx + Math.cos(a) * g.rx * 0.82, ey = g.cy + Math.sin(a) * g.ry * 0.72;
+    const x = sx + 6 + (ex - sx - 6) * out, y = sy + 2 + (ey - sy - 2) * out;
+    toy.paperBoy(c, x, y, { t: s.t, run: true, dir: cyc < 0.2 ? -1 : 1 });
+    toy.paperSign(c, x, y - 7, text, { maxW: 44, size: 2.4 });
+  } });
 }
 
 /* the family roots */
