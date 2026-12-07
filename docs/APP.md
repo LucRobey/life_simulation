@@ -255,7 +255,7 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /runs/<id>/person/<pid>` | name, dates, traits, yearly path (wealth rank, H, effort, skill, edu), events, the text of `biography.story` |
 | `GET /runs/<id>/family/<pid>` | the river data of §9.3 for the founder line containing `pid` |
 | `GET /runs/<id>/casting` | the notable families and people of §9.3 |
-| `GET /runs/<id>/gazette?issue=<k>` | headlines of decade k (§9.4) |
+| `GET /api/gazette?run=<id>[&issue=<k>]` | the issue list, or one issue (§9.4) |
 | `GET /runs/<id>/newborns?year=<y>` and `POST /runs/<id>/newborns/reveal` | §9.7 |
 | `GET /chapters` | chapters, their objects, lists and panels, from `config/chapters.yaml` |
 | `GET /scene/<chapter>?run=<id>&year=<y>` | what stands on the island in that chapter (§8.6) |
@@ -752,23 +752,66 @@ size are decided in §12.
 each family opens as a river, and every person's strand agrees with their yearly rows (test on
 `analysis/fake_run.py` output: ranks, birth and death years).
 
-### 9.4 The Gazette (B7)
-One front page per `gazette.years_per_issue` years: a lead
-story, three or four short ones, "the numbers" box (births, deaths, Gini and its change,
-mean happiness, food price, diplomas), and a strip to move between issues.
+### 9.4 The Gazette (B7) — M11
+A small village newspaper, one issue per `gazette.years_per_issue` years (issue k covers the
+years [k·10, k·10 + 10)). It is for **watching**: the stories of real people of the run, told
+like a small-town paper. Nothing is invented: every name, number and year comes from the logs.
 
-Headlines come from **rules**, each a small function `(run, year0, year1) → list of
-(score, title, text, people, rule_text)`; the page prints the `rule_text` under each headline
-so the owner sees why it was chosen. The best-scoring candidates fill the page, at most one
-per rule. First rules: a lineage falls or rises by 2 fifths within the decade; a person born
-in the bottom fifth enters the top fifth; record food price, population, Gini (highest so
-far); a year with many starvation deaths; the largest inheritance and what the heirs did with
-it; the longest couple alive; the oldest person dies; the first diploma in a family; a
-household with the highest λ that survives the decade. Every person named is a link to The people.
-Text is built from templates with the run's numbers. No language model is called.
+**An issue** has a masthead ("The Island Gazette", issue number, years), a **lead story** (big
+headline + two or three sentences), **three or four short stories**, and **the numbers** box
+(people alive at the end, births, deaths, deaths of hunger, Gini of wealth and its change,
+mean happiness, food price, new diplomas). Under each headline, in small print, the rule
+that chose it ("chosen because: the largest rise of a family in this decade").
 
-**Done when:** every decade of a 150-year run produces a page with at least three headlines,
-and every number printed can be recomputed from the logs (tests for three rules).
+**Rules.** Each rule is a small function `(run, year0, year1) → [candidate]`, a candidate =
+`{rule, value, title, text, people, years}`; `value` is the rule's raw size (a rise in
+fifths, a price, a number of deaths…). First rules:
+the climb and the fall (a lineage's mean wealth fifth rises or falls by ≥ 2 within the
+decade); rags to riches (a person born in the bottom fifth reaches the top fifth); records
+(highest food price, population, Gini, births so far); a hungry year (most deaths of hunger
+in one year); the largest inheritance and its heirs; the longest couple still together; the
+oldest person dies; the first diploma of a family; the baby boom (most births of a decade).
+
+**Choosing the page (the only math).** Values of different rules are not comparable, so a
+candidate's **score** is its rank among the same rule's values over all issues of the run:
+
+  score = (number of the rule's values over the run that are ≤ this value) / (their count)
+
+(a percentile in (0, 1]; for a record rule, the size of the jump over the previous record).
+The page takes the best candidate of each rule, sorts them by score (ties: the rule order in
+the config), the first is the lead, the next `gazette.short_max` are short stories. An issue
+with fewer than 3 candidates prints "A quiet decade" with the numbers box only.
+
+**Tone.** Headlines from templates, playful and short, with the people's names
+(`analysis/names.py`): "Rags to riches: Ada Moreau, born among the poorest, now among the
+richest", "Bread at record price: 1.9 coins a day", "The Lefèvres tumble two rungs". Several
+templates per rule, the choice seeded by (run seed, issue, rule) so it is stable. Every named
+person is a link to The people (`person:<id>`). No language model is called.
+
+**In the world (The years).**
+- **The newspaper stand** at the square: a small kiosk; a pile of papers on it whose height
+  grows with the issues printed up to the shown year.
+- **The paper boy:** while Play runs, each time the year crosses a new issue a peg runs out
+  of the stand along the island's edge, waving the paper; a small paper sign over him shows
+  the lead headline for `gazette.boy_seconds` seconds. Off when reduced motion is asked: the
+  sign alone appears.
+- **The front page:** clicking the stand (or the boy) opens the sheet of the issue of the
+  shown year: the page drawn as a newspaper (`toy` paper texture, columns), a strip of small
+  papers to move between issues (moving sets the shared year to the issue's last year).
+- **Time-lapse:** "Read through the years" flips the issues one after the other
+  (`gazette.flip_seconds` each), moving the shared year and the village with them; any
+  click stops it.
+
+**Data.** `analysis/gazette.py` computes every issue of a run at once into
+`digest/gazette.json` (cached; recomputed when the digest version changes);
+`GET /api/gazette?run=<id>` returns the issue list (years, lead title) and
+`GET /api/gazette?run=<id>&issue=<k>` one issue.
+
+**Done when:** every issue of `runs/fstable_s42` (300 years) has a lead and at least two
+short stories or says "A quiet decade" (at most 10 % of issues), the whole Gazette computes in
+under 15 s the first time, every printed number is recomputed from the logs in tests for
+three rules (on `analysis/fake_run.py` output), and the paper boy runs while Play crosses
+decades.
 
 ### 9.5 The Atlas (B9)
 Works on one experiment of the catalog.
@@ -1103,7 +1146,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M8 | The people | names, search (Z9), the sample alive in a year, casting (Z7), a life (Z4), the family roots under the lifted island (Z1, Z6) with the layout from Python, family river (Z3), two fates (Z8); Z5 deferred (§12); the sample and the roots as decided in §12; retire `life_page.py`, `life_v2.py`, `replay.py` | `analysis`, `code` |
 | M9 | A new world | the sea of worlds (R1), world sheet (R2), trash (R4), launch as building, queue, sweeps (R3) | `code` |
 | M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
-| M11 | Stories and worlds | the Gazette (B7); the Atlas along the sea (B9) once the 20-seed baseline exists | `analysis`, `code` |
+| M11 | The Gazette | the Gazette (B7): the newspaper stand, the paper boy, the front pages and the time-lapse (§9.4); the Atlas (B9) waits for sweeps worth comparing (owner, 2026-12-07) | `analysis`, `code` |
 | M12 | The rules, part 2 | T7 theory vs runs, then T5 ripple and T6 test tube after their spec | `spec`, `code` |
 | M13 | The next bet | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
 | M14 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
@@ -1178,6 +1221,11 @@ Rules for every milestone:
 compared with a band and Welch's d only from 3 seeds per world, and seed 11 is run for both
 reference worlds; P8 uses two chosen traits; none of the old report's leftovers is ported
 (survival against Gompertz, the written findings list, the birth waves, the world tab's text).
+
+**Decided by the owner for M11 (2026-12-07):** the Gazette only; the Atlas waits for sweeps
+worth comparing. The Gazette lives in the world: a stand at the square, a paper boy while Play
+runs, an archive to flip, a time-lapse; a playful village-paper tone. The app is for seeing
+the runs and enjoying them, not for analysing or fixing them.
 
 **To settle at the start of the milestone concerned (the owner said: later):**
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.

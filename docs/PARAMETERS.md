@@ -185,6 +185,8 @@ These never enter the model: they only change how the app reads, summarises and 
 | catalog | headline | pop_mean, gini_wealth, mean_H, lambda2 | a world's four headline numbers (mean ± spread over seeds) |
 | catalog | typical_min_runs | 3 | summarised runs needed to pick the typical seed by z-scores; fewer → lowest seed |
 | gazette | years_per_issue | 10 | years per front page |
+| gazette | short_max | 4 | short stories under the lead |
+| gazette | boy_seconds, flip_seconds | 3, 4 | the paper boy's sign stays 3 s; the time-lapse shows each page 4 s |
 | scene | people_per_house, people_per_peg | 40, 40 | the cover: one house and one peg per 40 people of the last year (at least one house per wealth fifth) |
 | scene | deaths_per_grave, grave_years | 10, 10 | one grave per 10 deaths over the last 10 years |
 | scene | trees_max | 12 | trees on the cover = round(12 × mean happiness of the year) |

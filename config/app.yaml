@@ -84,8 +84,11 @@ catalog:
   max_knobs: 2            # an experiment varies at most this many parameters
   headline: [pop_mean, gini_wealth, mean_H, lambda2]   # a world's headline numbers (summary keys)
   typical_min_runs: 3     # below this many summarised runs, the typical seed is the lowest seed
-gazette:
+gazette:                  # The Gazette (B7, APP.md 9.4)
   years_per_issue: 10
+  short_max: 4            # short stories under the lead
+  boy_seconds: 3          # the paper boy's sign stays this long
+  flip_seconds: 4         # the time-lapse shows each page this long
 scene:
   people_per_house: 40    # the cover: one house per this many people (at least one per wealth fifth)
   people_per_peg: 40      # one peg per this many people
