@@ -310,7 +310,7 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
     gz = settings["gazette"]
     objects.append({"id": "stand", "kind": "stand", "label": "The newspaper stand",
                     "tip": f"The Island Gazette: one front page every {gz['years_per_issue']} years",
-                    "sheet": {"title": "The Island Gazette", "wide": True, "gazette": True,
+                    "sheet": {"title": "The front page", "wide": True, "gazette": True,
                               "claim": f"A front page every {gz['years_per_issue']} years about the people of this run. "
                                        f"Every name, number and year comes from the logs."},
                     "opens": {"depth": "sheet"}})
