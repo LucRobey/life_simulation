@@ -307,10 +307,18 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
                               f"{n_series} series by topic. The places on the island are shortcuts to some of them.",
                               "groups": groups},
                     "opens": {"depth": "sheet"}})
+    gz = settings["gazette"]
+    objects.append({"id": "stand", "kind": "stand", "label": "The newspaper stand",
+                    "tip": f"The Island Gazette: one front page every {gz['years_per_issue']} years",
+                    "sheet": {"title": "The Island Gazette", "wide": True, "gazette": True,
+                              "claim": f"A front page every {gz['years_per_issue']} years about the people of this run. "
+                                       f"Every name, number and year comes from the logs."},
+                    "opens": {"depth": "sheet"}})
     s = settings["scene"]
     legend = (f"One grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, trees for mean "
               f"happiness; the houses with a sign post are places (bakery, school, market, nursery, the richest house): "
-              f"click one for its series.")
+              f"click one for its series. The pile on the newspaper stand is one paper per issue printed so far "
+              f"(one every {gz['years_per_issue']} years); while Play runs, the paper boy carries each new front page.")
     years = [r["year"] for r in timeline]
     lens = lens if lens in dict(LN.CHIPS) else "village"
     hm = LN.homes(run_dir, settings)
@@ -319,5 +327,7 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
             "objects": objects, "timeline": timeline, "lenses": LN.chips(), "lens": block,
             "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
             "sample_every": int(settings["lenses"]["sample_every"]),
+            "gazette": {"years_per_issue": int(gz["years_per_issue"]), "boy_seconds": float(gz["boy_seconds"]),
+                        "flip_seconds": float(gz["flip_seconds"])},
             "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]}
 

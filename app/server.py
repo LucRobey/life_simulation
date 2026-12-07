@@ -20,6 +20,7 @@ Routes (milestone M0):
   GET  /api/relation/columns?run=   P4: the columns the relation explorer can draw, by topic, and its choices
   GET  /api/relation?run=&x=&y=&group=&years=&year=&compare=   P4: y against x, binned, clustered se, slope
   GET  /api/landscape?run=&trait=&trait2=&half=   P2: the fitness landscape of a trait (or a map of two)
+  GET  /api/gazette?run=[&issue=<k>]   B7 (M11): the Gazette's issue list, or issue k (app/panels/gazette.py)
   GET  /api/customs?run=            P7: the customs over generations, with their trend
   GET  /api/generations?run=&column=   P7: a column's lifetime adult mean by generation
   GET  /api/personality?run=&outcome=&x=&y=   P8: the seven traits by third and the map of two
@@ -346,6 +347,26 @@ class App:
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
+    def gazette(self, query: dict) -> dict:
+        """B7 (M11): the Gazette's issue list, or one issue (app/panels/gazette.py)."""
+        from .panels import gazette as GP
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None:
+            raise ApiError(409, "There is no run yet.")
+        if not (run_dir / "yearly.parquet").exists():
+            raise ApiError(409, "This run's yearly logs were deleted: the Gazette needs them.")
+        k = query.get("issue")
+        if k in (None, ""):
+            return {"run": run["id"]} | GP.listing(run_dir, self.settings)
+        try:
+            k = int(k)
+        except ValueError:
+            raise ApiError(400, "An issue is a whole number (0 is the first).") from None
+        try:
+            return {"run": run["id"]} | GP.issue(run_dir, self.settings, k)
+        except KeyError:
+            raise ApiError(404, f"This run's Gazette has no issue {k}.") from None
+
     def dist(self, column: str, query: dict) -> dict:
         """B3 (M10): a logged column's distribution, every year (app/panels/years.py)."""
         from .panels import years
@@ -592,6 +613,8 @@ class App:
             return self.json(self.dist(parts[1], query))
         if method == "GET" and parts == ["seeds"]:
             return self.json(self.seeds_table(query))
+        if method == "GET" and parts == ["gazette"]:
+            return self.json(self.gazette(query))
         if method == "GET" and parts[:1] == ["relation"] and parts[1:] in ([], ["columns"]):
             return self.json(self.relation(parts[1:], query))
         if method == "GET" and len(parts) == 1 and parts[0] in self.ROOMS:
