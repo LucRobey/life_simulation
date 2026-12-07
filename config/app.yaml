@@ -89,6 +89,11 @@ gazette:                  # The Gazette (B7, APP.md 9.4)
   short_max: 4            # short stories under the lead
   boy_seconds: 3          # the paper boy's sign stays this long
   flip_seconds: 4         # the time-lapse shows each page this long
+  min_rungs: 2            # the climb and the fall: a lineage's mean wealth fifth moves by at least this much
+  min_line: 3             #   ... counting only lineages with at least this many members alive at both ends
+  adult_age: 18           # rags to riches: the person reaches the richest fifth at this age or older
+  rules: [climb, fall, rags, hungry, inheritance, oldest, couple, diploma, boom,
+          record_price, record_pop, record_gini, record_births]   # the rules, in this order on a tie of score
 scene:
   people_per_house: 40    # the cover: one house per this many people (at least one per wealth fifth)
   people_per_peg: 40      # one peg per this many people

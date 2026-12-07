@@ -187,6 +187,9 @@ These never enter the model: they only change how the app reads, summarises and 
 | gazette | years_per_issue | 10 | years per front page |
 | gazette | short_max | 4 | short stories under the lead |
 | gazette | boy_seconds, flip_seconds | 3, 4 | the paper boy's sign stays 3 s; the time-lapse shows each page 4 s |
+| gazette | min_rungs, min_line | 2, 3 | the climb and the fall: a lineage's mean wealth fifth moves by ≥ 2 within the issue, lineages with ≥ 3 members alive at both ends |
+| gazette | adult_age | 18 | rags to riches: born in the poorest fifth, in the richest fifth at 18 or older |
+| gazette | rules | climb, fall, rags, hungry, inheritance, oldest, couple, diploma, boom, record_price, record_pop, record_gini, record_births | the Gazette's rules; on a tie of score the earlier one wins |
 | scene | people_per_house, people_per_peg | 40, 40 | the cover: one house and one peg per 40 people of the last year (at least one house per wealth fifth) |
 | scene | deaths_per_grave, grave_years | 10, 10 | one grave per 10 deaths over the last 10 years |
 | scene | trees_max | 12 | trees on the cover = round(12 × mean happiness of the year) |
