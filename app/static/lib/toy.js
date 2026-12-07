@@ -892,3 +892,83 @@ export function moreTag(ctx, x, y, n, o = {}) {
   card(ctx, x - w / 2, y - size - 1.2, w, size + 2.4, { r: 1.4, lipH: 0.6, fill: t.woodLight, lip: t.wood });
   label(ctx, text, x, y - 0.4, { size, weight: 600, color: t.ink, align: 'center' });
 }
+
+/* ---------------- the Gazette (B7, M11): the newspaper stand, the paper boy, the paper sign ---------------- */
+/**
+ * The newspaper stand at the square: a small wooden kiosk with a striped awning and a rack of
+ * papers, and beside it on the ground a pile of `papers` papers (one per issue printed so far;
+ * drawn up to o.max, 40). (x, y) = the front-bottom middle of the counter; k = scale.
+ */
+export function newsStand(ctx, x, y, k = 1, papers = 0, o = {}) {
+  const t = tokens(), n = Math.max(0, Math.min(o.max || 40, Math.round(papers)));
+  shadow(ctx, x + 1.5 * k, y, 7.5 * k, 2 * k, 0.16);
+  ctx.fillStyle = t.woodDark;                                                      // two posts
+  ctx.fillRect(x - 4.2 * k, y - 11 * k, 0.7 * k, 11 * k); ctx.fillRect(x + 3.5 * k, y - 11 * k, 0.7 * k, 11 * k);
+  ctx.fillStyle = t.wood; ctx.fillRect(x - 3.6 * k, y - 10.4 * k, 7.2 * k, 5.4 * k);   // the back board
+  for (let i = 0; i < 3; i++) {                                                     // the rack: three papers on show
+    const px = x - 3 * k + i * 2.2 * k, py = y - 9.6 * k + (i % 2) * 0.4 * k;
+    ctx.fillStyle = t.card; ctx.fillRect(px, py, 1.8 * k, 2.4 * k);
+    ctx.fillStyle = t.inkSoft; ctx.fillRect(px + 0.25 * k, py + 0.35 * k, 1.3 * k, 0.3 * k);
+    ctx.fillStyle = t.wallShade; ctx.fillRect(px + 0.25 * k, py + 1 * k, 1.3 * k, 0.2 * k); ctx.fillRect(px + 0.25 * k, py + 1.5 * k, 1.3 * k, 0.2 * k);
+  }
+  poly(ctx, [[x - 4.8 * k, y - 4.6 * k], [x + 4.8 * k, y - 4.6 * k], [x + 4.8 * k, y], [x - 4.8 * k, y]], t.woodLight);   // the counter
+  poly(ctx, [[x + 1.2 * k, y - 4.6 * k], [x + 4.8 * k, y - 4.6 * k], [x + 4.8 * k, y], [x + 1.2 * k, y]], shade(t.woodLight, 0.9));
+  ctx.fillStyle = t.wood; ctx.fillRect(x - 5.2 * k, y - 5.1 * k, 10.4 * k, 0.8 * k);       // the counter's top plank
+  for (let i = 0; i < 6; i++) {                                                     // the striped awning
+    const x0 = x - 5.4 * k + i * 1.8 * k;
+    poly(ctx, [[x0, y - 12.4 * k], [x0 + 1.8 * k, y - 12.4 * k], [x0 + 2 * k, y - 10.6 * k], [x0 + 0.2 * k, y - 10.6 * k]], i % 2 ? t.card : t.coral);
+  }
+  for (let i = 0; i < 6; i++) ellipse(ctx, x - 4.3 * k + i * 1.8 * k, y - 10.6 * k, 0.9 * k, 0.45 * k, i % 2 ? t.card : t.coral);   // the scalloped edge
+  const px = x + 7.6 * k;                                                           // the pile, on the ground beside it
+  if (n) shadow(ctx, px + 0.6 * k, y + 0.2 * k, 2.6 * k, 0.8 * k, 0.15);
+  for (let i = 0; i < n; i++) {
+    const py = y - i * 0.26 * k, dx = ((i * 7) % 5 - 2) * 0.12 * k;
+    ctx.fillStyle = i % 5 === 4 ? t.wallShade : t.card; ctx.fillRect(px - 2.2 * k + dx, py - 0.26 * k, 4.4 * k, 0.24 * k);
+    ctx.fillStyle = t.lip; ctx.fillRect(px - 2.2 * k + dx, py - 0.04 * k, 4.4 * k, 0.04 * k);
+  }
+}
+
+/**
+ * The paper boy: a child peg running with a satchel, one arm up waving a newspaper.
+ * o = {fam, k, t (time: the wave and the hop), run (true: he hops), dir (1 right, -1 left)}. (x, y) = his feet.
+ */
+export function paperBoy(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, time = o.t || 0, dir = o.dir || 1, lift = o.run ? hop(time, 0, 0.9 * k) : 0;
+  peg(ctx, x, y, { fam: o.fam ?? 2, child: true, k, lift });
+  const yy = y - lift, sx = x + 0.6 * dir * k, sy = yy - 2.3 * k;                       // shoulder
+  ellipse(ctx, x - 0.9 * dir * k, yy - 1.2 * k, 0.9 * k, 0.7 * k, t.wood);                // the satchel
+  const a = -1.2 + 0.35 * Math.sin(time * 7);                                           // the waving arm
+  const hx = sx + Math.cos(a) * 2.6 * k * dir, hy = sy + Math.sin(a) * 2.6 * k;
+  ctx.strokeStyle = t.woodLight; ctx.lineWidth = 0.5 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(0.25 * Math.sin(time * 7) * dir);        // the paper in his hand
+  ctx.fillStyle = t.lip; ctx.fillRect(-1.1 * k, -2.5 * k + 0.25 * k, 2.2 * k, 2.6 * k);
+  ctx.fillStyle = t.card; ctx.fillRect(-1.1 * k, -2.5 * k, 2.2 * k, 2.6 * k);
+  ctx.fillStyle = t.inkSoft; ctx.fillRect(-0.8 * k, -2.2 * k, 1.6 * k, 0.35 * k);
+  ctx.fillStyle = t.wallShade; ctx.fillRect(-0.8 * k, -1.5 * k, 1.6 * k, 0.2 * k); ctx.fillRect(-0.8 * k, -1 * k, 1.6 * k, 0.2 * k);
+  ctx.restore();
+}
+
+/**
+ * A small paper sign with a headline: the text wrapped to o.maxW (60) logical units, at most o.lines (2)
+ * lines (an ellipsis when it is longer), size o.size (3). (x, y) = the bottom middle of the sign.
+ * Returns {x, y, w, h} (the middle and size), for the hand.
+ */
+export function paperSign(ctx, x, y, text, o = {}) {
+  const t = tokens(), size = o.size || 3, maxW = o.maxW || 60, most = o.lines || 2;
+  ctx.font = `600 ${size}px ${t.font}`;
+  const words = String(text).split(/\s+/), lines = [];
+  let cur = '';
+  for (const w of words) {
+    const tryL = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(tryL).width <= maxW || !cur) cur = tryL; else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > most) { lines.length = most; let l = lines[most - 1]; while (l && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1); lines[most - 1] = l.trimEnd() + '…'; }
+  const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width))) + 4, h = lines.length * (size + 1) + 2.4;
+  const x0 = x - w / 2, y0 = y - h;
+  card(ctx, x0, y0, w, h, { r: 0.8, lipH: 0.6 });
+  poly(ctx, [[x0 + w - 2, y0], [x0 + w, y0], [x0 + w, y0 + 2]], t.wallShade);          // a folded corner
+  lines.forEach((l, i) => label(ctx, l, x, y0 + 1.2 + size * 0.85 + i * (size + 1), { size, weight: 600, color: t.ink, align: 'center' }));
+  return { x, y: y0 + h / 2, w, h };
+}

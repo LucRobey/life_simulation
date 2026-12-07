@@ -97,7 +97,7 @@ function sheetFrame(cls) {
 }
 function openObject(id, o = objects[id]) {
   if (!o) return;
-  const sh = sheetFrame(o.sheet.topic ? 'topic-' + o.sheet.topic : ''), d = o.sheet;
+  const sh = sheetFrame((o.sheet.topic ? 'topic-' + o.sheet.topic : '') + (o.sheet.wide ? ' wide' : '')), d = o.sheet;   // wide: the Gazette's front page
   sh.append(el('div', 'section-title', o.label), el('div', 'title', d.title));
   sh.lastChild.id = 'sheettitle';
   if (d.claim) sh.append(el('p', 'claim', d.claim));
@@ -504,7 +504,7 @@ const VERDICT_CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not te
 function chapterShell() {
   const ctx = scene.context || {}, room = $('room');
   const own = p => normPin({ split: false, ...p, run: ctx.run, world: ctx.world, seed: ctx.seed });
-  return { api, run: ctx.run, year: ctx.year, yearNow: () => curYear, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
+  return { api, run: ctx.run, year: ctx.year, yearNow: () => curYear, playing: () => playing, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
     /* M10: compare and seeds, the seeds table, a missing route said plainly */
     cmp: () => cmp, follow: f => followers.add(f), seedsTable: (box, run, compare) => seedsTable(box, run, compare), missing,
     closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
@@ -593,7 +593,7 @@ const st = toy.stage($('stage'), {
       playAcc += dt * 10;
       if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n); if (curYear >= +trange.max) stopPlay(); }
     }
-    view.sheetOpen = $('sheet').classList.contains('open') && innerWidth > 999 ? 380 / $('stage').clientWidth : 0;
+    view.sheetOpen = $('sheet').classList.contains('open') && innerWidth > 999 ? ($('sheet').offsetWidth || 380) / $('stage').clientWidth : 0;
     view.frame(s, dt);
     const h = $('room').classList.contains('open') ? null : view.hover(s);
     $('stage').style.cursor = h ? 'pointer' : '';
