@@ -2,7 +2,9 @@
  * topic under its name; paths in the grass for what feeds what (from the systems' READS/WRITES).
  * A hut without a curve yet stands under scaffolding. Inside a hut: the schoolroom.
  * God's hand: pointing at a hut lights its own paths and fades the rest (B); a hovered hut rises;
- * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders. */
+ * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders.
+ * The ripple (T5, MODEL.md C7): after a parameter moved in a schoolroom, the meadow runs a bead
+ * along each followed arrow, one distance after the other, twice, and the reached huts carry ↑ / ↓. */
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import { tubeRoom } from './tube.js';
@@ -10,6 +12,11 @@ import { tubeRoom } from './tube.js';
 const CX = 160, CY = 104, IR = 140, RX = 106, RY = 52, HUT_K = 2.2;
 const BOARD = { x: CX - 2, y: CY + 6 };
 const TUBE = { x: CX + 100, y: CY + 34 };                // the test tube, at the meadow's edge (T6)
+const STEP = 0.9;                                         // T5: seconds for a bead to run one path
+
+/* T5: the last ripple, kept by the chapter: a schoolroom sets it, the meadow plays it when it shows.
+ * {order: [{id, dist, sign}], edges: [{from, to}], t0 (meadow time it started, null = not yet)} */
+let lastRipple = null;
 
 export function make(scene) {
   const obj = id => scene.objects.find(o => o.id === id);
@@ -46,6 +53,18 @@ export function make(scene) {
       if (on) { linked.add(a.id); linked.add(b.id); }
       toy.path(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, { on, dim: hv && !on, w: 0.9, alpha: 0.35 });
     }
+    const rp = lastRipple, dist = rp ? Object.fromEntries(rp.order.map(r => [r.id, r.dist])) : {};
+    let since = 0;
+    if (rp) {                                              // the ripple's beads: one distance after the other, twice
+      if (rp.t0 == null) rp.t0 = s.t;
+      since = s.t - rp.t0;
+      const far = Math.max(1, ...rp.edges.map(e => dist[e.to])), cycle = far * STEP + 0.6;
+      const k = Math.floor(since / cycle), local = since - k * cycle;
+      if (!s.reduced && k < 2) for (const e of rp.edges) {
+        const a = at[e.from], b = at[e.to], f = (local - dist[e.from] * STEP) / STEP;
+        if (a && b && f > 0 && f < 1) toy.pathBead(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, f, { a: Math.sin(Math.PI * f) * 0.6 + 0.4 });
+      }
+    }
     const hits = [];
     for (const topic of topics) {
       const g = groups[topic], hot = hover && hover.id === g.id;
@@ -71,6 +90,12 @@ export function make(scene) {
       toy.hut(c, h.x - 4.5, h.y + bob, toy.topicColor(h.topic), { k: HUT_K, built: h.o.built, lift: h.lift });
       c.globalAlpha = 1;
       hits.push({ id: h.id, x: h.x + 1, y: h.y - 5, r: 7.5 });
+    }
+    if (rp) for (const r of rp.order) {                    // the plates, once the bead has arrived
+      const h = at[r.id];
+      if (!h || !r.sign) continue;
+      const a = s.reduced ? 1 : Math.max(0, Math.min(1, (since - r.dist * STEP) / 0.4));
+      if (a > 0) toy.rippleSign(c, h.x - 9, h.y + bob - 7, r.sign, { k: 1.5, a, lift: s.reduced ? 0 : toy.bob(s.t, h.x, 0.3) });
     }
     c.restore();
     view.hits = hits;
@@ -179,10 +204,36 @@ export async function room(roomEl, o, shell) {
       right.append(row);
     }
   };
+  /* T5: which rules shift downstream when a parameter moves (MODEL.md C7), as plain text */
+  const down = el('p', 'claim'), downNote = el('p', 'note');
+  let rippleAsked = 0, rippleTimer = null;
+  async function askRipple() {
+    const ps = inputs.filter(x => x.kind === 'param');
+    const moved = ps.some(({ p, i }) => Math.abs(i.get() - p.value) > 1e-9 * Math.max(1, Math.abs(p.value)));
+    const mine = ++rippleAsked;
+    if (!moved) { lastRipple = null; down.textContent = 'Downstream: move a parameter to see which rules shift.'; downNote.textContent = ''; return; }
+    const q = new URLSearchParams({ run: shell.run || '', year: shell.year ?? '' });
+    for (const { p, i } of ps) q.set(p.key, +i.get().toPrecision(6));
+    try {
+      const d = await shell.api(`rules/${r.id}/ripple?${q}`);
+      if (mine !== rippleAsked) return;
+      lastRipple = { order: d.order, edges: d.edges, t0: null };
+      const pct = x => Math.abs(x.r) >= 0.995 ? '' : ` ${Math.round(Math.abs(x.r) * 100)} %`;
+      const moves = d.order.filter(x => x.sign), still = d.order.filter(x => !x.sign);
+      down.replaceChildren(el('b', null, 'Downstream: '),
+        moves.length ? moves.map(x => `${x.title} ${x.sign === 'up' ? '↑' : '↓'}${pct(x)}`).join(' · ') : `nothing moves by ${Math.round(d.threshold * 100)} % or more`,
+        still.length ? el('br') : '', still.length ? el('small', null, `No change: ${still.map(x => x.title).join(', ')}.`) : '');
+      downNote.textContent = `For the run's typical working-age person of year ${d.year} (each value a median), each rule is computed once along the arrows, nearest first: `
+        + `the first effect of the change, with no feedback. ↑ or ↓ when the rule's measure moves by at least ${Math.round(d.threshold * 100)} %. The meadow shows it on its huts.`;
+    } catch (e) { if (mine === rippleAsked) { down.textContent = e.message; downNote.textContent = ''; } }
+  }
+  const rippleSoon = () => { if (r.ripple) { clearTimeout(rippleTimer); rippleTimer = setTimeout(askRipple, 300); } };
   if (r.params.length) {
     right.append(el('div', 'section-title', 'The parameters: what if?'));
     const pegs = el('canvas', 'signpegs'); right.append(pegs);
     knobRows(r.params, 'param');
+    for (const x of inputs) x.i.addEventListener('input', rippleSoon);
+    if (r.ripple) { right.append(down, downNote); down.textContent = 'Downstream: move a parameter to see which rules shift.'; }
     const ps = inputs.filter(x => x.kind === 'param');
     toy.rider(ps[0].i, 2);
     toy.stage(pegs, { w: 190, h: 46, onFrame(s, dt) {
@@ -196,7 +247,7 @@ export async function room(roomEl, o, shell) {
   }
   if (r.states.length) { right.append(el('div', 'section-title', 'The person or household')); knobRows(r.states, 'state'); }
   const reset = el('button', 'mini', "Back to the run's values");
-  reset.onclick = () => { for (const { p, i } of inputs) i.put(p.value); mark = null; who.textContent = ''; ask(0); };
+  reset.onclick = () => { for (const { p, i } of inputs) i.put(p.value); mark = null; who.textContent = ''; ask(0); rippleSoon(); };
   const foot = el('p'); foot.append(reset);
   const who = el('p', 'claim');
   if (r.person) {
