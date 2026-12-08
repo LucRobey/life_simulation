@@ -115,7 +115,18 @@ def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
                       "claim": f"The rules about {N.TOPIC_TITLES[topic].lower()}.",
                       "list": [{"label": n.title, "value": n.line, "open": n.id} for n in mine]},
             "opens": {"depth": "sheet"}})
+    objects.append({                                    # T6 (M12): one house at the meadow's edge
+        "id": "testtube", "kind": "tube", "label": "The test tube",
+        "tip": "The test tube · one household alone under the real rules",
+        "sheet": {"title": "The test tube",
+                  "claim": "Build a family: its adults, children, traits and money. The real engine runs it alone for a few "
+                           "years at this world's food price, and you watch its days.",
+                  "rows": [["What runs", "every rule of the model, unchanged, except the love market (nobody to meet)"],
+                           ["Food price", "frozen at this world's, from its population in the shown year"]],
+                  "note": "From docs/MODEL.md, section C8."},
+        "opens": {"depth": "room", "room": "testtube"}})
     items = [{"label": n.title, "value": f"{N.TOPIC_TITLES[n.topic]} · {n.line}", "open": n.id} for n in N.NOTIONS]
+    items.append({"label": "The test tube", "value": "One household alone under the real rules, day by day", "open": "testtube"})
     n_built = sum(bool(n.curves or n.board) for n in N.NOTIONS)
     mech, mech_note = mechanisms(run_dir)
     objects.append({
@@ -132,7 +143,8 @@ def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
     return {"context": context(run, world, year),
             "status": f"{len(N.NOTIONS)} rules · {n_built} curves",
             "legend": ("One hut per rule, grouped by topic under its sign post; a path runs from A to B when "
-                       "something A changes is read by B. A hut under scaffolding has no curve yet."),
+                       "something A changes is read by B. A hut under scaffolding has no curve yet. The little house "
+                       "under a glass bell at the edge is the test tube: one household alone under the real rules."),
             "objects": objects, "edges": [{"from": e["from"], "to": e["to"], "via": via_words(e["via"])} for e in edges],
             "lists": [{"title": "Every rule", "items": items}]}
 

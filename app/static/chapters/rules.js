@@ -5,9 +5,11 @@
  * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders. */
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
+import { tubeRoom } from './tube.js';
 
 const CX = 160, CY = 104, IR = 140, RX = 106, RY = 52, HUT_K = 2.2;
 const BOARD = { x: CX - 2, y: CY + 6 };
+const TUBE = { x: CX + 100, y: CY + 34 };                // the test tube, at the meadow's edge (T6)
 
 export function make(scene) {
   const obj = id => scene.objects.find(o => o.id === id);
@@ -53,6 +55,13 @@ export function make(scene) {
     hits.push({ id: 'board', x: BOARD.x, y: BOARD.y - 10, r: 9 });
     if (view.selected === 'board' || (hover && hover.id === 'board')) toy.ring(c, BOARD.x, BOARD.y + bob, 9, { selected: view.selected === 'board' });
     toy.noticeBoard(c, BOARD.x, BOARD.y + bob, 1.3, 5);
+    if (obj('testtube')) {                                 // the test tube: a house under a glass bell
+      const hot = hover && hover.id === 'testtube';
+      view.tubeLift = toy.lerp(view.tubeLift || 0, hot && !s.reduced ? 1.2 : 0, 0.2);
+      if (view.selected === 'testtube' || hot) toy.ring(c, TUBE.x, TUBE.y + bob, 9, { selected: view.selected === 'testtube' });
+      toy.tubeHouse(c, TUBE.x, TUBE.y + bob, { k: 1.25, lift: view.tubeLift });
+      hits.push({ id: 'testtube', x: TUBE.x, y: TUBE.y - 6, r: 8 });
+    }
     for (const h of [...huts].sort((p, q) => p.y - q.y)) {
       const isHot = hover && hover.id === h.id;
       h.lift = toy.lerp(h.lift, isHot && !s.reduced ? 1.5 : 0, 0.2);
@@ -100,6 +109,7 @@ function slider(p) {
  * Fill a room element for a hut. shell = {api(path), run, year, open(id) (walk to another room), back()}.
  */
 export async function room(roomEl, o, shell) {
+  if (o.kind === 'tube') return tubeRoom(roomEl, o, shell);
   const r = await shell.api(`rules/${o.id}?run=${encodeURIComponent(shell.run || '')}`);
   roomEl.classList.add('topic-' + r.topic);
   const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the meadow'), tt = el('div');

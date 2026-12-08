@@ -202,7 +202,7 @@ These never enter the model: they only change how the app reads, summarises and 
 | testtube | years, years_max | 3, 10 | T6 (MODEL C8): the tube's default and longest run |
 | testtube | kids_max | 6 | children the builder can add |
 | testtube | seed | 1 | the tube's default seed ("another day of luck" adds 1) |
-| testtube | kids_ages | 4, 9 | the builder's default children |
+| testtube | kids_ages | 9, 4 | the ages of the builder's default children: as many as the run's typical household has beyond its adults |
 | testtube | days_per_second | 12 | the pace at which the room plays the days |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the

@@ -1137,14 +1137,17 @@ curve board for the prediction board; "Back to the curve" swaps it back.
 "opens": {"depth": "room", "room": "testtube"}}`: a small house under a glass bell at the meadow's
 edge. Its room: the family builder (left) and the house with its pegs and four daily boards
 (right).
-- `GET /api/testtube?run=&year=` → the builder's defaults `{"years", "years_max", "kids_max",
-  "seed", "N_market", "p_food", "p0", "eta", "adults": [member], "kids": [member], "money", "K",
-  "traits": [{"key", "label"}]}`; a member is `{"sex", "age", "traits": {I..G}, "S", "E"}`
-  (adults) or `{"sex", "age"}` (children). Defaults: the run's typical person (C7) as the adults,
-  two children of 4 and 9, the typical household's money and possessions.
+- `GET /api/testtube?run=&year=` → the builder's defaults `{"year", "years", "years_max",
+  "kids_max", "seed", "days_per_second", "N_market", "p_food", "p0", "eta", "N_ref", "h_starve",
+  "adult_age", "R", "adults": [member], "kids": [member], "money", "K", "traits": [{"key",
+  "label"}]}`; a member is `{"sex", "age", "traits": {I..G}, "S", "E"}` (adults) or `{"sex",
+  "age"}` (children). Defaults: the run's typical person (C7) as the adults (two when the typical
+  household has two people or more), as many children as it has beyond them (ages
+  `testtube.kids_ages`), its money and possessions. (Two small children at a price of 1.4 often
+  starve the typical couple: the default family is the typical one, not that one.)
 - `POST /api/testtube?run=` with body `{"adults": [...], "kids": [...], "money", "K", "years",
-  "seed", "N_market"}` → `{"days": n, "price", "seed", "runtime_s", "stopped": "" | "everyone
-  died" , "members": [{"id", "sex", "role": "adult" | "child" | "born", "first", "last"}],
+  "seed", "N_market"}` → `{"days": n, "price": [per day], "seed", "years", "runtime_s", "stopped":
+  "" or "nobody is left in the household", "household" (as checked), "N_market", "members": [{"id", "sex", "role": "adult" | "child" | "born", "first", "last"}],
   "hh": {"m", "K", "a", "lam", "income", "food", "comfort"} (one list per key, length n),
   "people": {"<id>": {"age", "h", "F", "e", "t", "wage", "H", "school"}} (lists of length n,
   null on the days the person is not in the household), "events": [{"day", "type", "person",

@@ -113,5 +113,5 @@ testtube:                 # T6, one household alone (MODEL.md C8)
   years_max: 10
   kids_max: 6
   seed: 1
-  kids_ages: [4, 9]       # the builder's default children
+  kids_ages: [9, 4]       # the default children's ages (as many as the typical household has beyond its adults)
   days_per_second: 12     # the room plays the days at this pace
