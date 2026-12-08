@@ -1153,8 +1153,8 @@ edge. Its room: the family builder (left) and the house with its pegs and four d
   null on the days the person is not in the household), "events": [{"day", "type", "person",
   "say"}]}`. Days are computed at once (a few seconds at most) and then played by the page at
   `testtube.days_per_second`.
-- The house: pegs inside (colour = family colour, slump = fatigue F, the bread bubble = hunger,
-  a small smile or frown = H); a worker of the day walks to the woodpile by the door and carries
+- The house: pegs inside, drawn as everywhere else (DESIGN.md §5: colour = happiness H, slump =
+  unhappy, the bread bubble = hunger, a moon bubble = fatigue F; no faces); a worker of the day walks to the woodpile by the door and carries
   a log (effort e > 0); a carer bends over the small ones; a newborn appears, a death leaves a
   small grave in the yard, a leaver walks off the meadow. The four boards fill day by day
   (one line per member; money is the household's). A peg on the play bar is the day.
