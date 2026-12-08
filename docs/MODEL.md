@@ -887,7 +887,7 @@ T1). It has cycles (effort → fatigue → effort, spending → hunger → spend
 **The typical person of the run** (the starting values x⁰). In the shown year, the people of
 working age (18 ≤ age < R) of the run's `yearly.parquet`; each variable is the median of its
 column over them, taken separately (a "median person", not a real one):
-- hunger h, fatigue is not logged (it starts at the steady state F* of the fatigue rule), skill S,
+- hunger h, fatigue is not logged (it starts at the steady state F* of the fatigue rule, capped at 1), skill S,
   effort e, care t, wage w_med, value of money λ, age, the seven traits, the genes of desire,
   altruism, taste for wealth and pickiness, diploma E (rounded);
 - the household: size n (rounded, ≥ 1), money m, possessions K = κ·n with κ the median of K_pc,
@@ -905,7 +905,7 @@ rule's curve calls), and the variables it updates for the rules after it:
 | spending | λ of the household's day (one_household with M, K, a, p) | λ; φ = food bought per member |
 | security | s_s(m / n, p) | – |
 | hunger | hunger after 30 days eating φ, from h | hunger h |
-| fatigue | steady fatigue F* = (f_work / r_rest) k (e + t) | fatigue |
+| fatigue | steady fatigue F* = (f_work / r_rest) k (e + t) | fatigue F = min(1, F*) (the work system keeps F in [0, 1]) |
 | mortality | chance of dying within the year at the age and hunger | – |
 | food_price | p = p₀ (N / N_ref)^η | price p |
 | happiness | H from the four satisfactions (h, F, K/n vs a, m/n) and e | – |
@@ -931,7 +931,9 @@ their value, whatever the slider.
 
 **Before and after.** The same pass is done twice from the same x⁰: with the run's config
 (y⁰_k) and with the config moved by the sliders (y¹_k). So the comparison holds everything equal
-except the parameter, and a rule upstream of s, or unrelated to it, cannot change. The shift of
+except the parameter, and a rule upstream of s, or unrelated to it, cannot change. A parameter
+that several rules read themselves (Φ is read by the wage, and through w₀ = Φ p₀ by effort,
+children and school) moves each of them directly too, at its own place in the order. The shift of
 rule k is the symmetric relative change
   r_k = (y¹_k − y⁰_k) / max(|y⁰_k|, |y¹_k|)   (r_k = 0 when both are 0),
 bounded by ±1 when the sign does not flip and readable as a percentage. The hut shows ↑ when

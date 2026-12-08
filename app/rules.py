@@ -167,6 +167,7 @@ def rule(notion_id: str, run_dir=None) -> dict:
         "board": n.board,
         "person": n.person is not None,
         "prediction": n.prediction is not None,
+        "ripple": n.ripple is not None and bool(n.params),
         "fed_by": [door(e, "from") for e in edges if e["to"] == n.id],
         "feeds": [door(e, "to") for e in edges if e["from"] == n.id],
         "later": n.later, "source": f"{n.section[0]}, {n.section[1].lstrip('# ')}",

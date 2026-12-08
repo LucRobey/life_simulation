@@ -29,6 +29,7 @@ Routes (milestone M0):
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
   GET  /api/rules/mobility/matrix?run=   the run's mobility matrix per era (digest/mobility.json, M6)
   GET  /api/rules/<id>/theory?run=  T7: the rule's prediction under the runs of the run's world (MODEL C6, M12)
+  GET  /api/rules/<id>/ripple?run=&year=&<param>=  T5: one pass downstream for the typical person (MODEL C7, M12)
   GET  /api/testtube?run=&year=     T6: the family builder's defaults (the run's typical household, M12)
   POST /api/testtube?run=           T6: one household run alone by the real engine, day by day (MODEL C8)
   GET  /api/genes/fate/<gene>?run=&year=  P1: a gene's mean in its drift funnel, z, Price split (M5)
@@ -254,6 +255,9 @@ class App:
                 return rules.rule_matrix(run_dir)
             if part == "theory":
                 return rules.rule_theory(notion_id, self.world_runs(run), run_dir, self.settings)
+            if part == "ripple":
+                from . import ripple
+                return ripple.rule_ripple(notion_id, query, run_dir, self.settings, rules.base_config(run_dir))
         except (KeyError, LookupError) as e:
             raise ApiError(409, str(e).strip("'\"")) from None
         except ValueError:
