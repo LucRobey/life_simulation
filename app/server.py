@@ -28,6 +28,7 @@ Routes (milestone M0):
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
   GET  /api/rules/mobility/matrix?run=   the run's mobility matrix per era (digest/mobility.json, M6)
+  GET  /api/rules/<id>/theory?run=  T7: the rule's prediction under the runs of the run's world (MODEL C6, M12)
   GET  /api/genes/fate/<gene>?run=&year=  P1: a gene's mean in its drift funnel, z, Price split (M5)
   GET  /api/genes/gradients?run=     P1: joint selection gradients, generation x gene
   GET  /api/winners?run=             P3: winners by criterion (MODEL.md C5.5)
@@ -249,11 +250,24 @@ class App:
                 return rules.rule_person(notion_id, run_dir, query.get("year"), k)
             if part == "matrix" and notions.BY_ID[notion_id].board == "matrix":
                 return rules.rule_matrix(run_dir)
+            if part == "theory":
+                return rules.rule_theory(notion_id, self.world_runs(run), run_dir, self.settings)
         except (KeyError, LookupError) as e:
             raise ApiError(409, str(e).strip("'\"")) from None
         except ValueError:
             raise ApiError(400, "A slider value is not a number.") from None
         raise ApiError(404, "Unknown address.")
+
+    def world_runs(self, run: dict | None) -> list:
+        """[(seed, folder)] of the digested runs of the run's world (T7), the run itself first."""
+        if run is None:
+            return []
+        from .panels import seeds as SD
+        cat = self.catalog()
+        w = SD.world_of(cat, run["id"])
+        rows = SD.seed_runs(cat, w, self.runs_dir) if w else [{"run": run["id"], "seed": run.get("seed")}]
+        rows = sorted(rows, key=lambda r: (r["run"] != run["id"], r["seed"] if r["seed"] is not None else 0))
+        return [(r["seed"], self.runs_dir / cat["runs"][r["run"]]["id"]) for r in rows]
 
     def series(self, sid: str, query: dict) -> dict:
         from .panels import years

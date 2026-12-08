@@ -139,11 +139,12 @@ export async function room(roomEl, o, shell) {
   let view = r.views[0].id, data = null, mark = null, timer = null, asked = 0;
   if (r.views.length > 1) {
     const sw = el('div', 'switch');
-    for (const v of r.views) { const b = el('button', v.id === view ? 'on' : null, v.title); b.onclick = () => { view = v.id; mark = null; sw.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ask(0); }; sw.append(b); }
+    for (const v of r.views) { const b = el('button', v.id === view ? 'on' : null, v.title); b.onclick = () => { view = v.id; mark = null; if (theory) showCurve(); sw.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ask(0); }; sw.append(b); }
     right.append(sw);
   }
   const cv = el('canvas', 'board'); right.append(cv);
-  shapes.curveBoard(cv, () => data, { topic: r.topic, mark: () => mark, rest: () => mark && mark.x });
+  let theory = null;                                      // T7: the runs on the board, over the formula's prediction
+  shapes.curveBoard(cv, () => theory || data, { topic: r.topic, mark: () => theory ? null : mark, rest: () => !theory && mark && mark.x });
   const note = el('p', 'note'); right.append(note);
   const inputs = [];
   const values = () => Object.fromEntries(inputs.map(({ p, i }) => [p.key, i.get()]));
@@ -163,7 +164,7 @@ export async function room(roomEl, o, shell) {
       for (const p of list.slice(k, k + 3)) {
         const lab = el('label', null, kind === 'param' ? p.symbol : `${p.label} ${p.symbol}`), i = slider(p);
         lab.append(i); row.append(lab); inputs.push({ p, i, kind, moved: 0, last: +i.value });
-        i.oninput = () => { if (kind === 'state') mark = null; ask(); };
+        i.oninput = () => { if (kind === 'state') mark = null; if (theory) showCurve(); ask(); };
       }
       right.append(row);
     }
@@ -196,6 +197,7 @@ export async function room(roomEl, o, shell) {
         const d = await shell.api(`rules/${r.id}/person?run=${encodeURIComponent(shell.run || '')}&year=${encodeURIComponent(shell.year ?? '')}&k=${k++}`);
         for (const x of inputs) if (x.kind === 'state' && d.states[x.p.key] != null) x.i.put(d.states[x.p.key]);
         if (d.view !== view && r.views.length > 1) { view = d.view; right.querySelectorAll('.switch button').forEach((b, n) => b.classList.toggle('on', r.views[n].id === view)); }
+        if (theory) showCurve();
         data = d.curve; asked++;
         mark = d.x == null ? null : { x: d.x, label: d.label };
         who.textContent = `Year ${d.year}. ${d.say}` + (d.x == null ? ' (this rule has no place for one person on its curve: the curve is now theirs.)' : '');
@@ -204,7 +206,24 @@ export async function room(roomEl, o, shell) {
     };
     foot.prepend(put, ' ');
   }
-  right.append(foot, who, el('p', 'note', 'Sliders only ask "what if": the run and its world are not changed. The curve is computed by the model\'s own code.'));
+  /* T7: the runs of this world drawn under the formula's prediction (MODEL.md C6), and back */
+  const runsBtn = el('button', 'pill', 'Put the runs on the board'), theorySay = el('p', 'claim'), theoryLegend = el('p', 'note');
+  function showCurve() { theory = null; runsBtn.textContent = 'Put the runs on the board'; theorySay.textContent = ''; theoryLegend.textContent = ''; note.textContent = data && data.note || ''; }
+  if (r.prediction) {
+    runsBtn.onclick = async () => {
+      if (theory) { showCurve(); return; }
+      runsBtn.disabled = true; theorySay.textContent = 'Reading the runs of this world…';
+      try {
+        const d = await shell.api(`rules/${r.id}/theory?run=${encodeURIComponent(shell.run || '')}`);
+        theory = d; mark = null; who.textContent = '';
+        theorySay.textContent = d.say; theoryLegend.textContent = d.legend; note.textContent = '';
+        runsBtn.textContent = 'Back to the curve';
+      } catch (e) { theorySay.textContent = e.message; }
+      runsBtn.disabled = false;
+    };
+    foot.prepend(runsBtn, ' ');
+  }
+  right.append(foot, who, theorySay, theoryLegend, el('p', 'note', 'Sliders only ask "what if": the run and its world are not changed. The curve is computed by the model\'s own code.'));
   ask(0);
 }
 

@@ -11,7 +11,9 @@ Entry fields:
   systems (modules of src/lifesim/systems whose READS / WRITES must contain them),
   params [Param] (config keys, slider ranges), states [State] (a person's or household's state),
   curves {view: function(cfg, values) -> board}, person(row, cfg) -> what a real person sets,
-  board (a room drawn from the run instead of a curve: "matrix" = the mobility matrix, B5).
+  board (a room drawn from the run instead of a curve: "matrix" = the mobility matrix, B5),
+  prediction(cfg, runs, settings) -> the formula's prediction under the runs of the world (T7,
+  MODEL.md C6, app/theory.py).
 A board is {"x": [...], "xlabel", "ylabel", "series": [{"label", "y": [...]}], "xlog", "ylog", "ymax",
 "lines", "stack", "colors"}.
 """
@@ -24,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import ROOT
+from . import ROOT, theory
 
 from lifesim import genetics  # noqa: E402  (src/ is on the path, see app/__init__.py)
 from lifesim.config import load as load_config  # noqa: E402
@@ -93,6 +95,7 @@ class Notion:
     person: object = None                          # function(row, cfg) -> {"states", "x", "view", "say"}
     later: str = ""                                # why there is no curve yet
     board: str = ""                                # a room drawn from the run's digest ("matrix")
+    prediction: object = None                      # T7: function(cfg, runs, settings) -> board (theory vs runs)
 
 
 # ------------------------------------------------------------------ helpers
@@ -514,14 +517,14 @@ NOTIONS = [
            ["hunger", "money"], ["population"], ["mortality"],
            params=[P_("mortality.a_G", "a_G", 1e-5, 1e-3, True), P_("mortality.b_G", "b_G", 0.03, 0.15), P_("mortality.mu_starve", "μ_starve", 0, 0.1)],
            states=[ST("h", "h", "hunger after eating", 0.0, 0, 1)],
-           curves={"main": mortality_curve}, person=person_mortality),
+           curves={"main": mortality_curve}, person=person_mortality, prediction=theory.mortality_prediction),
     Notion("food_price", "Food price", "body", (SEC, "## A10."),
            "Land is limited: the more people, the dearer food, while wages stay anchored to the base price.",
            rf"{t('pf', 'p_{food}')} = {t('p0', 'p_0')} \left(\frac{{{t('N', 'N')}}}{{{t('Nref', 'N_{ref}')}}}\right)^{{{t('eta', r'\eta')}}}",
            {"pf": "p_food", "p0": "p₀", "N": "N", "Nref": "N_ref", "eta": "η"},
            ["population"], ["price"], ["market"],
            params=[P_("malthus.eta", "η", 0, 3), P_("malthus.N_ref", "N_ref", 100, 3000), P_("prices.p_food", "p₀", 0.2, 3)],
-           curves={"main": food_price_curve}),
+           curves={"main": food_price_curve}, prediction=theory.food_price_prediction),
     # ---- Mind
     Notion("happiness", "Happiness", "mind", (SEC, "## A4."),
            "Happiness is a weighted geometric mean of how well each need is met, times the joy of work: one empty need drags everything down.",
@@ -606,7 +609,8 @@ NOTIONS = [
            ["genome"], ["traits"], [],
            params=[P_("genetics.mu", "μ", 0, 0.5), P_("genetics.sigma_mut", "σ_m", 0.01, 1)],
            states=[ST("gm", "g_mother", "mother's gene", -1.0, -3, 3), ST("gf", "g_father", "father's gene", 1.0, -3, 3)],
-           curves={"trait": genes_trait_curve, "child": genes_child_curve}, person=person_genes),
+           curves={"trait": genes_trait_curve, "child": genes_child_curve}, person=person_genes,
+           prediction=theory.genes_prediction),
 ]
 BY_ID = {n.id: n for n in NOTIONS}
 

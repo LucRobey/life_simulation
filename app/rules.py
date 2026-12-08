@@ -154,6 +154,7 @@ def rule(notion_id: str, run_dir=None) -> dict:
         "views": [{"id": v, "title": N.VIEW_TITLES.get(v, v)} for v in n.curves],
         "board": n.board,
         "person": n.person is not None,
+        "prediction": n.prediction is not None,
         "fed_by": [door(e, "from") for e in edges if e["to"] == n.id],
         "feeds": [door(e, "to") for e in edges if e["from"] == n.id],
         "later": n.later, "source": f"{n.section[0]}, {n.section[1].lstrip('# ')}",
@@ -166,6 +167,19 @@ def rule_curve(notion_id: str, query: dict, run_dir=None) -> dict:
     allowed = {p.key for p in n.params} | {s.key for s in n.states}
     values = {k: float(v) for k, v in query.items() if k in allowed}
     return N.curve(n, query.get("view"), values, base_config(run_dir))
+
+
+def rule_theory(notion_id: str, runs, run_dir, settings: dict) -> dict:
+    """T7 (MODEL.md C6): the rule's prediction under the world's runs. runs = [(seed, folder)];
+    the current run's config gives the parameters (a world's seeds share one config)."""
+    n = N.BY_ID[notion_id]
+    if n.prediction is None:
+        raise KeyError(f"{n.title} has no closed-form prediction to put the runs against.")
+    if not runs:
+        raise LookupError("There is no digested run in this world to put on the board.")
+    out = n.prediction(base_config(run_dir), runs, settings)
+    out["view"] = "theory"
+    return out
 
 
 def rule_matrix(run_dir) -> dict:
