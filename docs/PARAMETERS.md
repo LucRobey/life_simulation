@@ -194,3 +194,19 @@ These never enter the model: they only change how the app reads, summarises and 
 | scene | deaths_per_grave, grave_years | 10, 10 | one grave per 10 deaths over the last 10 years |
 | scene | trees_max | 12 | trees on the cover = round(12 × mean happiness of the year) |
 | scene | house_sizes | 0.6, 1.6 | a wealth fifth's houses are huts below 0.6 × everyone's mean wealth, manors above 1.6 ×, houses between |
+| theory | p_ratio | 1.5, 1.7 | T7 (MODEL C6.2): A10's estimate of p*/p₀ for the positive check; the Malthusian band N_ref · (p*/p₀)^{1/η} |
+| theory | neutral_genes | W, C | T7 (MODEL C6.1): the dormant genes drawn against the neutral variance |
+| theory | ages | 0–110 | T7 (MODEL C6.3): the ages of the survival board |
+| ripple | threshold | 0.01 | T5 (MODEL C7): a rule's sign shows ↑ / ↓ when its symmetric relative change is at least 1 % |
+| ripple | hunger_days | 30 | T5: the hunger rule's measure is the hunger after this many days eating φ |
+| testtube | years, years_max | 3, 10 | T6 (MODEL C8): the tube's default and longest run |
+| testtube | kids_max | 6 | children the builder can add |
+| testtube | seed | 1 | the tube's default seed ("another day of luck" adds 1) |
+| testtube | kids_ages | 4, 9 | the builder's default children |
+| testtube | days_per_second | 12 | the pace at which the room plays the days |
+
+**The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
+run's config and sets `founders.mode: household`, `founders.household` (the household built by
+the owner: members, money, possessions), `malthus.N_market` (the market's frozen population;
+absent in normal worlds, where the market counts the living), `sim.invariants_every: 1`; the
+system `pairing` is switched off.

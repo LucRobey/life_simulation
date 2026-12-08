@@ -834,6 +834,151 @@ e = −b (the prediction says effort falls with wealth), se = OLS se of b.
 listed on the board as *not testable yet*, each with what it waits for (an experiment between
 worlds, or a test not written yet), so the board shows every prediction ever made.
 
+## C6. Theory against the runs (app T7)
+A few rules have a closed-form prediction. The app draws it under what the runs of the current
+world did (one faint line per seed), so the owner sees where the formula holds and where it
+breaks. A prediction is a pure function of the run's config, plus, when the theory needs one, a
+quantity the run measured (named below). Nothing is fitted to the runs.
+
+**1. Neutral gene variance (genes, A2 and C1.1).** For a gene that does not change the number of
+children, one generation of haploid copying loses a share 1/N_e of the variance by drift (the
+children copy a finite sample of the parents) and mutation adds μσ_m² (a mutation happens with
+probability μ and adds a variance σ_m²):
+  V_{k+1} = V_k (1 − 1/N_e,k) + μ σ_m²,
+- V_k — the variance of the gene in generation k (the digest's cohort variance, C1.1);
+- N_e,k — the effective size of generation k, measured by the digest (C1.1, from the spread of
+  family sizes): the run supplies it, the formula does not guess it;
+- μ, σ_m — the mutation probability and size of the run's config (A2).
+The predicted path starts at the founders' measured V_0 and follows the recursion. Its fixed
+point is V* = N̄_e μ σ_m², with N̄_e the harmonic mean of the N_e,k (drift multiplies the
+factors (1 − 1/N_e,k), so the harmonic mean is the right average). Why this shape: a geometric
+approach to V* with a relaxation time of about N_e generations — with N_e ≈ 800, μ = 0.02 and
+σ_m = 0.2, V* ≈ 0.6 and ten generations move V by about 1 % of the gap, so the prediction is
+"nearly flat, very slowly down towards V*". What the runs show: V_k of the two dormant genes W
+and C (A2: inherited, used by no rule, so truly neutral), one line per seed and gene.
+
+**2. Malthusian population (food_price, A10).** With η > 0 the population stops growing where the
+food price p* makes the net reproduction rate 1; inverting p = p₀ (N/N_ref)^η gives
+  N* = N_ref · (p*/p₀)^{1/η}.
+A10's estimate of the positive check gives p*/p₀ between 1.5 and 1.7 (app parameter
+`theory.p_ratio`), so the prediction is a band N_ref·1.5^{1/η} … N_ref·1.7^{1/η}. It was derived
+for births that ignore money (ζ = 0, random births); with births decided by the couple (A12) the
+band is the old estimate, and the board shows how far it holds. With η = 0 there is no limit and
+no prediction. What the runs show: the population N(t) of each seed, year by year
+(`digest/yearly_totals.parquet`).
+
+**3. Gompertz survival (mortality, A7).** In a stationary population (constant births) where
+nobody starves, the dead of a year are spread over ages like the lifetimes, so the share of the
+dead who reached age a equals the survival curve
+  S(a) = exp(−(a_G / b_G)(e^{b_G a} − 1)).
+What the runs show: among the deaths after the burn-in (`summary.burn_share`, as the summary), the
+share who died at age ≥ a, per seed (`events.parquet`, type `death`, value = age). Starvation
+pulls the runs below S(a) at working ages; a growing population has relatively more young dead,
+a shrinking one more old dead. A run whose logs were deleted has no events: its line is missing.
+
+## C7. The ripple: one pass along the arrows (app T5)
+**Question.** "If I move this parameter, which other rules shift, and which way?" — answered
+without running a world, by recomputing each downstream rule **once**, for one typical person.
+
+**The graph.** One node per rule; an arrow A → B when a variable A writes is read by B (the
+registry's inputs and outputs, checked against the systems' READS / WRITES: the meadow's paths,
+T1). It has cycles (effort → fatigue → effort, spending → hunger → spending).
+
+**The typical person of the run** (the starting values x⁰). In the shown year, the people of
+working age (18 ≤ age < R) of the run's `yearly.parquet`; each variable is the median of its
+column over them, taken separately (a "median person", not a real one):
+- hunger h, fatigue is not logged (it starts at the steady state F* of the fatigue rule), skill S,
+  effort e, care t, wage w_med, value of money λ, age, the seven traits, the genes of desire,
+  altruism, taste for wealth and pickiness, diploma E (rounded);
+- the household: size n (rounded, ≥ 1), money m, possessions K = κ·n with κ the median of K_pc,
+  aspiration a, income per day y⁰ = hh_income_year / 365, food eaten per member and day
+  φ⁰ = hh_food_year / (365 · p · n), children born n_c;
+- the world: food price p (the year's mean, `yearly_totals`), population N (the year's), N_e of the
+  last generation of the digest (C1.1; 1000 when there is none).
+
+**One measure per rule** y_k = f_k(cfg, x), computed by the model's own function (the same one the
+rule's curve calls), and the variables it updates for the rules after it:
+
+| rule | measure y at the typical person | updates |
+|---|---|---|
+| wage | wage w = wage(S, E, e) | wage; the day's money M = m + y⁰ · w / w_med |
+| spending | λ of the household's day (one_household with M, K, a, p) | λ; φ = food bought per member |
+| security | s_s(m / n, p) | – |
+| hunger | hunger after 30 days eating φ, from h | hunger h |
+| fatigue | steady fatigue F* = (f_work / r_rest) k (e + t) | fatigue |
+| mortality | chance of dying within the year at the age and hunger | – |
+| food_price | p = p₀ (N / N_ref)^η | price p |
+| happiness | H from the four satisfactions (h, F, K/n vs a, m/n) and e | – |
+| comfort | s_c = (1 + κ) / (2 + κ + a) | – |
+| love | chance of accepting a candidate of average features | – |
+| children | chance of a birth within a year (A12 at λ, p, n_c) | – |
+| gifts | money kept m′ by a parent of the typical age at λ (A13) | – |
+| effort | expected effort Σ_e e · P(e) of the softmax (A6) | effort e |
+| skill | skill after one more year at effort e, from S | skill S |
+| school | chance of enrolling in secondary at λ (λ̄ = the year's median λ, kept) | – |
+| genes | V* = N_e μ σ_m² (C6) | – |
+
+The inequality-and-mobility notion is a measure of the run, not a rule: it is never recomputed.
+
+**The order (one pass, no feedback).** Start at the rule s whose schoolroom holds the slider.
+Order the rules by their distance from s along the arrows (breadth-first: s at 0, the rules it
+feeds at 1, the rules those feed and not yet reached at 2, …; ties in the registry's order). Each
+rule is computed **once**, at its first distance, reading the variables as they stand: updated by
+the rules before it in this pass, else x⁰. An arrow back to a rule already computed is not
+followed: there is no loop and no fixed point, so the answer is "the first-order effect of the
+change, carried along the arrows once". Rules not reachable from s are not recomputed: they keep
+their value, whatever the slider.
+
+**Before and after.** The same pass is done twice from the same x⁰: with the run's config
+(y⁰_k) and with the config moved by the sliders (y¹_k). So the comparison holds everything equal
+except the parameter, and a rule upstream of s, or unrelated to it, cannot change. The shift of
+rule k is the symmetric relative change
+  r_k = (y¹_k − y⁰_k) / max(|y⁰_k|, |y¹_k|)   (r_k = 0 when both are 0),
+bounded by ±1 when the sign does not flip and readable as a percentage. The hut shows ↑ when
+r_k ≥ θ, ↓ when r_k ≤ −θ, and nothing in between ("no change"), with θ = `ripple.threshold`
+= 0.01 (1 %). The room's own rule s gets its shift too. A state slider (the person on the
+board) does not ripple: it changes one person, not the world.
+
+## C8. The test tube: one household alone (app T6)
+**Question.** "What does a day of this family look like under the real rules?" The owner builds
+one household (adults, children, traits, money) and the **real engine** — `World` and every
+system in its daily order, unchanged — runs that household alone for a few years.
+
+**Initial conditions** (`founders.mode: household`, like D-014 these are not rules):
+- one or two adults; two adults are a couple (a woman and a man, partners in one household);
+  each with an age, the seven traits (gene g = ln(T / (1 − T)), T clipped to [0.01, 0.99]), skill
+  S, diploma E; their other genes are 0 (desire, altruism, love tastes at ½);
+- 0 to 6 children with their ages, living at home, the adults as mother and father; their genomes
+  are drawn by the model's own `genetics.inherit` from the adults (one adult: from that adult
+  twice) with the tube's seed;
+- the household's money m and possessions K; the aspiration a = K / n, as the founders.
+
+**What runs, what is frozen, and why the rules stay intact.**
+- **The food price**: the market's population is frozen at N_m (`malthus.N_market`; empty in a
+  normal world, where N is the number of people alive). A10 is unchanged, only its input is
+  fixed: p = p₀ (N_m / N_ref)^η. By default N_m is the current run's population in the shared
+  year, so the household faces that year's price; with η = 0 it is p₀. Without this, a household
+  of four would make food almost free (N = 4 ≪ N_ref).
+- **Work and pensions**: wages and pensions come from the outside economy (A6) and do not depend
+  on how many people live: a household alone earns exactly what it would earn in the world.
+- **The love market is switched off** (`pairing`): alone there is nobody to meet; the couple, if
+  any, was formed before the tube.
+- **Everything else runs**: needs, care, work, pension, education, spending, aspiration,
+  happiness, mortality (Gompertz and starvation: someone can die), births (a couple can decide a
+  child, A12), lifecycle (a child of 18 who is not a student leaves home: it then lives outside
+  the tube, still simulated but no longer drawn or logged). Two rules read the world and see
+  only this one: school enrolment's λ̄ (the median λ of working households) is the household's
+  own λ, and an inheritance tax has no other household to go to.
+- **Stops** after `testtube.years` years (3 by default, at most `testtube.years_max` = 10) or
+  when nobody of the household is alive.
+- **Checked**: the ledger every day and the invariants (A9) every day.
+
+**Logged each day** (after every system ran): the food price; the household's money m,
+possessions K, aspiration a, λ, the day's income, food and comfort spending; for each member
+present: age, hunger after eating h, fatigue F, effort e, care t, wage, happiness H, school
+level; and the day's events (births, deaths, leaving home, school, retirement).
+**Reproducible**: one seed; the same household, seed and run give the same days.
+
 ---
 
 # Part B — full target model (original design; partly superseded)

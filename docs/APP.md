@@ -418,9 +418,9 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | T1 | Influence map | notions as nodes, arrows = what feeds what (registry inputs/outputs, checked against each system's READS/WRITES) | registry | §9.2 |
 | T2 | Notion sheet | equation, each term explained on hover, why that shape, steady states and limits, link to MODEL.md | registry | §9.2 |
 | T3 | Parameter workbench | one slider per parameter and state input; the curve is recomputed by the model's own function | registry + model | §9.2 |
-| T5 | Ripple | move one parameter, see every downstream notion shift along the arrows | steady-state functions | **needs a MODEL.md section first** (which steady states, in which order) |
-| T6 | One household in a test tube | one household lives a few years at fixed prices, daily curves of hunger, fatigue, money, H | the engine on a one-household world | **needs a spec first** (engine option, not a copy of the rules) |
-| T7 | Theory vs runs | a formula's prediction drawn over what runs did (first: neutral gene variance V* = N_e μ σ_m², Malthus N*) | registry `prediction` + runs | — |
+| T5 | Ripple | move one parameter, see every downstream notion shift along the arrows: the meadow's paths pulse downstream and the huts show ↑ or ↓ | registry `ripple` measures + the run's typical person | MODEL C7, §9.10 |
+| T6 | One household in a test tube | the owner builds a household; the real engine runs it alone a few years at a fixed food price; its pegs live day by day in a house at the meadow's edge, with daily curves of hunger, fatigue, money, H | the engine (`founders.mode: household`, frozen market) | MODEL C8, §9.10 |
+| T7 | Theory vs runs | a formula's prediction drawn under what the runs of the current world did (neutral gene variance V* = N_e μ σ_m², Malthus N*, Gompertz survival) | registry `prediction` + runs | MODEL C6, §9.10 |
 | B1 | Run overview | population, births and deaths, food price, Gini, mean H, λ₂ by year | daily, yearly | §9.1 |
 | B2 | Notion panels over time | for each notion, its logged columns: median and 10–90 % band by year | registry `columns` | — |
 | B3 | Distributions moving | histogram of any column as one strip per year | yearly | — |
@@ -1118,6 +1118,60 @@ It builds against the JSON of §2 and merges `m10-data`'s route commits as they 
 `docs/ANALYSIS.md`, `docs/PARAMETERS.md` are written in the spec step before the branches and
 updated by the lead after the merge ("what was built").
 
+### 9.10 The rules, part 2: theory vs runs, the test tube, the ripple (T7, T6, T5) — M12
+Built in this order (owner, 2026-12-08). The math is MODEL.md C6, C8, C7; the app only draws it.
+
+**T7 Theory vs runs.** Registry field `prediction(cfg, runs) → board` on the notions with a
+closed-form prediction: `genes` (neutral variance, C6.1), `food_price` (Malthus N*, C6.2),
+`mortality` (Gompertz survival, C6.3). `runs` = the digested runs of the current world, one per
+seed (`panels/seeds.seed_runs`). In the schoolroom a pill "Put the runs on the board" swaps the
+curve board for the prediction board; "Back to the curve" swaps it back.
+- `GET /api/rules/<id>/theory?run=` → a curve board (§8.5 shape) plus `say` and `legend`:
+  `{"x", "xlabel", "ylabel", "series": [{"label", "y", "x"?, "role"}], "band"?: {"lo", "hi"},
+  "lines"?: [...], "say": str, "legend": str, "seeds": [int]}`. The theory is the first series
+  (role `main`, the topic colour) or the band; each seed is a series of role `seed` (faint).
+  A rule without a prediction answers 409.
+- `GET /api/rules/<id>` gains `"prediction": bool`.
+
+**T6 The test tube.** One object on the meadow, `{"id": "testtube", "kind": "tube", ...,
+"opens": {"depth": "room", "room": "testtube"}}`: a small house under a glass bell at the meadow's
+edge. Its room: the family builder (left) and the house with its pegs and four daily boards
+(right).
+- `GET /api/testtube?run=&year=` → the builder's defaults `{"years", "years_max", "kids_max",
+  "seed", "N_market", "p_food", "p0", "eta", "adults": [member], "kids": [member], "money", "K",
+  "traits": [{"key", "label"}]}`; a member is `{"sex", "age", "traits": {I..G}, "S", "E"}`
+  (adults) or `{"sex", "age"}` (children). Defaults: the run's typical person (C7) as the adults,
+  two children of 4 and 9, the typical household's money and possessions.
+- `POST /api/testtube?run=` with body `{"adults": [...], "kids": [...], "money", "K", "years",
+  "seed", "N_market"}` → `{"days": n, "price", "seed", "runtime_s", "stopped": "" | "everyone
+  died" , "members": [{"id", "sex", "role": "adult" | "child" | "born", "first", "last"}],
+  "hh": {"m", "K", "a", "lam", "income", "food", "comfort"} (one list per key, length n),
+  "people": {"<id>": {"age", "h", "F", "e", "t", "wage", "H", "school"}} (lists of length n,
+  null on the days the person is not in the household), "events": [{"day", "type", "person",
+  "say"}]}`. Days are computed at once (a few seconds at most) and then played by the page at
+  `testtube.days_per_second`.
+- The house: pegs inside (colour = family colour, slump = fatigue F, the bread bubble = hunger,
+  a small smile or frown = H); a worker of the day walks to the woodpile by the door and carries
+  a log (effort e > 0); a carer bends over the small ones; a newborn appears, a death leaves a
+  small grave in the yard, a leaver walks off the meadow. The four boards fill day by day
+  (one line per member; money is the household's). A peg on the play bar is the day.
+
+**T5 The ripple.** Registry field `ripple(cfg, x) → (y, updates)` (MODEL.md C7's table).
+- `GET /api/rules/<id>/ripple?run=&year=&<param>=<value>…` → `{"from": id, "year", "typical":
+  {var: value}, "order": [{"id", "dist", "before", "after", "r", "sign": "up" | "down" | "",
+  "measure": str}], "edges": [{"from", "to"}] (the arrows the pass followed), "threshold"}`.
+  Only parameter sliders ripple (state sliders change one person).
+- Schoolroom: under the parameters, a line "Downstream:" with each reached rule and its ↑ / ↓
+  (or "no change"), as plain text. Meadow: the last ripple is kept by the chapter; when the
+  meadow shows again, a bead runs along each followed arrow, one distance after the other, twice,
+  gently; the reached huts show a small ↑ or ↓ plate until the sliders go back to the run's
+  values. Reduced motion: the plates only.
+
+**Done when:** each piece is checked in a browser on `fstable_s42` (and a world with three seeds);
+tests check the exact JSON shapes above, that the tube's same seed gives the same days and keeps
+the invariants, that the ripple's order is breadth-first and that a rule upstream of the slider
+never changes.
+
 ---
 
 ## 10. Build order
@@ -1147,7 +1201,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M9 | A new world | the sea of worlds (R1), world sheet (R2), trash (R4), launch as building, queue, sweeps (R3) | `code` |
 | M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
 | M11 | The Gazette | the Gazette (B7): the newspaper stand, the paper boy, the front pages and the time-lapse (§9.4); the Atlas (B9) waits for sweeps worth comparing (owner, 2026-12-07) | `analysis`, `code` |
-| M12 | The rules, part 2 | T7 theory vs runs, then T5 ripple and T6 test tube after their spec | `spec`, `code` |
+| M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
 | M13 | The next bet | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
 | M14 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
 
@@ -1226,6 +1280,20 @@ reference worlds; P8 uses two chosen traits; none of the old report's leftovers 
 worth comparing. The Gazette lives in the world: a stand at the square, a paper boy while Play
 runs, an archive to flip, a time-lapse; a playful village-paper tone. The app is for seeing
 the runs and enjoying them, not for analysing or fixing them.
+
+**Decided by the owner for M12 (2026-12-08):** build all three, in the order T7, T6, T5.
+- T7: "Put the runs on the board" draws what the runs did over the formula's prediction
+  (registry `prediction(cfg)`); first the neutral gene variance V* = N_e μ σ_m² against the
+  digest's variances by generation and the Malthusian N* against the population; others only
+  if they come for free (Gompertz survival did); the current world's runs, one line per seed.
+- T6: "you build the family": adults, children, traits and money with sliders; the real
+  engine (a founders mode and a frozen market population, never a copy of the rules) runs that
+  household alone a few years at a fixed food price; its pegs eat, work, tire and smile day by
+  day in a little house at the meadow's edge, the daily curves filling beside it; seeded, a few
+  seconds for 3 years.
+- T5: "one pass": each downstream rule recomputed once, in arrow order, for a typical person of
+  the run (its median inputs); no feedback loop; the paths pulse and the huts show ↑ or ↓, gently.
+- The spirit: "We're not here to fix the runs. We're just here to see the runs and how fun they are."
 
 **To settle at the start of the milestone concerned (the owner said: later):**
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.
