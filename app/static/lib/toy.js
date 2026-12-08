@@ -130,7 +130,8 @@ export function board(ctx, x, y, w, h, o = {}) {
 /**
  * A person: a wooden peg. o = {fam, sex (0 man, 1 woman), child, old, k (scale), lift, dim,
  * slump (0..1: an unhappy peg leans and its head drops), need (1 = short of food: a bread bubble;
- * 2 = hungry: the bubble pulses and the body turns pale), t (time, for the pulse)}.
+ * 2 = hungry: the bubble pulses and the body turns pale), tired (a moon bubble: worn out; the bread
+ * bubble wins when both), t (time, for the pulse)}.
  * x, y = where the peg stands (its feet). No faces: mood is posture and colour (DESIGN.md §5).
  */
 export function peg(ctx, x, y, o = {}) {
@@ -151,6 +152,14 @@ export function peg(ctx, x, y, o = {}) {
   ellipse(ctx, hx, hy, 1.4 * k, 1.4 * k, o.old ? t.hairOld : t.woodLight);
   ellipse(ctx, hx - 0.45 * k, hy - 0.5 * k, 0.45 * k, 0.45 * k, alpha(t.highlightRgb, 0.6));
   ctx.restore();
+  if (o.tired && !(o.need >= 1)) {                                          // the moon bubble: tired (one bubble at a time)
+    const bx = hx + 2.6 * k, by = hy - 3.4 * k, r = 1.8 * k;
+    ellipse(ctx, hx + 1.2 * k, hy - 1.6 * k, 0.4 * k, 0.4 * k, t.card);
+    ellipse(ctx, bx, by + 0.5 * k, r, r, t.lip); ellipse(ctx, bx, by, r, r, t.card);
+    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, 1.1 * k, 0, 7); ctx.clip();
+    ellipse(ctx, bx, by, 1.1 * k, 1.1 * k, t.sun); ellipse(ctx, bx + 0.55 * k, by - 0.35 * k, 0.95 * k, 0.95 * k, t.card);
+    ctx.restore();
+  }
   if (o.need >= 1) {                                                        // the bread bubble
     const pulse = o.need >= 2 && o.t != null ? 1 + 0.15 * Math.sin(o.t * 5) : 1;
     const bx = hx + 2.6 * k, by = hy - 3.4 * k, r = 1.8 * k * pulse;
@@ -971,4 +980,114 @@ export function paperSign(ctx, x, y, text, o = {}) {
   poly(ctx, [[x0 + w - 2, y0], [x0 + w, y0], [x0 + w, y0 + 2]], t.wallShade);          // a folded corner
   lines.forEach((l, i) => label(ctx, l, x, y0 + 1.2 + size * 0.85 + i * (size + 1), { size, weight: 600, color: t.ink, align: 'center' }));
   return { x, y: y0 + h / 2, w, h };
+}
+
+/* ---------------- the rules, part 2 (M12): the ripple and the test tube ---------------- */
+/**
+ * The ripple's bead (T5): a small bright bead at fraction f (0..1) along a meadow path drawn by
+ * path() between the same two points (the same sagging curve). o = {k (size), a (opacity)}.
+ */
+export function pathBead(ctx, x0, y0, x1, y1, f, o = {}) {
+  const t = tokens(), k = o.k || 1, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + 4, g = 1 - f;
+  const x = g * g * x0 + 2 * g * f * cx + f * f * x1, y = g * g * y0 + 2 * g * f * cy + f * f * y1;
+  ctx.save(); ctx.globalAlpha = o.a ?? 1;
+  ellipse(ctx, x, y, 1.6 * k, 1.1 * k, alpha(t.highlightRgb, 0.45));
+  ellipse(ctx, x, y, 0.8 * k, 0.6 * k, t.card);
+  ctx.restore();
+}
+
+/**
+ * The ripple's sign over a hut (T5): a small round plate with an arrow, up (green: the rule's
+ * measure rose) or down (coral: it fell). (x, y) = the plate's middle; o = {k, a (opacity), lift}.
+ */
+export function rippleSign(ctx, x, y, dir, o = {}) {
+  const t = tokens(), k = o.k || 1, r = 2 * k, up = dir === 'up' || dir > 0, col = up ? t.work : t.coral;
+  y -= o.lift || 0;
+  ctx.save(); ctx.globalAlpha = o.a ?? 1;
+  ellipse(ctx, x, y + 0.5 * k, r, r, t.lip); ellipse(ctx, x, y, r, r, t.card);
+  const s = up ? -1 : 1;                                     // the arrow's tip: up or down
+  poly(ctx, [[x, y + s * 1.3 * k], [x - 1.1 * k, y + s * 0.1 * k], [x + 1.1 * k, y + s * 0.1 * k]], col);
+  ctx.fillStyle = col; ctx.fillRect(x - 0.35 * k, up ? y : y - 1.2 * k, 0.7 * k, 1.2 * k);
+  ctx.restore();
+}
+
+/**
+ * The test tube on the meadow (T6): a small house under a glass bell, on a wooden base.
+ * (x, y) = the base's middle; o = {k (scale), lift (hover)}.
+ */
+export function tubeHouse(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, l = o.lift || 0;
+  shadow(ctx, x + 0.8 * k, y + 0.4 * k, 5.4 * k, 1.8 * k, 0.16);
+  ellipse(ctx, x, y + 0.6 * k, 5 * k, 1.7 * k, t.woodDark);                       // the wooden base
+  ellipse(ctx, x, y, 5 * k, 1.7 * k, t.wood);
+  ctx.save(); ctx.translate(x, y - 0.3 * k - l); ctx.scale(k * 1.1, k * 1.1); house(ctx, 0, 0, 0); ctx.restore();
+  ctx.save();                                                                    // the glass bell
+  ctx.beginPath(); ctx.moveTo(x - 4.6 * k, y);
+  ctx.bezierCurveTo(x - 4.8 * k, y - 9.5 * k - l, x + 4.8 * k, y - 9.5 * k - l, x + 4.6 * k, y);
+  ctx.fillStyle = alpha(t.highlightRgb, 0.22); ctx.fill();
+  ctx.strokeStyle = alpha(t.highlightRgb, 0.9); ctx.lineWidth = 0.35 * k; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 3.2 * k, y - 2 * k); ctx.quadraticCurveTo(x - 3.4 * k, y - 6 * k - l, x - 1.4 * k, y - 7.3 * k - l);
+  ctx.strokeStyle = alpha(t.highlightRgb, 0.8); ctx.lineWidth = 0.5 * k; ctx.lineCap = 'round'; ctx.stroke();   // its shine
+  ellipse(ctx, x, y - 7.6 * k - l, 0.7 * k, 0.45 * k, t.woodDark);                // the knob
+  ctx.restore();
+}
+
+/**
+ * A stack of logs (the test tube's work: a worker of the day carries one). (x, y) = the front
+ * middle of the stack on the ground; n logs (1..10) piled in rows; k = scale.
+ */
+export function woodpile(ctx, x, y, n = 6, k = 1) {
+  const t = tokens();
+  shadow(ctx, x + 0.6 * k, y + 0.2 * k, 4.6 * k, 1.2 * k, 0.16);
+  let i = 0;
+  for (let row = 0; i < n; row++) {
+    const inRow = Math.max(1, 4 - row);
+    for (let j = 0; j < inRow && i < n; j++, i++) {
+      const lx = x + (j - (inRow - 1) / 2) * 2.1 * k, ly = y - 0.9 * k - row * 1.7 * k;
+      ctx.fillStyle = t.wood; ctx.fillRect(lx, ly - 0.85 * k, 2.2 * k, 1.7 * k);               // the log's side, going back
+      ellipse(ctx, lx, ly, 0.95 * k, 0.85 * k, t.woodLight);                                  // its cut end
+      ellipse(ctx, lx, ly, 0.45 * k, 0.4 * k, t.wood);
+    }
+  }
+}
+
+/**
+ * The inside of a house seen from the front, its front wall taken away (the test tube's room):
+ * a floor, the back and left walls with a window, a table (with o.bread loaves on it, 0..3), a
+ * door on the right that opens to the yard, and the gable above. (x, y) = the front-left corner
+ * of the floor; w, h = width and wall height in logical units. Returns {spot(u, v) -> [x, y]: a
+ * point of the floor (u 0 left .. 1 right, v 0 front .. 1 back), door: [x, y]}.
+ */
+export function dollhouse(ctx, x, y, w, h, o = {}) {
+  const t = tokens(), d = h * 0.9, dx = d * 0.6;
+  const spot = (u, v) => [x + u * w + v * dx, y - v * d];
+  const up = ([px, py], z) => [px, py - z];
+  shadow(ctx, x + w / 2 + dx / 2, y + 0.8, w * 0.62, 2.2, 0.16);
+  poly(ctx, [spot(0, 0), spot(1, 0), spot(1, 1), spot(0, 1)], t.woodLight);                               // the floor
+  ctx.strokeStyle = alpha(t.shadowRgb, 0.12); ctx.lineWidth = 0.25;
+  for (let j = 1; j < 6; j++) { const [ax, ay] = spot(j / 6, 0), [bx, by] = spot(j / 6, 1); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+  poly(ctx, [spot(0, 1), spot(1, 1), up(spot(1, 1), h), up(spot(0, 1), h)], t.wallShade);                // the back wall, indoors
+  poly(ctx, [spot(0, 0), spot(0, 1), up(spot(0, 1), h), up(spot(0, 0), h)], t.wall);                     // the left wall
+  ctx.fillStyle = t.wood; ctx.fillRect(spot(0, 1)[0], spot(0, 1)[1] - 0.8, w, 0.8);                    // the skirting board
+  const ridge = up(spot(0.5, 1), h + h * 0.55);                                                          // the gable over the back wall
+  poly(ctx, [[up(spot(0, 1), h)[0] - 1.5, up(spot(0, 1), h)[1]], [up(spot(1, 1), h)[0] + 1.5, up(spot(1, 1), h)[1]], ridge], t.roof);
+  poly(ctx, [ridge, [up(spot(1, 1), h)[0] + 1.5, up(spot(1, 1), h)[1]], up(spot(0.62, 1), h)], t.roofShade);
+  const [wx, wy] = up(spot(0.2, 1), h * 0.75);                                                           // the window
+  ctx.fillStyle = t.woodDark; ctx.fillRect(wx - 0.5, wy - 0.5, w * 0.16 + 1, h * 0.32 + 1);
+  ctx.fillStyle = t.seaTop; ctx.fillRect(wx, wy, w * 0.16, h * 0.32);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(wx + w * 0.08 - 0.2, wy, 0.4, h * 0.32);
+  /* the right wall with an open door to the yard */
+  const a = spot(1, 0), b = spot(1, 1), d0 = spot(1, 0.3), d1 = spot(1, 0.7), dh = h * 0.7;
+  poly(ctx, [a, d0, up(d0, dh), up(d1, dh), d1, b, up(b, h), up(a, h)], t.wallShade);
+  poly(ctx, [d0, d1, up(d1, dh), up(d0, dh)], t.grass3);                                                // the yard seen through it
+  poly(ctx, [d0, [d0[0] + 3, d0[1] + 1], [d0[0] + 3, d0[1] + 1 - dh], up(d0, dh)], t.wood);             // the door leaf, open
+  const door = spot(1, 0.5);
+  const [tx, ty] = spot(0.42, 0.62);                                                                       // the table
+  ctx.fillStyle = t.woodDark; ctx.fillRect(tx - 3.4, ty - 2.6, 0.5, 2.6); ctx.fillRect(tx + 2.9, ty - 2.6, 0.5, 2.6);
+  poly(ctx, [[tx - 4, ty - 2.6], [tx + 4, ty - 2.6], [tx + 4.8, ty - 3.8], [tx - 3.2, ty - 3.8]], t.wood);
+  for (let i = 0; i < Math.min(3, Math.round(o.bread || 0)); i++) {                                       // bread on the table
+    ellipse(ctx, tx - 1.6 + i * 1.9, ty - 3.6, 0.9, 0.55, t.food);
+    ellipse(ctx, tx - 1.8 + i * 1.9, ty - 3.85, 0.35, 0.18, alpha(t.highlightRgb, 0.5));
+  }
+  return { spot, door };
 }

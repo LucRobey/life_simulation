@@ -28,6 +28,10 @@ Routes (milestone M0):
   GET  /api/rules/<id>/curve?run=&view=&<key>=<value>   its curve for slider values ("what if")
   GET  /api/rules/<id>/person?run=&year=&k=   a real person of the run put on the board
   GET  /api/rules/mobility/matrix?run=   the run's mobility matrix per era (digest/mobility.json, M6)
+  GET  /api/rules/<id>/theory?run=  T7: the rule's prediction under the runs of the run's world (MODEL C6, M12)
+  GET  /api/rules/<id>/ripple?run=&year=&<param>=  T5: one pass downstream for the typical person (MODEL C7, M12)
+  GET  /api/testtube?run=&year=     T6: the family builder's defaults (the run's typical household, M12)
+  POST /api/testtube?run=           T6: one household run alone by the real engine, day by day (MODEL C8)
   GET  /api/genes/fate/<gene>?run=&year=  P1: a gene's mean in its drift funnel, z, Price split (M5)
   GET  /api/genes/gradients?run=     P1: joint selection gradients, generation x gene
   GET  /api/winners?run=             P3: winners by criterion (MODEL.md C5.5)
@@ -249,11 +253,27 @@ class App:
                 return rules.rule_person(notion_id, run_dir, query.get("year"), k)
             if part == "matrix" and notions.BY_ID[notion_id].board == "matrix":
                 return rules.rule_matrix(run_dir)
+            if part == "theory":
+                return rules.rule_theory(notion_id, self.world_runs(run), run_dir, self.settings)
+            if part == "ripple":
+                from . import ripple
+                return ripple.rule_ripple(notion_id, query, run_dir, self.settings, rules.base_config(run_dir))
         except (KeyError, LookupError) as e:
             raise ApiError(409, str(e).strip("'\"")) from None
         except ValueError:
             raise ApiError(400, "A slider value is not a number.") from None
         raise ApiError(404, "Unknown address.")
+
+    def world_runs(self, run: dict | None) -> list:
+        """[(seed, folder)] of the digested runs of the run's world (T7), the run itself first."""
+        if run is None:
+            return []
+        from .panels import seeds as SD
+        cat = self.catalog()
+        w = SD.world_of(cat, run["id"])
+        rows = SD.seed_runs(cat, w, self.runs_dir) if w else [{"run": run["id"], "seed": run.get("seed")}]
+        rows = sorted(rows, key=lambda r: (r["run"] != run["id"], r["seed"] if r["seed"] is not None else 0))
+        return [(r["seed"], self.runs_dir / cat["runs"][r["run"]]["id"]) for r in rows]
 
     def series(self, sid: str, query: dict) -> dict:
         from .panels import years
@@ -584,8 +604,32 @@ class App:
             raise ApiError(405, "Only GET is allowed here.")
         return self.static(parts)
 
+    def testtube(self, method: str, query: dict, body: bytes | None) -> dict:
+        """T6 (M12): the builder's defaults (GET) or one household run by the real engine (POST)."""
+        from . import tube
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None:
+            raise ApiError(409, "There is no run yet to take a world from.")
+        cfg = rules.base_config(run_dir)
+        try:
+            if method == "GET":
+                return tube.defaults(run_dir, query.get("year"), cfg, self.settings)
+            try:
+                data = json.loads(body.decode("utf-8")) if body else {}
+            except (UnicodeDecodeError, ValueError):
+                raise ApiError(400, "The request body is not JSON.") from None
+            if not isinstance(data, dict):
+                raise ApiError(400, "The request body is a JSON object.")
+            return tube.run(run_dir, data, cfg, self.settings)
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        except ValueError as e:
+            raise ApiError(400, str(e)) from None
+
     def api(self, method, parts, query=None, body: bytes | None = None):
         query = query or {}
+        if parts == ["testtube"] and method in ("GET", "POST"):
+            return self.json(self.testtube(method, query, body))
         if parts[:1] in (["params"], ["jobs"], ["trash"]) or (parts[:1] == ["runs"] and parts[-1:] == ["delete"]):
             try:
                 data = json.loads(body.decode("utf-8")) if body else {}

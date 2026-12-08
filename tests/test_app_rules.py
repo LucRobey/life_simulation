@@ -37,7 +37,7 @@ def test_the_meadow_has_a_hut_per_rule_and_the_registry_paths(app):
     for o in sc["objects"]:
         assert o["tip"] and o["sheet"]["title"] and o["sheet"]["claim"]
     board = next(o for o in sc["objects"] if o["id"] == "board")
-    assert len(board["sheet"]["list"]) == 17 and sc["lists"][0]["items"]
+    assert len(board["sheet"]["list"]) == 17 + 1 and sc["lists"][0]["items"]   # the rules + the test tube (M12)
     assert sc["context"]["run"] == "a_s1"
 
 

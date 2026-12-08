@@ -74,6 +74,10 @@ app/
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   launch.py jobs.py trash.py       the launch form, the queue of runs, deleting runs (M9, docs/APP.md §6, §7)
   notions.py rules.py      the notion registry and the rules chapter's routes (M3, docs/APP.md §8.5)
+  theory.py                theory against the runs: the registry's predictions (T7, MODEL.md C6, M12)
+  typical.py tube.py       the run's typical person and household; the test tube's routes (T6, MODEL.md C8, M12;
+                           the page is chapters/tube.js, a room of the meadow)
+  ripple.py                the ripple: one pass along the arrows for the typical person (T5, MODEL.md C7, M12)
   panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;
                            P5 findings list and P6 hypothesis board, M7; worlds.py: the sea of worlds, M9)

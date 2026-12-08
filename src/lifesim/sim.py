@@ -36,13 +36,13 @@ SYSTEMS = [
 
 
 class World:
-    def __init__(self, cfg, seed: int | None = None):
+    def __init__(self, cfg, seed: int | None = None, log: Logger | None = None):
         self.cfg = cfg
         self.seed = cfg.sim.seed if seed is None else seed
         self.rng = np.random.default_rng(self.seed)
         self.st = State()
         self.ledger = Ledger()
-        self.log = Logger()
+        self.log = log if log is not None else Logger()   # the test tube brings its own (testtube.py)
         self.day = 0
         self.today = {}
         self.alive = np.empty(0, dtype=np.int64)

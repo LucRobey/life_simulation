@@ -160,6 +160,20 @@
   </section>
 
   <section>
+    <h2>The ripple and the test tube <small>toy.js · APP.md §9.10 · MODEL.md C7, C8</small></h2>
+    <p class="why">The ripple: after a slider moves in a schoolroom, a bead runs along each path the change follows, one step after the other, and the huts it reached show a small plate, up (green) or down (coral). The test tube: a little house under a glass bell at the meadow's edge; inside, one household lives day by day. Its pegs are coloured by happiness and lean when unhappy, a bread bubble says short of food and a moon bubble worn out; a worker of the day goes out to the woodpile and carries a log.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="m12demo"></canvas></div>
+      <div class="card">
+        <p><b>pathBead(x0, y0, x1, y1, f, {k, a})</b>: the bead at fraction f along a path's curve. <b>rippleSign(x, y, 'up' | 'down', {k, a, lift})</b>: the plate over a hut.</p>
+        <p><b>tubeHouse(x, y, {k, lift})</b>: the house under its glass bell. <b>dollhouse(x, y, w, h, {bread})</b>: the house without its front wall; returns <code>spot(u, v)</code> on the floor and the <code>door</code>. <b>woodpile(x, y, n, k)</b>: the logs.</p>
+        <p><b>peg(…, {tired})</b>: the moon bubble (the bread bubble wins when both).</p>
+        <p class="note">Invented ripple and household; in the app the ripple comes from <code>/api/rules/&lt;id&gt;/ripple</code> and the days from <code>/api/testtube</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <h2>The page <small>base.css · LAYOUT.md §3</small></h2>
     <p class="why">Every chapter is this skeleton. Click the signs (the climber climbs to the one you choose; "The people" makes the time bar slim), click the island to open a sheet, and walk into the room. Standard controls stay standard: a sign is a button, the time bar a slider.</p>
     <div class="shell" id="skel">
@@ -631,6 +645,35 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
     const x = sx + 6 + (ex - sx - 6) * out, y = sy + 2 + (ey - sy - 2) * out;
     toy.paperBoy(c, x, y, { t: s.t, run: true, dir: cyc < 0.2 ? -1 : 1 });
     toy.paperSign(c, x, y - 7, text, { maxW: 44, size: 2.4 });
+  } });
+}
+
+/* M12: the ripple (a bead along the paths, plates over the huts) and the test tube (the bell, the house inside) */
+{
+  toy.stage(document.getElementById('m12demo'), { w: 160, h: 80, onFrame(s) {
+    const c = s.ctx, t = toy.tokens();
+    toy.sea(c, 160, 80, s.t);
+    toy.island(c, 80, 38 + toy.bob(s.t, 0, 0.3), 76, { side: 4 });
+    /* left: three huts, a ripple from the first */
+    const H = [[16, 30], [36, 24], [40, 42]];
+    toy.path(c, H[0][0], H[0][1] + 1, H[1][0], H[1][1] + 1, { alpha: 0.5 });
+    toy.path(c, H[1][0], H[1][1] + 1, H[2][0], H[2][1] + 1, { alpha: 0.5 });
+    const f = s.reduced ? -1 : (s.t / 1.6) % 2.6;
+    if (f >= 0 && f < 1) toy.pathBead(c, H[0][0], H[0][1] + 1, H[1][0], H[1][1] + 1, f);
+    if (f >= 1 && f < 2) toy.pathBead(c, H[1][0], H[1][1] + 1, H[2][0], H[2][1] + 1, f - 1);
+    H.forEach(([x, y], i) => toy.hut(c, x - 4.5, y, toy.topicColor(['body', 'learning', 'money'][i]), { k: 1.6 }));
+    toy.rippleSign(c, H[1][0] + 1, H[1][1] - 12, 'up', { k: 0.9 });
+    toy.rippleSign(c, H[2][0] + 1, H[2][1] - 12, 'down', { k: 0.9 });
+    toy.tubeHouse(c, 22, 60, { k: 1.4 });
+    /* right: the house inside, a worker at the woodpile */
+    const room = toy.dollhouse(c, 66, 66, 52, 26, { bread: 2 });
+    toy.woodpile(c, 136, 66, 6, 1.1);
+    const pegs = [[0.2, 0.3, { fam: 0, color: toy.happyColor(0.85) }], [0.45, 0.2, { fam: 1, color: toy.happyColor(0.3), slump: 0.7, tired: true }],
+      [0.7, 0.35, { child: true, color: toy.happyColor(0.6), need: 1 }]];
+    for (const [u, v, o] of pegs) { const [x, y] = room.spot(u, v); toy.peg(c, x, y, { k: 1.5, t: s.t, ...o }); }
+    const walk = s.reduced ? 0.5 : (Math.sin(s.t * 0.7) + 1) / 2;
+    toy.pegWithLog(c, room.door[0] + 4 + walk * 10, 68, { k: 1.4, color: toy.happyColor(0.7), lift: s.reduced ? 0 : toy.hop(s.t * 0.6, 0, 0.6) });
+    toy.label(c, 'invented', 156, 78, { size: 3, color: t.inkMuted, align: 'right' });
   } });
 }
 

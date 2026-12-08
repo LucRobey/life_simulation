@@ -115,7 +115,18 @@ def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
                       "claim": f"The rules about {N.TOPIC_TITLES[topic].lower()}.",
                       "list": [{"label": n.title, "value": n.line, "open": n.id} for n in mine]},
             "opens": {"depth": "sheet"}})
+    objects.append({                                    # T6 (M12): one house at the meadow's edge
+        "id": "testtube", "kind": "tube", "label": "The test tube",
+        "tip": "The test tube · one household alone under the real rules",
+        "sheet": {"title": "The test tube",
+                  "claim": "Build a family: its adults, children, traits and money. The real engine runs it alone for a few "
+                           "years at this world's food price, and you watch its days.",
+                  "rows": [["What runs", "every rule of the model, unchanged, except the love market (nobody to meet)"],
+                           ["Food price", "frozen at this world's, from its population in the shown year"]],
+                  "note": "From docs/MODEL.md, section C8."},
+        "opens": {"depth": "room", "room": "testtube"}})
     items = [{"label": n.title, "value": f"{N.TOPIC_TITLES[n.topic]} · {n.line}", "open": n.id} for n in N.NOTIONS]
+    items.append({"label": "The test tube", "value": "One household alone under the real rules, day by day", "open": "testtube"})
     n_built = sum(bool(n.curves or n.board) for n in N.NOTIONS)
     mech, mech_note = mechanisms(run_dir)
     objects.append({
@@ -132,7 +143,8 @@ def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
     return {"context": context(run, world, year),
             "status": f"{len(N.NOTIONS)} rules · {n_built} curves",
             "legend": ("One hut per rule, grouped by topic under its sign post; a path runs from A to B when "
-                       "something A changes is read by B. A hut under scaffolding has no curve yet."),
+                       "something A changes is read by B. A hut under scaffolding has no curve yet. The little house "
+                       "under a glass bell at the edge is the test tube: one household alone under the real rules."),
             "objects": objects, "edges": [{"from": e["from"], "to": e["to"], "via": via_words(e["via"])} for e in edges],
             "lists": [{"title": "Every rule", "items": items}]}
 
@@ -154,6 +166,8 @@ def rule(notion_id: str, run_dir=None) -> dict:
         "views": [{"id": v, "title": N.VIEW_TITLES.get(v, v)} for v in n.curves],
         "board": n.board,
         "person": n.person is not None,
+        "prediction": n.prediction is not None,
+        "ripple": n.ripple is not None and bool(n.params),
         "fed_by": [door(e, "from") for e in edges if e["to"] == n.id],
         "feeds": [door(e, "to") for e in edges if e["from"] == n.id],
         "later": n.later, "source": f"{n.section[0]}, {n.section[1].lstrip('# ')}",
@@ -166,6 +180,19 @@ def rule_curve(notion_id: str, query: dict, run_dir=None) -> dict:
     allowed = {p.key for p in n.params} | {s.key for s in n.states}
     values = {k: float(v) for k, v in query.items() if k in allowed}
     return N.curve(n, query.get("view"), values, base_config(run_dir))
+
+
+def rule_theory(notion_id: str, runs, run_dir, settings: dict) -> dict:
+    """T7 (MODEL.md C6): the rule's prediction under the world's runs. runs = [(seed, folder)];
+    the current run's config gives the parameters (a world's seeds share one config)."""
+    n = N.BY_ID[notion_id]
+    if n.prediction is None:
+        raise KeyError(f"{n.title} has no closed-form prediction to put the runs against.")
+    if not runs:
+        raise LookupError("There is no digested run in this world to put on the board.")
+    out = n.prediction(base_config(run_dir), runs, settings)
+    out["view"] = "theory"
+    return out
 
 
 def rule_matrix(run_dir) -> dict:

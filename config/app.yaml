@@ -101,3 +101,17 @@ scene:
   grave_years: 10
   trees_max: 12           # trees = round(trees_max * mean happiness of the year)
   house_sizes: [0.6, 1.6] # a fifth's mean wealth / everyone's mean wealth: below 0.6 hut, above 1.6 manor
+theory:                   # T7, theory vs runs (MODEL.md C6)
+  p_ratio: [1.5, 1.7]     # A10's estimate of p*/p0 (positive check): the Malthusian band
+  neutral_genes: [W, C]   # the dormant genes drawn against the neutral variance
+  ages: [0, 110]          # the survival board's ages
+ripple:                   # T5, one pass along the arrows (MODEL.md C7)
+  threshold: 0.01         # a rule's sign shows up / down from this symmetric relative change
+  hunger_days: 30         # the hunger rule's measure: hunger after this many days eating phi
+testtube:                 # T6, one household alone (MODEL.md C8)
+  years: 3                # default length
+  years_max: 10
+  kids_max: 6
+  seed: 1
+  kids_ages: [9, 4]       # the default children's ages (as many as the typical household has beyond its adults)
+  days_per_second: 12     # the room plays the days at this pace

@@ -11,7 +11,11 @@ Entry fields:
   systems (modules of src/lifesim/systems whose READS / WRITES must contain them),
   params [Param] (config keys, slider ranges), states [State] (a person's or household's state),
   curves {view: function(cfg, values) -> board}, person(row, cfg) -> what a real person sets,
-  board (a room drawn from the run instead of a curve: "matrix" = the mobility matrix, B5).
+  board (a room drawn from the run instead of a curve: "matrix" = the mobility matrix, B5),
+  prediction(cfg, runs, settings) -> the formula's prediction under the runs of the world (T7,
+  MODEL.md C6, app/theory.py),
+  ripple(cfg, x, opts) -> (y, updates): the rule's one measure at the typical person and the variables
+  it updates for the rules after it (T5, MODEL.md C7, app/ripple.py), with ripple_measure its words.
 A board is {"x": [...], "xlabel", "ylabel", "series": [{"label", "y": [...]}], "xlog", "ylog", "ymax",
 "lines", "stack", "colors"}.
 """
@@ -24,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import ROOT
+from . import ROOT, theory
 
 from lifesim import genetics  # noqa: E402  (src/ is on the path, see app/__init__.py)
 from lifesim.config import load as load_config  # noqa: E402
@@ -93,6 +97,9 @@ class Notion:
     person: object = None                          # function(row, cfg) -> {"states", "x", "view", "say"}
     later: str = ""                                # why there is no curve yet
     board: str = ""                                # a room drawn from the run's digest ("matrix")
+    prediction: object = None                      # T7: function(cfg, runs, settings) -> board (theory vs runs)
+    ripple: object = None                          # T5: function(cfg, x, opts) -> (measure y, {variable: value})
+    ripple_measure: str = ""                       # T5: what y is, in words
 
 
 # ------------------------------------------------------------------ helpers
@@ -451,6 +458,110 @@ def person_genes(r, cfg):
             "say": f"{who(r)}: intelligence gene {r['g_I']:.2f}, so intelligence {r['I']:.2f}."}
 
 
+# ------------------------------------------------------------------ the ripple's measures (T5, MODEL.md C7)
+# Each takes (cfg, x, opts): x = the typical person's variables as they stand in the pass (app/typical.py,
+# plus "M", "w", "F", "phi"), opts = settings["ripple"]; returns (y, {variable: new value}).
+def tr_of(x, n=1):
+    return traits(n, **x["traits"])
+
+
+def ripple_wage(cfg, x, o):
+    w = float(labor.wage(cfg, x["S"], x["E"], x["e"]))
+    return w, {"w": w, "M": x["m"] + x["y"] * w / x["w_med"] if x["w_med"] > 0 else x["M"]}
+
+
+def ripple_spending(cfg, x, o):
+    n = int(x["n"])
+    mem = {"traits": tr_of(x, n), "genome": np.zeros((n, len(GI))), "adult": np.arange(n) < 2,
+           "h": np.full(n, float(cfg.needs.r_h))}
+    d = spending.one_household(cfg, x["M"], mem, x["K"], x["a"], x["p"])
+    return d["lam"], {"lam": d["lam"], "phi": float(np.mean(d["food_units"]))}
+
+
+def ripple_security(cfg, x, o):
+    return float(security_satisfaction(cfg, x["m"] / x["n"], x["p"])), {}
+
+
+def ripple_hunger(cfg, x, o):
+    _, h = hunger_path(cfg, x["phi"], x["h"], int(o["hunger_days"]))
+    return float(h[-1]), {"h": float(h[-1])}
+
+
+def ripple_fatigue(cfg, x, o):
+    k = cfg.needs.k0 * (1.5 - x["traits"]["D"])
+    F = float(labor.fatigue_star(cfg, k, x["e"], x["t"]))
+    return F, {"F": min(1.0, max(0.0, F))}           # the work system keeps F in [0, 1]
+
+
+def ripple_mortality(cfg, x, o):
+    mu = mortality.hazard(cfg, np.array([float(x["age"])]), np.array([float(x["h"])]))
+    return float(1 - np.exp(-365 * mu[0])), {}
+
+
+def ripple_food_price(cfg, x, o):
+    p = market.food_price(cfg, int(round(x["N"])))
+    return p, {"p": p}
+
+
+def ripple_happiness(cfg, x, o):
+    s_h, s_F, s_c, s_s = satisfactions(cfg, np.array([x["h"]]), np.array([x["F"]]), np.array([x["K"] / x["n"]]),
+                                       x["a"], np.array([x["m"] / x["n"]]), x["p"])
+    return float(happiness(cfg, tr_of(x), np.array([x["e"]]), s_h, s_F, s_c, s_s)[0]), {}
+
+
+def ripple_comfort(cfg, x, o):
+    return float(satisfactions(cfg, 0.0, 0.0, x["K"] / x["n"], x["a"], 0.0)[2]), {}
+
+
+def ripple_love(cfg, x, o):
+    genes = np.zeros(len(GI))
+    genes[GI["b_wealth"]], genes[GI["theta"]] = x["g"]["b_wealth"], x["g"]["theta"]
+    A0 = pairing.attraction(genes, x["age"], tr_of(x)[0], np.zeros((1, 4)), np.array([x["age"]]), tr_of(x),
+                            0.0, 1.0, np.zeros(1))[0]
+    return 0.5 * math.erfc((x["g"]["theta"] - A0) / math.sqrt(2)), {}
+
+
+def ripple_children(cfg, x, o):
+    two = lambda v: np.full((2, 1), float(v))  # noqa: E731
+    tr = np.stack([tr_of(x), tr_of(x)])
+    dU = births.birth_utility(cfg, np.array([x["lam"]]), x["p"], two(round(x["n_c"])), two(sig(x["g"]["d_child"])),
+                              tr, two(x["S"]), np.array([[x["age"]], [x["age"] + 2]]), two(x["t"]))
+    return float(births.birth_probability(cfg, dU)[0] * 365), {}
+
+
+def ripple_gifts(cfg, x, o):
+    v = {"n": x["n"], "K": x["K"], "lam": x["lam"]}
+    return float(kept_money(cfg, v, x["age"], sig(x["g"]["altruism"]))[0]), {}
+
+
+def ripple_effort(cfg, x, o):
+    grid = np.linspace(0, 1, int(cfg.effort.n_levels))
+    U = labor.effort_utilities(cfg, np.array([x["lam"]]), np.array([x["S"]]), tr_of(x), np.array([x["age"]]), grid,
+                               care=np.array([x["t"]]))[0]
+    z = cfg.effort.beta_e * (U - np.max(U))
+    p = np.where(np.isfinite(z), np.exp(np.where(np.isfinite(z), z, 0)), 0.0)
+    e = float(np.sum(grid * p) / p.sum())
+    return e, {"e": e}
+
+
+def ripple_skill(cfg, x, o):
+    S_ = float(x["S"])
+    for _ in range(365):
+        S_ = min(1.0, max(0.0, S_ + labor.skill_rate(cfg, S_, x["e"], x["traits"]["I"]) / 365.0))
+    return S_, {"S": S_}
+
+
+def ripple_school(cfg, x, o):
+    P = x["traits"]["P"]
+    gamma = cfg.effort.gamma_min + (cfg.effort.gamma_max - cfg.effort.gamma_min) * P
+    dU = education.enrol_utility(cfg, 1, np.array([x["lam"]]), x["lam_bar"], sig(x["g"]["altruism"]), gamma)
+    return float(1 / (1 + np.exp(-np.clip(dU[0] / cfg.education.s_e, -50, 50)))), {}
+
+
+def ripple_genes(cfg, x, o):
+    return theory.v_star([x["Ne"]], float(cfg.genetics.mu), float(cfg.genetics.sigma_mut)), {}
+
+
 # ------------------------------------------------------------------ the registry
 P_, ST = Param, State
 SEC = "docs/MODEL.md"
@@ -514,14 +625,14 @@ NOTIONS = [
            ["hunger", "money"], ["population"], ["mortality"],
            params=[P_("mortality.a_G", "a_G", 1e-5, 1e-3, True), P_("mortality.b_G", "b_G", 0.03, 0.15), P_("mortality.mu_starve", "μ_starve", 0, 0.1)],
            states=[ST("h", "h", "hunger after eating", 0.0, 0, 1)],
-           curves={"main": mortality_curve}, person=person_mortality),
+           curves={"main": mortality_curve}, person=person_mortality, prediction=theory.mortality_prediction),
     Notion("food_price", "Food price", "body", (SEC, "## A10."),
            "Land is limited: the more people, the dearer food, while wages stay anchored to the base price.",
            rf"{t('pf', 'p_{food}')} = {t('p0', 'p_0')} \left(\frac{{{t('N', 'N')}}}{{{t('Nref', 'N_{ref}')}}}\right)^{{{t('eta', r'\eta')}}}",
            {"pf": "p_food", "p0": "p₀", "N": "N", "Nref": "N_ref", "eta": "η"},
            ["population"], ["price"], ["market"],
            params=[P_("malthus.eta", "η", 0, 3), P_("malthus.N_ref", "N_ref", 100, 3000), P_("prices.p_food", "p₀", 0.2, 3)],
-           curves={"main": food_price_curve}),
+           curves={"main": food_price_curve}, prediction=theory.food_price_prediction),
     # ---- Mind
     Notion("happiness", "Happiness", "mind", (SEC, "## A4."),
            "Happiness is a weighted geometric mean of how well each need is met, times the joy of work: one empty need drags everything down.",
@@ -606,9 +717,32 @@ NOTIONS = [
            ["genome"], ["traits"], [],
            params=[P_("genetics.mu", "μ", 0, 0.5), P_("genetics.sigma_mut", "σ_m", 0.01, 1)],
            states=[ST("gm", "g_mother", "mother's gene", -1.0, -3, 3), ST("gf", "g_father", "father's gene", 1.0, -3, 3)],
-           curves={"trait": genes_trait_curve, "child": genes_child_curve}, person=person_genes),
+           curves={"trait": genes_trait_curve, "child": genes_child_curve}, person=person_genes,
+           prediction=theory.genes_prediction),
 ]
 BY_ID = {n.id: n for n in NOTIONS}
+
+# The ripple's measure of each rule (MODEL.md C7's table); mobility is a measure of the run, not a rule.
+RIPPLE = {
+    "wage": (ripple_wage, "wage, coins a day"),
+    "spending": (ripple_spending, "value of money λ"),
+    "security": (ripple_security, "security satisfaction s_s"),
+    "hunger": (ripple_hunger, "hunger after a month"),
+    "fatigue": (ripple_fatigue, "steady fatigue F*"),
+    "mortality": (ripple_mortality, "chance of dying within the year"),
+    "food_price": (ripple_food_price, "food price"),
+    "happiness": (ripple_happiness, "happiness H"),
+    "comfort": (ripple_comfort, "comfort satisfaction s_c"),
+    "love": (ripple_love, "chance of accepting an average candidate"),
+    "children": (ripple_children, "chance of a birth within a year"),
+    "gifts": (ripple_gifts, "money kept for the children m′"),
+    "effort": (ripple_effort, "expected effort"),
+    "skill": (ripple_skill, "skill a year later"),
+    "school": (ripple_school, "chance of enrolling in secondary"),
+    "genes": (ripple_genes, "neutral variance V*"),
+}
+for _id, (_f, _m) in RIPPLE.items():
+    BY_ID[_id].ripple, BY_ID[_id].ripple_measure = _f, _m
 
 # The logged columns of yearly.parquet (one row per person and year), each under the rule it
 # belongs to (or a topic when no rule owns it): its plain title on screen and its unit.
