@@ -4,6 +4,7 @@ mode "young":  N0 single adults aged 18-40, each alone with m0 (the v1 start).
 mode "stable": ages from the stationary population c(a) ~ S(a) (Gompertz survival), couples of
                close ages, children attached to plausible parents with inherited genes. Everyone is
                still equal: m0 coins and K_pc possessions per person, skill S_f per adult, no education.
+mode "household": one household built by hand (the test tube, MODEL.md C8): founders.household.
 These are initial conditions only: no behaviour rule is involved.
 """
 from __future__ import annotations
@@ -158,7 +159,58 @@ def found_stable(w):
     return ids
 
 
+def found_household(w):
+    """mode "household" (the test tube, MODEL.md C8): exactly the household of founders.household =
+    {money, K, adults: [{sex, age, traits {I..G}, S, E}] (1 or 2: two are a couple),
+    kids: [{sex, age}]}. Adults' trait genes = logit(T); their other genes 0. Children live at home
+    with the adults as parents; their genomes are drawn by inherit() from the adults."""
+    cfg, rng = w.cfg, w.rng
+    spec = cfg.founders.household
+    adults, kids = list(spec["adults"]), list(spec.get("kids") or [])
+    if not 1 <= len(adults) <= 2:
+        raise ValueError("a test-tube household has one or two adults")
+    ages = np.array([float(a["age"]) for a in adults] + [float(k["age"]) for k in kids])
+    sex = np.array([int(a["sex"]) for a in adults] + [int(k["sex"]) for k in kids], dtype=np.int8)
+    ids = _make_people(w, ages, sex)
+    p = w.st.p
+    na = len(adults)
+    from .state import TRAITS, T as TI
+    for i, a in zip(ids[:na], adults):
+        tr = a.get("traits") or {}
+        for name in TRAITS:
+            v = min(0.99, max(0.01, float(tr.get(name, 0.5))))
+            p.genome[i, TI[name]] = np.log(v / (1.0 - v))
+        p.S[i] = float(a.get("S", cfg.founders.skill))
+        p.edu[i] = int(a.get("E", 0))
+    if na == 2:
+        p.partner[ids[0]], p.partner[ids[1]] = ids[1], ids[0]
+        w.event("pair", ids[0], ids[1], 0.0, "founder")
+    if kids:
+        k_ids = ids[na:]
+        if na == 2:
+            first = 0 if sex[0] == 0 or sex[1] != 0 else 1      # the woman is the mother
+            mother, father = int(ids[first]), int(ids[1 - first])
+            p.mother[k_ids], p.father[k_ids] = mother, father
+        else:
+            mother = father = int(ids[0])                      # one parent: genes copied from them twice
+            p.mother[k_ids] = mother if sex[0] == 0 else -1
+            p.father[k_ids] = father if sex[0] == 1 else -1
+        gm = np.repeat(p.genome[[mother]], k_ids.size, axis=0)
+        gf = np.repeat(p.genome[[father]], k_ids.size, axis=0)
+        p.genome[k_ids] = genetics.inherit(rng, cfg, gm, gf)
+        p.home[k_ids] = True
+    p.traits[ids] = genetics.traits_of(p.genome[ids])
+    hid = int(H.new_households(w.st, 1, m=float(spec.get("money", cfg.economy.m0)), lam=cfg.solver.lambda_init)[0])
+    p.hh[ids] = hid
+    K = float(spec.get("K", cfg.founders.K_pc * ids.size))
+    w.st.hh.K[hid] = K
+    w.st.hh.a[hid] = K / ids.size                    # aspiration = possessions per member, as the founders
+    return ids
+
+
 def found(w):
     """Create the founding population according to founders.mode; returns the founders' ids."""
     mode = w.cfg.founders.mode if "founders" in w.cfg else "young"
+    if mode == "household":
+        return found_household(w)
     return found_stable(w) if mode == "stable" else found_young(w)
