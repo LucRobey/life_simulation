@@ -307,6 +307,35 @@ relative fitness ω (complete cohorts only, as P2).
   correlation matrix 0.91–1.11 in all four runs), so PCA axes would come from noise (owner,
   2026-12-04: two chosen traits).
 
+## Adopt a newborn (G2, M13)
+A game on a finished run: eight babies of one birth year, one is adopted, then the eight lives are
+shown. `analysis/newborns.py`.
+
+**The cohort of year t:** everyone whose first yearly row is in year t at age 0 (a baby who died
+before that snapshot is not offered). t runs from the end of the burn-in to T − `newborn.age` − 1
+(T = the run's last year), so everyone offered is dead or has turned 50 by T, whatever the question:
+the list of babies says nothing about what happens to them.
+
+**The deal.** The n babies are sorted by quarter of their household's wealth, then by
+intelligence. Deal j (0 ≤ j < n) holds the babies of sorted places ⌊(j + kn)/m⌋, k = 0 … m − 1, with
+m = `newborn.babies` = 8. As (j + kn) takes each value 0 … mn − 1 exactly once, **each baby is in
+exactly m of the n deals**: the deals cover the range of wealth and nobody is favoured, so every
+score below is an exact average over the n deals, with no random sampling.
+
+**Three questions.** For baby i, with w = `money_pc` + `K_pc`:
+- *Rich:* in their first snapshot at age 50 or more, the rank of w_i among the people whose age is
+  within `newborn.peers` = 5 years is above `newborn.top` = 0.8. Rank = (people poorer + half of those
+  equal, self included)/n. Never reaching that snapshot loses. Age-peers, because 50-year-olds are
+  richer than the rest: against everyone, 38 % of babies would win.
+- *Happy:* H̄_i, the mean of their yearly H over the life (so far, if alive at T), is above the median
+  H̄ of their whole cohort.
+- *Lineage:* D_i = descendants alive at T, with D_i = max over the deal and D_i > 0. Ties win.
+
+**Strategies.** "Pick the highest (or lowest) x" wins a deal with the share of winners among the
+babies tied at the best x; luck wins it with the share of winners among the m. A strategy's score is
+the mean over every deal of every eligible year of the run. These are descriptions of one run, not
+tests: babies of neighbouring years share parents and world.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

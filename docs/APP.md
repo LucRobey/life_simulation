@@ -256,7 +256,7 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /runs/<id>/family/<pid>` | the river data of §9.3 for the founder line containing `pid` |
 | `GET /runs/<id>/casting` | the notable families and people of §9.3 |
 | `GET /api/gazette?run=<id>[&issue=<k>]` | the issue list, or one issue (§9.4) |
-| `GET /runs/<id>/newborns?year=<y>` and `POST /runs/<id>/newborns/reveal` | §9.7 |
+| `GET /runs/<id>/newborns?year=<y>&draw=<k>` and `POST /runs/<id>/newborns/reveal` | §9.7 |
 | `GET /chapters` | chapters, their objects, lists and panels, from `config/chapters.yaml` |
 | `GET /scene/<chapter>?run=<id>&year=<y>` | what stands on the island in that chapter (§8.6) |
 | `GET /panel/<panel_id>?run=<id>&topic=<t>&…` | the shapes of one panel (§8.3); the generic route used by every sheet and room |
@@ -850,17 +850,30 @@ The project's rule "predict first, then check" as a game.
 round-trips; the panel refuses to show results for an experiment with an unrevealed bet.
 
 ### 9.7 Adopt a Newborn (G2)
-On a finished run, the panel picks a birth year after the
-burn-in (or the owner chooses one) and shows 6 to 10 babies born that year, chosen to cover
-the range of parents' wealth and of intelligence: name, parents' class, the seven traits as
-bars, number of siblings. The question is one of: in the top fifth at 50; happier than the
-median over their life; most descendants at the end. The owner picks, the panel reveals each
-life (rank at 50, lifetime happiness, children, one line from `biography.story`, link to
-The people) and the score. It then states how simple strategies would have scored on **all** babies
-of that cohort ("pick the richest parents", "pick the most intelligent", "pick the most
-disciplined"), which is the real lesson. Only babies whose outcome is known are offered
-(for the first question: born at least 50 years before the end and alive at 50 or dead before).
-The server never sends outcomes to the page before the reveal request.
+**M13 spec (owner, 2026-12-10).** The math is in `docs/ANALYSIS.md` ("Adopt a newborn"). The game
+starts in the nursery of The years: its sheet has "Adopt a newborn", which walks into the room.
+
+- **The cradles.** Eight babies of one birth year, in cradles: name, parents, the parents' wealth
+  fifth, older siblings, the seven traits as bars. The year is the shared year when it is
+  eligible, else one drawn by the server; a slider chooses another, "Other babies" deals again.
+- **The question** (switch): *rich at 50*, *happy*, *most descendants*. "Adopt" on a cradle answers.
+- **The race.** The eight stand on wooden posts whose height is the question's measure, year by
+  year (wealth rank among age-peers, until 50; mean happiness so far; living descendants). The
+  peg's colour is its happiness; a grave stands where one died; yours wears the follow mark; a
+  dashed line is the height to beat. Play bar, like the test tube's.
+- **The end.** Won or lost in a sentence, the eight lives in a table (a click opens the life in
+  The people), then the strategies' scores over the whole run. Your own score per question, next to
+  what luck would have given, is kept by the browser; each deal counts once.
+- `GET /api/runs/<id>/newborns?year=&draw=` → `{run, year, draw, n, range, babies: [{id, name, sex,
+  parents, fifth, rank, siblings, n_hh, traits}], questions, traits, last, age, years_per_second}`.
+  **It never holds anything later than the birth year** about a baby. Same run, year and draw: same babies.
+- `POST /api/runs/<id>/newborns/reveal` with `{"year", "draw", "question", "pick"}` deals again,
+  checks that the pick is one of the eight, and returns `{won, luck, say, line, years, babies:
+  [{id, won, value, says, path, H, age, died}], strategies: [{label, score}], n_deals}`. `path`, `H`, `age` have one
+  entry per race year (`path` null before and after the life, except descendants, who outlive it).
+
+**Done when:** every baby is in exactly 8 deals; a hand-made world gives the expected winners;
+luck's score equals the exact chance; the deal does not change when the future is cut off.
 
 ### 9.8 Twin Worlds (G3)
 Two worlds, same seed, one rule changed, side by side: the same
