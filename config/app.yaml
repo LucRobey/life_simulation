@@ -108,6 +108,13 @@ theory:                   # T7, theory vs runs (MODEL.md C6)
 ripple:                   # T5, one pass along the arrows (MODEL.md C7)
   threshold: 0.01         # a rule's sign shows up / down from this symmetric relative change
   hunger_days: 30         # the hunger rule's measure: hunger after this many days eating phi
+newborn:                  # G2, Adopt a newborn (ANALYSIS.md, APP.md 9.7)
+  babies: 8               # babies in a deal
+  age: 50                 # "rich" is read at the first snapshot at this age or more
+  peers: 5                # the wealth rank is among people this many years older or younger
+  top: 0.8                # rich = a rank above this (the top fifth)
+  years_per_second: 5     # the race plays the years at this pace
+  strategies: [wealth, +I, +D, -A, +G]   # wealth = the richest household; +X / -X = the most / least of trait X
 testtube:                 # T6, one household alone (MODEL.md C8)
   years: 3                # default length
   years_max: 10

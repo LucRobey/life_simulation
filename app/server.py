@@ -42,6 +42,8 @@ Routes (milestone M0):
   GET  /api/runs/<id>/person/<pid>  Z4: a life (name, dates, traits, yearly path, needs, events, story) (M8)
   GET  /api/runs/<id>/family/<pid>?depth=&measure=   Z3: the family river of the founder's family
   GET  /api/runs/<id>/casting       Z7: the casting cards; /fates?a=&b= Z8 two fates; /search?q= Z9
+  GET  /api/runs/<id>/newborns?year=&draw=   G2: eight babies of a year, nothing about their future (M13)
+  POST /api/runs/<id>/newborns/reveal        G2: {year, draw, question, pick} -> who won, the race, the strategies
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
   POST /api/jobs                    queue a launch {label?, seeds | n_seeds, years, n0, set: {}, sweep: {}}
@@ -502,6 +504,21 @@ class App:
             raise ApiError(409, "This run's yearly logs were deleted: The people needs them.") from None
         raise ApiError(404, "Unknown address.")
 
+    def newborns(self, run_id: str, query: dict, body: bytes | None = None, reveal: bool = False) -> dict:
+        """G2 (M13): eight newborns of a year (GET), or what became of them once one is adopted (POST)."""
+        from .panels import newborns as NP
+        run_dir = self.run_dir(run_id)
+        if not (run_dir / "yearly.parquet").exists():
+            raise ApiError(409, "This run's yearly logs were deleted: the nursery needs them.")
+        try:
+            if not reveal:
+                return NP.deal(run_dir, self.settings, run_id, query.get("year"), query.get("draw"))
+            return NP.reveal(run_dir, self.settings, json.loads(body.decode("utf-8")) if body else {})
+        except (KeyError, ValueError, TypeError):
+            raise ApiError(400, "That adoption is not one of this run's: the year, the draw, the question or the baby is wrong.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
     # ---- A new world (M9): the launch form, the queue, deleting and the trash (APP.md 6, 7)
     LAUNCH = ("params", "jobs", "trash")
 
@@ -671,6 +688,10 @@ class App:
             return self.json(self.roots_route(parts[1], parts[2], parts[3], query))
         if method == "GET" and 3 <= len(parts) <= 4 and parts[0] == "runs" and parts[2] in self.PEOPLE:
             return self.json(self.people(parts[1], parts[2:], query))
+        if method == "GET" and len(parts) == 3 and parts[0] == "runs" and parts[2] == "newborns":
+            return self.json(self.newborns(parts[1], query))
+        if method == "POST" and len(parts) == 4 and parts[0] == "runs" and parts[2:] == ["newborns", "reveal"]:
+            return self.json(self.newborns(parts[1], query, body, reveal=True))
         if method == "POST" and len(parts) == 3 and parts[0] == "runs":
             run_dir = self.run_dir(parts[1])
             if parts[2] == "summarise":
