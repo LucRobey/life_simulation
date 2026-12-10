@@ -13,7 +13,7 @@ from app.server import App, serve
 from settings import app_settings
 
 IDS = ["cover", "rules", "worlds", "years", "people", "findings", "bets", "workbench"]
-KINDS = {"houses", "people", "graveyard", "trees", "board", "site", "flag"}   # what static/chapters/ can draw
+KINDS = {"houses", "people", "graveyard", "trees", "board", "site", "flag", "easel"}   # what static/chapters/ can draw
 
 
 def test_chapters_file_is_complete():
@@ -104,7 +104,7 @@ def test_chapters_route(server):
     assert d["chapters"][0]["status"] == "year 9 · 4 alive"
     assert d["chapters"][1]["status"] == "ready"
     assert d["chapters"][2]["status"].startswith("1 world · ")         # A new world (M9): its worlds and disk
-    assert d["chapters"][6]["status"] == "built in M13"
+    assert d["chapters"][6]["status"] == "place your bet"           # The next bet (M13)
     assert get(server + "/api/chapters?run=b_s2")[1]["chapters"][0]["status"] == "no digest yet"
 
 
@@ -112,7 +112,7 @@ def test_scene_route(server):
     status, d = get(server + "/api/scene/cover?run=a_s1&year=3")
     assert status == 200 and d["context"]["year"] == 3 and d["context"]["run"] == "a_s1"
     status, d = get(server + "/api/scene/bets?run=a_s1")
-    assert status == 200 and d["objects"][0]["kind"] == "site" and d["status"] == "built in M13"
+    assert status == 200 and [o["id"] for o in d["objects"]] == ["book"]      # no default world of 1000 people: no question
     status, d = get(server + "/api/scene/worlds?run=a_s1")
     assert status == 200 and d["objects"][0]["kind"] == "islet" and d["worlds"][0]["current"]
     status, d = get(server + "/api/scene/rules?run=a_s1")

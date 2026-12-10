@@ -71,6 +71,7 @@ app/
                            evidence cards, the findings list with chips, rooms Hypothesis board, Gene fate, Winners,
                            Breeding bench), worlds.js (the sea of worlds, the launch form, the trash: M9), workbench.js,
                            newborns.js (Adopt a newborn: the nursery's room in The years, G2, M13),
+                           bets.js (The next bet: the easels, the Betting Book's rooms, G1, M13),
                            building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   launch.py jobs.py trash.py       the launch form, the queue of runs, deleting runs (M9, docs/APP.md §6, §7)
@@ -82,7 +83,7 @@ app/
   panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;
                            P5 findings list and P6 hypothesis board, M7; worlds.py: the sea of worlds, M9;
-                           newborns.py: Adopt a newborn, G2, M13)
+                           newborns.py: Adopt a newborn, G2, M13; bets.py: the Betting Book, the sealed worlds, G1, M13)
 ```
 
 ## Starting the build

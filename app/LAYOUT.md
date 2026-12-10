@@ -257,8 +257,9 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 
 ### 6 · The next bet
 - **Bet on the trail (G1):** draw your curve on the board before any result is shown; at the
-  reveal a peg hikes what the worlds really did. A saved bet pre-fills the empty plot of
-  chapter 2, and the sign reads "ready to reveal" when the roofs are on.
+  reveal a peg hikes what the worlds really did, and the sign reads "ready to reveal" when the roofs are on
+  (built in M13, `docs/APP.md` §9.6). Until then its worlds are sealed. Later: a saved bet pre-fills the
+  empty plot of chapter 2.
 - **Adopt a newborn (G2)** starts at the nursery of The years: its room holds eight cradles, then
   their race through life (built in M13, `docs/APP.md` §9.7). **Twin worlds (G3)** comes last.
 

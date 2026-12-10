@@ -203,7 +203,7 @@ export function make(scene, shell) {
     const w = sc.worlds.find(x => x.id === o.world), all = runs.filter(r => r.run), p = el('p');
     const typical = w ? w.typical : null;
     const done = runs.filter(r => r.run && r.state === 'done'), any = typical || (done[0] && done[0].run);
-    if (any && shell.seedsTable) {                       // B8: every headline number, seed by seed
+    if (any && shell.seedsTable && !(o.sheet.claim || '').startsWith('Sealed')) {                       // B8: every headline number, seed by seed
       const row = el('button', 'row'), sp = el('span', null, 'All its numbers'), box = el('div');
       sp.append(el('br'), el('small', null, `every headline number of its ${done.length} seed${done.length > 1 ? 's' : ''}, their mean and spread`)); row.append(sp);
       row.onclick = () => { if (box.childNodes.length) { box.replaceChildren(); return; } shell.seedsTable(box, any); };

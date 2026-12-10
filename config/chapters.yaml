@@ -79,10 +79,10 @@ chapters:
     sign: Chapter 6
     title: The next bet
     question: Guess first, then change a rule.
-    todo: You will draw your guess on a board before any result is shown.
+    todo: Each easel is a question. Walk in, draw your guess on the board and lock it; when the worlds are built, a peg hikes what really happened.
     bridge: The bet is written. Change a rule and start again.
     milestone: M13
-    built: false
+    built: true
     soon: the betting book, where you draw your trail before a peg hikes what the worlds really did.
 
   - id: workbench

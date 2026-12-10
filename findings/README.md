@@ -13,3 +13,5 @@ How we built things is in `Work History/`; this folder is about what we discover
 | F-005 | [F-005-family-altruism.md](F-005-family-altruism.md) | Births as a decision and altruism (A/B): does wealth start to matter in love? | done: desire selected up (Z ≈ +13), Malthusian trap via famine; altruism selected *against* (Hamilton's rule); no homogamy yet |
 | F-006 | [F-006-education.md](F-006-education.md) | Education bought by parents: does wealth finally matter for descendants? | done: rich children educated 2.4× more, wasted talent ≈ 50 %; α neutral with school only; still no persistence or homogamy (wealth earns nothing) |
 | F-007 | [F-007-stable-founders.md](F-007-stable-founders.md) | Does a stable founding population remove the baby boom and its echoes? | done: birth-rate variability ÷4, echo gone, no founding famine |
+
+`bets.yaml` (written by the app, never by hand): the Betting Book, guesses locked before their result.

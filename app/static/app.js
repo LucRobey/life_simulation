@@ -14,12 +14,13 @@ import * as workbench from './chapters/workbench.js';
 import * as findings from './chapters/findings.js';
 import * as people from './chapters/people.js';
 import * as worlds from './chapters/worlds.js';
+import * as bets from './chapters/bets.js';
 import * as shapes from './lib/shapes.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
-const MODULES = { cover, rules, years, workbench, findings, people, worlds };
+const MODULES = { cover, rules, years, workbench, findings, people, worlds, bets };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
@@ -683,6 +684,7 @@ function worldCard(w, cur) {
     if (r.failed) row.append(el('small', 'chip', 'failed'));
     if (r.logs_deleted) row.append(el('small', 'chip', 'logs deleted'));
     if (id === cur) row.append(el('small', 'chip on', 'in use'));
+    else if (r.sealed) row.append(el('small', 'chip', 'sealed by a bet'));
     else { const b = el('button', 'mini', 'Use this run'); b.onclick = () => use(id); row.append(b); }
     row.title = id; card.append(row);
   }

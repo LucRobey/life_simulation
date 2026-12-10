@@ -226,6 +226,9 @@ def scene(cat: dict, jobs, run: dict | None, world: dict | None, settings: dict,
                + "".join(f" · {HEADLINE_SHORT.get(k, k)} {pm(s)}" for k, s in heads if s))
         if e["current"]:
             claim = "The world you are in: every chapter opens its typical seed."
+        elif W.get(wid, {}).get("sealed"):
+            e["sign"][1] = f"{plural(e['n_seeds'], 'seed')} · sealed"
+            claim = "Sealed: this world holds the answer to a bet. Place it and reveal it in The next bet."
         elif e["pending"]:
             claim = "A new world: its houses are going up. Its numbers are known once a roof is on."
         elif not e["comparable"]:
@@ -358,7 +361,7 @@ def _run_object(r: dict, e: dict, run: dict | None, job: dict | None, runs_dir) 
         if job.get("created"):
             rows.append(["Queued", str(job["created"]).replace("T", " ")[:16]])
     chapters = []
-    if run and state == "done" and has_digest(Path(runs_dir) / run["id"]):
+    if run and state == "done" and not run.get("sealed") and has_digest(Path(runs_dir) / run["id"]):
         chapters = ["cover", "years", "findings"] + ([] if run["logs_deleted"] else ["people"])
     lines = [str(x) for x in list((job or {}).get("lines") or [])[-50:]] if state == "failed" else []
     return {"id": r["object"], "kind": "house", "label": f"{e['label']}, seed {seed}", "tip": tip,

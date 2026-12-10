@@ -44,6 +44,9 @@ Routes (milestone M0):
   GET  /api/runs/<id>/casting       Z7: the casting cards; /fates?a=&b= Z8 two fates; /search?q= Z9
   GET  /api/runs/<id>/newborns?year=&draw=   G2: eight babies of a year, nothing about their future (M13)
   POST /api/runs/<id>/newborns/reveal        G2: {year, draw, question, pick} -> who won, the race, the strategies
+  GET  /api/bets?question=<id>      G1: a question of the Betting Book: its worlds' x, the outcomes, your bets (M13)
+  POST /api/bets {question, outcome, guess, why}   POST /api/bets/reveal {id}   both answer like the GET
+                                    a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
   POST /api/jobs                    queue a launch {label?, seeds | n_seeds, years, n0, set: {}, sweep: {}}
@@ -84,14 +87,18 @@ class ApiError(Exception):
 
 
 class App:
-    def __init__(self, runs_dir, static_dir=STATIC, settings: dict | None = None, version: str | None = None):
+    def __init__(self, runs_dir, static_dir=STATIC, settings: dict | None = None, version: str | None = None,
+                 bets_file=None):
         from settings import app_settings
         self.runs_dir = Path(runs_dir)
         self.static_dir = Path(static_dir).resolve()
         self.settings = settings or app_settings()
         self.version = version
         self.chapters_file = scenes.CHAPTERS_FILE
-        self._catalog, self._built = None, 0.0
+        self._catalog, self._raw, self._built = None, None, 0.0
+        self._bets_lock = threading.Lock()
+        from .panels import bets
+        self.bets_file = Path(bets_file) if bets_file else bets.default_file(self.runs_dir)
         self._lock = threading.Lock()
         self._jobs = None
 
@@ -112,15 +119,33 @@ class App:
     def catalog(self, fresh: bool = False) -> dict:
         with self._lock:
             if fresh or self._catalog is None or time.time() - self._built > CATALOG_TTL:
-                self._catalog = catalog.build(self.runs_dir, version=self.version, settings=self.settings)
+                from .panels import bets
+                self._raw = catalog.build(self.runs_dir, version=self.version, settings=self.settings)
+                self._catalog = bets.seal(self._raw, bets.read(self.bets_file), self.settings)     # G1: sealed worlds
                 self._built = time.time()
             return self._catalog
+
+    def raw_catalog(self, fresh: bool = True) -> dict:
+        """The catalog with the sealed worlds' numbers: for the Betting Book only (app/panels/bets.py)."""
+        self.catalog(fresh)
+        return self._raw
+
+    SEALED = "This world is sealed: it holds the answer to a bet. Reveal it in The next bet."
+
+    def open_run(self, run: dict) -> None:
+        if run.get("sealed"):
+            raise ApiError(423, self.SEALED)
+
+    def open_world(self, cat: dict, world_id: str | None) -> None:
+        if world_id and (cat["worlds"].get(world_id) or {}).get("sealed"):
+            raise ApiError(423, self.SEALED)
 
     def run_dir(self, run_id: str) -> Path:
         """The folder of a run listed in the catalog; never a path built from a raw string."""
         runs = self.catalog(fresh=True)["runs"]
         if run_id not in runs:
             raise ApiError(404, f"There is no run called '{run_id}'.")
+        self.open_run(runs[run_id])
         return self.runs_dir / runs[run_id]["id"]
 
     # ---- chapters and scenes
@@ -136,7 +161,7 @@ class App:
             w = cat["worlds"].get(wid)
             if w and w.get("typical"):
                 return w["typical"]
-        return next(iter(cat["runs"]), None)
+        return next((rid for rid, r in cat["runs"].items() if not r.get("sealed")), None)
 
     def current(self, run_id: str | None):
         """-> (run entry, world entry, run folder) for the asked run or the default one."""
@@ -147,6 +172,7 @@ class App:
         if run_id not in cat["runs"]:
             raise ApiError(404, f"There is no run called '{run_id}'.")
         run = cat["runs"][run_id]
+        self.open_run(run)
         world = next((w for w in cat["worlds"].values() if run_id in w["runs"]), None)
         return run, world, self.runs_dir / run["id"]
 
@@ -164,6 +190,8 @@ class App:
             if c["id"] == "findings" and c.get("built") and run_dir is not None and scenes.has_digest(run_dir):
                 from .panels import findings
                 status = findings.run_status(run_dir)
+            if c["id"] == "bets" and c.get("built"):
+                status = self.bets_scene(run, world)["status"]
             if c["id"] == "worlds" and c.get("built"):
                 status = self.worlds_scene(run_id)["status"]
             out.append({k: c.get(k) for k in ("id", "sign", "title", "question", "todo", "bridge",
@@ -181,6 +209,8 @@ class App:
         if run is None:
             raise ApiError(409, "There is no run yet. Launch one from the command line: python -m lifesim.")
         has = scenes.has_digest(run_dir)
+        if chapter["id"] == "bets" and chapter.get("built"):
+            return self.bets_scene(run, world, scenes.pick_year(scenes.digest_years(run_dir), year) if has else None)
         if chapter["id"] == "years":
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
@@ -192,7 +222,7 @@ class App:
             cat = self.catalog()
             w = SD.world_of(cat, run["id"])
             out["seeds"] = SD.seed_runs(cat, w, self.runs_dir) if w else []
-            out["compare"] = SD.compare_list(cat, w, self.runs_dir)
+            out["compare"] = [c for c in SD.compare_list(cat, w, self.runs_dir) if not cat["worlds"][c["id"]].get("sealed")]
             return out
         if chapter["id"] == "findings" and chapter.get("built"):
             from .panels import findings
@@ -222,6 +252,37 @@ class App:
             return scenes.cover(run_dir, run, world, self.settings, year)
         y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
         return scenes.building(chapter, chapters, run, world, y)
+
+    def bets_scene(self, run=None, world=None, year=None) -> dict:
+        from .panels import bets
+        return bets.scene(self.raw_catalog(fresh=False), bets.read(self.bets_file), self.settings, run, world, year)
+
+    def bets(self, method: str, parts: list[str], query: dict, body: bytes | None) -> dict:
+        """G1 (M13, APP.md 9.6): a question of the Betting Book; placing a bet; revealing one."""
+        from .panels import bets as BT
+        with self._bets_lock:
+            cat, book = self.raw_catalog(), BT.read(self.bets_file)
+            qid = query.get("question")
+            try:
+                if method == "POST":
+                    data = json.loads(body.decode("utf-8")) if body else {}
+                    if parts == []:
+                        book = BT.place(cat, book, self.settings, data)
+                        qid = data["question"]
+                    else:
+                        book = BT.reveal(cat, book, self.settings, data["id"])
+                        qid = next(b["question"] for b in book if b["id"] == data["id"])
+                    BT.write(self.bets_file, book)
+                    self.forget_catalog()
+                return BT.question(cat, book, self.settings, qid)
+            except BT.Waiting as e:
+                raise ApiError(409, str(e)) from None
+            except KeyError as e:
+                if method == "GET" or e.args[:1] == (qid,):
+                    raise ApiError(404, "The Betting Book has no such question.") from None
+                raise ApiError(400, "That bet is not one of the book's.") from None
+            except (ValueError, TypeError):
+                raise ApiError(400, "That bet is not complete: one number per world, inside the board.") from None
 
     def job_list(self) -> list[dict]:
         """The queue's jobs (app/jobs.py, M9) if this app has a queue, else none."""
@@ -283,6 +344,7 @@ class App:
         if run is None or not scenes.has_digest(run_dir):
             raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
         compare = query.get("compare") or None
+        self.open_world(self.catalog(), compare)
         try:
             out = years.series(run_dir, sid, years.split_name(query.get("split")), self.settings["digest"]["age_groups"])
         except KeyError:
@@ -304,6 +366,7 @@ class App:
         run, _, _ = self.current(query.get("run"))
         if run is None:
             raise ApiError(409, "There is no run yet.")
+        self.open_world(self.catalog(), query.get("compare"))
         try:
             return SD.table(self.catalog(), run["id"], self.settings, query.get("compare") or None)
         except KeyError:
@@ -324,6 +387,7 @@ class App:
         other_dir = other_burn = None
         if query.get("compare"):
             cat = self.catalog()
+            self.open_world(cat, query["compare"])
             w = cat["worlds"].get(query["compare"])
             if w is None or not w.get("typical"):
                 raise ApiError(404, f"There is no world called '{query['compare']}'.")
@@ -645,6 +709,8 @@ class App:
 
     def api(self, method, parts, query=None, body: bytes | None = None):
         query = query or {}
+        if (parts == ["bets"] and method in ("GET", "POST")) or (parts == ["bets", "reveal"] and method == "POST"):
+            return self.json(self.bets(method, parts[1:], query, body))
         if parts == ["testtube"] and method in ("GET", "POST"):
             return self.json(self.testtube(method, query, body))
         if parts[:1] in (["params"], ["jobs"], ["trash"]) or (parts[:1] == ["runs"] and parts[-1:] == ["delete"]):
