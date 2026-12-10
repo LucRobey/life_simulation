@@ -160,6 +160,18 @@
   </section>
 
   <section>
+    <h2>The nursery <small>toy.js · APP.md §9.7</small></h2>
+    <p class="why">Adopt a newborn: eight cradles, all alike, rock gently; the one under the hand rocks faster and rises. Then the eight race on wooden posts: a post's height is a value (the legend says which), the peg on it is coloured by happiness, and a grave replaces it at its death.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="nursery"></canvas></div>
+      <div class="card">
+        <p><b>cradle(x, y, {k, rock, lift})</b>: a newborn in its cradle. <b>post(x, y, h, {w})</b>: a post of height h to stand on.</p>
+        <p class="note">Invented heights.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
     <h2>The ripple and the test tube <small>toy.js · APP.md §9.10 · MODEL.md C7, C8</small></h2>
     <p class="why">The ripple: after a slider moves in a schoolroom, a bead runs along each path the change follows, one step after the other, and the huts it reached show a small plate, up (green) or down (coral). The test tube: a little house under a glass bell at the meadow's edge; inside, one household lives day by day. Its pegs are coloured by happiness and lean when unhappy, a bread bubble says short of food and a moon bubble worn out; a worker of the day goes out to the woodpile and carries a log.</p>
     <div class="demo">
@@ -348,6 +360,9 @@ InvariantError: money is not conserved (day 43 912)</pre>
         <canvas class="board tall" id="fdheat"></canvas>
         <p class="note">shapes.heatTable(canvas, data, {valueName, strengthName}): warm for positive, cool for negative, pale while |t| &lt; 2. Invented gradients.</p></div>
     </div>
+    <div class="section-title">A newborn's traits (G2)</div>
+    <div class="card"><canvas class="board" id="nbtraits"></canvas>
+      <p class="note">shapes.traitBars(canvas, data): values from 0 to 1 as bars, the small marks are the people they are compared with. Invented baby.</p></div>
     <div class="section-title">The hypothesis board (P6): one row per prediction</div>
     <div class="card">
       <button class="hyp"><b>4</b><span>Dynasties appear: the wealth correlation within couples rises and mobility falls.</span><span><span class="verdict wait">undecided</span></span><span class="z">z = −0.5</span></button>
@@ -648,6 +663,21 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   } });
 }
 
+/* M13: the nursery (cradles) and the race (posts) */
+{
+  toy.stage(document.getElementById('nursery'), { w: 160, h: 80, onFrame(s) {
+    const c = s.ctx, t = toy.tokens();
+    c.fillStyle = t.wallShade; c.fillRect(0, 0, 160, 80);
+    [0, 1].forEach(i => toy.cradle(c, 24 + i * 32, 48, { k: 1.8, rock: s.reduced ? 0 : Math.sin(s.t * (i ? 4 : 1.3)) * (i ? 0.13 : 0.05), lift: i && !s.reduced ? 1.5 : 0 }));
+    toy.ellipse(c, 118, 68, 40, 8, t.grass);
+    [14, 34, 24].forEach((h0, i) => {
+      const x = 98 + i * 20, h = h0 + (s.reduced ? 0 : Math.sin(s.t * 0.8 + i) * 5);
+      toy.post(c, x, 66, h);
+      if (i === 2) toy.grave(c, x, 66 - h, 1.3); else toy.peg(c, x, 66 - h, { k: 2, color: toy.happyColor(i ? 0.85 : 0.3), slump: i ? 0 : 0.7, sex: i });
+    });
+  } });
+}
+
 /* M12: the ripple (a bead along the paths, plates over the huts) and the test tube (the bell, the house inside) */
 {
   toy.stage(document.getElementById('m12demo'), { w: 160, h: 80, onFrame(s) {
@@ -893,6 +923,8 @@ const mean = gens.map((_, k) => 0.06 * k * k / 8 + 0.02 * Math.sin(k));
 shapes.funnelBoard($('fdfunnel'), () => ({ x: gens, xlabel: 'generation (middle birth year)', ylabel: 'mean desire for children (invented)',
   series: [{ label: 'mean', y: mean, role: 'main' }], band: { lo: sig.map(v => -2 * v), hi: sig.map(v => 2 * v) }, lines: [{ y: 0, label: 'founders' }] }), { at: () => 155 });
 const zs = [0.8, 2.4, 1.1, 3.6, -0.4, 2.2, 1.9, 0.3, 2.8];
+shapes.traitBars($('nbtraits'), () => ({ title: 'Ada (invented)', rows: ['Intelligence', 'Discipline', 'Ambition', 'Warmth', 'Patience', 'Contentment', 'Engagement']
+  .map((label, i) => ({ label, value: 0.3 + 0.08 * i, others: [0.2, 0.45, 0.5, 0.7] })) }));
 shapes.zBars($('fdz'), () => ({ labels: gens.map(String), z: zs, flag: 3, grey: 2, ylabel: 'z of selection, per generation (invented)' }), { at: () => 6 });
 const G = ['intelligence', 'discipline', 'ambition', 'warmth', 'patience', 'β_age', 'δ', 'α'];
 shapes.heatTable($('fdheat'), () => ({ title: 'joint gradients β (invented)', rows: G, cols: gens.map(String),

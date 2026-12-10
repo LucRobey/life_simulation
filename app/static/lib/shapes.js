@@ -651,3 +651,27 @@ export function riverBoard(canvas, data, o = {}) {
     if (hot.partner && o.onPartner) o.onPartner(hot.partner); else if (o.onPick) o.onPick(hot.id);
   } });
 }
+
+/**
+ * A few values from 0 to 1 as bars (a newborn's traits, G2): data() = {title, rows: [{label, value,
+ * others: [values of the people they are compared with, as small marks]}]}. Canvas: canvas.board.
+ */
+export function traitBars(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 52, x1 = 138;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) return;
+    const dy = 78 / d.rows.length, col = toy.topicColor(o.topic || 'genes');
+    d.rows.forEach((r, i) => {
+      const y = 15 + i * dy, h = dy * 0.6, X = v => x0 + (x1 - x0) * v;
+      toy.label(c, r.label, x0 - 3, y + h * 0.75, { size: 4.4, align: 'right' });
+      c.fillStyle = t.card2; c.beginPath(); c.roundRect(x0, y, x1 - x0, h, 1.5); c.fill();
+      c.fillStyle = col; c.beginPath(); c.roundRect(x0, y, Math.max(1, X(r.value) - x0), h, 1.5); c.fill();
+      c.fillStyle = t.inkMuted;
+      for (const v of r.others || []) c.fillRect(X(v) - 0.25, y + h * 0.55, 0.5, h * 0.45);
+      toy.label(c, r.value.toFixed(2), x1 + 3, y + h * 0.75, { size: 4.2, color: t.inkSoft });
+    });
+  } });
+}

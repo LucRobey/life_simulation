@@ -143,6 +143,8 @@ meaning: pick one.
 - **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
   **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
   histogram.
+- **Cradles** (`toy.cradle`) are newborns, all alike: what is known of a baby is on its card. **Posts**
+  (`toy.post`): in a race, the height of the post a person stands on is the measure raced for.
 - **Islands** (`toy.island`) are worlds (runs grouped by config). **Boards** (`toy.board`)
   hold charts, so a chart is always an object on the desk, never a bare plot.
 - **Flags** (`toy.flag`) are findings planted where they live. A verdict is said three times,

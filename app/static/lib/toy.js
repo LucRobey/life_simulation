@@ -1091,3 +1091,34 @@ export function dollhouse(ctx, x, y, w, h, o = {}) {
   }
   return { spot, door };
 }
+
+/**
+ * A cradle with a newborn in it (Adopt a newborn, G2). (x, y) = the middle of its rockers on the
+ * ground; o = {k, rock (radians: how far it leans now), lift}. All alike: a cradle says nothing of its baby.
+ */
+export function cradle(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1;
+  shadow(ctx, x + 0.6 * k, y + 0.2 * k, 6 * k, 1.6 * k, 0.16);
+  ctx.save(); ctx.translate(x, y - (o.lift || 0)); ctx.rotate(o.rock || 0);
+  ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.7 * k; ctx.lineCap = 'round';                 // the rocker
+  ctx.beginPath(); ctx.moveTo(-5.4 * k, -1.2 * k); ctx.quadraticCurveTo(0, 1.2 * k, 5.4 * k, -1.2 * k); ctx.stroke();
+  poly(ctx, [[-4.8 * k, -6.2 * k], [-3.6 * k, -7.6 * k], [5.6 * k, -7.6 * k], [4.8 * k, -6.2 * k]], t.wallShade);   // inside
+  ellipse(ctx, -2.6 * k, -6.7 * k, 1.7 * k, 0.9 * k, t.card);                                  // the pillow
+  ellipse(ctx, -2.5 * k, -7.2 * k, 1.15 * k, 1.15 * k, t.woodLight);                           // the head
+  ellipse(ctx, -2.9 * k, -7.6 * k, 0.35 * k, 0.35 * k, alpha(t.highlightRgb, 0.6));
+  poly(ctx, [[-1.1 * k, -6.2 * k], [-0.6 * k, -7.8 * k], [5 * k, -7.7 * k], [4.7 * k, -6.2 * k]], t.love);           // the blanket
+  poly(ctx, [[-4.8 * k, -6.2 * k], [4.8 * k, -6.2 * k], [3.8 * k, -1 * k], [-3.8 * k, -1 * k]], t.wood);
+  poly(ctx, [[0.8 * k, -6.2 * k], [4.8 * k, -6.2 * k], [3.8 * k, -1 * k], [0.8 * k, -1 * k]], shade(t.wood, 0.9));   // light from the top-left
+  poly(ctx, [[-4.8 * k, -1 * k], [-4.8 * k, -10 * k], [-3.9 * k, -10 * k], [-3.6 * k, -1 * k]], t.woodDark);          // the head board
+  ctx.restore();
+}
+
+/** A wooden post to stand on (the race of the newborns): its height h is a value. (x, y) = the middle of its foot; o = {w}. */
+export function post(ctx, x, y, h, o = {}) {
+  const t = tokens(), w = o.w || 8, ry = w * 0.2;
+  shadow(ctx, x + w * 0.15, y, w * 0.75, ry * 1.2, 0.16);
+  ctx.fillStyle = t.wood; ctx.fillRect(x - w / 2, y - h, w, h); ellipse(ctx, x, y, w / 2, ry, t.wood);
+  ctx.save(); ctx.beginPath(); ctx.rect(x + w * 0.12, y - h, w * 0.38, h + ry); ctx.clip();
+  ctx.fillStyle = shade(t.wood, 0.86); ctx.fillRect(x - w / 2, y - h, w, h); ellipse(ctx, x, y, w / 2, ry, shade(t.wood, 0.86)); ctx.restore();
+  ellipse(ctx, x, y - h, w / 2, ry, t.woodLight);
+}
