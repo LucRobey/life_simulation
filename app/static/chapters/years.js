@@ -13,6 +13,7 @@
 import * as toy from '../lib/toy.js';
 import { hash } from './cover.js';
 import * as shapes from '../lib/shapes.js';
+import { newbornRoom } from './newborns.js';
 
 const CX = 162, CY = 106, IR = 140, HOUSE_K = 1.6, TREE_K = 1.5, HOME_K = 1.3, LCY = 106;
 const PLACES = {
@@ -576,7 +577,13 @@ export function make(scene, shell = {}) {
   };
   view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x * tf.k + tf.x) / 320, y: (h.y * tf.k + tf.y) / 200 } : null; };
   /* the richest house's second board (B5, `also: ["B5"]` in the scene): the mobility of the shown year's era */
+  const adopt = () => { const room = shell.walkIn(view.where('nursery'), 'newborns'); newbornRoom(room, { ...shell, year: row.year }); };
+  view.openAddress = open => { if (open !== 'newborns') return false; adopt(); return true; };   // G2: a kept address
   view.sheetEnd = (sh, o, sh2) => {
+    if (o.id === 'nursery') {                                            // G2 (M13): the game starts here
+      const b = el('button', 'pill', 'Adopt a newborn'), p = el('p'); b.onclick = adopt; p.append(b);
+      sh.append(el('div', 'section-title', 'A game'), el('p', null, 'Eight babies in their cradles. Adopt the one with the best life ahead, then watch.'), p);
+    }
     if (!((o.also || (o.sheet && o.sheet.also) || []).includes('B5'))) return;
     mobilityPart(sh, { api: sh2.api, run: scene.context.run, year: sh2.yearNow, go: sh2.go, pin: sh2.pin, pinned: sh2.pinned });
   };

@@ -863,7 +863,8 @@ starts in the nursery of The years: its sheet has "Adopt a newborn", which walks
   dashed line is the height to beat. Play bar, like the test tube's.
 - **The end.** Won or lost in a sentence, the eight lives in a table (a click opens the life in
   The people), then the strategies' scores over the whole run. Your own score per question, next to
-  what luck would have given, is kept by the browser; each deal counts once.
+  what luck would have given, is kept by the browser; a deal counts once, whatever the question
+  (its lives are known afterwards).
 - `GET /api/runs/<id>/newborns?year=&draw=` → `{run, year, draw, n, range, babies: [{id, name, sex,
   parents, fifth, rank, siblings, n_hh, traits}], questions, traits, last, age, years_per_second}`.
   **It never holds anything later than the birth year** about a baby. Same run, year and draw: same babies.
@@ -1218,7 +1219,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
 | M11 | The Gazette | the Gazette (B7): the newspaper stand, the paper boy, the front pages and the time-lapse (§9.4); the Atlas (B9) waits for sweeps worth comparing (owner, 2026-12-07) | `analysis`, `code` |
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
-| M13 | The next bet | G1 Betting Book, G2 Adopt a Newborn | `code`, `findings` |
+| M13 | The next bet | G2 Adopt a Newborn (built 2026-12-10), then G1 Betting Book (waits for a first sweep) | `code`, `findings` |
 | M14 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
 
 Rules for every milestone:

@@ -259,7 +259,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 - **Bet on the trail (G1):** draw your curve on the board before any result is shown; at the
   reveal a peg hikes what the worlds really did. A saved bet pre-fills the empty plot of
   chapter 2, and the sign reads "ready to reveal" when the roofs are on.
-- **Adopt a newborn (G2)** starts at the nursery. **Twin worlds (G3)** comes last.
+- **Adopt a newborn (G2)** starts at the nursery of The years: its room holds eight cradles, then
+  their race through life (built in M13, `docs/APP.md` §9.7). **Twin worlds (G3)** comes last.
 
 ### My workbench
 A plain grid. Pinned boards (still linked to the shared year), its own time bar, and "Draw a

@@ -23,7 +23,7 @@ QUESTIONS = [
     {"id": "happy", "label": "A happy life", "topic": "mind", "ask": "Whose life will be happier than half the lives begun this year?",
      "measure": "mean happiness so far"},
     {"id": "lineage", "label": "Most descendants", "topic": "family", "ask": "Who of the eight will have the most living descendants when the world ends?",
-     "measure": "living descendants"},
+     "measure": "number of living descendants"},
 ]
 
 
