@@ -336,6 +336,30 @@ babies tied at the best x; luck wins it with the share of winners among the m. A
 the mean over every deal of every eligible year of the run. These are descriptions of one run, not
 tests: babies of neighbouring years share parents and world.
 
+## The Betting Book (G1, M13)
+A guess drawn before the result, then its score. `analysis/bets.py`.
+
+A bet is about one knob at values x₀ … x_K (x₀ = the default, its world already known) and one
+number of `summary.json`. m_k = the mean of that number over the n_k seeds of world k, g_k = the
+guess. The curve starts at the known point (x₀, m₀), so the guess is g₁ … g_K.
+
+- **The seed spread** s = the pooled standard deviation over all the worlds,
+  s² = Σ_k (n_k − 1) s_k² / Σ_k (n_k − 1), k = 0 … K. Pooled, because three seeds alone give a poor
+  s_k; it assumes that luck is about as strong in every world.
+- **The score** = (1/K) Σ_{k≥1} |g_k − m_k| / s: the mean miss, in seed spreads. Lower is better.
+- **The opponent, "nothing changes"**: the flat guess g_k = m₀, scored the same way. You win when
+  your score is the lower one. Its score also says how much the knob mattered.
+- **What a perfect guess scores:** m_k is itself noisy (sd s/√n_k), so knowing the true means would
+  still miss by E|m_k − μ_k| = s √(2 / (π n_k)): floor = (1/K) Σ √(2 / (π n_k)) ≈ 0.46 with 3 seeds.
+
+A score close to the floor, or two scores closer than it, says nothing more than luck. The score is
+undefined (null) when the seeds do not vary at all.
+
+**The first question: compounding α.** dS/dt = L e S^α (1 − S) − δ_S (1 − e) S (MODEL A6), α = 0, ¼, ½,
+¾, 1. The inheritance tax τ was the first idea, and was dropped before any run: it only taxes the money of a
+household whose last adult dies, 4 to 5 coins a year against 1.1 million of income (the three
+`fstable` runs, years 100–300): every curve would be noise.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

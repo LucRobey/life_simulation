@@ -208,6 +208,8 @@ These never enter the model: they only change how the app reads, summarises and 
 | newborn | age, peers, top | 50, 5, 0.8 | "rich" = wealth rank above 0.8 at 50 among people at most 5 years older or younger |
 | newborn | years_per_second | 5 | the pace of the race |
 | newborn | strategies | wealth, +I, +D, −A, +G | the simple strategies scored after the race (+X / −X: the most / least of trait X) |
+| bets | questions | skill.alpha at 0.25, 0.5, 0.75, 1 (300 years, N₀ 1000) | G1 (ANALYSIS "The Betting Book"): offered, and sealed, before their worlds exist |
+| bets | outcomes | Gini of wealth 0–1, happiness 0–1, people 0–3000, λ₂ 0–0.5 | what can be bet on, with the board's fixed axis |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
 run's config and sets `founders.mode: household`, `founders.household` (the household built by

@@ -115,6 +115,18 @@ newborn:                  # G2, Adopt a newborn (ANALYSIS.md, APP.md 9.7)
   top: 0.8                # rich = a rank above this (the top fifth)
   years_per_second: 5     # the race plays the years at this pace
   strategies: [wealth, +I, +D, -A, +G]   # wealth = the richest household; +X / -X = the most / least of trait X
+bets:                     # G1, the Betting Book (ANALYSIS.md, APP.md 9.6)
+  questions:              # bets offered before their worlds exist; sealed until a first reveal
+    - knob: skill.alpha
+      values: [0.25, 0.5, 0.75, 1.0]
+      years: 300
+      n0: 1000
+      say: When skill helps you learn more skill, what happens to the world?
+  outcomes:               # a number of summary.json, its board's fixed axis, its topic
+    - {key: gini_wealth, label: Gini of wealth, lo: 0, hi: 1, topic: money}
+    - {key: mean_H, label: Mean happiness, lo: 0, hi: 1, topic: mind}
+    - {key: pop_mean, label: People alive, lo: 0, hi: 3000, topic: family}
+    - {key: lambda2, label: "λ₂, memory of origin", lo: 0, hi: 0.5, topic: money}
 testtube:                 # T6, one household alone (MODEL.md C8)
   years: 3                # default length
   years_max: 10

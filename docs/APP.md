@@ -832,22 +832,37 @@ Works on one experiment of the catalog.
 heat map when its runs finish.
 
 ### 9.6 The Betting Book (G1)
-The project's rule "predict first, then check" as a game.
+**M13 spec (owner, 2026-12-10).** "Predict first, then check" as a game: chapter 6. The math is in
+`docs/ANALYSIS.md` ("The Betting Book").
 
-- A bet belongs to a one-knob experiment and one outcome. The owner draws the expected curve
-  **before** the result is shown: the panel never displays the experiment's results until the
-  bet is saved. Bets can be placed on an experiment that is still running or not launched yet.
-- Saved to `findings/bets.yaml` (tracked in Git, because a prediction written before the
-  result is evidence): id, date, experiment key, outcome, the drawn points, an optional
-  sentence "why I think so", the commit.
-- **Reveal**: the simulation curve (mean and band over seeds) is drawn on top, and the
-  **theory** curve when the notion has a mean-field prediction registered in `app/notions.py`
-  (few do today; without one, the game has two players). Score = mean absolute error in units
-  of the seed spread. A scoreboard keeps the history: owner, theory, per bet and over time.
-- A bet is never edited after reveal. A new bet on the same question is a new entry.
+- **The questions.** Those of `bets.questions` in `config/app.yaml` (a knob, its values, a sentence; the
+  worlds need not exist yet), and every one-knob experiment of the catalog whose knob is a number.
+  The default world must have at least one summarised run: it gives the known starting point.
+- **The outcomes** of `bets.outcomes`, each with a fixed axis (a fixed axis cannot give the answer away).
+- **The bet.** In the question's room the owner drags the points (or types the numbers), may
+  write why, and locks. It is appended to `findings/bets.yaml` (tracked in Git: a prediction
+  written before the result is evidence): id, date, experiment, knob, outcome, x, start, guess, why,
+  model version, commit, `worlds_open`. A locked bet is never edited; one bet waits at a time
+  per question and outcome; a new bet on the same question is a new entry.
+- **Sealed worlds.** The worlds of a question of the config are sealed until a first bet on it is
+  revealed; those of any experiment are sealed while one of its bets waits. The default world never is. The server
+  takes a sealed world's numbers out of the catalog and refuses to open its runs (423), so no
+  chapter can show them. Once revealed, the worlds are open: a later bet there carries
+  `worlds_open: true`, which the book says.
+- **The reveal** needs `compare.min_seeds` summarised runs at every x of the bet, else it is refused. It
+  writes the means, spreads, number of seeds, both scores and the floor into the bet, once. A peg
+  hikes the real curve; the seed band, the guess and the flat opponent stay on the board.
+- Not built: the theory as a third player (no rule predicts a headline number yet), and the saved
+  bet pre-filling the empty plot of chapter 2.
+- **Routes.** `GET /api/scene/bets` (the island: one easel per question, the book);
+  `GET /api/bets?question=<id>` → `{id, knob, say, xs, start_x, outcomes: [{key, label, lo, hi, topic, start}],
+  bets: [..], done, need, missing: [x], sealed}`; `POST /api/bets` `{question, outcome, guess, why}`;
+  `POST /api/bets/reveal` `{id}`; both answer like the GET. Before a reveal no answer holds a result.
+- The file is `findings/bets.yaml` for the project's own `runs/`, `<runs>/_bets.yaml` for any other
+  runs folder (tests, scratch servers).
 
-**Done when:** a bet placed before a sweep is revealed after it; `findings/bets.yaml`
-round-trips; the panel refuses to show results for an experiment with an unrevealed bet.
+**Done when:** nothing about a sealed world's results leaves the server; a locked bet cannot change; hand-made
+runs give the score worked out by hand; `bets.yaml` round-trips; a reveal is refused while runs are missing.
 
 ### 9.7 Adopt a Newborn (G2)
 **M13 spec (owner, 2026-12-10).** The math is in `docs/ANALYSIS.md` ("Adopt a newborn"). The game
@@ -1219,7 +1234,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M10 | The years and the findings, rest | B3, B4, B5, P2, P4 on the workbench, P7, P8; compare with a world and seeds (B8); retire the rest of `report.py` and `sea.py` | `code` |
 | M11 | The Gazette | the Gazette (B7): the newspaper stand, the paper boy, the front pages and the time-lapse (§9.4); the Atlas (B9) waits for sweeps worth comparing (owner, 2026-12-07) | `analysis`, `code` |
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
-| M13 | The next bet | G2 Adopt a Newborn (built 2026-12-10), then G1 Betting Book (waits for a first sweep) | `code`, `findings` |
+| M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
 | M14 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
 
 Rules for every milestone:
