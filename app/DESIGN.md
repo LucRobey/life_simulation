@@ -145,6 +145,8 @@ meaning: pick one.
   histogram.
 - **Cradles** (`toy.cradle`) are newborns, all alike: what is known of a baby is on its card. **Posts**
   (`toy.post`): in a race, the height of the post a person stands on is the measure raced for.
+- **Easels** (`toy.easel`) are questions to bet on: a blank paper waits for a guess, a drawn one is a
+  locked bet, a coral flag = ready to reveal.
 - **Islands** (`toy.island`) are worlds (runs grouped by config). **Boards** (`toy.board`)
   hold charts, so a chart is always an object on the desk, never a bare plot.
 - **Flags** (`toy.flag`) are findings planted where they live. A verdict is said three times,

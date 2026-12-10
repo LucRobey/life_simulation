@@ -1122,3 +1122,23 @@ export function post(ctx, x, y, h, o = {}) {
   ctx.fillStyle = shade(t.wood, 0.86); ctx.fillRect(x - w / 2, y - h, w, h); ellipse(ctx, x, y, w / 2, ry, shade(t.wood, 0.86)); ctx.restore();
   ellipse(ctx, x, y - h, w / 2, ry, t.woodLight);
 }
+
+/**
+ * An easel with a paper (The next bet, G1). (x, y) = the ground between its feet; o = {k, curve: [0..1 heights
+ * of the drawn guess] (none = a blank paper), flag (ready to reveal: a coral flag), t, lift}.
+ */
+export function easel(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, Y = y - (o.lift || 0);
+  shadow(ctx, x + 0.8 * k, y, 6 * k, 1.5 * k, 0.16);
+  ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.9 * k; ctx.lineCap = 'round';
+  for (const [a, b] of [[0, -0.4], [-1.2, -4.6], [1.2, 4.6]]) { ctx.beginPath(); ctx.moveTo(x + a * k, Y - 16 * k); ctx.lineTo(x + b * k, Y - (b === -0.4 ? 1.4 * k : 0)); ctx.stroke(); }
+  card(ctx, x - 6 * k, Y - 14.5 * k, 12 * k, 9 * k, { r: 1 * k, lipH: 0.6 * k, lip: t.wood });
+  ctx.fillStyle = t.wood; ctx.fillRect(x - 6.6 * k, Y - 5 * k, 13.2 * k, 1.1 * k);                    // the shelf
+  const pts = o.curve;
+  if (pts && pts.length > 1) {
+    ctx.strokeStyle = t.coral; ctx.lineWidth = 0.8 * k; ctx.lineJoin = 'round'; ctx.beginPath();
+    pts.forEach((v, i) => { const px = x + (-4.6 + 9.2 * i / (pts.length - 1)) * k, py = Y - (6.8 + 6 * Math.max(0, Math.min(1, v))) * k; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke();
+  }
+  if (o.flag) flag(ctx, x + 5 * k, Y - 13 * k, t.coral, { k: 0.9 * k, t: o.t });
+}

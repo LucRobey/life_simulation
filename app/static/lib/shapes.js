@@ -675,3 +675,66 @@ export function traitBars(canvas, data, o = {}) {
     });
   } });
 }
+
+/**
+ * The guess board (The next bet, G1): drag the knobs to draw a curve, lock it, then a peg hikes the real one.
+ * data() = {xs: [x0 .. xK], start, guess: [K], lo, hi, xlabel, title, locked,
+ * real: {mean: [K + 1], sd: [K + 1]} (after the reveal), p (0..1: how far the peg has hiked)}.
+ * x0's value is known (start); the dashed line is the opponent, "nothing changes". Before the reveal the axis
+ * is lo..hi; after it, it closes in on the curves. o = {topic, onDrag(k, value)}. Canvas: canvas.board.
+ */
+export function guessBoard(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 18, x1 = 150, yb = 80, yt = 18;
+  let held = null;
+  const X = (d, v) => x0 + (v - d.xs[0]) / ((d.xs[d.xs.length - 1] - d.xs[0]) || 1) * (x1 - x0);
+  const at = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const open = () => { const d = data(); return d && !d.locked ? d : null; };
+  const near = (d, p) => { let k = 0; d.guess.forEach((_, i) => { if (Math.abs(X(d, d.xs[i + 1]) - p.x) < Math.abs(X(d, d.xs[k + 1]) - p.x)) k = i; }); return k; };
+  const drag = p => { const d = open(); if (d && held != null) o.onDrag && o.onDrag(held, Math.max(d.lo, Math.min(d.hi, d.lo + (yb - p.y) / (yb - yt) * (d.hi - d.lo)))); };
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', e => { const d = open(); if (!d) return; const p = at(e); if (p.x < x0 + 4 || p.y < yt - 6 || p.y > yb + 6) return;
+    held = near(d, p); try { canvas.setPointerCapture(e.pointerId); } catch { /* no capture: the drag ends at the board's edge */ } drag(p); });
+  canvas.addEventListener('pointermove', e => { if (held != null) drag(at(e)); });
+  for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { held = null; });
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) return;
+    const col = toy.topicColor(o.topic || d.topic || 'money');
+    let lo = d.lo, hi = d.hi;
+    if (d.real) {
+      const all = [d.start, ...d.guess, ...d.real.mean.flatMap((m, i) => [m - (d.real.sd[i] || 0), m + (d.real.sd[i] || 0)])];
+      const a = Math.min(...all), b = Math.max(...all), pad = (b - a || 1) * 0.12; lo = a - pad; hi = b + pad;
+    }
+    const Y = v => yb - (v - lo) / ((hi - lo) || 1) * (yb - yt), n = d.xs.length;
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    toy.label(c, fmt(hi), x0 - 1.5, yt + 1.5, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, fmt(lo), x0 - 1.5, yb + 1, { size: 4, color: t.inkMuted, align: 'right' });
+    d.xs.forEach((v, i) => toy.label(c, String(+v.toPrecision(4)), X(d, v), yb + 5.5, { size: 4, color: t.inkMuted, align: i === n - 1 ? 'right' : 'center' }));
+    toy.label(c, d.xlabel, (x0 + x1) / 2, yb + 11, { size: 4.4, color: t.inkSoft, align: 'center' });
+    c.strokeStyle = t.inkMuted; c.lineWidth = 0.5; c.setLineDash([1.5, 1.2]); c.beginPath(); c.moveTo(x0, Y(d.start)); c.lineTo(x1, Y(d.start)); c.stroke(); c.setLineDash([]);
+    toy.label(c, 'nothing changes', x1, Y(d.start) + 4.2, { size: 3.6, color: t.inkMuted, align: 'right' });
+    const pts = [d.start, ...d.guess].map((v, i) => [X(d, d.xs[i]), Y(v)]);
+    c.strokeStyle = t.coral; c.lineWidth = d.real ? 0.8 : 1.2; c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+    const m = s.mouse, hot = held != null ? held : m && !d.locked && m.x > x0 + 4 && m.y > yt - 6 && m.y < yb + 6 ? near(d, m) : null;
+    canvas.style.cursor = d.locked ? '' : hot != null ? 'ns-resize' : '';
+    pts.slice(1).forEach(([x, y], i) => {
+      if (d.locked) { toy.ellipse(c, x, y, 1.1, 1.1, t.coral); return; }
+      const r = hot === i ? 3 : 2.4;
+      toy.ellipse(c, x, y + 0.8, r, r, t.woodDark); toy.ellipse(c, x, y, r, r, t.woodLight); toy.ellipse(c, x, y, r * 0.45, r * 0.45, t.coral);
+      if (hot === i) toy.label(c, fmt(d.guess[i]), Math.min(x, x1 - 4), y - 5, { size: 4.4, weight: 600, color: t.ink, align: 'center' });
+    });
+    if (d.real) {
+      const P = d.real.mean.map((v, i) => [X(d, d.xs[i]), Y(v)]), f = Math.max(0, Math.min(1, d.p ?? 1)) * (n - 1), i0 = Math.min(n - 2, Math.floor(f)), u = f - i0;
+      const hx = P[i0][0] + (P[i0 + 1][0] - P[i0][0]) * u, hy = P[i0][1] + (P[i0 + 1][1] - P[i0][1]) * u;
+      c.strokeStyle = col; c.lineWidth = 1.4; c.beginPath(); P.slice(0, i0 + 1).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.lineTo(hx, hy); c.stroke();
+      P.forEach(([x], i) => { const sd = d.real.sd[i]; if (i > f + 1e-6 || sd == null) return;   // mean ± one sd of its seeds
+        c.strokeStyle = t.inkSoft; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x, Y(d.real.mean[i] - sd)); c.lineTo(x, Y(d.real.mean[i] + sd)); c.stroke(); toy.ellipse(c, x, P[i][1], 1.2, 1.2, col); });
+      toy.hiker(c, hx, hy, { fam: 0, t: s.t, moving: f < n - 1 && !s.reduced, text: fmt(d.real.mean[Math.round(f)]), x0: 4, x1: W - 4 });
+    } else {
+      toy.peg(c, pts[0][0], pts[0][1], { fam: 0, k: 1.1 });
+      toy.label(c, fmt(d.start), pts[0][0] + 4, pts[0][1] - 4, { size: 4, weight: 600, color: t.ink });
+    }
+  } });
+}

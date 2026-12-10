@@ -172,6 +172,16 @@
   </section>
 
   <section>
+    <h2>The betting book <small>toy.js, shapes.js · APP.md §9.6</small></h2>
+    <p class="why">The next bet: one easel per question; a blank paper waits for your guess, a drawn one is locked, a coral flag says it is ready to reveal. On the board, drag the wooden knobs; the dashed line is the opponent ("nothing changes"). At the reveal a peg hikes the real curve.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="easels"></canvas></div>
+      <div class="card"><p><b>easel(x, y, {k, curve, flag, t, lift})</b></p><canvas class="board" id="gbdraw"></canvas><canvas class="board" id="gbreal"></canvas>
+        <p class="note">shapes.guessBoard(canvas, data, {topic, onDrag}). Coral: the guess; the topic's colour: the real curve, its whiskers one sd of the seeds. Invented values.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The ripple and the test tube <small>toy.js · APP.md §9.10 · MODEL.md C7, C8</small></h2>
     <p class="why">The ripple: after a slider moves in a schoolroom, a bead runs along each path the change follows, one step after the other, and the huts it reached show a small plate, up (green) or down (coral). The test tube: a little house under a glass bell at the meadow's edge; inside, one household lives day by day. Its pegs are coloured by happiness and lean when unhappy, a bread bubble says short of food and a moon bubble worn out; a worker of the day goes out to the woodpile and carries a log.</p>
     <div class="demo">
@@ -678,6 +688,12 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   } });
 }
 
+/* M13: the betting book (easels) */
+toy.stage(document.getElementById('easels'), { w: 160, h: 80, onFrame(s) {
+  const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44 + toy.bob(s.t, 0, 0.3), 70, { side: 5 });
+  toy.easel(c, 46, 54, { k: 1.6 }); toy.easel(c, 80, 58, { k: 1.6, curve: [0.2, 0.3, 0.6, 0.9] }); toy.easel(c, 114, 54, { k: 1.6, curve: [0.8, 0.5, 0.4, 0.2], flag: true, t: s.t });
+} });
+
 /* M12: the ripple (a bead along the paths, plates over the huts) and the test tube (the bell, the house inside) */
 {
   toy.stage(document.getElementById('m12demo'), { w: 160, h: 80, onFrame(s) {
@@ -925,6 +941,10 @@ shapes.funnelBoard($('fdfunnel'), () => ({ x: gens, xlabel: 'generation (middle 
 const zs = [0.8, 2.4, 1.1, 3.6, -0.4, 2.2, 1.9, 0.3, 2.8];
 shapes.traitBars($('nbtraits'), () => ({ title: 'Ada (invented)', rows: ['Intelligence', 'Discipline', 'Ambition', 'Warmth', 'Patience', 'Contentment', 'Engagement']
   .map((label, i) => ({ label, value: 0.3 + 0.08 * i, others: [0.2, 0.45, 0.5, 0.7] })) }));
+const gb = { title: 'Gini of wealth (invented)', xs: [0, 0.25, 0.5, 0.75, 1], start: 0.4, guess: [0.45, 0.5, 0.55, 0.6], lo: 0, hi: 1, xlabel: 'compounding', locked: false };
+shapes.guessBoard($('gbdraw'), () => gb, { topic: 'money', onDrag: (k, v) => { gb.guess[k] = v; } });
+const gt0 = performance.now();
+shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4, 0.42, 0.5, 0.47, 0.44], sd: [0.02, 0.015, 0.02, 0.02, 0.03] }, p: ((performance.now() - gt0) / 6000) % 1.4 }), { topic: 'money' });
 shapes.zBars($('fdz'), () => ({ labels: gens.map(String), z: zs, flag: 3, grey: 2, ylabel: 'z of selection, per generation (invented)' }), { at: () => 6 });
 const G = ['intelligence', 'discipline', 'ambition', 'warmth', 'patience', 'β_age', 'δ', 'α'];
 shapes.heatTable($('fdheat'), () => ({ title: 'joint gradients β (invented)', rows: G, cols: gens.map(String),
