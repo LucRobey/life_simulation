@@ -46,6 +46,7 @@ Routes (milestone M0):
   POST /api/runs/<id>/newborns/reveal        G2: {year, draw, question, pick} -> who won, the race, the strategies
   GET  /api/bets?question=<id>      G1: a question of the Betting Book: its worlds' x, the outcomes, your bets (M13)
   POST /api/bets {question, outcome, guess, why}   POST /api/bets/reveal {id}   both answer like the GET
+  GET  /api/twins?set=&seed=&founder=   G3: one founder's two lives in twin worlds, and what the twins say (M14)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
@@ -254,8 +255,21 @@ class App:
         return scenes.building(chapter, chapters, run, world, y)
 
     def bets_scene(self, run=None, world=None, year=None) -> dict:
-        from .panels import bets
-        return bets.scene(self.raw_catalog(fresh=False), bets.read(self.bets_file), self.settings, run, world, year)
+        from .panels import bets, twins
+        return bets.scene(self.raw_catalog(fresh=False), bets.read(self.bets_file), self.settings, run, world, year,
+                          twins.mirror(self.catalog()))
+
+    def twins(self, query: dict) -> dict:
+        """G3 (M14, APP.md 9.8): a founder's life in two worlds that share their dice, and what the twins say."""
+        from .panels import twins as TW
+        try:
+            return TW.room(self.catalog(), self.runs_dir, query.get("set"), query.get("seed"), query.get("founder"))
+        except KeyError:
+            raise ApiError(404, "There is no such twin world, seed or founder.") from None
+        except ValueError:
+            raise ApiError(400, "A seed and a founder are whole numbers.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
 
     def bets(self, method: str, parts: list[str], query: dict, body: bytes | None) -> dict:
         """G1 (M13, APP.md 9.6): a question of the Betting Book; placing a bet; revealing one."""
@@ -711,6 +725,8 @@ class App:
         query = query or {}
         if (parts == ["bets"] and method in ("GET", "POST")) or (parts == ["bets", "reveal"] and method == "POST"):
             return self.json(self.bets(method, parts[1:], query, body))
+        if parts == ["twins"] and method == "GET":
+            return self.json(self.twins(query))
         if parts == ["testtube"] and method in ("GET", "POST"):
             return self.json(self.testtube(method, query, body))
         if parts[:1] in (["params"], ["jobs"], ["trash"]) or (parts[:1] == ["runs"] and parts[-1:] == ["delete"]):

@@ -261,7 +261,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   (built in M13, `docs/APP.md` §9.6). Until then its worlds are sealed. Later: a saved bet pre-fills the
   empty plot of chapter 2.
 - **Adopt a newborn (G2)** starts at the nursery of The years: its room holds eight cradles, then
-  their race through life (built in M13, `docs/APP.md` §9.7). **Twin worlds (G3)** comes last.
+  their race through life (built in M13, `docs/APP.md` §9.7). **Twin worlds (G3)** is the mirror on this island: one founder's life in two worlds that
+  share their dice (built in M14, `docs/APP.md` §9.8).
 
 ### My workbench
 A plain grid. Pinned boards (still linked to the shared year), its own time bar, and "Draw a

@@ -233,7 +233,8 @@ def record(bets: list[dict]) -> dict:
     return {"n": len(sc), "won": sum(r["score"] < r["nothing"] for r in sc)}
 
 
-def scene(cat: dict, bets: list[dict], settings: dict, run=None, world=None, year=None) -> dict:
+def scene(cat: dict, bets: list[dict], settings: dict, run=None, world=None, year=None, mirror=None) -> dict:
+    """mirror = the twin worlds' scene object (app/panels/twins.py), when there are some."""
     qs = [question(cat, bets, settings, q["id"]) for q in questions(cat, settings)]
     name = {o["key"]: o["label"] for o in settings["bets"]["outcomes"]}
     objects = []
@@ -260,9 +261,12 @@ def scene(cat: dict, bets: list[dict], settings: dict, run=None, world=None, yea
                               "note": "A score is the mean miss, in seed spreads (lower is better). Even a perfect guess "
                                       "scores about 0.46 with 3 seeds: the results themselves are noisy."},
                     "opens": {"depth": "sheet"}})
+    if mirror:
+        objects.append(mirror)
     ready = sum(b["ready"] for q in qs for b in q["bets"])
     status = f"{n_(ready)} ready to reveal" if ready else plural(len(bets), "bet") if bets else "place your bet"
     return {"context": context(run, world, year), "status": status, "objects": objects,
             "legend": "one easel per question: walk in to draw your guess. A coral flag: a bet is ready to reveal. "
-                      "The book on the notice board keeps every bet and its score.",
+                      "The book on the notice board keeps every bet and its score."
+                      + (" In the mirror, two worlds that share their dice." if mirror else ""),
             "lists": [{"title": "Everything here", "items": [{"label": o["label"], "value": o["tip"], "open": o["id"]} for o in objects]}]}

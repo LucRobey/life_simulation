@@ -5,6 +5,7 @@
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import { hash } from './cover.js';
+import { twinsRoom } from './twins.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const CX = 165, CY = 110, IR = 120, BOARD = { x: CX - 84, y: CY + 12 };
@@ -17,6 +18,7 @@ export function make(scene, shell) {
   /* along the trail, left to right */
   const spots = easels.map((o, i) => { const u = n === 1 ? 0.5 : i / (n - 1); return { o, x: CX - 44 + 104 * u, y: CY + 12 - 22 * Math.sin(u * Math.PI) + (n === 1 ? 14 : 0), lift: 0 }; });
   const K = n <= 3 ? 2.4 : 1.7;
+  const MIRROR = { x: CX + 78, y: CY - 4, lift: 0 };
   const trees = [0.3, 1.0, 2.2, 2.8, 5.6].map((a, i) => ({ x: CX + 92 * Math.cos(a), y: CY - 40 * Math.sin(a), ph: hash('bet' + i) * 6 }));
   const path = [[BOARD.x + 8, BOARD.y + 4], ...spots.map(p => [p.x, p.y + 2]), [CX + 88, CY + 14]];
   const view = { selected: null, sheetOpen: 0, shift: 0, hits: [] };
@@ -41,6 +43,12 @@ export function make(scene, shell) {
     }
     hits.push({ id: 'book', x: BOARD.x, y: BOARD.y - 10, r: 11 });
     items.push({ y: BOARD.y, d() { ring('book', BOARD.x, BOARD.y, 10); toy.noticeBoard(c, BOARD.x, BOARD.y + bob, 1.5, Math.min(6, (obj('book').sheet.table.rows || []).length)); } });
+    if (obj('mirror')) {
+      MIRROR.lift = toy.lerp(MIRROR.lift, hover === 'mirror' && !s.reduced ? 2 : 0, 0.2);
+      hits.push({ id: 'mirror', x: MIRROR.x, y: MIRROR.y - 16, r: 17 });
+      items.push({ y: MIRROR.y, d() { ring('mirror', MIRROR.x, MIRROR.y, 12); toy.mirror(c, MIRROR.x, MIRROR.y + bob, { k: 1.6, t: s.reduced ? 0 : s.t, lift: MIRROR.lift });
+        toy.label(c, 'twin worlds', MIRROR.x, MIRROR.y + 11 + bob, { size: 4.6, weight: 600, color: t.ink, align: 'center' }); } });
+    }
     for (const tr of trees) items.push({ y: tr.y, d() { toy.tree(c, tr.x, tr.y + bob, 1.5, toy.bob(s.t, tr.ph, 0.3, 5)); } });
     /* a hiker walks the trail, for the pleasure of it */
     const u = s.reduced ? 0.15 : (s.t * 0.03) % 1, f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f));
@@ -64,7 +72,7 @@ export function make(scene, shell) {
     if (!tb.rows.length) { sh.append(el('p', null, 'No bet yet: walk into an easel and draw your first guess.')); return; }
     sh.append(table(tb.columns, tb.rows));
   };
-  view.room = (roomEl, o, sh) => betRoom(roomEl, o.question, sh);
+  view.room = (roomEl, o, sh) => o.kind === 'mirror' ? twinsRoom(roomEl, sh) : betRoom(roomEl, o.question, sh);
   return view;
 }
 
