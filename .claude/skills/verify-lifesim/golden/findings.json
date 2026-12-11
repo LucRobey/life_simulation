@@ -1,0 +1,144 @@
+{
+ "recorded": "2026-12-11",
+ "commit": "9b32ff5",
+ "dirty": true,
+ "platform": "Windows-11-10.0.26300-SP0",
+ "python": "3.12.10",
+ "params": {
+  "years": 150.0,
+  "n0": 1000,
+  "seed": 42
+ },
+ "verdicts": {
+  "C5.1a": {
+   "verdict": "undecided",
+   "z": -0.9018039981762394,
+   "text": "Pooled selection score of altruism \u03b1 over 4 generations of 30 years: Z = \u22120.9."
+  },
+  "C5.1b": {
+   "verdict": "supported",
+   "z": 3.3790959765785304,
+   "text": "Pooled selection score of the desire for children \u03b4 over 4 generations of 30 years: Z = +3.4."
+  },
+  "C5.2": {
+   "verdict": "undecided",
+   "z": 1.685404149745661,
+   "text": "Quadratic gradient of fitness on pickiness, pooled over 4 generations: \u03b3 = \u22120.023 (se 0.014; z = +1.7 for \u2212\u03b3). The curve's top x* = \u22120.89 sd lies inside the last generation's range from \u22121.86 to +1.62 sd (5th to 95th percentile)."
+  },
+  "C5.3": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in one run: the prediction compares two worlds. This run's own pooled Z of \u03b2_wealth is \u22120.6."
+  },
+  "C5.4a": {
+   "verdict": "undecided",
+   "z": -0.5230333929715127,
+   "text": "Rank correlation of the partners' wealth, couples formed in years 0\u2013100: \u03c1 = \u22120.01 (1600 couples); in 100\u2013200: \u03c1 = \u22120.03 (798). Fisher difference \u22120.023 (se 0.043), z = \u22120.5."
+  },
+  "C5.4b": {
+   "verdict": "undecided",
+   "z": 1.0900387463924441,
+   "text": "Rank slope (child on parents) for children born 0\u2013100: 0.064 \u00b1 0.023 (1688 families); born 100\u2013200: 0.134 \u00b1 0.060 (295). Change +0.070, z = +1.1."
+  },
+  "C5.6a": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: it compares two worlds."
+  },
+  "C5.6b": {
+   "verdict": "undecided",
+   "z": -1.9088655966600399,
+   "text": "555 people aged 25\u201360 lived years both in a couple and single: mean happiness 0.624 in a couple, 0.629 single; paired difference \u22120.005 (se 0.003), z = \u22121.9."
+  },
+  "C5.6c": {
+   "verdict": "supported",
+   "z": 21.80639876925483,
+   "text": "1470 couples with a young child at home and both partners working: the lower-paid partner cared more in 71 % of their years on average (50 % if care did not follow wages); z = +21.8."
+  },
+  "A11.1": {
+   "verdict": "supported",
+   "z": 4.342428908090384,
+   "text": "Pooled selection score of \u03b2_age over 4 generations of 30 years: Z = \u22124.3 (negative = as predicted)."
+  },
+  "A11.2": {
+   "verdict": "undecided",
+   "z": 0.19799778913568158,
+   "text": "Mean age gap of the couples formed in years 0\u2013100: 19.6 years (1600 couples); in 100\u2013200: 19.4 years (798). The gap shrank by +0.17 years (se 0.85), z = +0.2."
+  },
+  "A11.3": {
+   "verdict": "undecided",
+   "z": 1.685404149745661,
+   "text": "Quadratic gradient of fitness on pickiness, pooled over 4 generations: \u03b3 = \u22120.023 (se 0.014; z = +1.7 for \u2212\u03b3). The curve's top x* = \u22120.89 sd lies inside the last generation's range from \u22121.86 to +1.62 sd (5th to 95th percentile)."
+  },
+  "A11.4a": {
+   "verdict": "supported",
+   "z": -0.5620415142081586,
+   "text": "Pooled selection score of \u03b2_wealth over 4 generations of 30 years: Z = \u22120.6."
+  },
+  "A11.4b": {
+   "verdict": "refuted",
+   "z": 4.342380698011477,
+   "text": "Pooled selection score of \u03b2_wage over 4 generations of 30 years: Z = +4.3."
+  },
+  "A11.5a": {
+   "verdict": "refuted",
+   "z": -3.3757750923846217,
+   "text": "Pooled selection score of \u03b2_happy over 4 generations of 30 years: Z = \u22123.4."
+  },
+  "A11.5b": {
+   "verdict": "supported",
+   "z": -0.9786210764693409,
+   "text": "Pooled selection score of \u03b2_similar over 4 generations of 30 years: Z = \u22121.0."
+  },
+  "A11.6": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  },
+  "AN.1": {
+   "verdict": "refuted",
+   "z": -10.316527182488073,
+   "text": "3175 people of working age with a wage, one point each: effort = a + b \u00d7 wealth rank, b = +0.255 (se 0.025), z = \u221210.3 for \u2212b."
+  },
+  "AN.2": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  },
+  "AN.3": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  },
+  "AN.4": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  },
+  "AN.5a": {
+   "verdict": "undecided",
+   "z": 1.9456668880284276,
+   "text": "2165 households: food share of income = a + b \u00d7 ln(income per member), b = \u22120.007 (se 0.003), z = +1.9 for \u2212b; mean food share 58 %."
+  },
+  "AN.5b": {
+   "verdict": "supported",
+   "z": 13.776919231006838,
+   "text": "3347 adults: happiness = a + b r + c r\u00b2 with r = wealth per member / the year's median, c = \u22120.0339 (se 0.0025), z = +13.8 for \u2212c. R\u00b2 on ln r: 0.019; on r: 0.005 (the log fits better when it is larger)."
+  },
+  "AN.6": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  },
+  "AN.7": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  },
+  "AN.9": {
+   "verdict": "not testable yet",
+   "z": NaN,
+   "text": "Not testable in this run: its test is not written yet."
+  }
+ }
+}

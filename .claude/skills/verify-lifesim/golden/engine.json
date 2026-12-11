@@ -1,0 +1,41 @@
+{
+ "recorded": "2026-12-11",
+ "commit": "9b32ff5",
+ "dirty": false,
+ "platform": "Windows-11-10.0.26300-SP0",
+ "python": "3.12.10",
+ "params": {
+  "years": 30.0,
+  "n0": 300,
+  "seed": 42
+ },
+ "summary": {
+  "burn_years": 12.0,
+  "window_years": 18.0,
+  "pop_final": 435,
+  "pop_mean": 391.05007610350077,
+  "growth_rate": 0.010035917563515476,
+  "births_per_year": 9.333333333333334,
+  "deaths_per_year": 4.888888888888889,
+  "starvation_share": 0.045454545454545456,
+  "mean_H": 0.7631909646063756,
+  "mean_p_food": 0.391037899543379,
+  "share_H_below_half": 0.003819366434509099,
+  "hunger_share": 0.0,
+  "mean_effort": 0.4911363723677504,
+  "median_lambda": 0.05920032727006431,
+  "food_share": 0.3152188896060746,
+  "edu_share": 0.1055694098088113,
+  "gini_money": 0.27606989488751243,
+  "gini_wealth": 0.3075478540497602,
+  "top10_share": 0.2209867121119672,
+  "rank_corr_parent_child": null,
+  "lambda2": null,
+  "n_pairs": 0,
+  "invariant_errors": 0,
+  "years": 30.0,
+  "n0": 300,
+  "seed": 42,
+  "version": "v1.8-birth-gap"
+ }
+}
