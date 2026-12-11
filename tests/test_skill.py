@@ -23,7 +23,7 @@ def test_skill_converges_to_fixed_point(monkeypatch):
     w.st.p.birth_day[ids] = -20 * 365                      # all 20: nobody retires in 30 years
     idx = np.array([3, 5, 8])[np.arange(ids.size) % 3]
     w.st.p.S[ids] = (np.arange(ids.size) // 3) / (ids.size // 3 - 1)   # 0 .. 1 in each group
-    monkeypatch.setattr(work, "softmax_choice", lambda rng, U, beta: idx)
+    monkeypatch.setattr(work, "softmax_pick", lambda rng, U, beta: idx)
     e = np.linspace(0.0, 1.0, cfg.effort.n_levels)[idx]
 
     I = w.st.p.traits[ids, T["I"]]
@@ -52,7 +52,7 @@ def test_skill_daily_update_formula_one_step(monkeypatch):
     rng = np.random.default_rng(0)
     w.st.p.S[ids] = rng.uniform(0, 1, ids.size)
     idx = rng.integers(0, cfg.effort.n_levels, ids.size)
-    monkeypatch.setattr(work, "softmax_choice", lambda r, U, beta: idx)
+    monkeypatch.setattr(work, "softmax_pick", lambda r, U, beta: idx)
     e = np.linspace(0, 1, cfg.effort.n_levels)[idx]
     S = w.st.p.S[ids].copy()
     L = cfg.skill.L0 * (0.5 + w.st.p.traits[ids, T["I"]])

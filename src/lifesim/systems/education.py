@@ -76,7 +76,7 @@ def run(w):
         elapsed = w.day - p.school_day[st]
         due = st[(elapsed > 0) & (elapsed % 365 == 0)]
         if due.size:
-            passed = w.rng.random(due.size) < pass_probability(cfg, p.traits[due, T["I"]])
+            passed = w.luck.chance("school_pass", due) < pass_probability(cfg, p.traits[due, T["I"]])
             years = (w.day - p.school_day[due]) // 365
             length = np.where(p.school[due] == 1, ed.T1, ed.T2)
             for i, ok, yrs, L in zip(due, passed, years, length):
@@ -100,7 +100,7 @@ def run(w):
                 continue
             a_bar, g_bar = _parents_terms(w, cands)
             dU = enrol_utility(cfg, level, hh.lam[p.hh[cands]], lam_bar, a_bar, g_bar)
-            go = w.rng.random(cands.size) < 1.0 / (1.0 + np.exp(np.clip(-dU / ed.s_e, -50, 50)))
+            go = w.luck.chance("school_enrol", cands) < 1.0 / (1.0 + np.exp(np.clip(-dU / ed.s_e, -50, 50)))
             for i in cands[go]:
                 p.school[i] = level
                 p.school_day[i] = w.day

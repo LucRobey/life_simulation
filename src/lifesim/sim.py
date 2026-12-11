@@ -9,6 +9,7 @@ from . import founders
 from . import genetics
 from . import households as H
 from . import invariants
+from . import luck
 from .ledger import Ledger
 from .logger import Logger
 from .state import State
@@ -48,6 +49,7 @@ class World:
         self.alive = np.empty(0, dtype=np.int64)
         self.disabled: set[str] = set()   # systems can be switched off (tests, experiments)
         self.p_food = float(cfg.prices.p_food)   # today's food price (set by the market system)
+        self.luck = luck.make(self)          # the dice of everything after the founding (MODEL A15)
         self._found()
 
     # ---- helpers available to systems
@@ -64,6 +66,7 @@ class World:
     def _found(self):
         """Founding population (MODEL.md A1, D-014): see founders.py."""
         ids = founders.found(self)
+        self.luck.found(ids)
         p = self.st.p
         # how similar random adults are: the scale on which "character similarity" is perceived
         adults = ids[self.age(ids) >= self.cfg.life.adult_age]

@@ -22,6 +22,7 @@ CHOICES = {
     "founders.mode": ["stable", "young"],
     "family.birth_mode": ["decision", "random"],
     "love.mode": ["market", "random"],
+    "sim.luck": ["stream", "personal"],
 }
 # set by the form's own fields, never as a knob
 OWN_FIELDS = {"sim.seed": "the seeds", "sim.years": "Years", "sim.n0": "N0"}

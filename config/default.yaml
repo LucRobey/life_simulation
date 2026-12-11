@@ -17,6 +17,8 @@ sim:
   n0: 1000              # founders (single adults, ages uniform in [18, 40])
   years: 150
   seed: 42
+  luck: stream          # where the dice come from: stream (one sequence) | personal (each person's own, for twin worlds; A15)
+  dice: 0               # personal luck only: another number = same founders, other dice
   invariants_every: 1   # check invariants every k days (0 = never)
 
 life:

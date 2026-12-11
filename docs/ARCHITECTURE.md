@@ -19,6 +19,7 @@ src/lifesim/
   __main__.py              CLI: python -m lifesim run ...
 tests/                     unit tests, analytic prediction tests, determinism
 analysis/                  biography.py, stories.py, compare.py (runs side by side), leslie.py (demography),
+                           luck_check.py (do the two lucks obey the same laws? A15),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
                            summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),
                            mobility.py (mobility per era), selection.py (genes per generation, winners),

@@ -80,6 +80,10 @@ def world_label(diff: dict) -> str:
     return " · ".join(parts)
 
 
+# keys added to the config after runs were made: what their absence means (the world is the same one)
+IMPLIED = {"sim.luck": "stream", "sim.dice": 0}
+
+
 def scan_run(path: Path, default: dict) -> dict | None:
     meta = _read_json(path / "meta.json")
     try:
@@ -88,7 +92,7 @@ def scan_run(path: Path, default: dict) -> dict | None:
         return None
     if meta is None or not isinstance(cfg, dict):
         return None
-    flat = flatten(cfg)
+    flat = {**IMPLIED, **flatten(cfg)}
     flat.pop("sim.seed", None)
     if meta.get("years") is not None:
         flat["sim.years"] = meta["years"]

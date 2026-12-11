@@ -20,7 +20,7 @@ def run(w):
     ids = w.alive
     age = w.age(ids)
     mu = hazard(cfg, age, p.h[ids])
-    dies = w.rng.random(ids.size) < -np.expm1(-mu)
+    dies = w.luck.chance("death", ids) < -np.expm1(-mu)
     dead = ids[dies]
     if dead.size == 0:
         return
@@ -96,4 +96,4 @@ def foster_household(w, child, old_hid):
     if adults.size == 0:
         # nobody left to care: the child stays (the world is collapsing)
         return int(old_hid)
-    return int(p.hh[w.rng.choice(adults)])
+    return int(p.hh[w.luck.pick("foster", child, adults)])

@@ -90,19 +90,20 @@ def run(w):
             n = np.bincount(p.hh[ids], minlength=hh.n).astype(float)[hid]
             s_s = security_satisfaction(cfg, hh.m[hid] / n, w.p_food)
             prob = prob * s_s ** fc.zeta
-    mothers = women[w.rng.random(women.size) < prob]
+    mothers = women[w.luck.chance("birth", women) < prob]
     if mothers.size == 0:
         return
     fathers = p.partner[mothers]
     kids = p.add(mothers.size)
     p.alive[kids] = True
-    p.sex[kids] = (w.rng.random(kids.size) < 0.5).astype(np.int8)
     p.birth_day[kids] = w.day
     p.mother[kids] = mothers
+    w.luck.born(kids, mothers)
+    p.sex[kids] = (w.luck.chance("sex", kids) < 0.5).astype(np.int8)
     p.father[kids] = fathers
     p.hh[kids] = p.hh[mothers]
     p.home[kids] = True
-    p.genome[kids] = genetics.inherit(w.rng, cfg, p.genome[mothers], p.genome[fathers])
+    p.genome[kids] = w.luck.genomes(cfg, kids, p.genome[mothers], p.genome[fathers])
     p.traits[kids] = genetics.traits_of(p.genome[kids])
     for k, mo, fa in zip(kids, mothers, fathers):
         w.event("birth", k, mo, float(fa), "")

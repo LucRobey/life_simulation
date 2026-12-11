@@ -13,10 +13,15 @@ from .weights import need_weights
 
 def softmax_choice(rng, U, beta):
     """Sample one column per row with P proportional to exp(beta * U)."""
+    return softmax_pick(rng.random(U.shape[0]), U, beta)
+
+
+def softmax_pick(u, U, beta):
+    """softmax_choice with the uniform numbers given (one per row)."""
     Z = beta * (U - U.max(axis=1, keepdims=True))
     P = np.exp(Z)                              # exp(-inf) = 0 for excluded levels
     c = P.cumsum(axis=1)
-    r = rng.random(U.shape[0])[:, None] * c[:, -1:]     # draw in [0, total): never an excluded level
+    r = u[:, None] * c[:, -1:]     # draw in [0, total): never an excluded level
     return (c > r).argmax(axis=1)
 
 
@@ -36,7 +41,7 @@ def run(w):
                             np.ones(workers.size, bool))["F"]
         U = effort_utilities(cfg, lam, S, p.traits[workers], w.age(workers), e_grid,
                              care=p.care[workers], omega_F=om_F, edu=p.edu[workers])
-        e = e_grid[softmax_choice(w.rng, U, cfg.effort.beta_e)]
+        e = e_grid[softmax_pick(w.luck.chance("work", workers), U, cfg.effort.beta_e)]
 
         pay = wage(cfg, S, p.edu[workers], e)
         dS = skill_rate(cfg, S, e, p.traits[workers, T["I"]])

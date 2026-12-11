@@ -45,12 +45,19 @@ def attraction(genes_i: np.ndarray, age_i: float, traits_i: np.ndarray,
 
 def choose(rng, i, cands, genome, age, traits, zfeat, sim_mu, sim_sd):
     """Index (into cands) of the partner i ends up with, or -1. Two-sided acceptance (A11)."""
+    return choose_with((rng.normal(size=cands.size), rng.normal(size=cands.size)), i, cands, genome, age, traits,
+                       zfeat, sim_mu, sim_sd)
+
+
+def choose_with(tastes, i, cands, genome, age, traits, zfeat, sim_mu, sim_sd):
+    """choose() with the noise given: (of i for each candidate, of each candidate for i)."""
     if cands.size == 0:
         return -1
+    out, back = tastes
     a_ij = attraction(genome[i], age[i], traits[i], zfeat[cands], age[cands], traits[cands],
-                      sim_mu, sim_sd, rng.normal(size=cands.size))
+                      sim_mu, sim_sd, out)
     a_ji = np.array([attraction(genome[j], age[j], traits[j], zfeat[i][None, :], age[i:i + 1],
-                                traits[i:i + 1], sim_mu, sim_sd, rng.normal(size=1))[0] for j in cands])
+                                traits[i:i + 1], sim_mu, sim_sd, back[n:n + 1])[0] for n, j in enumerate(cands)])
     ok = (a_ij > genome[i, GI["theta"]]) & (a_ji > genome[cands, GI["theta"]])
     if not ok.any():
         return -1
@@ -82,7 +89,7 @@ def run(w):
                  & ~p.home[ids]]                                   # students living at home: not yet
     if single.size < 2:
         return
-    seekers = single[w.rng.random(single.size) < lc.p_search / 365.0]
+    seekers = single[w.luck.chance("search", single) < lc.p_search / 365.0]
     if seekers.size == 0:
         return
     # what people perceive, standardized among today's singles
@@ -96,14 +103,14 @@ def run(w):
     for k in range(4):
         mu, sd = standardize(raw[:, k])
         zfeat[single, k] = (raw[:, k] - mu) / sd
-    for a in w.rng.permutation(seekers):
+    for a in w.luck.order(seekers):
         if p.partner[a] >= 0:
             continue                                   # chosen by someone earlier today
         pool = single[(p.sex[single] != p.sex[a]) & (p.partner[single] < 0)]
         if pool.size == 0:
             continue
-        cands = w.rng.choice(pool, size=min(lc.n_meet, pool.size), replace=False)
-        k = choose(w.rng, a, cands, p.genome, age, p.traits, zfeat, w.sim_mu, w.sim_sd)
+        cands = w.luck.meet(a, pool, min(lc.n_meet, pool.size))
+        k = choose_with(w.luck.tastes(a, cands), a, cands, p.genome, age, p.traits, zfeat, w.sim_mu, w.sim_sd)
         if k < 0:
             continue
         b = int(cands[k])
@@ -119,17 +126,17 @@ def run_random(w):
     age_all = w.age(ids)
     single = ids[(p.partner[ids] < 0) & (age_all >= cfg.life.adult_age) & (age_all <= fc.pair_age_max)
                  & ~p.home[ids]]
-    seekers = single[w.rng.random(single.size) < fc.p_pair / 365.0]
+    seekers = single[w.luck.chance("search", single) < fc.p_pair / 365.0]
     if seekers.size == 0:
         return
     n_hh = np.bincount(p.hh[ids], minlength=hh.n).astype(float)
-    for a in w.rng.permutation(seekers):
+    for a in w.luck.order(seekers):
         if p.partner[a] >= 0:
             continue
         pool = single[(p.sex[single] != p.sex[a]) & (p.partner[single] < 0)]
         if pool.size == 0:
             continue
-        b = int(w.rng.choice(pool))
+        b = w.luck.pick("meet", a, pool)
         ages = w.age(np.array([a, b]))
         mpc = (hh.m[p.hh[[a, b]]] + cfg.prices.p_comfort * hh.K[p.hh[[a, b]]]) / n_hh[p.hh[[a, b]]]
         sim = 1.0 - np.abs(p.traits[a] - p.traits[b]).mean()
