@@ -1160,6 +1160,25 @@ export function mirror(ctx, x, y, o = {}) {
 }
 
 /**
+ * A rack of levers (which knobs matter, T9): a wooden beam on two posts, four levers through it at different tilts,
+ * one of them rocking slowly. (x, y) = the ground under its middle; o = {k, t (the rocking), lift}.
+ */
+export function leverRack(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, Y = y - (o.lift || 0), knobs = ["money", "body", "mind", "family"].map(topicColor);
+  shadow(ctx, x, y, 8 * k, 1.6 * k, 0.16);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x - 7 * k, Y - 5 * k, 1.2 * k, 5 * k); ctx.fillRect(x + 5.8 * k, Y - 5 * k, 1.2 * k, 5 * k);
+  ctx.lineCap = 'round';
+  [-0.5, 0.25, -0.15, 0.55].forEach((a, i) => {
+    const bx = x + (-4.5 + i * 3) * k, by = Y - 5 * k, tilt = a + (i === 1 && o.t != null ? bob(o.t, 0, 0.35, 5) : 0);
+    const ex = bx + Math.sin(tilt) * 6 * k, ey = by - Math.cos(tilt) * 6 * k;
+    ctx.strokeStyle = t.woodLight; ctx.lineWidth = 0.7 * k; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
+    ellipse(ctx, ex, ey, 1 * k, 1 * k, knobs[i] || t.wood);
+  });
+  ctx.fillStyle = t.wood; ctx.fillRect(x - 7.6 * k, Y - 6 * k, 15.2 * k, 2 * k);
+  ctx.fillStyle = shade(t.wood, 0.86); ctx.fillRect(x - 7.6 * k, Y - 4.6 * k, 15.2 * k, 0.6 * k);
+}
+
+/**
  * A telescope on its three legs (the atlas, B9), looking up to the right. (x, y) = the ground under its middle;
  * o = {k, t (it sweeps slowly), lift}.
  */

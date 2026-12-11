@@ -216,6 +216,7 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 /* a board of data drawn by shapes.js (160 x 100 logical units) */
 canvas.board{display:block;width:100%;max-width:640px;margin:0 auto;aspect-ratio:160/100}
 canvas.board.tall{aspect-ratio:160/130}
+canvas.board.levers{aspect-ratio:160/200;max-width:560px}
 /* a wide board (the family river, 240 x 130) */
 canvas.board.wide{max-width:960px;aspect-ratio:240/130}
 /* one strip of a board (the breeding bench: one gene per strip, 160 x 18) */

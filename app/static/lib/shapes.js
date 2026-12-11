@@ -901,3 +901,49 @@ export function mapBoard(canvas, data, o = {}) {
     toy.hiker(c, hx, hy, { fam: 0, t: s.t, moving: far && !s.reduced, k: Math.min(1.1, h / 14) });
   } });
 }
+
+/**
+ * Which knobs matter (T9, APP.md 9.11, M17): one lever per knob, ranked. data() = {title, topic, k (the luck threshold),
+ * rows: [{label, E, luck, beyond, bent, few, missing, placebo, range}], selected: row index}. A lever leans from the
+ * middle to the knob's effect E (in seed spreads, half → double); the grey zone of its row is what luck alone reaches
+ * (k · luck); a knob in the topic's colour is beyond luck, a stone one within it; a small arc after it = bent; hatched =
+ * too few seeds; "+" = a world not run yet. The pointed row gets its numbers; a click calls o.onPick(row index).
+ * Canvas: canvas.board.levers (160 x 200).
+ */
+export function leverBoard(canvas, data, o = {}) {
+  const W = 160, H = 200, xl = 56, x0 = 60, x1 = 152, yt = 16, yb = 184;
+  const rowH = d => (yb - yt) / Math.max(1, d.rows.length), at = (d, p) => { const i = Math.floor((p.y - yt) / rowH(d)); return p.x > 2 && i >= 0 && i < d.rows.length ? i : -1; };
+  canvas.addEventListener('click', e => { const d = data(); if (!d) return; const r = canvas.getBoundingClientRect();
+    const i = at(d, { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }); if (i >= 0 && o.onPick) o.onPick(i); });
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) { toy.label(c, 'oiling the levers…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const col = toy.topicColor(d.topic || o.topic || 'money'), h = rowH(d), xc = (x0 + x1) / 2;
+    const top = Math.max(1, ...d.rows.map(r => Math.max(Math.abs(r.E ?? 0) * 1.05, (r.luck ?? 0) * d.k * 1.25)));
+    const X = v => xc + v / top * (x1 - x0) / 2, size = Math.min(4, h * 0.62);
+    const m = s.mouse, hot = m ? at(d, m) : -1;
+    canvas.style.cursor = hot >= 0 ? 'pointer' : '';
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(xc, yt - 2); c.lineTo(xc, yb); c.stroke();
+    d.rows.forEach((r, i) => {
+      const y = yt + (i + 0.5) * h;
+      if (i === hot || i === d.selected) { c.fillStyle = t.card2; c.fillRect(4, y - h / 2, W - 8, h); }
+      toy.label(c, r.label, xl, y + size * 0.35, { size, align: 'right', weight: i === d.selected ? 600 : 500, color: r.placebo ? t.inkMuted : t.ink });
+      if (r.luck != null) { c.fillStyle = t.stone; c.globalAlpha = 0.35; c.fillRect(X(-d.k * r.luck), y - h * 0.32, X(d.k * r.luck) - X(-d.k * r.luck), h * 0.64); c.globalAlpha = 1; }
+      if (r.E == null) { toy.label(c, r.missing ? '+ not run yet' : 'no number', xc + 2, y + size * 0.3, { size: size * 0.85, color: t.inkMuted }); return; }
+      const xe = X(r.E), knob = r.beyond ? col : t.stoneShade, rr = Math.min(1.7, h * 0.3);
+      c.strokeStyle = t.wood; c.lineWidth = Math.min(1.2, h * 0.2); c.lineCap = 'round'; c.beginPath(); c.moveTo(xc, y); c.lineTo(xe, y); c.stroke();
+      toy.ellipse(c, xc, y, rr * 0.6, rr * 0.6, t.woodDark);
+      toy.ellipse(c, xe, y, rr, rr, r.few ? t.card : knob);
+      if (r.few) { c.save(); c.beginPath(); c.ellipse(xe, y, rr, rr, 0, 0, 7); c.clip(); c.strokeStyle = t.inkMuted; c.lineWidth = 0.3; c.beginPath();
+        for (let g = -4; g <= 4; g += 1) { c.moveTo(xe + g - 2, y + 2); c.lineTo(xe + g + 2, y - 2); } c.stroke(); c.restore();
+        c.strokeStyle = knob; c.lineWidth = 0.4; c.beginPath(); c.ellipse(xe, y, rr, rr, 0, 0, 7); c.stroke(); }
+      if (r.bent) { const sx = r.E >= 0 ? 1 : -1; c.strokeStyle = t.inkSoft; c.lineWidth = 0.4; c.beginPath(); c.arc(xe + sx * (rr + 1.6), y, 1.1, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+    });
+    for (const v of [-top, 0, top]) toy.label(c, v === 0 ? '0' : (v > 0 ? '+' : '−') + fmt(Math.abs(top)), X(v * 0.97), yb + 5, { size: 3.6, color: t.inkMuted, align: 'center' });
+    toy.label(c, 'moved by the knob, in seed spreads (half → double)', xc, yb + 10.5, { size: 3.8, color: t.inkSoft, align: 'center' });
+    const on = d.rows[hot >= 0 ? hot : -1];
+    if (on && on.E != null) tag(c, `${on.label} ${on.range || ''}: ${on.E >= 0 ? '+' : ''}${fmt(on.E)} spreads${on.beyond ? ', beyond luck' : ', within luck'}${on.bent ? ', bent' : ''}`, X(on.E), yt + (hot + 0.5) * h - 1, W);
+  } });
+}

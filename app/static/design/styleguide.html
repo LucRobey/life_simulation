@@ -194,6 +194,16 @@
   </section>
 
   <section>
+    <h2>Which knobs matter <small>toy.js, shapes.js · APP.md §9.11</small></h2>
+    <p class="why">The rules: the lever rack at the meadow's edge. Its board has one lever per knob, ranked: it leans from the middle by how far halving and doubling the knob moved the number, in seed spreads. The grey zone is what luck alone reaches; a coloured knob is beyond it, a stone one within it; a small arc = the response bends; hatched = too few seeds; + = not run yet.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="racks"></canvas></div>
+      <div class="card"><p><b>leverRack(x, y, {k, t, lift})</b></p><canvas class="board levers" id="leverb"></canvas>
+        <p class="note">shapes.leverBoard(canvas, data, {topic, onPick}), canvas.board.levers. Invented values.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The mirror <small>toy.js, shapes.js · APP.md §9.8</small></h2>
     <p class="why">Twin worlds: the same people and the same dice, one rule changed. The board shows one life above the line and its twin's upside down below; a ringed event is missing from the other life; the coral flag is where the two lives part.</p>
     <div class="demo">
@@ -716,6 +726,12 @@ toy.stage(document.getElementById('scopes'), { w: 160, h: 80, onFrame(s) {
   toy.telescope(c, 56, 54, { k: 2 }); toy.telescope(c, 104, 54, { k: 2, t: s.reduced ? 0 : s.t, lift: 2 });
 } });
 
+/* M17: the lever rack */
+toy.stage(document.getElementById('racks'), { w: 160, h: 80, onFrame(s) {
+  const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44, 70, { side: 5 });
+  toy.leverRack(c, 56, 54, { k: 2 }); toy.leverRack(c, 106, 54, { k: 2, t: s.reduced ? 0 : s.t, lift: 2 });
+} });
+
 /* M14: the mirror */
 toy.stage(document.getElementById('mirrors'), { w: 160, h: 80, onFrame(s) {
   const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44, 70, { side: 5 });
@@ -993,6 +1009,11 @@ shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4,
   const mp = { title: 'Gini of wealth (invented)', xlabel: 'skill premium', ylabel: 'compounding', xs: [0, 1, 2], ys: [0, 0.5, 1], selected: 4, cells: [
     cell(0, 0, 0.41), cell(1, 0, 0.33, { default: true }), cell(2, 0, 0.3), cell(0, 0.5, 0.41), cell(1, 0.5, 0.34), cell(2, 0.5, 0.31, { few: true }),
     cell(0, 1, null, { missing: true }), cell(1, 1, 0.38), cell(2, 1, null, { sealed: true })] };
+  const lv = (label, E, more) => ({ label, E, luck: 0.82, beyond: Math.abs(E ?? 0) > 2.45, range: '½ → 2×', ...more });
+  const lb = { title: 'Population (invented)', k: 3, selected: 0, rows: [lv('food abundance Φ', 18.2), lv('births p_b', 9.4, { bent: true }),
+    lv('ageing b_G', -7.1), lv('skill premium κ_S', 3.3, { few: true }), lv('tuition c2', -1.2), lv('mutation μ', 0.4),
+    lv('pension', null, { missing: true }), lv('pairing p_pair (placebo)', 0, { placebo: true })] };
+  shapes.leverBoard($('leverb'), () => lb, { topic: 'family', onPick: i => { lb.selected = i; } });
   shapes.mapBoard($('mapb'), () => mp, { topic: 'money', onPick: i => { mp.selected = i; } });
   shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });
 }
