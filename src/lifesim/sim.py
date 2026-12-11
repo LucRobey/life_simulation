@@ -16,7 +16,7 @@ from .state import State
 from .systems import (aspiration, births, care, education, happiness, lifecycle, market,
                       mortality, needs, pairing, pension, spending, work)
 
-VERSION = "v1.7-stable-founders"
+VERSION = "v1.8-birth-gap"
 
 # The daily order (docs/ARCHITECTURE.md). Each entry: (name, system module).
 SYSTEMS = [

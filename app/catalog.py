@@ -81,7 +81,7 @@ def world_label(diff: dict) -> str:
 
 
 # keys added to the config after runs were made: what their absence means (the world is the same one)
-IMPLIED = {"sim.luck": "stream", "sim.dice": 0}
+IMPLIED = {"sim.luck": "stream", "sim.dice": 0, "family.birth_gap": 0}
 
 
 def scan_run(path: Path, default: dict) -> dict | None:

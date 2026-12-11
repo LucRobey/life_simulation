@@ -40,6 +40,7 @@ MECHANISMS = [
     ("Food price that rises with the population (A10)", "malthus.eta", 0.0, lambda v: float(v) > 0),
     ("Love market with preference genes (A11)", "love.mode", "random", lambda v: v == "market"),
     ("Births decided by the couple (A12)", "family.birth_mode", "random", lambda v: v == "decision"),
+    ("A gap between a mother's births (D-021)", "family.birth_gap", 0, lambda v: float(v) > 0),
     ("Altruism: sacrifice, gift, bequest (A13)", "altruism.enabled", False, bool),
     ("Education bought by the parents (A14)", "education.enabled", False, bool),
     ("Pension indexed on the food price (D-013)", "economy.pension_indexed", False, bool),

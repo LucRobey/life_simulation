@@ -6,9 +6,10 @@ birth_mode = decision (A12): a fertile couple has a child with daily probability
        - A(gamma, 18) lambda p_food                                        one more mouth, 18 years
        + sum_parents A(gamma, 13) [U*(t + c0/2) - U*(t)]                   care: best utility lost, 13 years
   with A(gamma, T) = (1 - gamma^T)/(1 - gamma): a child is a durable good (present values).
+  times [t - t_last >= birth_gap]: never two births of a mother closer than that (D-021)
 birth_mode = random: the old rule p_b * s_security^zeta.
 
-READS: p.partner, p.sex, p.birth_day, p.traits, p.genome, p.S, p.care, p.hh, hh.m, hh.lam
+READS: p.mother, p.partner, p.sex, p.birth_day, p.traits, p.genome, p.S, p.care, p.hh, hh.m, hh.lam
 WRITES: new persons (genome, traits, parents, household), events
 """
 import numpy as np
@@ -65,6 +66,16 @@ def birth_probability(cfg, dU):
     return fc.p_max / 365.0 / (1.0 + np.exp(np.clip(-dU / fc.s_b, -50.0, 50.0)))
 
 
+def rested(w, women):
+    """Which women had no birth in the last birth_gap days (A12, D-021)? The baby may have died since."""
+    gap = w.cfg.family.get("birth_gap", 0)        # absent = a config of v1.7 or older
+    if gap <= 0:
+        return np.ones(women.size, bool)
+    p = w.st.p
+    recent = p.birth_day[:p.n] > w.day - gap
+    return ~np.isin(women, p.mother[:p.n][recent])
+
+
 def run(w):
     p, hh, cfg = w.st.p, w.st.hh, w.cfg
     fc = cfg.family
@@ -72,6 +83,7 @@ def run(w):
     age = w.age(ids)
     women = ids[(p.sex[ids] == 0) & (p.partner[ids] >= 0)
                 & (age >= fc.birth_age_min) & (age <= fc.birth_age_max)]
+    women = women[rested(w, women)]
     if women.size == 0:
         return
     if fc.birth_mode == "decision":

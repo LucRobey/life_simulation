@@ -105,7 +105,7 @@ def test_every_hut_is_built_and_the_board_lists_the_mechanisms(app):
     board_ = next(o for o in sc["objects"] if o["id"] == "board")
     mech = next(t for t in board_["sheet"]["tables"] if t["title"] == "Mechanisms in this run")
     rows = dict(mech["rows"])
-    assert rows["Education bought by the parents (A14)"] == "yes" and len(rows) == 7
+    assert rows["Education bought by the parents (A14)"] == "yes" and len(rows) == 8
     assert "every parameter" in board_["sheet"]["note"]
 
 
