@@ -69,7 +69,7 @@ app/
     chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom + mobility room),
                            years.js (village + time bar + lenses: islets, bridges, follow), findings.js (flags,
                            evidence cards, the findings list with chips, rooms Hypothesis board, Gene fate, Winners,
-                           Breeding bench), worlds.js (the sea of worlds, the launch form, the trash: M9), workbench.js,
+                           Breeding bench), worlds.js (the sea of worlds, the launch form, the trash: M9), atlas.js (the telescope's room, B9, M15), workbench.js,
                            newborns.js (Adopt a newborn: the nursery's room in The years, G2, M13),
                            bets.js (The next bet: the easels, the Betting Book's rooms, G1, M13), twins.js (the mirror's room, G3, M14),
                            building.js (not built yet)
@@ -82,7 +82,7 @@ app/
   ripple.py                the ripple: one pass along the arrows for the typical person (T5, MODEL.md C7, M12)
   panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;
-                           P5 findings list and P6 hypothesis board, M7; worlds.py: the sea of worlds, M9;
+                           P5 findings list and P6 hypothesis board, M7; worlds.py: the sea of worlds, M9; atlas.py: the Atlas, B9, M15;
                            newborns.py: Adopt a newborn, G2, M13; bets.py: the Betting Book, the sealed worlds, G1, M13; twins.py: twin worlds, G3, M14)
 ```
 

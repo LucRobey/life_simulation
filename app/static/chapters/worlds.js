@@ -5,7 +5,7 @@
  * (toy.runHouse); a builder carries logs to each house being built; builders with nothing to do
  * fish from the shores (the scene's idle_builders). The current world has the coral flag. On the
  * shore: the notice board (every world, run and job, scratch and older ones too) and the trash crate.
- * The empty plot opens the launch form.
+ * The empty plot opens the launch form; the telescope (when there is an experiment) the atlas (atlas.js).
  * Sheets: a world (headline numbers, its seeds, Enter this world, Move to trash), a run (who it is,
  * last lines when it failed, the chapters that open it, Cancel), the launch form (GET /api/params,
  * POST /api/jobs), the trash (GET /api/trash, restore, empty) and the delete dialog
@@ -15,6 +15,7 @@
  * hand (G); a click pins an object and opens its sheet (E). */
 import * as toy from '../lib/toy.js';
 import { hash } from './cover.js';
+import { atlasRoom } from './atlas.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const q = v => encodeURIComponent(v ?? '');
@@ -131,6 +132,11 @@ export function make(scene, shell) {
     items.push({ y: shore.cy - 1, d() { ring('board', shore.cx - 8, shore.cy, 7); toy.noticeBoard(c, shore.cx - 8, shore.cy, 1.1, Math.min(6, sc.worlds.length + 1)); } });
     H.push({ id: 'trash', x: shore.cx + 9, y: shore.cy - 2, r: 6, kind: 'crate' });
     items.push({ y: shore.cy + 1, d() { ring('trash', shore.cx + 9, shore.cy + 2, 6); toy.crate(c, shore.cx + 9, shore.cy + 3, { k: 1.3, n: sc.trash.n }); } });
+    if (byId.atlas) {
+      const son = hover && hover.id === 'atlas';
+      H.push({ id: 'atlas', x: shore.cx - 17, y: shore.cy - 5, r: 6, kind: 'telescope' });
+      items.push({ y: shore.cy + 4, d() { ring('atlas', shore.cx - 17, shore.cy + 4, 5); toy.telescope(c, shore.cx - 17, shore.cy + 4, { k: 1.1, t: s.reduced ? 0 : s.t, lift: son && !s.reduced ? 1.5 : 0 }); } });
+    }
     fishAt(shore.cx + SHORE.r * 0.55, shore.cy + 6, 1.1); fishAt(shore.cx - SHORE.r * 0.2, shore.cy + 9, 2.3);
 
     /* the empty plot */
@@ -160,6 +166,7 @@ export function make(scene, shell) {
   };
   view.where = id => { const h = hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
   view.sheetPart = (sh, o) => part(sh, o);
+  view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh);                 // the telescope is the only room here
 
   /* ---------------------------------------------------------------- the scene again, while jobs are active */
   const active = () => sc.worlds.some(w => w.runs.some(r => ACTIVE.includes(r.state))) || sc.waiting > 0;
