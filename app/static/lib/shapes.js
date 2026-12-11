@@ -855,3 +855,49 @@ export function atlasBoard(canvas, data, o = {}) {
     toy.hiker(c, hx, hy, { fam: 0, t: s.t, moving: far && !s.reduced, text: far ? null : fmt(on.mean), x0: 4, x1: W - 4 });
   } });
 }
+
+/**
+ * The atlas's map (B9, APP.md 9.5, M16): two knobs, one cell per world. data() = {title, topic, xs, ys, xlabel, ylabel,
+ * cells: [{x, y, mean, sd, few, sealed, missing, default}] row by row (ys from the bottom up), selected: cell index}.
+ * A darker cell is a higher number (the topic's ramp); hatched = too few seeds; "+" = no such world yet; the
+ * default values are bold. The peg stands on the pointed or the picked cell; a click calls o.onPick(cell index).
+ * Canvas: canvas.board (160 x 100).
+ */
+export function mapBoard(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 24, x1 = 153, yb = 82, yt = 13;
+  const cw = d => (x1 - x0) / d.xs.length, ch = d => (yb - yt) / d.ys.length;
+  const at = (d, p) => { const i = Math.floor((p.x - x0) / cw(d)), j = Math.floor((yb - p.y) / ch(d));
+    return i >= 0 && i < d.xs.length && j >= 0 && j < d.ys.length ? j * d.xs.length + i : -1; };
+  const spot = (d, k) => ({ x: x0 + (k % d.xs.length) * cw(d), y: yb - (Math.floor(k / d.xs.length) + 1) * ch(d) });
+  let hx = null, hy = null;
+  canvas.addEventListener('click', e => { const d = data(); if (!d) return; const r = canvas.getBoundingClientRect();
+    const k = at(d, { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }); if (k >= 0 && o.onPick) o.onPick(k); });
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) { toy.label(c, 'looking over the sea…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const w = cw(d), h = ch(d), known = d.cells.map(p => p.mean).filter(v => v != null), lo = Math.min(...known), hi = Math.max(...known);
+    const start = d.cells.find(p => p.default), size = Math.min(5, h * 0.3, w * 0.2), tick = v => String(+v.toPrecision(4));
+    d.xs.forEach((v, i) => toy.label(c, tick(v), x0 + (i + 0.5) * w, yb + 5, { size: 4, align: 'center', weight: start && v === start.x ? 600 : 500, color: start && v === start.x ? t.ink : t.inkMuted }));
+    d.ys.forEach((v, j) => toy.label(c, tick(v), x0 - 2, yb - (j + 0.5) * h + 1.4, { size: 4, align: 'right', weight: start && v === start.y ? 600 : 500, color: start && v === start.y ? t.ink : t.inkMuted }));
+    toy.label(c, d.xlabel, (x0 + x1) / 2, yb + 10.5, { size: 4.2, color: t.inkSoft, align: 'center' });
+    c.save(); c.translate(9, (yt + yb) / 2); c.rotate(-Math.PI / 2); toy.label(c, d.ylabel, 0, 0, { size: 4.2, color: t.inkSoft, align: 'center' }); c.restore();
+    const m = s.mouse, hot = m ? at(d, m) : -1;
+    canvas.style.cursor = hot >= 0 ? 'pointer' : '';
+    d.cells.forEach((p, k) => {
+      const q = spot(d, k), x = q.x + 0.8, y = q.y + 0.8, cx = q.x + w / 2, cy = q.y + h / 2;
+      c.fillStyle = p.mean == null ? t.card2 : toy.rampColor(d.topic || o.topic || 'money', 1 + 20 * (hi > lo ? (p.mean - lo) / (hi - lo) : 0.5), 33);   // the light part of the ramp: dark ink stays readable
+      c.beginPath(); c.roundRect(x, y, w - 1.6, h - 1.6, Math.min(2.5, h / 5)); c.fill();
+      if (p.mean != null && p.few) { c.save(); c.clip(); c.strokeStyle = t.inkMuted; c.globalAlpha = 0.45; c.lineWidth = 0.3; c.beginPath();
+        for (let g = -h; g < w; g += 2.4) { c.moveTo(q.x + g, q.y + h); c.lineTo(q.x + g + h, q.y); } c.stroke(); c.restore(); }
+      if (k === (d.selected ?? -1) || k === hot) { c.strokeStyle = k === d.selected ? t.ink : t.inkMuted; c.lineWidth = 0.8; c.stroke(); }
+      const word = p.missing ? '+' : p.sealed ? 'sealed' : p.mean == null ? 'no seed yet' : fmt(p.mean);
+      toy.label(c, word, cx, cy + size * 0.35, { size: p.missing ? size * 1.5 : p.mean == null ? size * 0.75 : size, weight: 600, align: 'center', color: p.mean == null ? t.inkMuted : t.ink });
+    });
+    const on = hot >= 0 ? hot : d.selected ?? -1; if (on < 0) return;
+    const q = spot(d, on), tx = q.x + w - Math.min(5, w * 0.16), ty = q.y + h - 2.2, far = hx != null && Math.hypot(tx - hx, ty - hy) > 1;
+    hx = hx == null || s.reduced ? tx : toy.lerp(hx, tx, 0.14); hy = hy == null || s.reduced ? ty : toy.lerp(hy, ty, 0.14);
+    toy.hiker(c, hx, hy, { fam: 0, t: s.t, moving: far && !s.reduced, k: Math.min(1.1, h / 14) });
+  } });
+}

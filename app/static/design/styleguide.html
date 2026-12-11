@@ -188,6 +188,8 @@
       <div class="stage" style="aspect-ratio:2/1"><canvas id="scopes"></canvas></div>
       <div class="card"><p><b>telescope(x, y, {k, t, lift})</b></p><canvas class="board" id="atlasb"></canvas>
         <p class="note">shapes.atlasBoard(canvas, data, {topic, onPick}). Invented values.</p></div>
+      <div class="card"><canvas class="board" id="mapb"></canvas>
+        <p class="note">shapes.mapBoard(canvas, data, {topic, onPick}): two knobs, a world per cell; darker = higher, hatched = too few seeds, + = no such world yet. Invented values.</p></div>
     </div>
   </section>
 
@@ -987,6 +989,11 @@ shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4,
 {
   const pt = (x, ys, more) => { const m = ys.reduce((p, q) => p + q, 0) / ys.length; return { x, mean: m, sd: Math.sqrt(ys.reduce((p, q) => p + (q - m) ** 2, 0) / (ys.length - 1)), seeds: ys.map(y => ({ y })), ...more }; };
   const at = { title: 'Gini of wealth (invented)', xlabel: 'compounding', selected: 2, points: [pt(0, [0.36, 0.37, 0.38], { default: true }), pt(0.25, [0.36, 0.38, 0.39]), pt(0.5, [0.37, 0.39, 0.42]), pt(0.75, [0.44, 0.47], { few: true }), { x: 1, mean: null, seeds: [], sealed: true }] };
+  const cell = (x, y, mean, more) => ({ x, y, mean, sd: 0.01, ...more });
+  const mp = { title: 'Gini of wealth (invented)', xlabel: 'skill premium', ylabel: 'compounding', xs: [0, 1, 2], ys: [0, 0.5, 1], selected: 4, cells: [
+    cell(0, 0, 0.41), cell(1, 0, 0.33, { default: true }), cell(2, 0, 0.3), cell(0, 0.5, 0.41), cell(1, 0.5, 0.34), cell(2, 0.5, 0.31, { few: true }),
+    cell(0, 1, null, { missing: true }), cell(1, 1, 0.38), cell(2, 1, null, { sealed: true })] };
+  shapes.mapBoard($('mapb'), () => mp, { topic: 'money', onPick: i => { mp.selected = i; } });
   shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });
 }
 shapes.zBars($('fdz'), () => ({ labels: gens.map(String), z: zs, flag: 3, grey: 2, ylabel: 'z of selection, per generation (invented)' }), { at: () => 6 });
