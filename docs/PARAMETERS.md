@@ -8,6 +8,7 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | Section | Name | Value | Meaning (MODEL.md Part A) |
 |---|---|---|---|
 | sim | n0, years, seed | 1000, 150, 42 | founders, run length, RNG seed |
+| sim | luck, dice | stream, 0 | where the dice come from (A15): `stream` = one sequence; `personal` = each person's own, so twin worlds stay comparable. `dice` ≠ 0 (personal only): same founders, other luck |
 | founders | mode, a_max | stable, 100 | founding population (A1, D-014): stationary age pyramid with families; `young` = v1 |
 | founders | couple_share, ages, gap | 0.75, 22–75, N(2, 3²) | women already in a couple; partner of closest age + gap |
 | founders | max_kids, skill, K_pc | 3, 0.6, 200 | children per founding couple (if viable); equal adult skill; equal possessions per person |

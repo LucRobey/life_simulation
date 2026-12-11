@@ -896,15 +896,11 @@ Two worlds, same seed, one rule changed, side by side: the same
 founding families followed through the generations (mean rank per generation, then the
 river of each on click).
 
-**This panel depends on an engine change and comes last.** Today one RNG stream feeds every
-system, so two runs with the same seed share only their founders, and only if founders are
-drawn before anything that depends on the changed parameter. `REPORTING.md` §4 proposes one
-RNG stream per system ("common random numbers"). Before building the panel:
-1. write that change as a decision and in `MODEL.md`/`ARCHITECTURE.md` (it changes every
-   history, so it bumps `VERSION`);
-2. add a test: two runs with the same seed and a different `family.tau` have identical founders.
-The panel must always say that only the founders are the same people, show one pair as a
-story, and show the distribution over all available seed pairs as the conclusion.
+**The engine change it needed is done (D-020, `docs/MODEL.md` A15):** with `sim.luck: personal` each
+person carries their own dice, so twins share far more than their founders. Twin worlds run for
+about 100 years. The panel must always say that a baby's twin can have another father, show one
+founder's two lives as a story, and show the distribution over all available seed pairs, next to
+the pairs with other dice (`sim.dice`), as the conclusion.
 
 ---
 
@@ -1235,7 +1231,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M11 | The Gazette | the Gazette (B7): the newspaper stand, the paper boy, the front pages and the time-lapse (§9.4); the Atlas (B9) waits for sweeps worth comparing (owner, 2026-12-07) | `analysis`, `code` |
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
 | M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
-| M14 | Twin Worlds | RNG streams (decision + spec first), then G3 | `spec`, `code` |
+| M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

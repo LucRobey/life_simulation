@@ -147,11 +147,9 @@ spread σ₀. A new run is then read in **seed units**:
 |z| < 2 is noise, |z| > 3 is a real change. Every comparison in the report (run vs baseline,
 knob value vs knob value) is stated this way, so we never mistake luck for an effect.
 
-Two engine changes make this sharper (proposed, not built):
-- **Common random numbers:** give each system its own RNG stream
-  (`np.random.SeedSequence(seed).spawn(k)`). Today one stream feeds everything, so changing Φ
-  also changes who meets whom. With separate streams, two runs with the same seed and a
-  different knob differ *only* through the knob: comparisons need far fewer seeds.
+Two engine changes make this sharper (the first is built):
+- **Common random numbers:** built as personal luck (`sim.luck: personal`, MODEL A15, D-020). Two runs with
+  the same seed and a different knob share everyone's dice, so comparisons need fewer seeds.
 - **Twin worlds:** save the full state at year t and restart it with a different seed for the
   future. The spread between twins is **pure luck**; what they share is **structure**. Real
   social science can never do this.
@@ -236,4 +234,4 @@ value; a written conclusion that feeds a `findings/F-NNN` file (prediction → r
 5. Sweep runner (`python -m lifesim sweep --set economy.Phi=1.6,2.0,2.5 --seeds 20`) +
    experiment report.
 6. Morris screen.
-7. Engine: one RNG stream per system; state save/restart → twin worlds.
+7. Engine: personal luck (D-020); state save/restart → twin worlds.

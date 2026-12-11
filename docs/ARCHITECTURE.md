@@ -10,6 +10,7 @@ src/lifesim/
   config.py                load YAML config into a nested dict-like object
   state.py                 State: struct-of-arrays for persons and households (NumPy)
   sim.py                   World: owns state + RNG, runs systems in a fixed order each day
+  luck.py                  who draws what: one sequence (default) or each person's own dice (MODEL A15)
   genetics.py              genes: founders, Mendelian copy + mutation, trait = sigmoid(gene)
   ledger.py                money accounting (all money flows in/out of the world)
   invariants.py            checks run every day (or every K days)

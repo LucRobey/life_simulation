@@ -598,6 +598,40 @@ household enrols the child with probability σ(ΔU_E / s_e), where, in present v
 - `κ_E` — the wage premium of one diploma level.
 - `c_E` — the tuition per day.
 
+## A15. Personal luck (option, D-020)
+Every random event of a day compares a uniform number u with a probability. With
+`sim.luck: stream` (the default) all the u's come from one sequence, in the order they are asked
+for. With `sim.luck: personal` each person carries their own dice:
+
+  u(i, s, t) = hash(seed, dice, s, t, κ_i) / 2^64  ∈ [0, 1)
+
+- **κ_i**, the person's key: hash(founder's number) for a founder, hash(κ_mother, birth rank) for a
+  baby. It does not depend on how many people exist, only on the line of descent.
+- **s**, what the draw is for: work, death, birth, sex, school, the search for a partner.
+- **t**, the day. The hash is SplitMix64, so u needs no memory.
+- **Meetings** depend on two people. The pair's hash q(i, j, t) ranks the singles; the searcher meets
+  the n_meet smallest, a uniform draw without replacement. The taste noise ε_ij ~ N(0, 1) comes from
+  two pair hashes (Box–Muller: √(−2 ln(1−u₁)) cos 2πu₂). The day's order of searchers is the order
+  of their u's.
+- **Genes:** a baby's Mendelian draws come from a generator seeded with hash(seed, dice, κ_baby).
+- **Founders** are drawn from the one sequence in both cases: same seed, same founders.
+- **`sim.dice`** (0, 1, 2…): same founders, other dice. Two worlds with different dice are twins by
+  birth and strangers by luck: the baseline of any twin comparison.
+
+The laws do not change: each u is still uniform and independent of the others. What changes is the
+**coupling** of two worlds. For an outcome of variance σ² in each world and correlation ρ between twins,
+
+  Var(X′ − X) = 2σ²(1 − ρ)
+
+so the closer the twins stay, the fewer seeds show the effect of a rule. Twins still separate: a
+probability p moved to p′ changes an event only when u falls between them (probability |p′ − p|),
+but each changed event moves other people's probabilities (food price, the pool of singles).
+
+**Checks.** (1) `stream` reproduces past histories exactly; (2) two worlds with the same config are
+identical; (3) a person added, removed or changed moves nobody else's u; (4) over paired seeds, births, deaths,
+population, happiness and wealth inequality agree between the two lucks (`analysis/luck_check.py`,
+paired |t| < 3 for each).
+
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
   Δ(total money) = wages + pensions − food − comfort − tuition − estates lost
