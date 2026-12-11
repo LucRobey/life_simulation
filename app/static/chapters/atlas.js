@@ -68,15 +68,15 @@ export async function atlasRoom(roomEl, shell, plant) {
   /* the map again, as a table: one row per value of the second knob, the highest on top as on the board */
   function mapTable() {
     const t = el('table', 'plain'), hr = el('tr'), [a, b] = d.knobs.map(last), n = d.xs.length;
-    [`${b} \\ ${a}`, ...d.xs].forEach(x => hr.append(el('th', null, String(x)))); t.append(hr);
+    [`${b} ↓ · ${a} →`, ...d.xs].forEach(x => hr.append(el('th', null, String(x)))); t.append(hr);
     for (let j = d.ys.length - 1; j >= 0; j--) {
       const tr = el('tr'); tr.append(el('td', null, String(d.ys[j])));
       d.xs.forEach((x, i) => {
-        const at = j * n + i, q = d.cells[at], td = el('td', 'n'), btn = el('button', at === k ? 'pill on' : 'pill', q.missing ? '+' : q.sealed ? 'sealed' : say(q.mean, q.sd));
-        btn.setAttribute('aria-label', `${a} = ${q.x}, ${b} = ${q.y}: ${q.missing ? 'build this world' : btn.textContent}`);
+        const at = j * n + i, q = d.cells[at], td = el('td', 'n'), btn = el('button', at === k ? 'pill on' : 'pill', q.missing ? '+' : q.sealed ? 'sealed' : shapes.number(q.mean));
+        btn.setAttribute('aria-label', `${a} = ${q.x}, ${b} = ${q.y}: ${q.missing ? 'build this world' : q.sealed ? 'sealed' : say(q.mean, q.sd)}`);
         btn.setAttribute('aria-pressed', String(at === k)); btn.dataset.cell = at;
         btn.onclick = () => { pick(at); const again = right.querySelector(`button[data-cell="${at}"]`); if (again) again.focus(); };
-        td.append(btn); tr.append(td);
+        td.append(btn); if (q.sd != null) td.append(el('br'), el('small', null, `± ${shapes.number(q.sd)}`)); tr.append(td);
       });
       t.append(tr);
     }
