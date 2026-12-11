@@ -127,6 +127,9 @@ bets:                     # G1, the Betting Book (ANALYSIS.md, APP.md 9.6)
     - {key: mean_H, label: Mean happiness, lo: 0, hi: 1, topic: mind}
     - {key: pop_mean, label: People alive, lo: 0, hi: 3000, topic: family}
     - {key: lambda2, label: "λ₂, memory of origin", lo: 0, hi: 0.5, topic: money}
+atlas:                    # B9, the Atlas (ANALYSIS.md, APP.md 9.5); its minimum of seeds = compare.min_seeds
+  tip_values: 6           # tipping points are looked for with at least this many values of the knob
+  tip_spreads: 3          # a tipping point = a step of the mean above this many seed spreads
 testtube:                 # T6, one household alone (MODEL.md C8)
   years: 3                # default length
   years_max: 10

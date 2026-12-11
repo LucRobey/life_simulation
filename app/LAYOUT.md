@@ -151,7 +151,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 ### 2 · A new world
 - **The sea of worlds = R1.** One islet per world, one house per run (seed). The current world
   has a flag. Islets of one experiment line up along the parameter that changes, so the sea
-  is also the **Atlas (B9)**.
+  is also the **Atlas (B9)**. The telescope on the shore opens its room: the line of one number
+  along the knob, each world a click away.
 - **Launching = building (R3).** The empty plot opens the launch form (a plain form, with the
   estimate of time and disk). Each new run is a house whose walls rise with the real progress
   (year / years), with scaffolding and pegs carrying logs; the roof goes on when it is done.

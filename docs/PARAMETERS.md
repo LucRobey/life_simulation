@@ -212,6 +212,7 @@ These never enter the model: they only change how the app reads, summarises and 
 | newborn | strategies | wealth, +I, +D, −A, +G | the simple strategies scored after the race (+X / −X: the most / least of trait X) |
 | bets | questions | skill.alpha at 0.25, 0.5, 0.75, 1 (300 years, N₀ 1000) | G1 (ANALYSIS "The Betting Book"): offered, and sealed, before their worlds exist |
 | bets | outcomes | Gini of wealth 0–1, happiness 0–1, people 0–3000, λ₂ 0–0.5 | what can be bet on, with the board's fixed axis |
+| atlas | tip_values, tip_spreads | 6, 3 | B9 (ANALYSIS "The Atlas"): a tipping point needs this many values of the knob, and a step above this many seed spreads |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
 run's config and sets `founders.mode: household`, `founders.household` (the household built by

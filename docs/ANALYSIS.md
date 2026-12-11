@@ -383,6 +383,19 @@ money and happiness already differ a little from the first day.
 would be without twins; (sd strangers / sd twins)² is how many times fewer seeds twins need
 (Var d = 2σ²(1 − ρ)). With 5 seeds these spreads are themselves rough (± 35 %).
 
+## The Atlas (B9, M15)
+One knob at values x₀ < … < x_K, one world each, and one number of `summary.json`. World k has n_k
+finished seeds, whose values have mean m_k and standard deviation s_k (n_k − 1). The board draws m_k ± s_k.
+
+- **One seed spread** s: the pooled s of "The Betting Book" above, over the worlds with at least 3 seeds.
+- **How much the knob moved the world:** the span, (max m_k − min m_k) / s, over the same worlds.
+- **What luck alone would give:** if the knob did nothing, the M means would still differ, since each
+  is noisy (sd s/√n_k). The range of M independent normal numbers of sd 1 has mean
+  R(M) = ∫ [1 − Φ(z)^M − (1 − Φ(z))^M] dz (R(2) = 1.13, R(5) = 2.33), so luck ≈ R(M) · mean(1/√n_k): 1.3 spreads for 5 worlds of
+  3 seeds. A span near it says nothing. It assumes normal seeds and equal luck in every world; s itself is rough with few seeds.
+- **A tipping point** = a step with |m_{k+1} − m_k| > 3 s, looked for only with at least 6 values. It
+  depends on how far apart the values are.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

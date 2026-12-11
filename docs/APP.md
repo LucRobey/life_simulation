@@ -814,22 +814,27 @@ three rules (on `analysis/fake_run.py` output), and the paper boy runs while Pla
 decades.
 
 ### 9.5 The Atlas (B9)
-Works on one experiment of the catalog.
+What one rule does to the world, at a glance. Works on one experiment of the catalog. The math is in
+`docs/ANALYSIS.md` ("The Atlas").
 
-- **Two knobs** → a heat map: one cell per world, colour = mean of the chosen outcome over
-  the world's seeds, the spread shown on hover and in the side panel. **One knob** → a line
-  with a band (mean ± standard deviation over seeds) and the individual seeds as dots.
-- Outcome selector: any numeric key of `summary.json`, with its definition as a tooltip.
-- Cells with fewer than 3 seeds are hatched: "too few seeds to trust". A missing cell shows
-  "+" and opens the launch form prefilled for that world.
-- Click a cell → side panel with all headline outcomes, and "enter this world" (sets the
-  current world; The people and the Gazette then show its typical seed).
-- A world of an older model version never appears in an Atlas of the current one.
-- **Tipping points**: for a one-knob experiment with at least 6 values, mark the interval
-  where the outcome changes by more than 3 seed-spreads between neighbours.
+**M15 spec (owner, 2026-12-11): one knob.**
+- **Where:** a telescope on the shore of A new world, there only when a one-knob experiment exists. Walk in: its room.
+- **Experiments:** those of the catalog with one knob whose values are all numbers, the default world included. So never a
+  scratch world, nor one of an older model version.
+- **The board:** x = the knob's value, y = the outcome. A line through the worlds' means, a band (mean ± one sd over the
+  seeds), one dot per seed. A world with fewer than `compare.min_seeds` finished seeds has a hatched mark: "too few seeds to
+  trust". A world with no finished seed has no mark.
+- **Outcomes:** every numeric key of `summary.json`, the headline ones first.
+- **Click a world:** its headline numbers and "Enter this world" (the app then shows its typical seed). The same list stands
+  as a table under the board.
+- **Sealed worlds** (§9.6) are named, without a number, and cannot be entered.
+- **How much the knob moves the world:** the span in seed spreads, beside what luck alone would give.
+- **Tipping points**, with at least `atlas.tip_values` values: the steps where the mean moves by more than `atlas.tip_spreads` seed spreads.
+- **Route:** `GET /api/atlas?experiment=&outcome=` → `{experiments, experiment, knob, outcomes, outcome, topic, points, spread, span, luck, tips}`.
+- **Done when:** hand-made runs give the means, sds and span worked out by hand; an older world is never a point; a
+  sealed world's numbers are not in the answer; a click on a world opens its typical run.
 
-**Done when:** a fresh 2×2 sweep launched from the form shows up as a
-heat map when its runs finish.
+**Next (not built):** two knobs → a heat map, one cell per world; a missing world shows "+" and opens the launch form.
 
 ### 9.6 The Betting Book (G1)
 **M13 spec (owner, 2026-12-10).** "Predict first, then check" as a game: chapter 6. The math is in
@@ -1245,6 +1250,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
 | M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
 | M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 (built 2026-12-11) | `spec`, `code` |
+| M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5); two knobs later | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.
