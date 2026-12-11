@@ -182,6 +182,16 @@
   </section>
 
   <section>
+    <h2>The atlas <small>toy.js, shapes.js · APP.md §9.5</small></h2>
+    <p class="why">A new world: the telescope on the shore looks along an experiment, one world per value of a knob. The line joins the worlds' means, the band is one sd of their seeds, each small dot is a seed. A hatched mark has too few seeds to trust. Click a world to pick it.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="scopes"></canvas></div>
+      <div class="card"><p><b>telescope(x, y, {k, t, lift})</b></p><canvas class="board" id="atlasb"></canvas>
+        <p class="note">shapes.atlasBoard(canvas, data, {topic, onPick}). Invented values.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The mirror <small>toy.js, shapes.js · APP.md §9.8</small></h2>
     <p class="why">Twin worlds: the same people and the same dice, one rule changed. The board shows one life above the line and its twin's upside down below; a ringed event is missing from the other life; the coral flag is where the two lives part.</p>
     <div class="demo">
@@ -698,6 +708,12 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   } });
 }
 
+/* M15: the atlas (telescope) */
+toy.stage(document.getElementById('scopes'), { w: 160, h: 80, onFrame(s) {
+  const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44, 70, { side: 5 });
+  toy.telescope(c, 56, 54, { k: 2 }); toy.telescope(c, 104, 54, { k: 2, t: s.reduced ? 0 : s.t, lift: 2 });
+} });
+
 /* M14: the mirror */
 toy.stage(document.getElementById('mirrors'), { w: 160, h: 80, onFrame(s) {
   const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44, 70, { side: 5 });
@@ -968,6 +984,11 @@ const gb = { title: 'Gini of wealth (invented)', xs: [0, 0.25, 0.5, 0.75, 1], st
 shapes.guessBoard($('gbdraw'), () => gb, { topic: 'money', onDrag: (k, v) => { gb.guess[k] = v; } });
 const gt0 = performance.now();
 shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4, 0.42, 0.5, 0.47, 0.44], sd: [0.02, 0.015, 0.02, 0.02, 0.03] }, p: ((performance.now() - gt0) / 6000) % 1.4 }), { topic: 'money' });
+{
+  const pt = (x, ys, more) => { const m = ys.reduce((p, q) => p + q, 0) / ys.length; return { x, mean: m, sd: Math.sqrt(ys.reduce((p, q) => p + (q - m) ** 2, 0) / (ys.length - 1)), seeds: ys.map(y => ({ y })), ...more }; };
+  const at = { title: 'Gini of wealth (invented)', xlabel: 'compounding', selected: 2, points: [pt(0, [0.36, 0.37, 0.38], { default: true }), pt(0.25, [0.36, 0.38, 0.39]), pt(0.5, [0.37, 0.39, 0.42]), pt(0.75, [0.44, 0.47], { few: true }), { x: 1, mean: null, seeds: [], sealed: true }] };
+  shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });
+}
 shapes.zBars($('fdz'), () => ({ labels: gens.map(String), z: zs, flag: 3, grey: 2, ylabel: 'z of selection, per generation (invented)' }), { at: () => 6 });
 const G = ['intelligence', 'discipline', 'ambition', 'warmth', 'patience', 'β_age', 'δ', 'α'];
 shapes.heatTable($('fdheat'), () => ({ title: 'joint gradients β (invented)', rows: G, cols: gens.map(String),

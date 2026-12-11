@@ -1158,3 +1158,19 @@ export function mirror(ctx, x, y, o = {}) {
   ctx.globalAlpha = 0.75; peg(ctx, x + 1 * k + sw, Y - 6 * k, { fam: o.fam ?? 0, k: 1.1 * k }); ctx.restore();
   peg(ctx, x - 5.5 * k - sw, y + 2.4 * k, { fam: o.fam ?? 0, k: 1.2 * k });
 }
+
+/**
+ * A telescope on its three legs (the atlas, B9), looking up to the right. (x, y) = the ground under its middle;
+ * o = {k, t (it sweeps slowly), lift}.
+ */
+export function telescope(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, Y = y - (o.lift || 0), px = x, py = Y - 8 * k;
+  shadow(ctx, x + 0.8 * k, y, 4.6 * k, 1.3 * k, 0.16);
+  ctx.strokeStyle = t.woodDark; ctx.lineWidth = 0.8 * k; ctx.lineCap = 'round';
+  for (const [dx, dy] of [[-3.4, 0], [3.4, 0], [0.3, 1.2]]) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x + dx * k, Y + dy * k); ctx.stroke(); }
+  ctx.save(); ctx.translate(px, py); ctx.rotate(-0.38 + (o.t != null ? bob(o.t, 0, 0.07, 6) : 0));
+  ctx.fillStyle = t.woodLight; ctx.fillRect(-5 * k, -1 * k, 4 * k, 2 * k);
+  ctx.fillStyle = t.wood; ctx.fillRect(-1.6 * k, -1.4 * k, 5 * k, 2.8 * k); ctx.fillStyle = shade(t.wood, 0.86); ctx.fillRect(-1.6 * k, 0.5 * k, 5 * k, 0.9 * k);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(-5.6 * k, -1.2 * k, 0.8 * k, 2.4 * k); ctx.fillRect(3.2 * k, -1.9 * k, 1.4 * k, 3.8 * k);
+  ellipse(ctx, 4.6 * k, 0, 0.8 * k, 1.9 * k, t.skyWash); ctx.restore();
+}

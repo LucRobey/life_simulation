@@ -800,3 +800,58 @@ export function mirrorBoard(canvas, data, o = {}) {
     }
   } });
 }
+
+/**
+ * The atlas board (B9): one number along one knob, a world per value. data() = {title, xlabel, points: [{x, mean, sd,
+ * few, sealed, seeds: [{y}], default}], selected (an index), tips: [[x, x]]}. The line joins the worlds' means (it breaks
+ * at a world without a number), the band is mean ± one sd, a dot is a seed. A hatched mark: too few seeds to trust.
+ * The hiker walks to the world under the mouse, else to the selected one. o = {topic, onPick(i)}. Canvas: canvas.board.
+ */
+export function atlasBoard(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 20, x1 = 150, yb = 80, yt = 22;
+  const X = (d, v) => { const a = d.points[0].x, z = d.points[d.points.length - 1].x; return x0 + 4 + (v - a) / ((z - a) || 1) * (x1 - x0 - 8); };
+  const near = (d, p) => { let k = -1, best = 12; d.points.forEach((q, i) => { const g = Math.abs(X(d, q.x) - p.x); if (g < best) { best = g; k = i; } }); return k; };
+  let hx = null, hy = null;
+  canvas.addEventListener('click', e => { const d = data(); if (!d) return; const r = canvas.getBoundingClientRect();
+    const k = near(d, { x: (e.clientX - r.left) / r.width * W }); if (k >= 0 && o.onPick) o.onPick(k); });
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) { toy.label(c, 'looking over the sea…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const P = d.points, col = toy.topicColor(d.topic || o.topic || 'money');
+    const all = P.flatMap(p => [...p.seeds.map(q => q.y), ...(p.sd != null ? [p.mean - p.sd, p.mean + p.sd] : [])]);
+    const a = all.length ? Math.min(...all) : 0, b = all.length ? Math.max(...all) : 1, pad = (b - a) * 0.12 || Math.abs(b) * 0.1 || 1;
+    const lo = a >= 0 ? Math.max(0, a - pad) : a - pad, hi = b + pad, Y = v => yb - (v - lo) / (hi - lo) * (yb - yt);
+    for (const [u, v] of d.tips || []) { c.save(); c.globalAlpha = 0.5; c.fillStyle = t.skyWash; c.fillRect(X(d, u), yt, X(d, v) - X(d, u), yb - yt); c.restore();
+      toy.label(c, 'tipping', (X(d, u) + X(d, v)) / 2, yt + 4, { size: 3.6, color: t.inkMuted, align: 'center' }); }
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt - 4); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    toy.label(c, fmt(hi), x0 - 1.5, yt + 1, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, lo === 0 ? '0' : fmt(lo), x0 - 1.5, yb + 1, { size: 4, color: t.inkMuted, align: 'right' });
+    toy.label(c, d.xlabel, (x0 + x1) / 2, yb + 11, { size: 4.4, color: t.inkSoft, align: 'center' });
+    P.forEach(p => toy.label(c, String(+p.x.toPrecision(4)), X(d, p.x), yb + 5.5, { size: 4, weight: p.default ? 600 : 500, color: p.default ? t.ink : t.inkMuted, align: 'center' }));
+    for (let i = 0; i + 1 < P.length; i++) {                // between two neighbours: their band, then their line
+      const p = P[i], q = P[i + 1]; if (p.mean == null || q.mean == null) continue;
+      const xa = X(d, p.x), xz = X(d, q.x);
+      if (p.sd != null && q.sd != null) { c.save(); c.globalAlpha = 0.2; c.fillStyle = col; c.beginPath(); c.moveTo(xa, Y(p.mean + p.sd)); c.lineTo(xz, Y(q.mean + q.sd)); c.lineTo(xz, Y(q.mean - q.sd)); c.lineTo(xa, Y(p.mean - p.sd)); c.closePath(); c.fill(); c.restore(); }
+      c.strokeStyle = col; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(xa, Y(p.mean)); c.lineTo(xz, Y(q.mean)); c.stroke();
+    }
+    P.forEach(p => {
+      const x = X(d, p.x);
+      if (p.mean == null) { toy.label(c, p.sealed ? 'sealed' : 'no seed yet', x, yb - 3, { size: 3.4, color: t.inkMuted, align: 'center' }); return; }
+      for (const q of p.seeds) toy.ellipse(c, x, Y(q.y), 0.8, 0.8, t.inkMuted);
+      if (!p.few) { toy.ellipse(c, x, Y(p.mean), 1.6, 1.6, col); return; }
+      const y = Y(p.mean); toy.ellipse(c, x, y, 2.6, 2.6, t.card);
+      c.save(); c.beginPath(); c.ellipse(x, y, 2.6, 2.6, 0, 0, 7); c.clip(); c.strokeStyle = t.inkMuted; c.lineWidth = 0.4; c.beginPath();
+      for (let g = -5; g <= 5; g += 1.3) { c.moveTo(x + g - 3, y + 3); c.lineTo(x + g + 3, y - 3); } c.stroke(); c.restore();
+      c.strokeStyle = col; c.lineWidth = 0.6; c.beginPath(); c.ellipse(x, y, 2.6, 2.6, 0, 0, 7); c.stroke();
+    });
+    const m = s.mouse, hot = m && m.y > 12 && m.y < 94 ? near(d, m) : -1;
+    canvas.style.cursor = hot >= 0 ? 'pointer' : '';
+    const on = P[hot >= 0 ? hot : d.selected ?? -1];
+    if (!on || on.mean == null) return;
+    const tx = X(d, on.x), ty = Y(on.mean), far = hx != null && Math.hypot(tx - hx, ty - hy) > 1;
+    hx = hx == null || s.reduced ? tx : toy.lerp(hx, tx, 0.14); hy = hy == null || s.reduced ? ty : toy.lerp(hy, ty, 0.14);
+    toy.hiker(c, hx, hy, { fam: 0, t: s.t, moving: far && !s.reduced, text: far ? null : fmt(on.mean), x0: 4, x1: W - 4 });
+  } });
+}
