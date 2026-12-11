@@ -16,6 +16,7 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | genetics | σ_g0, μ, σ_m | 1.0, 0.02, 0.2 | founders' gene s.d.; mutation probability per gene per birth; mutation s.d. (A2, D-008) |
 | genetics | σ_pref, θ₀ | 0.5, 0 | founders' preference genes ~ N(0, σ_pref²); mean pickiness (A11) |
 | family | birth_mode, p_max, s_b | decision, 0.5 /yr, 1.0 | births decided (A12); max yearly birth probability; utility scale (ln H/day × years) |
+| family | birth_gap | 270 days | least time between two births of a mother (A12, D-021); 0 = v1.7 |
 | family | w_f0, s_f0, k_f, life_horizon | 2.0, 0.3, 2, 75 | family need weight (× δ); satisfaction without children; children scale; years of joy (present value) |
 | care | c₀, a_care | 0.3, 13 | care effort per child under a_care per day; age of autonomy |
 | altruism | enabled | true | sacrifice + gifts (money and possessions) + bequest motive driven by α (A13); false = world A |

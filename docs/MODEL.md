@@ -333,7 +333,7 @@ the analytic prediction to compare with (median ≈ 75 years for the default val
   Either way the two households merge: money and comfort add up, aspiration is averaged,
   children come along. No break-ups yet.
 - **Births.** A couple whose woman is aged 20–42 has a child with daily probability
-  (p_b/365) · s_s^ζ, where s_s is the household's security satisfaction. ζ = 0 by default
+  (p_b/365) · s_s^ζ, where s_s is the household's security satisfaction (never less than G days after her last birth: A12). ζ = 0 by default
   (births independent of money; the sign of the money effect is an experiment).
   The child has h = 0, F = 0, inherits traits (A2) and joins the household.
 - **Leaving home.** On their 18th birthday a person leaves with no money and starts their own
@@ -458,7 +458,7 @@ Retired people can care too (they have no work to lose). Who cares is not coded:
 cares more, it is because that split costs the household less (comparative advantage).
 
 **Birth decision.** Each day a couple whose woman is aged 20–42 has a child with probability
-  (p_max / 365) · σ( ΔU / s_b ),
+  (p_max / 365) · σ( ΔU / s_b ) · [t − t_last ≥ G],
   ΔU = Σ_parents A(γ_i, L − age_i) · ω_fam,i [ln s_family(n_i + 1) − ln s_family(n_i)]   (joy, for life)
        − A(γ̄, 18) · λ · p_food                                                      (one more mouth, 18 years)
        + Σ_parents A(γ_i, 13) · [U*_i(t_i + c₀/2) − U*_i(t_i)]                              (more care, 13 years)
@@ -476,6 +476,10 @@ and second children almost never came — TFR ≈ 1.4.)
 Daily terms are in ln H per day (the units of everything the household optimizes), so ΔU is in
 "ln H per day × years". ΔU > 0 means "a child now makes us better off"; s_b sets how sharply the
 probability reacts. Patient parents (high P) weigh the long joy more.
+**The gap (D-021).** [·] is 1 if true, else 0; t_last is the day of the mother's last birth (−∞ if none,
+whoever the father, even if that baby died) and G = 270 days. At a constant daily probability p the mean time between two births goes
+from 1/p to G + 1/p − 1 (the first possible day is t_last + G, then a geometric wait): births are mostly postponed, lost only if the
+mother reaches 42 or the couple changes its mind. G = 0 is the rule of v1.7. It applies to both birth modes.
 - Dear food or a tight budget (high λ) → fewer births; cheap food → more births: the
   **two-sided regulation** missing in F-003.
 - Young children already at home → a big care cost (the log is convex near exhaustion) →
@@ -495,6 +499,8 @@ The old rule stays available: `family.birth_mode: random` (p_b · s_s^ζ).
 - `p_max` — the yearly probability for a couple that clearly wants a child.
 - `σ` — the logistic curve: it turns ΔU into a probability.
 - `s_b` — how sharply the probability reacts to ΔU.
+- `G` — the days a mother waits after a birth before another child can come.
+- `t − t_last` — the days since the mother's last birth.
 - `ΔU` — how much better off one more child makes the parents, in present value.
 - `A(γ, T)` — the discounted number of years in T years for patience γ.
 - `ω_fam` — the weight of the family need, w_f0 δ before normalization (δ = desire, a gene).
