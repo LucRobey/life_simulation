@@ -830,6 +830,7 @@ What one rule does to the world, at a glance. Works on one experiment of the cat
 - **Sealed worlds** (§9.6) are named, without a number, and cannot be entered.
 - **How much the knob moves the world:** the span in seed spreads, beside what luck alone would give.
 - **Tipping points**, with at least `atlas.tip_values` values: the steps where the mean moves by more than `atlas.tip_spreads` seed spreads.
+- **Opens on** the one-knob experiment with the most worlds (then by name); maps come after the lines.
 - **Route:** `GET /api/atlas?experiment=&outcome=` → `{experiments, experiment, knob, outcomes, outcome, topic, points, spread, span, luck, tips}`.
 - **Done when:** hand-made runs give the means, sds and span worked out by hand; an older world is never a point; a
   sealed world's numbers are not in the answer; a click on a world opens its typical run.
@@ -1262,7 +1263,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
 | M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 (built 2026-12-11) | `spec`, `code` |
 | M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11) | `spec`, `code` |
-| M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5) | `spec`, `code` |
+| M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5, built 2026-12-11) | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

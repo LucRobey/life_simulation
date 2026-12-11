@@ -49,6 +49,11 @@ def maps(cat: dict, default_config=None) -> list[dict]:
     return out
 
 
+def _first(e: dict) -> tuple:
+    """The room opens on the one-knob line with the most worlds, then by name; maps after the lines."""
+    return ("knobs" in e, -len(e["worlds"]), e["label"])
+
+
 def experiments(cat: dict, default_config=None) -> list[dict]:
     """[{id, label, knob, default, worlds: [(x, world id)] by x}]: one knob, every value a number, two values or more."""
     default, out = _default(default_config), []
@@ -84,7 +89,7 @@ def room(cat: dict, settings: dict, exp_id: str | None = None, outcome: str | No
     exps = experiments(cat, default_config) + maps(cat, default_config)
     if not exps:
         raise LookupError("No experiment yet: build worlds that differ by one number or two.")
-    exp = next((e for e in exps if e["id"] == exp_id), None) if exp_id else exps[0]
+    exp = next((e for e in exps if e["id"] == exp_id), None) if exp_id else min(exps, key=_first)
     if exp is None:
         raise KeyError(exp_id)
     outs = outcomes(cat, exp, settings)

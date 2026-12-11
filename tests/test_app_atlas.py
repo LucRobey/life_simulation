@@ -204,6 +204,12 @@ def test_the_map_by_hand_takes_its_edges_from_the_one_knob_worlds(two):
     assert call(make(two))["kind"] == "line"                                         # the lines come first
 
 
+def test_the_room_opens_on_the_line_with_the_most_worlds(two):
+    assert call(make(two))["knob"] == "family.tau"                                   # two worlds each: by name
+    add2(two, 0.0, 0.5, 0.6)                                                         # a third value of alpha
+    assert call(make(two))["knob"] == "skill.alpha"
+
+
 def test_a_map_keeps_to_its_own_values_and_years(two):
     add2(two, 0.0, 0.7, 9.0)                                                         # a one-knob value no two-knob world has
     add2(two, 0.0, 1.0, 9.0, name="long", years=12)
