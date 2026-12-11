@@ -1,6 +1,6 @@
 /* A new world (LAYOUT.md §4.2, APP.md §9.1, M9): the sea of worlds.
  * One islet per world (the scene's `worlds`): the islets of an experiment stand in a row, in the
- * order the server gives (by the knob's value); positions come from that order and from stable ids,
+ * order the server gives (by the knob's value); positions come from that order (lib/sea.js),
  * so the same worlds always look the same. One house per run, drawn by its job's state
  * (toy.runHouse); a builder carries logs to each house being built; builders with nothing to do
  * fish from the shores (the scene's idle_builders). The current world has the coral flag. On the
@@ -14,12 +14,12 @@
  * God's hand: a pointed islet rises (A) and its builders hop (B); the sea tilts a little with the
  * hand (G); a click pins an object and opens its sheet (E). */
 import * as toy from '../lib/toy.js';
+import * as sea from '../lib/sea.js';
 import { hash } from './cover.js';
 import { atlasRoom } from './atlas.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const q = v => encodeURIComponent(v ?? '');
-const BAND = { x0: 34, x1: 306, y0: 72, y1: 142 };           // where the islets' rows stand (under the caption)
 const SHORE = { x: 42, y: 160, r: 25 }, PLOT = { x: 284, y: 164, r: 19 };
 const ACTIVE = ['queued', 'running', 'digesting'];
 const POLL_MS = 2000;
@@ -27,28 +27,11 @@ let live = null;                                              // the view on scr
 
 /* ------------------------------------------------------------------ placing the islets */
 function layout(sc) {
-  const onSea = new Map(sc.worlds.map(w => [w.id, w])), rows = [], seen = new Set();
-  for (const ex of sc.experiments || []) {
-    const row = ex.worlds.filter(id => onSea.has(id) && !seen.has(id));
-    row.forEach(id => seen.add(id));
-    if (row.length) rows.push(row);
-  }
-  const rest = sc.worlds.map(w => w.id).filter(id => !seen.has(id));
-  for (let i = 0; i < rest.length; i += 4) rows.push(rest.slice(i, i + 4));
-  const most = Math.max(1, ...rows.map(r => r.length)), n = Math.max(1, rows.length);
-  /* an islet with its sign below takes about 1.45 r + 15 units of height: rows must not overlap */
-  const rowH = n === 1 ? 999 : (BAND.y1 - BAND.y0) / (n - 1);
-  const r = Math.max(11, Math.min(34, (BAND.x1 - BAND.x0) / (most * 2.45), (BAND.y1 - BAND.y0 + 40) / (n * 1.75), (rowH - 15) / 1.45));
-  const isl = [];
-  rows.forEach((row, i) => {
-    const y = n === 1 ? (BAND.y0 + BAND.y1) / 2 + 6 : BAND.y0 + (BAND.y1 - BAND.y0) * i / (n - 1);
-    const left = y < 112 ? 122 : BAND.x0;                     // the caption covers the top left of the stage
-    const gap = Math.min(r * 2.6, (BAND.x1 - left) / row.length), x0 = (left + BAND.x1) / 2 - gap * (row.length - 1) / 2;
-    row.forEach((id, j) => isl.push({ w: onSea.get(id), x: x0 + j * gap + (hash(id) - 0.5) * 4,
-      y: y + (j % 2 ? 7 : 0) + (hash(id + '.y') - 0.5) * 3, r, lift: 0, ph: hash(id) * 6.28 }));
-  });
-  return isl;
+  const at = sea.islets(sc.worlds, sc.experiments || []);
+  return sc.worlds.map(w => ({ w, ...at[w.id], lift: 0, ph: hash(w.id) * 6.28 }));
 }
+/* the shore's board and the plot's plus: no sign may cover them */
+const KEEP = [{ x: SHORE.x - 24, y: SHORE.y - 15, w: 24, h: 24 }, { x: PLOT.x - 8, y: PLOT.y - 17, w: 16, h: 24 }];
 /* the houses on an islet: a row for three seeds, a small grid for more */
 function homes(n, r) {
   const cols = n <= 3 ? Math.max(1, n) : Math.min(n, Math.ceil(Math.sqrt(n * 2.2))), rows = Math.ceil(n / cols);
@@ -113,17 +96,22 @@ export function make(scene, shell) {
       });
       if (w.current) items.push({ y: top.cy + 1, d() { toy.flag(c, it.x - it.r * 0.72, top.cy + 2, t.coral, { k: 1.3 * it.r / 34, t: s.t, phase: it.ph }); } });
       fishAt(it.x + it.r * 0.66, top.cy + it.r * 0.2, it.ph);
-      /* its sign: the knob, the seeds and a headline number */
-      const sy = y + it.r * 0.55 + Math.max(3, it.r * 0.15) + 3, lines = w.sign || [w.short];
+    }
+
+    /* their signs: the knob, the seeds and a headline number; a sign that would cover something is cut or waits for the hand */
+    const first = w => (hover && hover.world === w.id ? 0 : view.selected === 'world:' + w.id ? 1 : w.current ? 2 : 3);
+    const named = [...isl].sort((a, b) => first(a.w) - first(b.w)).map(it => ({ id: it.w.id, lines: it.w.sign || [it.w.short], always: first(it.w) < 2 }));
+    const width = (text, size, weight) => { c.font = `${weight} ${size}px ${t.font}`; return c.measureText(text).width; };
+    const signs = sea.signs(Object.fromEntries(isl.map(it => [it.w.id, it])), named, width, KEEP);
+    for (const it of isl) {
+      const g = signs[it.w.id], w = it.w; if (!g) continue;
+      const sy = g.y + toy.bob(s.t, it.ph, 0.6), id = 'world:' + w.id;
       items.push({ y: 999, d() {
-        c.font = `600 4px ${t.font}`; let wd = c.measureText(lines[0]).width;
-        c.font = `500 3.2px ${t.font}`; for (const ln of lines.slice(1)) wd = Math.max(wd, c.measureText(ln).width);
-        wd += 6; const h = 4.6 + lines.length * 4;
-        toy.card(c, it.x - wd / 2, sy, wd, h, { r: 2, lipH: 0.8, fill: w.current ? t.card : t.woodLight, lip: w.current ? t.lip : t.wood });
-        toy.label(c, lines[0], it.x, sy + 5, { size: 4, weight: 600, color: t.ink, align: 'center' });
-        lines.slice(1).forEach((ln, j) => toy.label(c, ln, it.x, sy + 9.2 + j * 4, { size: 3.2, color: t.inkSoft, align: 'center' }));
+        toy.card(c, g.x, sy, g.w, g.h, { r: 2, lipH: 0.8, fill: w.current ? t.card : t.woodLight, lip: w.current ? t.lip : t.wood });
+        toy.label(c, g.lines[0], it.x, sy + 5, { size: 4, weight: 600, color: t.ink, align: 'center' });
+        g.lines.slice(1).forEach((ln, j) => toy.label(c, ln, it.x, sy + 9.2 + j * 4, { size: 3.2, color: t.inkSoft, align: 'center' }));
       } });
-      H.push({ id, world: w.id, x: it.x, y: sy + 5, r: 12, ry: 6, kind: 'sign' });
+      H.push({ id, world: w.id, x: it.x, y: sy + g.h / 2, r: g.w / 2, ry: g.h / 2, kind: 'sign' });
     }
 
     /* the shore: the notice board, the trash crate, idle builders fishing */

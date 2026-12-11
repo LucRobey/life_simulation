@@ -64,6 +64,7 @@ app/
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
     index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
+    lib/sea.js             where the islets and their signs stand on the sea of worlds (pure, tested in node)
     lib/shapes.js          the only drawing code for data (curve board with stacks and log axes, series
                            board, matrix board, the findings' boards: M3, M4, M5, M6)
     chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom + mobility room),
