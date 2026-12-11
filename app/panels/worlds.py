@@ -23,6 +23,7 @@ import yaml
 from .. import ROOT
 from ..catalog import _fmt, flatten, folder_bytes
 from ..scenes import context, has_digest, n_, plural, x_
+from . import atlas
 
 HEADLINE_NAMES = {"pop_mean": "People alive (mean)", "gini_wealth": "Gini of wealth",
                   "mean_H": "Mean happiness", "lambda2": "λ₂, memory of origin"}
@@ -270,6 +271,10 @@ def scene(cat: dict, jobs, run: dict | None, world: dict | None, settings: dict,
                               "note": "A run in the trash can be restored; emptying the trash erases it for good."},
                     "opens": {"depth": "sheet"}})
 
+    scope = atlas.telescope(cat, default_config)           # B9: only when there is an experiment to look at
+    if scope:
+        objects.append(scope)
+
     # the notice board: everything, grouped
     groups = [{"title": f"Experiment: {ex['label']}", "items": [_item(entries[w]) for w in ex["worlds"]]}
               for ex in experiments]
@@ -285,7 +290,7 @@ def scene(cat: dict, jobs, run: dict | None, world: dict | None, settings: dict,
     if queue:
         groups.append({"title": "The queue", "items": [{"label": o["label"], "value": o["tip"], "open": o["id"]}
                                                        for o in queue]})
-    groups.append({"title": "On the shore", "items": [{"label": "The empty plot", "value": "build a new world", "open": "plot"},
+    groups.append({"title": "On the shore", "items": ([{"label": "The atlas", "value": scope["tip"], "open": "atlas"}] if scope else []) + [{"label": "The empty plot", "value": "build a new world", "open": "plot"},
                                                       {"label": "The trash", "value": trash_tip, "open": "trash"}]})
     scratch_runs = [r for w in cat["scratch"] for r in W[w]["runs"]]
     bulk = {"scratch": {"runs": scratch_runs, "bytes": sum(R[r]["bytes"] for r in scratch_runs)},
@@ -300,7 +305,8 @@ def scene(cat: dict, jobs, run: dict | None, world: dict | None, settings: dict,
     legend = ("one islet per world, one house per run (a seed). A house's walls rise with the years done, with "
               "scaffolding while it runs; the roof goes on while its summary and digest are written; grey cracked "
               "walls: it failed; a pause sign: it waits. Islets of one experiment stand in a row by their knob's "
-              "value; the coral flag marks the world you are in; builders with nothing to do fish from the shore.")
+              "value; the coral flag marks the world you are in; builders with nothing to do fish from the shore."
+              + (" The telescope looks along an experiment." if scope else ""))
     return {"context": context(run, world, None),
             "status": plural(len(sea), "world") + (f" · {n_(building)} being built" if building else "")
                       + f" · {mb(cat['bytes_total'])}",

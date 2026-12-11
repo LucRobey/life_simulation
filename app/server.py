@@ -47,6 +47,7 @@ Routes (milestone M0):
   GET  /api/bets?question=<id>      G1: a question of the Betting Book: its worlds' x, the outcomes, your bets (M13)
   POST /api/bets {question, outcome, guess, why}   POST /api/bets/reveal {id}   both answer like the GET
   GET  /api/twins?set=&seed=&founder=   G3: one founder's two lives in twin worlds, and what the twins say (M14)
+  GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob (app/panels/atlas.py, M15)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
@@ -268,6 +269,16 @@ class App:
             raise ApiError(404, "There is no such twin world, seed or founder.") from None
         except ValueError:
             raise ApiError(400, "A seed and a founder are whole numbers.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
+    def atlas(self, query: dict) -> dict:
+        """B9 (M15, APP.md 9.5): one number of summary.json along one knob."""
+        from .panels import atlas as AT
+        try:
+            return AT.room(self.catalog(fresh=True), self.settings, query.get("experiment"), query.get("outcome"))
+        except KeyError:
+            raise ApiError(404, "The atlas has no such experiment or number.") from None
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
@@ -727,6 +738,8 @@ class App:
             return self.json(self.bets(method, parts[1:], query, body))
         if parts == ["twins"] and method == "GET":
             return self.json(self.twins(query))
+        if parts == ["atlas"] and method == "GET":
+            return self.json(self.atlas(query))
         if parts == ["testtube"] and method in ("GET", "POST"):
             return self.json(self.testtube(method, query, body))
         if parts[:1] in (["params"], ["jobs"], ["trash"]) or (parts[:1] == ["runs"] and parts[-1:] == ["delete"]):
