@@ -276,7 +276,7 @@ class App:
         """B9 (M15, APP.md 9.5): one number of summary.json along one knob."""
         from .panels import atlas as AT
         try:
-            return AT.room(self.catalog(fresh=True), self.settings, query.get("experiment"), query.get("outcome"))
+            return AT.room(self.catalog(), self.settings, query.get("experiment"), query.get("outcome"))
         except KeyError:
             raise ApiError(404, "The atlas has no such experiment or number.") from None
         except LookupError as e:

@@ -1250,7 +1250,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
 | M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
 | M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 (built 2026-12-11) | `spec`, `code` |
-| M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5); two knobs later | `spec`, `code` |
+| M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11); two knobs later | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.
