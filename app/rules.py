@@ -87,7 +87,8 @@ def via_words(via: list[str]) -> str:
 
 
 # ---------------------------------------------------------------- the meadow
-def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
+def meadow(run=None, world=None, year=None, run_dir=None, levers=None) -> dict:
+    """levers: the lever rack of T9 (app/panels/screen.rack), or None when the screen has no world yet."""
     edges = N.edges()
     objects = []
     for n in N.NOTIONS:
@@ -128,6 +129,9 @@ def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
         "opens": {"depth": "room", "room": "testtube"}})
     items = [{"label": n.title, "value": f"{N.TOPIC_TITLES[n.topic]} · {n.line}", "open": n.id} for n in N.NOTIONS]
     items.append({"label": "The test tube", "value": "One household alone under the real rules, day by day", "open": "testtube"})
+    if levers:                                          # T9 (M17): the lever rack at the meadow's edge
+        objects.append(levers)
+        items.append({"label": levers["label"], "value": "Each knob at half and double: how far it moves the world", "open": "levers"})
     n_built = sum(bool(n.curves or n.board) for n in N.NOTIONS)
     mech, mech_note = mechanisms(run_dir)
     objects.append({
@@ -145,7 +149,8 @@ def meadow(run=None, world=None, year=None, run_dir=None) -> dict:
             "status": f"{len(N.NOTIONS)} rules · {n_built} curves",
             "legend": ("One hut per rule, grouped by topic under its sign post; a path runs from A to B when "
                        "something A changes is read by B. A hut under scaffolding has no curve yet. The little house "
-                       "under a glass bell at the edge is the test tube: one household alone under the real rules."),
+                       "under a glass bell at the edge is the test tube: one household alone under the real rules."
+                       + (" The rack of levers is which knobs matter." if levers else "")),
             "objects": objects, "edges": [{"from": e["from"], "to": e["to"], "via": via_words(e["via"])} for e in edges],
             "lists": [{"title": "Every rule", "items": items}]}
 

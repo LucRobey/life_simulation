@@ -4,14 +4,17 @@
  * God's hand: pointing at a hut lights its own paths and fades the rest (B); a hovered hut rises;
  * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders.
  * The ripple (T5, MODEL.md C7): after a parameter moved in a schoolroom, the meadow runs a bead
- * along each followed arrow, one distance after the other, twice, and the reached huts carry ↑ / ↓. */
+ * along each followed arrow, one distance after the other, twice, and the reached huts carry ↑ / ↓.
+ * The lever rack (T9, M17) at the meadow's left edge opens Which knobs matter (levers.js). */
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import { tubeRoom } from './tube.js';
+import { leversRoom } from './levers.js';
 
 const CX = 160, CY = 104, IR = 140, RX = 106, RY = 52, HUT_K = 2.2;
 const BOARD = { x: CX - 2, y: CY + 6 };
 const TUBE = { x: CX + 100, y: CY + 34 };                // the test tube, at the meadow's edge (T6)
+const LEVERS = { x: CX - 100, y: CY + 34 };              // the lever rack, at the other edge (T9)
 const STEP = 0.9;                                         // T5: seconds for a bead to run one path
 
 /* T5: the last ripple, kept by the chapter: a schoolroom sets it, the meadow plays it when it shows.
@@ -81,6 +84,13 @@ export function make(scene) {
       toy.tubeHouse(c, TUBE.x, TUBE.y + bob, { k: 1.25, lift: view.tubeLift });
       hits.push({ id: 'testtube', x: TUBE.x, y: TUBE.y - 6, r: 8 });
     }
+    if (obj('levers')) {                                   // the lever rack: which knobs matter (T9)
+      const hot = hover && hover.id === 'levers';
+      view.leverLift = toy.lerp(view.leverLift || 0, hot && !s.reduced ? 1.2 : 0, 0.2);
+      if (view.selected === 'levers' || hot) toy.ring(c, LEVERS.x, LEVERS.y + bob, 9, { selected: view.selected === 'levers' });
+      toy.leverRack(c, LEVERS.x, LEVERS.y + bob, { k: 1.1, t: s.reduced ? null : s.t, lift: view.leverLift });
+      hits.push({ id: 'levers', x: LEVERS.x, y: LEVERS.y - 6, r: 8 });
+    }
     for (const h of [...huts].sort((p, q) => p.y - q.y)) {
       const isHot = hover && hover.id === h.id;
       h.lift = toy.lerp(h.lift, isHot && !s.reduced ? 1.5 : 0, 0.2);
@@ -135,6 +145,7 @@ function slider(p) {
  */
 export async function room(roomEl, o, shell) {
   if (o.kind === 'tube') return tubeRoom(roomEl, o, shell);
+  if (o.kind === 'levers') return leversRoom(roomEl, o, shell);
   const r = await shell.api(`rules/${o.id}?run=${encodeURIComponent(shell.run || '')}`);
   roomEl.classList.add('topic-' + r.topic);
   const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the meadow'), tt = el('div');

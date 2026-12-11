@@ -49,6 +49,7 @@ Routes (milestone M0):
   GET  /api/twins?set=&seed=&founder=   G3: one founder's two lives in twin worlds, and what the twins say (M14)
   GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob, or over its two (app/panels/atlas.py, M15, M16)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
+  GET  /api/screen                  T9: each knob at half and double, its effect on the headline numbers (app/panels/screen.py, M17)
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
   POST /api/jobs                    queue a launch {label?, seeds | n_seeds, years, n0, set: {}, sweep: {}}
@@ -247,7 +248,8 @@ class App:
             return scenes.workbench(run, world, y)
         if chapter["id"] == "rules":
             y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
-            return rules.meadow(run, world, y, run_dir)
+            from .panels import screen as SC
+            return rules.meadow(run, world, y, run_dir, SC.rack(self.catalog(), self.settings))
         if chapter["id"] == "cover":
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
@@ -279,6 +281,14 @@ class App:
             return AT.room(self.catalog(), self.settings, query.get("experiment"), query.get("outcome"))
         except KeyError:
             raise ApiError(404, "The atlas has no such experiment or number.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
+    def screen(self) -> dict:
+        """T9 (M17, APP.md 9.11): which knobs matter."""
+        from .panels import screen as SC
+        try:
+            return SC.room(self.catalog(), self.settings)
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
@@ -738,6 +748,8 @@ class App:
             return self.json(self.bets(method, parts[1:], query, body))
         if parts == ["twins"] and method == "GET":
             return self.json(self.twins(query))
+        if parts == ["screen"] and method == "GET":
+            return self.json(self.screen())
         if parts == ["atlas"] and method == "GET":
             return self.json(self.atlas(query))
         if parts == ["testtube"] and method in ("GET", "POST"):

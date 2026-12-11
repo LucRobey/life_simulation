@@ -68,6 +68,7 @@ def main(argv=None) -> int:
         print("usage: python analysis/screen.py plan [runs_dir]")
         return 2
     runs = argv[1] if len(argv) > 1 else ROOT / "runs"
+    sys.stdout.reconfigure(newline="\n")        # the lines feed a shell (xargs): a Windows "\r" would end up in folder names
     default = _flat(yaml.safe_load((ROOT / "config" / "default.yaml").read_text(encoding="utf-8")))
     for knob, v, seed, f in plan(runs, app_settings()["screen"], default):
         print(knob, fmt(v), seed, f)

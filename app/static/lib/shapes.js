@@ -911,7 +911,7 @@ export function mapBoard(canvas, data, o = {}) {
  * Canvas: canvas.board.levers (160 x 200).
  */
 export function leverBoard(canvas, data, o = {}) {
-  const W = 160, H = 200, xl = 56, x0 = 60, x1 = 152, yt = 16, yb = 184;
+  const W = 160, H = 200, xl = 62, x0 = 66, x1 = 152, yt = 16, yb = 184;
   const rowH = d => (yb - yt) / Math.max(1, d.rows.length), at = (d, p) => { const i = Math.floor((p.y - yt) / rowH(d)); return p.x > 2 && i >= 0 && i < d.rows.length ? i : -1; };
   canvas.addEventListener('click', e => { const d = data(); if (!d) return; const r = canvas.getBoundingClientRect();
     const i = at(d, { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }); if (i >= 0 && o.onPick) o.onPick(i); });

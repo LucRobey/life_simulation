@@ -24,6 +24,14 @@ def test_the_plan_skips_runs_already_made(tmp_path):
     assert len(S.plan(tmp_path, screen, {"a.x": 1.0, "a.n": 4})) == 7
 
 
+def test_the_plan_prints_plain_lines(tmp_path):
+    """Its lines feed xargs: a Windows line end once put a "\\r" at the end of every folder name (2026-12-11)."""
+    import subprocess
+    import sys
+    out = subprocess.run([sys.executable, str(S.ROOT / "analysis" / "screen.py"), "plan", str(tmp_path)], capture_output=True, check=True).stdout
+    assert out and b"\r" not in out and out.count(b"\n") == len(out.splitlines())
+
+
 def test_effect_and_bend_by_hand():
     d = S.effect([1, 2, 3], [4, 5, 6], [10, 11, 12], 2.0, 3)
     assert (d["E"], d["B"]) == pytest.approx(((11 - 2) / 2, (11 + 2 - 10) / 2))
@@ -44,3 +52,91 @@ def test_luck_alone_flags_at_the_rate_it_says():
     assert np.mean(np.abs(E) > 2 * d["luckE"]) == pytest.approx(0.0455, abs=0.002)
     assert np.mean(np.abs(B) > 2 * d["luckB"]) == pytest.approx(0.0455, abs=0.002)
     assert np.mean(np.abs(E)) == pytest.approx(0.65, abs=0.01)                      # the 0.65 of ANALYSIS.md
+
+
+# ---------------------------------------------------------------- the room (app/panels/screen.py, GET /api/screen)
+import json  # noqa: E402
+
+from app.server import ApiError, App  # noqa: E402
+from settings import app_settings  # noqa: E402
+
+V = "v-test"
+BASE = {1: 0.40, 2: 0.42, 3: 0.44}                                                  # gini by seed in the default world
+
+
+def put(runs, name, seed, gini, pop=100.0, **knobs):
+    tiny_run(runs / f"{name}_s{seed}", version=V, seed=seed, set=knobs,
+             summary={"gini_wealth": gini, "pop_mean": pop, "mean_H": 0.5, "lambda2": 0.3, "seed": seed})
+
+
+def scr_settings(**screen):
+    s = json.loads(json.dumps(app_settings()))
+    s["bets"]["questions"] = []
+    s["screen"] |= {"years": 10, "n0": 4, "seeds": [1, 2, 3],
+                    "knobs": ["economy.Phi", "skill.L0", "family.p_pair", "needs.r_h"]} | screen
+    return s
+
+
+@pytest.fixture
+def scr(tmp_path):
+    for s, g in BASE.items():
+        put(tmp_path, "base", s, g)
+        put(tmp_path, "phi1", s, g - 0.10, **{"economy.Phi": 1.0})                # Phi: down 0.1 at half, up 0.2 at double
+        put(tmp_path, "phi4", s, g + 0.20, **{"economy.Phi": 4.0})
+        put(tmp_path, "pp_lo", s, g, **{"family.p_pair": 0.15})                     # the placebo: exactly the default world
+        put(tmp_path, "pp_hi", s, g, **{"family.p_pair": 0.6})
+        put(tmp_path, "l0_lo", s, g + 0.01, **{"skill.L0": 0.15})                  # L0: a little, within luck
+    return tmp_path
+
+
+def get(app, status=200):
+    try:
+        out = app.handle("GET", "/api/screen", None)
+    except ApiError as e:
+        assert e.status == status, e
+        return {"error": str(e)}
+    assert status == out[0] == 200
+    return json.loads(out[2])
+
+
+def test_the_screen_by_hand(scr):
+    d = get(App(scr, settings=scr_settings(), version=V))
+    assert [k["key"] for k in d["knobs"]] == ["economy.Phi", "needs.r_h", "skill.L0", "family.p_pair"]   # ranked (no number: by name), placebo last
+    assert d["spread"]["gini_wealth"] == pytest.approx(0.02)                        # every world: sd 0.02 over its 3 seeds
+    phi = d["knobs"][0]
+    assert (phi["lo"], phi["hi"], phi["missing"], phi["few"]) == (1.0, 4.0, False, False)
+    c = phi["cells"]["gini_wealth"]
+    assert (c["E"], c["B"]) == pytest.approx((0.30 / 0.02, (0.20 - 0.10) / 0.02))
+    assert c["beyond"] and c["bent"]                                                # 15 > 3·0.816 and 5 > 3·1.414
+    pp = d["knobs"][-1]
+    assert pp["placebo"] and all(v["E"] == 0 and v["B"] == 0 for v in pp["cells"].values() if v["E"] is not None)
+    l0 = d["knobs"][2]
+    assert l0["missing"] and l0["cells"]["gini_wealth"]["E"] is None                # its double was never run
+    assert d["knobs"][1]["missing"] and d["knobs"][1]["experiment"] is None
+    assert [o["key"] for o in d["outcomes"]] == app_settings()["catalog"]["headline"]
+
+
+def test_few_seeds_and_older_worlds(scr):
+    put(scr, "rh_lo", 1, 0.9, **{"needs.r_h": 0.125})
+    put(scr, "rh_hi", 1, 0.1, **{"needs.r_h": 0.5})
+    tiny_run(scr / "old_s4", version="v-old", seed=4, set={"needs.r_h": 0.5}, summary={"gini_wealth": 9.0, "seed": 4})
+    d = get(App(scr, settings=scr_settings(), version=V))
+    rh = next(k for k in d["knobs"] if k["key"] == "needs.r_h")
+    assert rh["few"] and not rh["missing"]
+    assert rh["cells"]["gini_wealth"]["E"] == pytest.approx(-0.8 / 0.02)             # the older run is not a seed of it
+    assert d["spread"]["gini_wealth"] == pytest.approx(0.02)                        # one-seed worlds give no spread
+
+
+def test_no_screen_yet(tmp_path):
+    for s, g in BASE.items():
+        put(tmp_path, "base", s, g)
+    app = App(tmp_path, settings=scr_settings(), version=V)
+    assert "screen" in get(app, 409)["error"]
+    assert all(o["id"] != "levers" for o in app.scene("rules")["objects"])
+
+
+def test_the_rack_stands_on_the_meadow(scr):
+    sc = App(scr, settings=scr_settings(), version=V).scene("rules")
+    o = next(o for o in sc["objects"] if o["id"] == "levers")
+    assert o["opens"] == {"depth": "room", "room": "levers"}
+    assert any(it["open"] == "levers" for g in sc["lists"] for it in g["items"])
