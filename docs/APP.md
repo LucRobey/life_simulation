@@ -834,7 +834,18 @@ What one rule does to the world, at a glance. Works on one experiment of the cat
 - **Done when:** hand-made runs give the means, sds and span worked out by hand; an older world is never a point; a
   sealed world's numbers are not in the answer; a click on a world opens its typical run.
 
-**Next (not built):** two knobs → a heat map, one cell per world; a missing world shows "+" and opens the launch form.
+**M16 spec (owner, 2026-12-11): two knobs.** The same room; an experiment with two knobs, both numbers, shows a map.
+- **The map:** one cell per world; x = one knob, y = the other (it grows upward). The number in the cell is the mean over the
+  seeds; a darker cell is a higher number. Hatched: too few seeds. "Sealed" and "+" as below.
+- **Rows and columns:** the values of the worlds that change both knobs, plus each knob's default. The edges of the
+  map are worlds that change one knob or none: they belong to other experiments, of the same version, years and N0, and are fetched there.
+- **A missing world** shows "+"; a click leaves the room and opens the launch form, filled in with that world.
+- **Click a world:** as above. The table under the board is the map again, with the seeds' spread.
+- **In words:** what each knob does alone, and the twist, beside what luck alone would give (only when the map is full).
+- **Route:** the same. `kind` is `line` or `map`. A map has `knobs: [x, y]`, `xs`, `ys`, `cells` (row by row, each a point with `x`, `y`,
+  `missing`), `years`, `n0`, `spread`, `alone: [x, y]`, `twist`, `luck`.
+- **Done when:** hand-made runs give the twist worked out by hand, and 0 when the effects add up; a world of one knob lands
+  in its cell, one of other years does not; a missing or sealed world is named without a number; "+" opens the form with the right values.
 
 ### 9.6 The Betting Book (G1)
 **M13 spec (owner, 2026-12-10).** "Predict first, then check" as a game: chapter 6. The math is in
@@ -1250,7 +1261,8 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
 | M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
 | M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 (built 2026-12-11) | `spec`, `code` |
-| M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11); two knobs later | `spec`, `code` |
+| M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11) | `spec`, `code` |
+| M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5) | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

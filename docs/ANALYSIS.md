@@ -396,6 +396,22 @@ finished seeds, whose values have mean m_k and standard deviation s_k (n_k − 1
 - **A tipping point** = a step with |m_{k+1} − m_k| > 3 s, looked for only with at least 6 values. It
   depends on how far apart the values are.
 
+### Two knobs (M16)
+One knob at I values, another at J values, one world per pair (i, j), with n_ij seeds and mean m_ij. Split the means as
+
+**m_ij = μ + a_i + b_j + c_ij**
+
+μ is the grand mean, a_i what the first knob does on average, b_j what the second does, and c_ij = m_ij − m_i· − m_·j + μ
+what is left: how much the effect of one knob depends on the other. If the two effects simply add up, every c_ij is 0.
+
+- **What each knob does alone:** the span of its averages, (max a − min a) / s and (max b − min b) / s.
+- **The twist:** rms(c_ij) / s = √(Σ c_ij² / (I·J)) / s, how much the two knobs act together.
+- **What luck alone would give:** the means are noisy (sd s/√n_ij), so with no interaction the twist is about
+  √((1 − 1/I)(1 − 1/J) · mean(1/n_ij)): 0.38 for 3 × 3 worlds of 3 seeds. This follows from E[Σ c²], for independent
+  seeds. Worlds that share seeds and have nearly the same history make the same errors, which mostly cancel in c_ij; luck then
+  gives less, so the comparison is cautious.
+- **All worlds needed:** a, b and c compare averages over a full row or column. With a world missing or short of seeds, they are not computed.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|
