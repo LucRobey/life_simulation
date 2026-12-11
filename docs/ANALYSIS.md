@@ -412,6 +412,29 @@ what is left: how much the effect of one knob depends on the other. If the two e
   gives less, so the comparison is cautious.
 - **All worlds needed:** a, b and c compare averages over a full row or column. With a world missing or short of seeds, they are not computed.
 
+## Which knobs matter (T9, M17)
+A screen around the default world. For each knob j of `screen.knobs`, with default x⁰ ≠ 0, two worlds:
+**x⁻ = x⁰ / f and x⁺ = f · x⁰** (f = `screen.factor` = 2, the sliders' range in The rules; a whole-number knob is
+rounded to the nearest whole number, halves up, and never below 1), each run on the seeds `screen.seeds`, for `screen.years` years at
+N0 = `screen.n0`. With the default world they make a one-knob experiment of three worlds, so the Atlas can show each one.
+For one number O of `summary.json`: world means m⁻, m⁰, m⁺ over n⁻, n⁰, n⁺ seeds, and s the pooled seed spread of O over
+every world of the screen with at least `compare.min_seeds` seeds (one s per number, so every knob is in the same unit).
+
+- **Effect:** E = (m⁺ − m⁻) / s. Signed: E > 0 means raising the knob raises the number. It is the move over a × f² range.
+- **Bend:** B = (m⁺ + m⁻ − 2m⁰) / s. About 0 when the number moves in a straight line with log x; large when the response
+  bends or tips inside the range.
+- **What luck alone would give:** if the knob did nothing, E ~ N(0, 1/n⁻ + 1/n⁺) and B ~ N(0, 1/n⁻ + 1/n⁺ + 4/n⁰)
+  (taking s as exact). A cell is **beyond luck** when |E| > k · √(1/n⁻ + 1/n⁺), k = `screen.beyond` = 3: 2.45 for 3 seeds;
+  the mean |E| of a knob that does nothing is 0.65. With about 100 cells, k = 3 gives about 0.3 false flags in all
+  (k = 2: about 5). Same for B: bent when |B| > k · √(1/n⁻ + 1/n⁺ + 4/n⁰).
+  The three worlds share their seeds, so part of their luck cancels: luck gives less than this, and the test is cautious.
+- **The ranking:** knobs by their largest |E| over the headline numbers.
+- **The placebo** `screen.placebo` = `family.p_pair`: read only by the old random pairing (A8), never by the love market.
+  Its worlds must have the default world's histories exactly: E = B = 0. A check of the whole chain.
+- **Limits:** local (around the default only), one knob at a time (the twist of the two-knob Atlas is not seen), and
+  `screen.years` = 100 can hide long effects: over 100 years κ_S raised happiness, over 300 it lowered it. Knobs whose
+  default is 0 (α, τ, ζ, θ₀) have no × f step and stay in the Atlas.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

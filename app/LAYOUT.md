@@ -147,6 +147,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   huts show an up or down sign.
 - **Test tube (T6):** one house at the edge of the meadow where a single household lives a
   few years at fixed prices.
+- **Lever rack (T9):** at the meadow's edge, one lever per knob of the screen; its room ranks
+  the knobs by how far each moves the headline numbers (APP.md §9.11).
 
 ### 2 · A new world
 - **The sea of worlds = R1.** One islet per world, one house per run (seed). The current world

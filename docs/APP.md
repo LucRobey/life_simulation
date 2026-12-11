@@ -407,7 +407,7 @@ years:
   from at least one object, list or room.
 - **Topics** (Money, Body, Mind, Family, Learning, Genes; §8.4) colour huts, sheets and chips
   and filter the lists.
-- **Later** (not chosen yet, not built): T4 two-knob map, T9 which parameters matter.
+- **Later** (not chosen yet, not built): T4 two-knob map (the Atlas map of A new world covers it, M16). T9 which knobs matter is M17 (§9.11).
 
 ### 8.3 The panels
 Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels/<chapter>.py`
@@ -1230,6 +1230,28 @@ tests check the exact JSON shapes above, that the tube's same seed gives the sam
 the invariants, that the ripple's order is breadth-first and that a rule upstream of the slider
 never changes.
 
+### 9.11 Which knobs matter (T9) — M17
+**Spec (owner, 2026-12-11):** a screen at 100 years, each knob of `screen.knobs` at half and double its default, 3 seeds.
+The math is in `docs/ANALYSIS.md` ("Which knobs matter"); the app only draws it.
+- **The runs:** `python analysis/screen.py plan` prints one line per run to make (knob, value, seed, folder
+  `screen_<knob>_<value>_y100_s<seed>`); they are ordinary runs and the catalog makes each knob a one-knob experiment with
+  the default world. A run already in `runs/` is not printed again.
+- **Where:** a lever rack at the meadow's edge in The rules, one lever per knob, there only when the screen has a finished
+  world. Walk in: its room.
+- **The board** (`shapes.leverBoard`): one row per knob, ranked by its largest |E|; one column per headline number. A cell:
+  the signed E, an up or down tint as deep as |E| (the topic of the number), plain when within luck, a small bend mark when
+  bent, hatched when a world has too few seeds, "+" when a world is missing. Each row says the range tested ("0.5 → 2").
+  The placebo row is named as such.
+- **Click a row:** beside the board, that knob's three worlds as an Atlas line (`shapes.atlasBoard`, from `GET /api/atlas`)
+  for the chosen number, with "Enter this world" on each world.
+- **Route:** `GET /api/screen` → `{"years", "n0", "factor", "beyond", "placebo", "outcomes": [{"key", "label", "topic"}],
+  "spread": {key: s}, "knobs": [{"key", "label", "x0", "lo", "hi", "experiment", "missing": bool, "few": bool,
+  "cells": {key: {"E", "B", "luckE", "luckB", "beyond": bool, "bent": bool}}}]}`, knobs ranked. 409 when no world of the
+  screen is finished. Sealed and older worlds never count.
+- **Done when:** E and B by hand on made-up runs; a knob that does nothing flags beyond luck at the rate the formula says
+  (simulation); the value rule (halves, doubles, whole numbers); on the real screen the placebo gives E = B = 0 exactly and
+  Φ moves the population up, beyond luck; the board renders at 1400 and 1000 px and a row opens its line.
+
 ---
 
 ## 10. Build order
@@ -1264,6 +1286,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 (built 2026-12-11) | `spec`, `code` |
 | M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11) | `spec`, `code` |
 | M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5, built 2026-12-11) | `spec`, `code` |
+| M17 | Which knobs matter | T9: the screen at half and double (ANALYSIS), its runs, the lever rack and its room (§9.11) | `spec`, `analysis`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

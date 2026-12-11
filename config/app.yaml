@@ -130,6 +130,18 @@ bets:                     # G1, the Betting Book (ANALYSIS.md, APP.md 9.6)
 atlas:                    # B9, the Atlas (ANALYSIS.md, APP.md 9.5); its minimum of seeds = compare.min_seeds
   tip_values: 6           # tipping points are looked for with at least this many values of the knob
   tip_spreads: 3          # a tipping point = a step of the mean above this many seed spreads
+screen:                   # T9, which knobs matter (ANALYSIS.md "Which knobs matter")
+  factor: 2               # the two worlds of a knob: default / factor and default * factor
+  years: 100
+  n0: 1000
+  seeds: [42, 7, 11]
+  beyond: 3               # a cell is beyond luck above this many sd of what luck gives
+  placebo: family.p_pair  # read by no rule of the default model: its effect must be exactly 0
+  knobs: [economy.Phi, economy.kappa_S, economy.pension, malthus.eta, skill.L0, skill.delta_S, skill.S0,
+          effort.beta_e, needs.lambda0, needs.r_h, weights.w_F, weights.w_c0, weights.w_s, mortality.b_G,
+          mortality.mu_starve, family.p_b, family.k_f, family.w_f0, education.kappa_E, education.c1,
+          education.c2, education.s_E, care.c0, genetics.mu, genetics.sigma_mut, love.p_search, love.n_meet,
+          family.p_pair]
 testtube:                 # T6, one household alone (MODEL.md C8)
   years: 3                # default length
   years_max: 10
