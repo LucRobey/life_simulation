@@ -360,6 +360,29 @@ undefined (null) when the seeds do not vary at all.
 household whose last adult dies, 4 to 5 coins a year against 1.1 million of income (the three
 `fstable` runs, years 100–300): every curve would be noise.
 
+## Twin worlds (G3, M14)
+Two worlds with personal luck (MODEL A15), the same seed and one rule changed. Three kinds of world
+per seed: the **base**, its **twin** (one knob changed, same dice) and its **stranger** (no knob
+changed, other dice: `sim.dice`). Strangers say what luck alone does.
+
+**Who is who.** Founders have the same number in all three. A baby is known by its line: its
+mother's line, then its rank among her children. Same line = the same dice; the father may differ.
+
+**When two lives part.** A life is the list of its marriages (with whose line), births (which line)
+and its death (which day). The lives of founder i part on T_i, the day of the first event that one
+life has and the other has not; a marriage or a birth that happens in both, on other days, does not
+part them. T_i = ∞ if every event is shared. The curve
+
+  S(t) = share of founders with T_i > t
+
+falls from 1. Twins' S against strangers' S, mean ± sd over the seeds, is the panel's conclusion. Events only:
+money and happiness already differ a little from the first day.
+
+**What the rule did.** For an outcome X averaged over the whole run, the differences d_s = X_twin − X_base
+(one per seed) have mean d̄ and spread sd(d). The same against the strangers gives what the spread
+would be without twins; (sd strangers / sd twins)² is how many times fewer seeds twins need
+(Var d = 2σ²(1 − ρ)). With 5 seeds these spreads are themselves rough (± 35 %).
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

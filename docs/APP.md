@@ -902,6 +902,19 @@ about 100 years. The panel must always say that a baby's twin can have another f
 founder's two lives as a story, and show the distribution over all available seed pairs, next to
 the pairs with other dice (`sim.dice`), as the conclusion.
 
+**M14 spec (2026-12-11).** The math is in `docs/ANALYSIS.md` ("Twin worlds").
+- **Where:** a mirror on the island of The next bet, there only when a twin pair exists. Walk in: its room.
+- **Pairs** are found in the catalog: worlds with `sim.luck: personal`; the base has no other knob,
+  a twin exactly one, a stranger only `sim.dice`; same version, years and N0. Sealed worlds never appear.
+- **The mirror board:** one founder's life in the base world above the line, its twin's below,
+  upside down; x = years, height = wealth per member (money + possessions) or happiness, same scale. Heart = marriage, cradle = birth, grave = death;
+  an event the other life has not is ringed in coral, and a coral flag stands where the lives part.
+- **Founders:** "Another founder" draws one; a list finds one by name. Seeds and twins by switches.
+- **The conclusion:** the room's second view ("All the lives"): S(t), twins and strangers, and the table of what the rule did.
+- **Route:** `GET /api/twins?set=&seed=&founder=` → `{sets, set, seeds, seed, founders, life, part, effects}`.
+- **Done when:** a hand-made pair parts on the expected day; a world against itself never parts; a
+  sealed world is in no pair; the room works with no console error.
+
 ---
 
 ### 9.9 The years and the findings, rest (M10)
@@ -1231,7 +1244,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M11 | The Gazette | the Gazette (B7): the newspaper stand, the paper boy, the front pages and the time-lapse (§9.4); the Atlas (B9) waits for sweeps worth comparing (owner, 2026-12-07) | `analysis`, `code` |
 | M12 | The rules, part 2 | MODEL C6–C8 first; T7 theory vs runs (registry `prediction`), then T6 the test tube (`founders.mode: household`, frozen market, the house at the meadow's edge), then T5 the ripple (registry `ripple`, one pass, the meadow's pulse and signs) (§9.10) | `spec`, `code` |
 | M13 | The next bet | G2 Adopt a Newborn and G1 the Betting Book (built 2026-12-10) | `code`, `findings` |
-| M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 | `spec`, `code` |
+| M14 | Twin Worlds | personal luck (D-020, MODEL A15), then G3 (built 2026-12-11) | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.
