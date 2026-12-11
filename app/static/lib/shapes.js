@@ -738,3 +738,65 @@ export function guessBoard(canvas, data, o = {}) {
     }
   } });
 }
+
+/**
+ * The mirror board (twin worlds, G3): one person's life in a world, above the line, and in its twin,
+ * upside down below it. data() = {years, title, lives: [{label, t: [..], y: [..], events: [{t, kind (pair |
+ * birth | death), text, alone}]} x 2], parts (the year the lives part, or null), p (0..1: how far the years have
+ * passed)}. Heights share one scale. An event the other life has not (alone) is ringed. o.topic = the colour.
+ * The peg and its reflection stand at the year under the mouse, else at the end. Canvas: canvas.board.wide (240 x 130).
+ */
+export function mirrorBoard(canvas, data, o = {}) {
+  const W = 240, H = 130, x0 = 18, x1 = 230, mid = 66, top = 24, high = mid - top;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) { toy.label(c, 'opening the two worlds…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const col = toy.topicColor(o.topic || d.topic || 'money');
+    let ymax = 0; for (const l of d.lives) for (const v of l.y) if (v > ymax) ymax = v;
+    const X = v => x0 + v / d.years * (x1 - x0), h = v => v / (ymax || 1) * high;
+    const at = (l, v) => { const n = l.t.length; if (!n) return 0; if (v <= l.t[0]) return l.y[0]; for (let i = 1; i < n; i++) if (v <= l.t[i]) return l.y[i - 1] + (l.y[i] - l.y[i - 1]) * (v - l.t[i - 1]) / (l.t[i] - l.t[i - 1]); return l.y[n - 1]; };
+    const m = s.mouse, inside = m && m.x > x0 - 3 && m.x < x1 + 3 && m.y > 12 && m.y < 114;
+    const past = (d.p ?? 1) * d.years, now = inside ? Math.max(0, Math.min(past, (m.x - x0) / (x1 - x0) * d.years)) : past;
+    c.save(); c.globalAlpha = 0.5; c.fillStyle = t.skyWash; c.fillRect(x0, mid, x1 - x0, high + 2); c.restore();
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x0, mid); c.lineTo(x1, mid); c.stroke();
+    for (let v = 0; v <= d.years; v += d.years > 60 ? 20 : 10) toy.label(c, String(v), X(v), 117.5, { size: 3.8, color: t.inkMuted, align: 'center' });
+    toy.label(c, 'years', (x0 + x1) / 2, 122.5, { size: 4, color: t.inkSoft, align: 'center' });
+    toy.label(c, fmt(ymax), x0 - 1.5, top + 1, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, fmt(ymax), x0 - 1.5, mid + high + 1, { size: 3.6, color: t.inkMuted, align: 'right' });
+    toy.label(c, '0', x0 - 1.5, mid + 1, { size: 3.6, color: t.inkMuted, align: 'right' });
+    if (d.parts != null && d.parts <= past) {
+      c.strokeStyle = t.coral; c.lineWidth = 0.5; c.setLineDash([1.5, 1.2]); c.beginPath(); c.moveTo(X(d.parts), 20); c.lineTo(X(d.parts), mid + high); c.stroke(); c.setLineDash([]);
+      toy.flag(c, X(d.parts), 24, t.coral, { k: 0.9, t: s.reduced ? 0 : s.t });
+    }
+    const spots = [];
+    d.lives.forEach((l, k) => {
+      c.save();
+      if (k) { c.translate(0, 2 * mid); c.scale(1, -1); }                         // the reflection: everything upside down
+      const path = [];
+      l.t.forEach((v, i) => { if (v <= past) path.push([X(v), mid - h(l.y[i])]); });
+      if (path.length > 1) {
+        c.save(); c.globalAlpha = k ? 0.14 : 0.22; c.fillStyle = col; c.beginPath(); c.moveTo(path[0][0], mid); path.forEach(q => c.lineTo(...q)); c.lineTo(path[path.length - 1][0], mid); c.fill(); c.restore();
+        c.strokeStyle = col; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); path.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke();
+      }
+      for (const e of l.events) {
+        if (e.t > past) continue;
+        const x = X(e.t), y = mid - h(at(l, e.t)), ey = y - (e.kind === 'death' ? 2 : 3);
+        if (e.alone) { c.strokeStyle = t.coral; c.lineWidth = 0.6; c.beginPath(); c.ellipse(x, ey, 4.4, 4.4, 0, 0, 7); c.stroke(); }
+        if (e.kind === 'pair') toy.heart(c, x, ey, 1.4); else if (e.kind === 'birth') toy.cradle(c, x, y, { k: 0.55 }); else toy.grave(c, x, y, 1.2);
+        spots.push({ x, y: k ? 2 * mid - ey : ey, e });
+      }
+      const end = l.events.find(e => e.kind === 'death');
+      if (l.t.length && !(end && end.t <= now)) toy.peg(c, X(now), mid - h(at(l, now)), { fam: 0, k: 1.2, lift: s.reduced || inside || (d.p ?? 1) >= 1 ? 0 : toy.hop(s.t, 0, 1) });
+      c.restore();
+      toy.label(c, l.label, x1, k ? mid + high - 0.5 : top - 3, { size: 4.4, weight: 600, color: t.inkSoft, align: 'right' });
+    });
+    if (inside) {
+      let best = null; for (const q of spots) { const r = Math.hypot(q.x - m.x, q.y - m.y); if (r < 6 && (!best || r < best.r)) best = { ...q, r }; }
+      const text = best ? `year ${Math.floor(best.e.t)}: ${best.e.text}` : `year ${Math.floor(now)}: ${d.lives.map(l => { const dead = l.events.find(e => e.kind === 'death'); return dead && dead.t <= now ? 'dead' : fmt(at(l, now)); }).join(' above, ')} below`;
+      c.font = `500 4.2px ${t.font}`; const w = c.measureText(text).width + 6, bx = Math.max(4, Math.min(W - 4 - w, m.x - w / 2)), by = Math.max(10, m.y - 14);
+      toy.card(c, bx, by, w, 7, { r: 2.5, lipH: 0.8, fill: t.skyWash }); toy.label(c, text, bx + 3, by + 5, { size: 4.2, color: t.ink });
+    }
+  } });
+}

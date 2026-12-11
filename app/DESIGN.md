@@ -147,6 +147,7 @@ meaning: pick one.
   (`toy.post`): in a race, the height of the post a person stands on is the measure raced for.
 - **Easels** (`toy.easel`) are questions to bet on: a blank paper waits for a guess, a drawn one is a
   locked bet, a coral flag = ready to reveal.
+- **The mirror** (`toy.mirror`) holds twin worlds: the same person, the same dice, one rule changed.
 - **Islands** (`toy.island`) are worlds (runs grouped by config). **Boards** (`toy.board`)
   hold charts, so a chart is always an object on the desk, never a bare plot.
 - **Flags** (`toy.flag`) are findings planted where they live. A verdict is said three times,

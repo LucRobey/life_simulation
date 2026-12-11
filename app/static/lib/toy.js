@@ -1142,3 +1142,19 @@ export function easel(ctx, x, y, o = {}) {
   }
   if (o.flag) flag(ctx, x + 5 * k, Y - 13 * k, t.coral, { k: 0.9 * k, t: o.t });
 }
+
+/**
+ * A standing mirror with a peg looking into it (twin worlds, G3). (x, y) = the ground under its middle;
+ * o = {k, t, lift, fam}. The reflection sways against the peg: the same person, not quite the same life.
+ */
+export function mirror(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, Y = y - (o.lift || 0), sw = o.t != null ? bob(o.t, 0, 0.5) * k : 0;
+  shadow(ctx, x + 0.8 * k, y, 7 * k, 1.6 * k, 0.16);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(x - 5 * k, Y - 1.2 * k, 10 * k, 1.2 * k);
+  ellipse(ctx, x, Y - 10 * k, 6.2 * k, 9.2 * k, t.woodDark); ellipse(ctx, x - 0.3 * k, Y - 10.2 * k, 5.8 * k, 8.8 * k, t.wood);
+  ellipse(ctx, x, Y - 10 * k, 4.6 * k, 7.6 * k, t.skyWash);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(x, Y - 10 * k, 4.6 * k, 7.6 * k, 0, 0, 7); ctx.clip();
+  ctx.fillStyle = alpha(t.highlightRgb, 0.45); ctx.beginPath(); ctx.moveTo(x - 5 * k, Y - 8 * k); ctx.lineTo(x + 1 * k, Y - 18 * k); ctx.lineTo(x + 3.4 * k, Y - 18 * k); ctx.lineTo(x - 5 * k, Y - 4 * k); ctx.fill();
+  ctx.globalAlpha = 0.75; peg(ctx, x + 1 * k + sw, Y - 6 * k, { fam: o.fam ?? 0, k: 1.1 * k }); ctx.restore();
+  peg(ctx, x - 5.5 * k - sw, y + 2.4 * k, { fam: o.fam ?? 0, k: 1.2 * k });
+}

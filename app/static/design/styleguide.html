@@ -182,6 +182,16 @@
   </section>
 
   <section>
+    <h2>The mirror <small>toy.js, shapes.js · APP.md §9.8</small></h2>
+    <p class="why">Twin worlds: the same people and the same dice, one rule changed. The board shows one life above the line and its twin's upside down below; a ringed event is missing from the other life; the coral flag is where the two lives part.</p>
+    <div class="demo">
+      <div class="stage" style="aspect-ratio:2/1"><canvas id="mirrors"></canvas></div>
+      <div class="card"><p><b>mirror(x, y, {k, t, lift, fam})</b></p><canvas class="board wide" id="mirrorb"></canvas>
+        <p class="note">shapes.mirrorBoard(canvas, data, {topic}). Invented lives.</p></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The ripple and the test tube <small>toy.js · APP.md §9.10 · MODEL.md C7, C8</small></h2>
     <p class="why">The ripple: after a slider moves in a schoolroom, a bead runs along each path the change follows, one step after the other, and the huts it reached show a small plate, up (green) or down (coral). The test tube: a little house under a glass bell at the meadow's edge; inside, one household lives day by day. Its pegs are coloured by happiness and lean when unhappy, a bread bubble says short of food and a moon bubble worn out; a worker of the day goes out to the woodpile and carries a log.</p>
     <div class="demo">
@@ -688,6 +698,12 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   } });
 }
 
+/* M14: the mirror */
+toy.stage(document.getElementById('mirrors'), { w: 160, h: 80, onFrame(s) {
+  const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44, 70, { side: 5 });
+  toy.mirror(c, 56, 56, { k: 1.7 }); toy.mirror(c, 106, 56, { k: 1.7, t: s.reduced ? 0 : s.t, fam: 3, lift: 2 });
+} });
+
 /* M13: the betting book (easels) */
 toy.stage(document.getElementById('easels'), { w: 160, h: 80, onFrame(s) {
   const c = s.ctx; toy.sea(c, 160, 80, s.t); toy.island(c, 80, 44 + toy.bob(s.t, 0, 0.3), 70, { side: 5 });
@@ -941,6 +957,13 @@ shapes.funnelBoard($('fdfunnel'), () => ({ x: gens, xlabel: 'generation (middle 
 const zs = [0.8, 2.4, 1.1, 3.6, -0.4, 2.2, 1.9, 0.3, 2.8];
 shapes.traitBars($('nbtraits'), () => ({ title: 'Ada (invented)', rows: ['Intelligence', 'Discipline', 'Ambition', 'Warmth', 'Patience', 'Contentment', 'Engagement']
   .map((label, i) => ({ label, value: 0.3 + 0.08 * i, others: [0.2, 0.45, 0.5, 0.7] })) }));
+{
+  const yr = [...Array(60).keys()], lf = (label, k, events) => ({ label, t: yr, y: yr.map(v => 200 + v * 4 * k), events });
+  const two = { title: 'Ada Novak, wealth (invented)', years: 80, parts: 31, p: 1, lives: [
+    lf('compounding 0', 1, [{ t: 12, kind: 'pair', text: 'marries Hugo' }, { t: 16, kind: 'birth', text: 'has a child' }, { t: 60, kind: 'death', text: 'dies' }]),
+    lf('compounding 0.5', 1.4, [{ t: 12, kind: 'pair', text: 'marries Hugo' }, { t: 17, kind: 'birth', text: 'has a child' }, { t: 31, kind: 'birth', text: 'has a child', alone: true }, { t: 60, kind: 'death', text: 'dies' }])] };
+  shapes.mirrorBoard($('mirrorb'), () => two, { topic: 'money' });
+}
 const gb = { title: 'Gini of wealth (invented)', xs: [0, 0.25, 0.5, 0.75, 1], start: 0.4, guess: [0.45, 0.5, 0.55, 0.6], lo: 0, hi: 1, xlabel: 'compounding', locked: false };
 shapes.guessBoard($('gbdraw'), () => gb, { topic: 'money', onDrag: (k, v) => { gb.guess[k] = v; } });
 const gt0 = performance.now();
