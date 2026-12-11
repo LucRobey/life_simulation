@@ -20,7 +20,7 @@ src/lifesim/
 tests/                     unit tests, analytic prediction tests, determinism
 analysis/                  biography.py, stories.py, compare.py (runs side by side), leslie.py (demography),
                            twins.py (twin worlds: who is who, when two lives part),
-                           atlas.py (one number along one knob),
+                           atlas.py (one number along one knob, or over two: the twist),
                            luck_check.py (do the two lucks obey the same laws? A15),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
                            summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),

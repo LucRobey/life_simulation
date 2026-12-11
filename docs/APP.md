@@ -264,7 +264,7 @@ All under `/api`. Errors are `{"error": "plain sentence"}` with a 4xx status.
 | `GET /model/graph` | notions and edges of the meadow (§9.2) |
 | `GET /model/notions/<name>` | equation, text, parameters, sliders |
 | `POST /model/curve` | body: notion, slider values, optional `run_id` → the series to draw |
-| `GET /atlas?experiment=<key>&outcome=<key>` | grid or line of worlds with mean and spread over seeds (§9.5) |
+| `GET /atlas?experiment=<key>&outcome=<key>` | map or line of worlds with mean and spread over seeds (§9.5) |
 | `GET /bets`, `POST /bets`, `POST /bets/<id>/reveal` | §9.6 |
 | `GET /params` | the launch form: sections, keys, default values, types, help text |
 | `POST /jobs` | queue runs (§6); `GET /jobs` lists them with progress; `POST /jobs/<id>/cancel`; `POST /jobs/resume` |

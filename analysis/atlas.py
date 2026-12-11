@@ -33,3 +33,19 @@ def tips(xs, worlds, s, min_seeds: int, min_values: int, spreads: float) -> list
         return []
     return [[a, b] for a, b, u, v in zip(xs, xs[1:], worlds, worlds[1:])
             if min(len(u), len(v)) >= min_seeds and abs(np.mean(v) - np.mean(u)) > spreads * s]
+
+
+def twist(grid, min_seeds: int) -> dict:
+    """Two knobs ("Two knobs"): grid[i][j] = a world's values. {spread s, rows and cols: the span of each knob's averages,
+    twist rms(c_ij) / s, luck}; all None but s unless every world has min_seeds seeds."""
+    flat = [w for row in grid for w in row]
+    s = pooled_sd([w for w in flat if len(w) >= min_seeds])
+    n_i, n_j = len(grid), len(grid[0])
+    if s is None or min(n_i, n_j) < 2 or any(len(w) < min_seeds for w in flat):
+        return {"spread": s, "rows": None, "cols": None, "twist": None, "luck": None}
+    m = np.array([[np.mean(w) for w in row] for row in grid])
+    a, b = m.mean(1), m.mean(0)
+    c = m - a[:, None] - b[None, :] + m.mean()
+    luck = math.sqrt((1 - 1 / n_i) * (1 - 1 / n_j) * float(np.mean([1 / len(w) for w in flat])))
+    return {"spread": s, "rows": float(np.ptp(a)) / s, "cols": float(np.ptp(b)) / s,
+            "twist": float(np.sqrt((c ** 2).mean())) / s, "luck": luck}

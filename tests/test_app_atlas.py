@@ -106,7 +106,8 @@ def test_an_older_or_broken_run_is_never_a_point(runs):
     tiny_run(runs / "broken", version=V, seed=4, set={"skill.alpha": 0.5}, summary={"gini_wealth": 5.0})
     (runs / "broken" / "failed.json").write_text("{}", encoding="utf-8")
     d = call(make(runs))
-    assert [p["mean"] for p in d["points"]] == pytest.approx([0.38, 0.44, 0.50]) and len(d["experiments"]) == 1
+    assert [p["mean"] for p in d["points"]] == pytest.approx([0.38, 0.44, 0.50])
+    assert [e["id"] for e in d["experiments"]] == [E, TWO]                          # the two-knob world has its own map
 
 
 def test_few_seeds_are_marked(runs):
@@ -146,3 +147,82 @@ def test_the_telescope_stands_on_the_shore(runs):
     o = next(o for o in sc["objects"] if o["id"] == "atlas")
     assert o["opens"]["depth"] == "room"
     assert any(it["open"] == "atlas" for g in sc["lists"] for it in g["items"])
+
+
+# ---------------------------------------------------------------- two knobs (M16)
+TWO = "family.tau × skill.alpha · 10 years · N0 = 4"
+CELL = {(0.0, 0.0): 0.3, (0.0, 1.0): 0.4, (0.5, 0.0): 0.5, (0.5, 1.0): 0.8}         # (tau, alpha): mean; seeds at ± 0.02
+
+
+def add2(runs, tau, alpha, mean, n=3, name="m", **kw):
+    for s in range(1, n + 1):
+        tiny_run(runs / f"{name}{tau}_{alpha}_s{s}", version=V, seed=s, set={"family.tau": tau, "skill.alpha": alpha},
+                 summary={"gini_wealth": mean + 0.02 * (s - 2), "seed": s}, **kw)
+
+
+@pytest.fixture
+def two(tmp_path):
+    for (t, a), m in CELL.items():
+        add2(tmp_path, t, a, m)
+    return tmp_path
+
+
+def test_the_twist_by_hand():
+    """Means 0.3 0.5 / 0.4 0.8: rows 0.4, 0.6; columns 0.35, 0.65; every c = ±0.05; s = 0.02."""
+    w = lambda m: [m - 0.02, m, m + 0.02]                                           # noqa: E731
+    g = A.twist([[w(0.3), w(0.5)], [w(0.4), w(0.8)]], 3)
+    assert [g[k] for k in ("spread", "rows", "cols", "twist")] == pytest.approx([0.02, 10, 15, 2.5])
+    assert g["luck"] == pytest.approx(np.sqrt(0.25 / 3))
+    assert A.twist([[w(0.3), w(0.5)], [w(0.4), w(0.6)]], 3)["twist"] == pytest.approx(0, abs=1e-9)   # the effects add up
+
+
+def test_a_hole_in_the_map_gives_no_twist():
+    w = [1, 2, 3]
+    assert A.twist([[w, w], [w, [1, 2]]], 3)["twist"] is None and A.twist([[w, w]], 3)["twist"] is None
+    assert A.twist([[[1] * 3, [2] * 3], [[1] * 3, [5] * 3]], 3)["twist"] is None       # the seeds do not vary
+
+
+def test_luck_alone_gives_the_twist_it_says():
+    """E[rms²] for worlds where the knobs add up, with unequal numbers of seeds."""
+    n = np.array([[3, 5, 3], [4, 3, 9]])
+    x = np.random.default_rng(2).normal(size=(100_000, 2, 3)) / np.sqrt(n) + np.array([[0], [7]]) + np.array([0, 1, 5])
+    c = x - x.mean(2, keepdims=True) - x.mean(1, keepdims=True) + x.mean((1, 2), keepdims=True)
+    said = A.twist([[list(range(k)) for k in row] for row in n], 3)["luck"]
+    assert said == pytest.approx(np.sqrt((c ** 2).mean()), rel=0.01)
+
+
+def test_the_map_by_hand_takes_its_edges_from_the_one_knob_worlds(two):
+    d = call(make(two), experiment=TWO)
+    assert (d["kind"], d["knobs"], d["xs"], d["ys"]) == ("map", ["family.tau", "skill.alpha"], [0, 0.5], [0, 1])
+    assert {(c["x"], c["y"]): pytest.approx(c["mean"]) for c in d["cells"]} == CELL
+    assert [c["default"] for c in d["cells"]] == [True, False, False, False] and not any(c["missing"] for c in d["cells"])
+    assert (d["twist"], *d["alone"]) == pytest.approx((2.5, 15, 10))
+    app = make(two)
+    for c in call(app, experiment=TWO)["cells"]:
+        w = app.catalog()["worlds"][c["world"]]
+        assert c["typical"] in w["runs"] and (w["diff"].get("family.tau", 0.0), w["diff"].get("skill.alpha", 0.0)) == (c["x"], c["y"])
+    assert call(make(two))["kind"] == "line"                                         # the lines come first
+
+
+def test_a_map_keeps_to_its_own_values_and_years(two):
+    add2(two, 0.0, 0.7, 9.0)                                                         # a one-knob value no two-knob world has
+    add2(two, 0.0, 1.0, 9.0, name="long", years=12)
+    d = call(make(two), experiment=TWO)
+    assert d["ys"] == [0, 1] and {(c["x"], c["y"]): pytest.approx(c["mean"]) for c in d["cells"]} == CELL
+
+
+def test_a_missing_world_leaves_its_cell_empty(two):
+    add2(two, 0.9, 1.0, 0.7)                                                         # its partner (0.9, 0) was never built
+    d = call(make(two), experiment=TWO)
+    hole = [c for c in d["cells"] if c["missing"]]
+    assert [(c["x"], c["y"], c["mean"], c["seeds"]) for c in hole] == [(0.9, 0, None, [])]
+    assert d["twist"] is None and d["alone"] is None and (d["years"], d["n0"]) == (10, 4)
+
+
+def test_a_sealed_world_of_the_map_gives_no_number(two):
+    s = settings()
+    s["bets"]["questions"] = [{"knob": "skill.alpha", "values": [1.0], "years": 10, "n0": 4}]
+    d = call(App(two, settings=s, version=V), experiment=TWO)
+    c = next(c for c in d["cells"] if (c["x"], c["y"]) == (0, 1))
+    assert c["sealed"] and not c["missing"] and c["mean"] is None and c["seeds"] == [] and c["headline"] == [] and c["typical"] is None
+    assert d["twist"] is None

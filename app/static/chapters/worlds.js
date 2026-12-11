@@ -42,7 +42,7 @@ function homes(n, r) {
 }
 
 export function make(scene, shell) {
-  let sc = scene, isl = layout(sc), byId = {}, hover = null, hits = [];
+  let sc = scene, isl = layout(sc), byId = {}, hover = null, hits = [], wanted = null;      // wanted: the world the atlas asks the launch form for
   const index = () => { byId = Object.fromEntries(sc.objects.map(o => [o.id, o])); };
   index();
   const view = { selected: null, sheetOpen: 0, shift: 0, tiltX: 0, tiltY: 0, hits: [] };
@@ -154,7 +154,7 @@ export function make(scene, shell) {
   };
   view.where = id => { const h = hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
   view.sheetPart = (sh, o) => part(sh, o);
-  view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh);                 // the telescope is the only room here
+  view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh, w => { wanted = w; sh.back(); sh.openObj(byId.plot); });   // the telescope is the only room here
 
   /* ---------------------------------------------------------------- the scene again, while jobs are active */
   const active = () => sc.worlds.some(w => w.runs.some(r => ACTIVE.includes(r.state))) || sc.waiting > 0;
@@ -322,10 +322,11 @@ export function make(scene, shell) {
     const box = el('div'); sh.append(box);
     let raw;
     try { raw = await call('params'); } catch (e) { box.append(el('p', 'warn', e.message)); return; }
-    const P = params(raw), plot = sc.plot || {};
+    const P = params(raw), plot = sc.plot || {}, W = wanted || {}; wanted = null;
+    const filled = [];                                                // the fields the atlas filled in: marked changed once the form is whole
     const fields = P.fields, byKey = Object.fromEntries(fields.map(f => [f.key, f]));
     const defYears = byKey['sim.years'] ? byKey['sim.years'].def : null, defN0 = byKey['sim.n0'] ? byKey['sim.n0'].def : null;
-    const st = { years: P.years ?? plot.years ?? 300, n0: P.n0 ?? defN0 ?? 1000, seeds: (P.seeds || plot.seeds || [42, 7, 11]).join(', '),
+    const st = { years: W.years ?? P.years ?? plot.years ?? 300, n0: W.n0 ?? P.n0 ?? defN0 ?? 1000, seeds: (P.seeds || plot.seeds || [42, 7, 11]).join(', '),
       label: '', set: {}, sweeps: [] };
     const form = el('div', 'form');
     const field = (label, help, input, wide) => { const f = el('label', 'field' + (wide ? ' wide' : '')); f.append(el('span', null, label), input); if (help) f.append(el('small', null, help)); return f; };
@@ -373,6 +374,7 @@ export function make(scene, shell) {
           row.classList.toggle('changed', !same); sum.lastChild.textContent = ` · ${shown.length} keys` + (g.fields.some(x => x.key in st.set) ? ' · changed' : ''); live_();
         });
         inner.append(row);
+        if (W.set && f.key in W.set && +W.set[f.key] !== +f.def) { input.value = W.set[f.key]; det.open = true; filled.push(input); }
       }
       box.append(det);
     }
@@ -413,6 +415,7 @@ export function make(scene, shell) {
     }
     [yI, nI, sI].forEach(i => i.addEventListener('input', live_));
     live_();
+    filled.forEach(i => i.dispatchEvent(new Event('input')));
     build.onclick = async () => {
       build.disabled = true; err.replaceChildren();
       const sweep = {}; for (const sw of st.sweeps) if (sw.key && sweepVals(sw).length) sweep[sw.key] = sweepVals(sw);

@@ -47,7 +47,7 @@ Routes (milestone M0):
   GET  /api/bets?question=<id>      G1: a question of the Betting Book: its worlds' x, the outcomes, your bets (M13)
   POST /api/bets {question, outcome, guess, why}   POST /api/bets/reveal {id}   both answer like the GET
   GET  /api/twins?set=&seed=&founder=   G3: one founder's two lives in twin worlds, and what the twins say (M14)
-  GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob (app/panels/atlas.py, M15)
+  GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob, or over its two (app/panels/atlas.py, M15, M16)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
@@ -273,7 +273,7 @@ class App:
             raise ApiError(409, str(e)) from None
 
     def atlas(self, query: dict) -> dict:
-        """B9 (M15, APP.md 9.5): one number of summary.json along one knob."""
+        """B9 (M15, M16, APP.md 9.5): one number of summary.json along one knob, or over two."""
         from .panels import atlas as AT
         try:
             return AT.room(self.catalog(), self.settings, query.get("experiment"), query.get("outcome"))
