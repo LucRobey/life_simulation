@@ -17,11 +17,13 @@ def test_the_two_values_of_a_knob():
 def test_the_plan_skips_runs_already_made(tmp_path):
     screen = {"knobs": ["a.x", "a.n"], "factor": 2, "seeds": [1, 2], "years": 10}
     todo = S.plan(tmp_path, screen, {"a.x": 1.0, "a.n": 4})
-    assert [(k, v, s) for k, v, s, _ in todo] == [("a.x", 0.5, 1), ("a.x", 0.5, 2), ("a.x", 2.0, 1), ("a.x", 2.0, 2),
+    assert [(k, v, s) for k, v, s, _ in todo] == [(None, None, 1), (None, None, 2),          # the default world first
+                                                   ("a.x", 0.5, 1), ("a.x", 0.5, 2), ("a.x", 2.0, 1), ("a.x", 2.0, 2),
                                                    ("a.n", 2, 1), ("a.n", 2, 2), ("a.n", 8, 1), ("a.n", 8, 2)]
-    (tmp_path / todo[0][3]).mkdir()
-    (tmp_path / todo[0][3] / "meta.json").write_text("{}")
-    assert len(S.plan(tmp_path, screen, {"a.x": 1.0, "a.n": 4})) == 7
+    assert todo[0][3] == "screen_default_y10_s1"
+    (tmp_path / todo[2][3]).mkdir()
+    (tmp_path / todo[2][3] / "meta.json").write_text("{}")
+    assert len(S.plan(tmp_path, screen, {"a.x": 1.0, "a.n": 4})) == 9
 
 
 def test_the_plan_prints_plain_lines(tmp_path):
@@ -30,6 +32,9 @@ def test_the_plan_prints_plain_lines(tmp_path):
     import sys
     out = subprocess.run([sys.executable, str(S.ROOT / "analysis" / "screen.py"), "plan", str(tmp_path)], capture_output=True, check=True).stdout
     assert out and b"\r" not in out and out.count(b"\n") == len(out.splitlines())
+    first, second = out.splitlines()[:2]
+    assert first.split() == [b"42", b"screen_default_y100_s42"] and second.split()[1:] == [b"screen_default_y100_s7"]
+    assert any(b"economy.Phi=4" in line for line in out.splitlines())
 
 
 def test_effect_and_bend_by_hand():

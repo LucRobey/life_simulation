@@ -416,7 +416,8 @@ what is left: how much the effect of one knob depends on the other. If the two e
 A screen around the default world. For each knob j of `screen.knobs`, with default x⁰ ≠ 0, two worlds:
 **x⁻ = x⁰ / f and x⁺ = f · x⁰** (f = `screen.factor` = 2, the sliders' range in The rules; a whole-number knob is
 rounded to the nearest whole number, halves up, and never below 1), each run on the seeds `screen.seeds`, for `screen.years` years at
-N0 = `screen.n0`. With the default world they make a one-knob experiment of three worlds, so the Atlas can show each one.
+N0 = `screen.n0`. With the default world, run on the same seeds and length, they make a one-knob experiment of three worlds,
+so the Atlas can show each one.
 For one number O of `summary.json`: world means m⁻, m⁰, m⁺ over n⁻, n⁰, n⁺ seeds, and s the pooled seed spread of O over
 every world of the screen with at least `compare.min_seeds` seeds (one s per number, so every knob is in the same unit).
 

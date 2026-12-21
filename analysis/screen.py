@@ -1,5 +1,5 @@
 """Which knobs matter (T9, docs/ANALYSIS.md "Which knobs matter"). Pure functions, plus `python analysis/screen.py plan`,
-which prints one line per run still to make: knob value seed folder."""
+which prints one line per run still to make: seed folder [knob=value] (no knob: the default world)."""
 from __future__ import annotations
 
 import math
@@ -23,8 +23,8 @@ def fmt(v) -> str:
     return str(v) if isinstance(v, int) else f"{v:g}"
 
 
-def folder(knob: str, v, years, seed) -> str:
-    return f"screen_{knob}_{fmt(v)}_y{years:g}_s{seed}"
+def folder(knob: str | None, v, years, seed) -> str:
+    return f"screen_default_y{years:g}_s{seed}" if knob is None else f"screen_{knob}_{fmt(v)}_y{years:g}_s{seed}"
 
 
 def effect(lo, mid, hi, s, k: float) -> dict:
@@ -48,14 +48,16 @@ def _flat(d: dict, p: str = "") -> dict:
 
 
 def plan(runs_dir, screen: dict, default: dict) -> list[tuple]:
-    """[(knob, value, seed, folder)] for every run of the screen not yet in runs_dir (a folder with a meta.json)."""
+    """[(knob, value, seed, folder)] for every run of the screen not yet in runs_dir (a folder with a meta.json); the default
+    world first, as (None, None, seed, folder): its seeds are the middle of every knob, and no other world of the same length
+    can stand in for it (the 100-year worlds of Twin Worlds use personal luck)."""
+    runs = [(None, None)] + [(knob, v) for knob in screen["knobs"] for v in values(default[knob], screen["factor"])]
     out = []
-    for knob in screen["knobs"]:
-        for v in values(default[knob], screen["factor"]):
-            for seed in screen["seeds"]:
-                f = folder(knob, v, screen["years"], seed)
-                if not (Path(runs_dir) / f / "meta.json").exists():
-                    out.append((knob, v, seed, f))
+    for knob, v in runs:
+        for seed in screen["seeds"]:
+            f = folder(knob, v, screen["years"], seed)
+            if not (Path(runs_dir) / f / "meta.json").exists():
+                out.append((knob, v, seed, f))
     return out
 
 
@@ -71,7 +73,7 @@ def main(argv=None) -> int:
     sys.stdout.reconfigure(newline="\n")        # the lines feed a shell (xargs): a Windows "\r" would end up in folder names
     default = _flat(yaml.safe_load((ROOT / "config" / "default.yaml").read_text(encoding="utf-8")))
     for knob, v, seed, f in plan(runs, app_settings()["screen"], default):
-        print(knob, fmt(v), seed, f)
+        print(seed, f, *([] if knob is None else [f"{knob}={fmt(v)}"]))
     return 0
 
 

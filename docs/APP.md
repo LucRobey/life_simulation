@@ -1233,9 +1233,10 @@ never changes.
 ### 9.11 Which knobs matter (T9) — M17
 **Spec (owner, 2026-12-11):** a screen at 100 years, each knob of `screen.knobs` at half and double its default, 3 seeds.
 The math is in `docs/ANALYSIS.md` ("Which knobs matter"); the app only draws it.
-- **The runs:** `python analysis/screen.py plan` prints one line per run to make (knob, value, seed, folder
-  `screen_<knob>_<value>_y100_s<seed>`); they are ordinary runs and the catalog makes each knob a one-knob experiment with
-  the default world. A run already in `runs/` is not printed again.
+- **The runs:** `python analysis/screen.py plan` prints one line per run to make: `seed folder [knob=value]`, folders
+  `screen_default_y100_s<seed>` (the default world, first: no other 100-year world stands in for it, those of Twin Worlds use
+  personal luck) and `screen_<knob>_<value>_y100_s<seed>`. They are ordinary runs; the catalog makes each knob a one-knob
+  experiment with the default world. A run already in `runs/` is not printed again.
 - **Where:** a lever rack at the meadow's edge in The rules, one lever per knob, there only when the screen has a finished
   world. Walk in: its room.
 - **The board** (`shapes.leverBoard`), for the headline number picked above it: one lever per knob, ranked by |E| of that
