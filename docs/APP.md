@@ -1309,6 +1309,8 @@ Rules for every milestone:
   `--n0 100` in a temporary directory. Tests never touch the real `runs/`; every app module
   takes the runs directory as an argument.
 - Server tests start the server in a thread on port 0 and call it with `urllib`.
+- The shell itself (`app.js`: start, routing) is driven in a real browser by `tests/test_app_deeplink.py`
+  (playwright with its chromium; skipped without them).
 - What must be tested: catalog grouping and labels (two seeds → one world; one changed key →
   one experiment with the default as reference; older version → not comparable); typical seed;
   summary values against hand-computed numbers on a tiny table; delete `logs` then restore

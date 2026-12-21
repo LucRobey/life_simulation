@@ -610,6 +610,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('room').class
 /* ---------------- routing ---------------- */
 let token = 0;
 async function route() {
+  if (!chapters.length) return;                                             // the chapter list is still loading: start() routes once it has come
   const a = address(), ch = chapters.find(c => c.id === a.chapter) || chapters[0], mine = ++token;
   mark(ch.id);
   if (ch.id !== 'worlds') $('jobs').classList.add('hide');                   // A new world keeps it up to date
