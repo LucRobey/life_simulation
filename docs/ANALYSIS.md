@@ -432,6 +432,8 @@ every world of the screen with at least `compare.min_seeds` seeds (one s per num
 - **The ranking:** knobs by their largest |E| over the headline numbers.
 - **The placebo** `screen.placebo` = `family.p_pair`: read only by the old random pairing (A8), never by the love market.
   Its worlds must have the default world's histories exactly: E = B = 0. A check of the whole chain.
+  (The first screen also held `family.p_b`: read only by the old random birth rule, it gave E = B = 0 exactly too; it was
+  replaced by `family.p_max`, the ceiling of the birth decision, A12.)
 - **Limits:** local (around the default only), one knob at a time (the twist of the two-knob Atlas is not seen), and
   `screen.years` = 100 can hide long effects: over 100 years κ_S raised happiness, over 300 it lowered it. Knobs whose
   default is 0 (α, τ, ζ, θ₀) have no × f step and stay in the Atlas.
