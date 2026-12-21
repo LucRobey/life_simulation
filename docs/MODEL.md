@@ -870,7 +870,31 @@ e = −b (the prediction says effort falls with wealth), se = OLS se of b.
   median, r̄ (years whose median is 0 are left out). OLS H̄ = a + b r̄ + c r̄²: e = −c (a curve that flattens has c < 0). Reported too:
   R² of H̄ on ln r̄ against R² on r̄ (the log fits better if the curve is ≈ log).
 
-**The other hypotheses of ANALYSIS.md** (2, 3, 4, 6, 7, 9; 8 is gone with sectors, D-002) are
+**ANALYSIS 6: rich but unhappy.** The people of C5.5, one point each. Lifetime happiness H̄ and
+wealth rank R are each regressed on the seven standardised traits together, as in ANALYSIS.md
+"Character and work" (`character.directions`):
+  Ỹ_i = Σ_T b^Y_T · T̃_i + noise,   Y = R then H̄.
+- a. *The ambitious get rich.* e = b^R_A, ambition's coefficient on the wealth rank; se = its OLS se.
+- b. *And stay unhappy.* e = −b^H_A, minus ambition's coefficient on lifetime happiness.
+Fewer than `min_cohort` people, or a run with no ambition gene: *not testable yet*.
+- **Why the seven traits together.** Traits correlate by chance in a finite population (up to 0.11 in
+  the 300-year runs, where independent traits would give 0.02), and discipline is worth three times
+  what ambition is. In a slope on ambition alone, discipline's effect leaks in. Measured on the 45
+  distinct 300-year runs on disk (2026-12-22): the z of the two traits no rule reads (W and C) have a
+  spread of 1.23 with one trait at a time and 0.98 with the seven together. Clustering the se by
+  family leaves 1.19: the leak is a bias, not a noise.
+- **What it does not test.** The sentence of ANALYSIS.md also says "comparing people" and "simple, warm
+  people with modest means are among the happiest". Envy needs neighbours (A4: θ = 0, not built) and
+  warmth is read by no rule (A2), so neither is tested, and the card says so.
+- **Part a is partly written in the rules.** Wealth is money plus possessions, and ambition raises the
+  weight of comfort (A2), so the spending rule (A5) buys more possessions. The wealth rank is kept
+  because it is the wealth of C5.5 and of every panel.
+- **Prediction for the reference run** of `verify-lifesim findings` (150 years, 1000 founders, seed 42),
+  written 2026-12-22 before running it: *supported*. Its cohort is about 600 people, born in years
+  60 to 90, which gives an expected z near 3.9 for each part against a threshold of 3, so *undecided*
+  on one part would be no surprise.
+
+**The other hypotheses of ANALYSIS.md** (2, 3, 4, 7, 9; 8 is gone with sectors, D-002) are
 listed on the board as *not testable yet*, each with what it waits for (an experiment between
 worlds, or a test not written yet), so the board shows every prediction ever made.
 
