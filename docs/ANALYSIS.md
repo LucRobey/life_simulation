@@ -418,7 +418,10 @@ A screen around the default world. For each knob j of `screen.knobs`, with defau
 rounded to the nearest whole number, halves up, and never below 1), each run on the seeds `screen.seeds`, for `screen.years` years at
 N0 = `screen.n0`. With the default world, run on the same seeds and length, they make a one-knob experiment of three worlds,
 so the Atlas can show each one.
-For one number O of `summary.json`: world means m⁻, m⁰, m⁺ over n⁻, n⁰, n⁺ seeds, and s the pooled seed spread of O over
+The numbers screened are those of `screen.outcomes`: the population, the Gini of wealth, mean happiness and the
+parent–child rank correlation. The memory of origin is read on the rank correlation, not on λ₂ (owner, 2026-12-21): λ₂
+has a floor that moves with the population (below, F-009), so a knob that changes the population would seem to move it.
+For one number O of them: world means m⁻, m⁰, m⁺ over n⁻, n⁰, n⁺ seeds, and s the pooled seed spread of O over
 every world of the screen with at least `compare.min_seeds` seeds (one s per number, so every knob is in the same unit).
 
 - **Effect:** E = (m⁺ − m⁻) / s. Signed: E > 0 means raising the knob raises the number. It is the move over a × f² range.
@@ -429,12 +432,12 @@ every world of the screen with at least `compare.min_seeds` seeds (one s per num
   the mean |E| of a knob that does nothing is 0.65. With about 100 cells, k = 3 gives about 0.3 false flags in all
   (k = 2: about 5). Same for B: bent when |B| > k · √(1/n⁻ + 1/n⁺ + 4/n⁰).
   The three worlds share their seeds, so part of their luck cancels: luck gives less than this, and the test is cautious.
-- **The ranking:** knobs by their largest |E| over the headline numbers.
+- **The ranking:** knobs by their largest |E| over the numbers screened.
 - **The placebo** `screen.placebo` = `family.p_pair`: read only by the old random pairing (A8), never by the love market.
   Its worlds must have the default world's histories exactly: E = B = 0. A check of the whole chain.
   (The first screen also held `family.p_b`: read only by the old random birth rule, it gave E = B = 0 exactly too; it was
   replaced by `family.p_max`, the ceiling of the birth decision, A12.)
-- **Limits:** λ₂ is not seen at 100 years with 3 seeds (below, and F-009); local (around the default only), one knob at a time (the twist of the two-knob Atlas is not seen), and
+- **Limits:** the memory of origin is barely seen at 100 years with 3 seeds (below, and F-009); local (around the default only), one knob at a time (the twist of the two-knob Atlas is not seen), and
   `screen.years` = 100 can hide long effects: over 100 years κ_S raised happiness, over 300 it lowered it. Knobs whose
   default is 0 (α, τ, ζ, θ₀) have no × f step and stay in the Atlas.
 

@@ -74,7 +74,7 @@ BASE = {1: 0.40, 2: 0.42, 3: 0.44}                                              
 
 def put(runs, name, seed, gini, pop=100.0, **knobs):
     tiny_run(runs / f"{name}_s{seed}", version=V, seed=seed, set=knobs,
-             summary={"gini_wealth": gini, "pop_mean": pop, "mean_H": 0.5, "lambda2": 0.3, "seed": seed})
+             summary={"gini_wealth": gini, "pop_mean": pop, "mean_H": 0.5, "lambda2": 0.3, "rank_corr_parent_child": 0.1, "seed": seed})
 
 
 def scr_settings(**screen):
@@ -121,7 +121,23 @@ def test_the_screen_by_hand(scr):
     l0 = d["knobs"][2]
     assert l0["missing"] and l0["cells"]["gini_wealth"]["E"] is None                # its double was never run
     assert d["knobs"][1]["missing"] and d["knobs"][1]["experiment"] is None
-    assert [o["key"] for o in d["outcomes"]] == app_settings()["catalog"]["headline"]
+    assert [o["key"] for o in d["outcomes"]] == app_settings()["screen"]["outcomes"]
+
+
+def test_the_screen_has_its_own_numbers(scr):
+    """screen.outcomes, not catalog.headline: the memory of origin is screened on the rank correlation, which has no floor
+    (λ₂'s floor moves with the population: findings/F-009). The other rooms keep λ₂."""
+    from app.panels.atlas import TOPIC_OF
+    from app.panels.seeds import SUMMARY_LABELS
+    real = app_settings()
+    assert "rank_corr_parent_child" in real["screen"]["outcomes"] and "lambda2" not in real["screen"]["outcomes"]
+    assert "lambda2" in real["catalog"]["headline"]
+    assert all(k in SUMMARY_LABELS and k in TOPIC_OF for k in real["screen"]["outcomes"])
+    d = get(App(scr, settings=scr_settings(outcomes=["rank_corr_parent_child", "pop_mean"]), version=V))
+    assert [o["key"] for o in d["outcomes"]] == ["rank_corr_parent_child", "pop_mean"]
+    assert d["outcomes"][0]["label"] == "Parent-child rank correlation"
+    assert all(set(k["cells"]) == {"rank_corr_parent_child", "pop_mean"} for k in d["knobs"])
+    assert set(d["spread"]) == {"rank_corr_parent_child", "pop_mean"}
 
 
 def test_few_seeds_and_older_worlds(scr):

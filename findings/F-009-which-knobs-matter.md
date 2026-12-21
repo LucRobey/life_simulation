@@ -92,7 +92,7 @@ three seeds, and the two windows differ.
 
   At 300 years the default memory is about 0.035, so 3 seeds would only show a knob that raises it well above its value.
   Running all 27 knobs again is not worth it. Choose a few by theory first.
-- **The lever board** draws λ₂ like the three other numbers. Two fixes are open for the owner: draw the rank correlation
-  instead, which has no floor, or keep λ₂ and say on the board how little the screen sees of it.
+- **The lever board** drew λ₂ like the three other numbers. Decided by the owner (2026-12-21): it draws the rank
+  correlation instead, which has no floor. Its smallest visible shift (0.110) is still above its default (0.102).
 - The knobs whose default is 0 (α, τ, ζ, θ₀) are not in the screen. They stay in the Atlas.
 - Not looked at here: the twist between two knobs (the screen moves one at a time).

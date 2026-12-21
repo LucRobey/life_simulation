@@ -1,5 +1,5 @@
 /* Which knobs matter (T9, docs/APP.md §9.11, M17): the room of the lever rack at the meadow's edge. Each knob of the screen
- * at half and double its default, against the default world: one lever per knob, ranked by how far it moves a headline
+ * at half and double its default, against the default world: one lever per knob, ranked by how far it moves a
  * number, in seed spreads. A click on a lever shows that knob's three worlds as an Atlas line, and lets you walk into one.
  * The server does the math (GET /api/screen, GET /api/atlas). */
 import * as shapes from '../lib/shapes.js';

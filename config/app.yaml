@@ -137,6 +137,7 @@ screen:                   # T9, which knobs matter (ANALYSIS.md "Which knobs mat
   seeds: [42, 7, 11]
   beyond: 3               # a cell is beyond luck above this many sd of what luck gives
   placebo: family.p_pair  # read by no rule of the default model: its effect must be exactly 0
+  outcomes: [pop_mean, gini_wealth, mean_H, rank_corr_parent_child]   # the numbers screened (summary keys); not lambda2: its floor moves with the population (F-009)
   knobs: [economy.Phi, economy.kappa_S, economy.pension, malthus.eta, skill.L0, skill.delta_S, skill.S0,
           effort.beta_e, needs.lambda0, needs.r_h, weights.w_F, weights.w_c0, weights.w_s, mortality.b_G,
           mortality.mu_starve, family.p_max, family.k_f, family.w_f0, education.kappa_E, education.c1,

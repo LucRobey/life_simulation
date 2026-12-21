@@ -2,7 +2,7 @@
 
     python analysis/screen_power.py [runs_dir] [plot.png]
 
-which prints, from the summaries of the screen's runs: each headline number's seed spread and smallest visible shift,
+which prints, from the summaries of the screen's runs: the seed spread and smallest visible shift of each number screened,
 then λ₂ against what a world with no memory gives. It reads summaries only and runs no world.
 """
 from __future__ import annotations
@@ -102,7 +102,7 @@ def main(argv=None) -> int:
     print(f"{len(every)} runs, {1 + 2 * len(data['knobs'])} worlds, {sc['years']} years, k = {k:g}")
 
     print("\nnumber: default mean | seed spread s | smallest visible shift (share of the default) | beyond luck | bent | mean |E|")
-    tabs = {key: table(data, key, k, need, sc.get("placebo")) for key in list(st["catalog"]["headline"]) + ["rank_corr_parent_child"]}
+    tabs = {key: table(data, key, k, need, sc.get("placebo")) for key in dict.fromkeys(list(sc["outcomes"]) + list(MEMORY))}
     for key, t in tabs.items():
         r = t["rows"]
         print(f"  {key}: {t['mean']:.4g} | {t['s']:.4g} (df {t['df']}) | {t['visible']:.4g} ({100 * t['visible'] / t['mean']:.0f} %) | "

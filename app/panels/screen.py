@@ -26,7 +26,7 @@ def room(cat: dict, settings: dict, default_config=None) -> dict:
     from bets import pooled_sd
     from screen import effect, values
     sc, need, default = settings["screen"], int(settings["compare"]["min_seeds"]), _default(default_config)
-    keys = list(settings["catalog"]["headline"])
+    keys = list(sc["outcomes"])
     exps = {e["knobs"][0]: e for e in cat["experiments"]
             if len(e["knobs"]) == 1 and float(e["years"]) == float(sc["years"]) and int(e["n0"]) == int(sc["n0"])}
     rows, worlds = [], set()
@@ -65,7 +65,7 @@ def rack(cat: dict, settings: dict, default_config=None) -> dict | None:
             "tip": "Which knobs matter · each knob at half and double",
             "sheet": {"title": "Which knobs matter",
                       "claim": f"Each knob at half and double its default, {_n(d['years'])} years, against the default world: "
-                               "how far each one moves the headline numbers, in seed spreads.",
+                               "how far each one moves four numbers of the world, in seed spreads.",
                       "rows": [["Knobs screened", f"{n} of {len(d['knobs'])}"],
                                ["Beyond luck", f"above {_n(d['beyond'])} sd of what luck alone gives"]],
                       "note": "From docs/ANALYSIS.md, section Which knobs matter."},

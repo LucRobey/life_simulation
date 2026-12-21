@@ -1239,11 +1239,13 @@ The math is in `docs/ANALYSIS.md` ("Which knobs matter"); the app only draws it.
   experiment with the default world. A run already in `runs/` is not printed again.
 - **Where:** a lever rack at the meadow's edge in The rules, one lever per knob, there only when the screen has a finished
   world. Walk in: its room.
-- **The board** (`shapes.leverBoard`), for the headline number picked above it: one lever per knob, ranked by |E| of that
+- **The numbers:** those of `screen.outcomes` (population, Gini of wealth, mean happiness, parent–child rank correlation; not
+  λ₂, owner 2026-12-21, F-009). The other rooms keep the headline numbers of `catalog.headline`.
+- **The board** (`shapes.leverBoard`), for the number picked above it: one lever per knob, ranked by |E| of that
   number, the placebo last. A lever leans from the middle to E; the grey zone of its row is what luck alone reaches; its knob is
   in the number's topic colour when beyond luck, stone within it; a small arc when bent; hatched when a world has too few
   seeds; "+ not run yet" when a world is missing. Pointing at a lever gives its range and E.
-- **The table** under it: every knob (ranked by its largest |E| over the headline numbers) × every headline number, E with ● beyond
+- **The table** under it: every knob (ranked by its largest |E| over the numbers) × every number, E with ● beyond
   luck and ⌒ bent.
 - **Click a row:** beside the board, that knob's three worlds as an Atlas line (`shapes.atlasBoard`, from `GET /api/atlas`)
   for the chosen number, with "Enter this world" on each world.
