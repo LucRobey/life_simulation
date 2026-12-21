@@ -859,9 +859,39 @@ beyond (this is a "no effect" prediction: its verdict word is "within drift" whe
 3 is C5.2 (its row on the board repeats C5.2's numbers). 6 (fertility dips then
 recovers) waits for a test of shape over time (later).
 
-**ANALYSIS 1: the poor work harder.** People of working age with a wage, one point per person:
-x = mean within-year wealth rank (0 poorest, 1 richest), y = mean effort. OLS y = a + b x:
-e = −b (the prediction says effort falls with wealth), se = OLS se of b.
+**ANALYSIS 1: the poor work harder, because money is worth more to them.** Two parts, one for each
+half of the sentence. Worker-years: adult_age ≤ age < retire_age with a wage that year.
+- a. *The poor work harder.* One point per person: x = mean within-year wealth rank (0 poorest,
+  1 richest), y = mean effort. OLS y = a + b x: e = −b (the prediction says effort falls with wealth),
+  se = OLS se of b.
+- b. *Because money is worth more to them.* The effort rule (A6) weighs the wage by the household's
+  shadow price λ. Each person is compared with themselves, as in C5.6 b:
+  - the worker-years with no care load (`care_mean` = 0);
+  - need ν = the within-year rank of `lambda_mean` among that year's workers (all of them, with or
+    without care);
+  - ν and effort each lose their mean over the kept worker-years of the same whole age;
+  - for a person with at least 2 · `hypotheses.need_min_years` kept years, sorted by ν: d = mean
+    effort of the upper half minus mean effort of the lower half (the middle year of an odd count is
+    left out);
+  - e = mean of d over the people, se = sd(d) / √n.
+  A run with no λ or no care logged, or fewer than `min_cohort` such people: *not testable yet*.
+- **Why the same person.** Discipline raises effort (0.87 sd per sd, F-010) and wealth together, so
+  between people the rich work more. At the same character the sign of part a flips (below).
+- **Why the same age.** The young have more need and more reason to build skill (Γ in A6).
+- **Why no care load.** A young child raises the need for money and adds a care load that tires
+  (A12), and care crowds paid effort out. Over all the years part b is the sum of the two.
+- **What the prototype had shown** (2026-12-22, every one of the 258 runs on disk, before this was
+  written, so none of it is a prediction):
+  - a is refuted in 239 runs, undecided in 16, supported in 3;
+  - a with the seven traits held fixed (effort on wealth rank and the traits) is supported in 258;
+  - b over all the years is supported in 247 and refuted in 8: worlds with a doubled care load, a
+    doubled Gompertz slope or half the weight of rest;
+  - b as written above is supported in 258, with d from +0.05 to +0.18 and z from 30 to 113.
+- **Limits.** Partners share λ, so their two d are not independent: z is overstated by at most √2.
+  Part b speaks for the years without a child to care for (61 % of the worker-years in the default
+  world); the card gives the all-years d beside it.
+- **The verdict** follows the rule for two parts: where a is refuted the test is refuted. The poor do
+  not work harder in this world, although need makes each person work harder.
 
 **ANALYSIS 5: Engel's law and a concave money–happiness curve.**
 - a. *Engel.* One point per household: f = Σ food / Σ income over its years, x = ln(mean income
