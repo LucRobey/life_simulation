@@ -460,6 +460,94 @@ formulas say which. `python analysis/screen_power.py` prints them on the real ru
 - **Seeds it takes.** For a shift d of the rank correlation to be beyond luck when a run's spread is 1/√n:
   k √(2/N) / √n ≤ d, so **N ≥ 2 (k / (d √n))² seeds per world**.
 
+## Character and work (research questions 3 and 5, F-010)
+Two questions of `CONTEXT.md` read on the default world's runs (`character.runs`). `python analysis/character.py`
+prints every number. It reads logs and digests and runs no world.
+
+### Which characters end happy, rich, with descendants
+The people are those of MODEL C5.5 (`eligible` in `digest/people.parquet`). Three outcomes Y per person: lifetime
+happiness H̄ (mean H over the adult years), wealth rank R, descendants w. Each outcome and each of the seven traits
+T = σ(g) is standardised within the run (mean 0, sd 1, written Ỹ and T̃), then one regression per outcome holds the
+seven traits together:
+
+  Ỹ_i = Σ_T b_T · T̃_i + noise.
+
+- **The coefficient** b_T is the sd of the outcome that one sd of trait T is worth, the six other traits held fixed.
+  Its se is the OLS one, which takes the people as independent.
+- **The direction** of an outcome is the vector b^Y of its seven coefficients. Two outcomes reward the same character
+  when their directions align: cos(b^H, b^R) = b^H · b^R / (|b^H| |b^R|). It is 1 for the same character, 0 for
+  unrelated ones, −1 for opposite ones. Two directions drawn at random in 7 dimensions have a cosine of mean 0 and sd
+  1/√7 = 0.38, so a cosine is read against that spread.
+- **The split** of happiness along wealth: b^H = c · b^R + r, with c = b^H · b^R / |b^R|² and r ⊥ b^R. The vector r is
+  the character that makes one happier with no change of wealth rank.
+- **The placebos.** Warmth W and contentment C enter no rule (MODEL A2). Their t = b / se must look like draws of
+  N(0, 1). Relatives share genes and homes, so the people are not independent: if the placebos' t spread well beyond 1,
+  every se of the table is too small by that factor.
+- **Birth decade** (robustness). Traits evolve and the food price moves over 300 years. Each outcome and trait loses
+  its mean over the people born in the same `character.cohort_years` = 10 years, then the same regression is run.
+- **Seeds.** Every number is given per seed, with the mean and the sd over the seeds.
+
+### Work: for pleasure or for money
+The effort rule (MODEL A6) adds four terms. Two hold money (today's wage, and future wages through skill) and two do
+not. The two without money are the **direct payoff of work**, for a person carrying a care load t (A12):
+
+  g(e; t) = ln(1 + j e) + ω_F · [ φ(F*(e + t)) − φ(F*(t)) ],
+
+with j = j₀ G the joy of work, F*(x) = c k x the fatigue a load x leads to, c = f_work / r_rest, k = k₀ (1.5 − D), and
+φ(F) = ln(1 − F + ε) (`labor.fatigue_cost`). g is U(e) − U(0) of the effort rule at λ = 0. It is also the change of
+ln H between working at e and not working, at the same food, comfort, savings and family. The script takes it from
+`labor.effort_utilities`, never from a copy of the formula.
+
+- **Free effort** e° is the effort that maximises g: what one would give if money were worth nothing. g is concave,
+  and g′(e) = j / (1 + j e) − ω_F c k / (1 + ε − c k (e + t)) = 0 gives
+
+    e° = [ j (1 + ε − c k t) − ω_F c k ] / [ j c k (1 + ω_F) ],
+
+  clipped to [0, min(1, 0.99 / (c k) − t)] (the rule excludes an effort whose fatigue reaches 1; 0.99 is where φ
+  leaves the logarithm).
+- **For whom the first unit of work is pleasant**: e° > 0, that is j (1 + ε − c k t) > ω_F c k. With no care load it is
+  G > ω_F c k₀ (1.5 − D) / (j₀ (1 + ε)), a line in the (discipline, engagement) plane. ω_F depends on ambition and on
+  the desire for children, so the line moves a little from one person to the next.
+- **Work for money**: m = max(e − e°, 0), the effort given beyond the free effort. Its share of all the work done is
+  M = Σ m / Σ e over the worker-years.
+- **The direct payoff of the work done**: g(e; t) at the effort and care logged. Negative: that year's work lowered
+  happiness directly, and was done for the money.
+- **Worker-years**: a yearly row with `character.work_ages[0]` ≤ age < `character.work_ages[1]` (19 and 64, so no year
+  holds a first or a last day of work), not at school, a wage above 0, in the years after the burn-in. e is
+  `effort_mean`, t is `care_mean`, ω_F comes from `weights.need_weights` with the desire δ = σ(g_d_child).
+- **Yearly means.** The log holds the year's mean effort, and g is concave in e. So g at the mean effort is above the
+  year's mean of g: the payoffs given are upper bounds, and the share of negative payoffs is a lower bound.
+
+**Between people and within one life.** Does more work go with more happiness? Two answers that can differ in sign.
+With e_it and H_it the worker-years of person i, and ē_i, H̄_i their means over i's worker-years (people with at
+least `character.min_years` = 5 of them):
+- **between people**: the OLS slope b_B of H̄_i on ē_i over the people, with its OLS se;
+- **within one life**: the slope of H_it − H̄_i on e_it − ē_i over the worker-years,
+
+    b_W = Σ x̃ ỹ / Σ x̃²,   se² = Σ_i ( Σ_t x̃_it û_it )² / ( Σ x̃² )²,   û = ỹ − b_W x̃,
+
+  where the se adds the residuals of one person before squaring (a person's years are not independent);
+- **within one life, age removed**: effort and happiness first lose their mean over the worker-years of the same whole
+  age, then the same b_W. It removes what every life shares (children around 30, fewer working years left at 60).
+
+**The need for money.** The effort rule weighs the wage by the household's shadow price λ. Worker-years are cut into
+`character.need_groups` = 5 groups by the within-year rank of `lambda_mean`. Per group: mean e − e°, mean g, mean H.
+
+**Predictions (written 2026-12-21, before the script existed).** A prototype had already shown, on the three runs: the
+seven coefficients of each outcome without the birth-decade step (discipline first for all three, ambition +0.12 on
+wealth and −0.12 on happiness, engagement +0.25 on happiness), cos(b^H, b^R) of 0.70 to 0.75, the placebos' t (sd
+0.95), a rank correlation of −0.13 between effort and happiness over the worker-years, and a first unit of work
+pleasant in 31 to 38 % of them (with no care load). These are not predictions. The predictions are:
+1. Within one life the slope is negative, b_W < 0, with or without age: a person works more in the years the
+   household needs money, and those are the less happy years.
+2. Between people the slope is positive, b_B > 0: discipline and engagement raise both effort and happiness. With 1,
+   the −0.13 comes from the years, not from the people.
+3. Most work is done for money: M > 0.8.
+4. The direct payoff of the work done is negative in more than 60 % of the worker-years.
+5. e − e° rises from the group with the lowest λ to the group with the highest.
+6. With the birth decade removed, discipline keeps the largest coefficient of the three outcomes and ambition keeps
+   opposite signs for wealth and happiness.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|
