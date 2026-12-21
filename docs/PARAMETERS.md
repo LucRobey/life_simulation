@@ -214,6 +214,7 @@ These never enter the model: they only change how the app reads, summarises and 
 | bets | outcomes | Gini of wealth 0–1, happiness 0–1, people 0–3000, λ₂ 0–0.5 | what can be bet on, with the board's fixed axis |
 | atlas | tip_values, tip_spreads | 6, 3 | B9 (ANALYSIS "The Atlas"): a tipping point needs this many values of the knob, and a step above this many seed spreads |
 | screen | factor, years, n0, seeds, beyond, placebo, knobs, outcomes | 2, 100, 1000, [42, 7, 11], 3, family.p_pair, 28 knobs, [pop_mean, gini_wealth, mean_H, rank_corr_parent_child] | T9 (ANALYSIS "Which knobs matter"): the two worlds per knob (default ÷ and × factor), their runs, the luck threshold in sd, the knob no rule reads, the knobs screened, the numbers of `summary.json` screened (the rank correlation, not λ₂: F-009) |
+| character | runs, work_ages, min_years, cohort_years, need_groups, full_life_years, age_bands | spaced_s42/s7/s11, [19, 64], 5, 10, 5, 40, [19, 30, 45, 64] | F-010 (ANALYSIS "Character and work"): the runs `analysis/character.py` reads; a worker-year (19 ≤ age < 64); worker-years a person needs to count; the birth window of the robustness step; groups of the need for money; worker-years of a whole working life; the three ages of a working life |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
 run's config and sets `founders.mode: household`, `founders.household` (the household built by

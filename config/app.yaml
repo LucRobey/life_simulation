@@ -143,6 +143,14 @@ screen:                   # T9, which knobs matter (ANALYSIS.md "Which knobs mat
           mortality.mu_starve, family.p_max, family.k_f, family.w_f0, education.kappa_E, education.c1,
           education.c2, education.s_E, care.c0, genetics.mu, genetics.sigma_mut, love.p_search, love.n_meet,
           family.p_pair]
+character:                # analysis/character.py (ANALYSIS.md "Character and work", F-010)
+  runs: [spaced_s42, spaced_s7, spaced_s11]   # the default world's 300-year runs it reads
+  work_ages: [19, 64]     # a worker-year: work_ages[0] <= age < work_ages[1] (no first or last day of work in it)
+  min_years: 5            # a person counts between people and within one life from this many worker-years
+  cohort_years: 10        # robustness: people compared within the same birth window of this many years
+  need_groups: 5          # groups of the need for money: within-year rank of lambda
+  full_life_years: 40     # a whole working life: at least this many worker-years (of 45 possible)
+  age_bands: [19, 30, 45, 64]   # the three ages of a working life
 testtube:                 # T6, one household alone (MODEL.md C8)
   years: 3                # default length
   years_max: 10

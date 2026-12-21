@@ -495,8 +495,9 @@ not. The two without money are the **direct payoff of work**, for a person carry
 
 with j = j₀ G the joy of work, F*(x) = c k x the fatigue a load x leads to, c = f_work / r_rest, k = k₀ (1.5 − D), and
 φ(F) = ln(1 − F + ε) (`labor.fatigue_cost`). g is U(e) − U(0) of the effort rule at λ = 0. It is also the change of
-ln H between working at e and not working, at the same food, comfort, savings and family. The script takes it from
-`labor.effort_utilities`, never from a copy of the formula.
+ln H between working at e and not working, at the same food, comfort, savings and family. The script builds it from
+the model's own `labor.fatigue_star` and `labor.fatigue_cost`; two tests hold it equal to `labor.effort_utilities` at
+λ = 0 and to the ratio of two `happiness.happiness`.
 
 - **Free effort** e° is the effort that maximises g: what one would give if money were worth nothing. g is concave,
   and g′(e) = j / (1 + j e) − ω_F c k / (1 + ε − c k (e + t)) = 0 gives
@@ -547,6 +548,20 @@ pleasant in 31 to 38 % of them (with no care load). These are not predictions. T
 5. e − e° rises from the group with the lowest λ to the group with the highest.
 6. With the birth decade removed, discipline keeps the largest coefficient of the three outcomes and ambition keeps
    opposite signs for wealth and happiness.
+
+**Added after the results (2026-12-22, not predicted).** Prediction 2 failed as written: b_B = 0.000. The checks below
+were added to find out why, and F-010 reports them as such.
+- **Between people, age removed**: effort and happiness lose their mean over the worker-years of the same whole age
+  before the person means are taken. A run holds people seen only young (born late) and people seen only old (born
+  before the burn-in ended), and the young years have more effort and less happiness for everyone.
+- **Between people with a whole working life**: the raw b_B over the people with at least
+  `character.full_life_years` = 40 worker-years, who are all seen at the same ages.
+- **Within one life, care held fixed**: effort and happiness (age removed, person means removed) each lose what the
+  care load, treated the same way, explains (their OLS projection on it), then the same b_W and se. The slope of care
+  on effort within one life is given beside it.
+- **By age**: mean effort, care, happiness, λ and g in the bands of `character.age_bands` (19–29, 30–44, 45–63).
+- **Traits over the worker-years**: the regression of "Which characters" with D, A and G only (the traits the
+  worker-years carry), for a person's mean happiness and mean care load over their worker-years.
 
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
