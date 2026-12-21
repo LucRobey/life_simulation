@@ -434,9 +434,28 @@ every world of the screen with at least `compare.min_seeds` seeds (one s per num
   Its worlds must have the default world's histories exactly: E = B = 0. A check of the whole chain.
   (The first screen also held `family.p_b`: read only by the old random birth rule, it gave E = B = 0 exactly too; it was
   replaced by `family.p_max`, the ceiling of the birth decision, A12.)
-- **Limits:** local (around the default only), one knob at a time (the twist of the two-knob Atlas is not seen), and
+- **Limits:** λ₂ is not seen at 100 years with 3 seeds (below, and F-009); local (around the default only), one knob at a time (the twist of the two-knob Atlas is not seen), and
   `screen.years` = 100 can hide long effects: over 100 years κ_S raised happiness, over 300 it lowered it. Knobs whose
   default is 0 (α, τ, ζ, θ₀) have no × f step and stay in the Atlas.
+
+### What the screen can see
+"Within luck" means two different things: the knob does nothing, or the screen is too coarse for that number. These
+formulas say which. `python analysis/screen_power.py` prints them on the real runs (F-009).
+
+- **Smallest visible shift** of a number: Δ_min = k · s · √(1/n⁻ + 1/n⁺), 2.45 s for 3 seeds. A knob whose true shift
+  m⁺ − m⁻ is smaller is not flagged. Read Δ_min as a share of the default mean m⁰ before reading a row of zeros.
+- **Counting noise of the memory of origin.** A run has n parent–child pairs. When the true rank correlation is small, the
+  measured one has a spread of 1/√n from the count of pairs alone. If s is close to 1/√n, the seeds differ by their
+  pairs, not by their worlds, and only more pairs help: more seeds, more years or more founders.
+- **The floor of λ₂.** λ₂ is the second largest |eigenvalue| of a 5 × 5 matrix estimated from n pairs. Each entry is a
+  share over about n/5 pairs, with a spread of √(0.2 · 0.8 · 5/n) = 0.89/√n. Even when a child's fifth is independent of
+  the parent's, that noise has eigenvalues of the order of 2 × 0.89/√n, and |·| keeps them positive. Simulated
+  (`screen_power.linked`, ρ = 0): **mean λ₂ = c/√n with c = 2.04**. Two consequences:
+  - λ₂ of a run says something only above c/√n: 0.085 at n = 576, 0.035 at n = 3,400.
+  - a knob that changes the number of pairs shifts λ₂ by c (1/√n⁺ − 1/√n⁻) with no change of memory. The rank
+    correlation has no floor: its mean is 0 with no memory.
+- **Seeds it takes.** For a shift d of the rank correlation to be beyond luck when a run's spread is 1/√n:
+  k √(2/N) / √n ≤ d, so **N ≥ 2 (k / (d √n))² seeds per world**.
 
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |

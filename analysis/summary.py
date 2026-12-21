@@ -62,6 +62,14 @@ def by_year(years, values):
     return np.split(vs, cut)
 
 
+def lambda2_of(parent_q, child_q, k: int = 5) -> float:
+    """Second largest |eigenvalue| of the row-normalised k x k matrix counting the pairs (parent's class, child's class)."""
+    P = np.zeros((k, k))
+    np.add.at(P, (np.asarray(parent_q).astype(int), np.asarray(child_q).astype(int)), 1)
+    P /= np.maximum(P.sum(axis=1, keepdims=True), 1)
+    return float(np.sort(np.abs(np.linalg.eigvals(P)))[::-1][1])
+
+
 def mobility(run: Run, burn: float, min_pairs: int) -> dict:
     """Parent -> child wealth quintiles (load.mobility_pairs), for children who were 10 after burn-in.
     rank_corr = Pearson correlation of the two ranks; lambda2 = second largest |eigenvalue| of the
@@ -78,11 +86,7 @@ def mobility(run: Run, burn: float, min_pairs: int) -> dict:
     pr, cr = mp["parent_rank"][keep], mp["child_rank"][keep]
     pq_, cq = mp["parent_q"][keep], mp["child_q"][keep]
     out["rank_corr_parent_child"] = _num(np.corrcoef(pr, cr)[0, 1])
-    P = np.zeros((5, 5))
-    np.add.at(P, (pq_.astype(int), cq.astype(int)), 1)
-    P /= np.maximum(P.sum(axis=1, keepdims=True), 1)
-    ev = np.sort(np.abs(np.linalg.eigvals(P)))[::-1]
-    out["lambda2"] = _num(ev[1])
+    out["lambda2"] = _num(lambda2_of(pq_, cq))
     return out
 
 
