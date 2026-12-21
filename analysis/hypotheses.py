@@ -1,5 +1,5 @@
 """Every prediction becomes a test: effect e, its standard error se, z = e / se and a verdict
-(MODEL.md C5.6, app milestone M7). Called by digest.write (digest v5).
+(MODEL.md C5.6, app milestone M7). Called by digest.write (digest v5; v7 adds ANALYSIS 6).
 
     digest/hypotheses.parquet   one row per test or part of a test:
         id ("C5.4a"), test ("C5.4"), source ("MODEL C5", "A11 love", "ANALYSIS"), number ("4"),
@@ -66,7 +66,7 @@ PREDICTIONS = [
     ("AN.5", "ANALYSIS", "5", "Engel's law and a concave (≈ log) money–happiness curve emerge without being coded.",
      "money", ""),
     ("AN.6", "ANALYSIS", "6", "Rich but unhappy: ambitious, comparing people get rich and stay unhappy; simple, warm "
-     "people with modest means are among the happiest.", "mind", "a test of the character of the rich and unhappy, not written yet"),
+     "people with modest means are among the happiest.", "mind", ""),
     ("AN.7", "ANALYSIS", "7", "Loneliness trap: unhappy people pair less, which keeps them unhappy.", "mind",
      "a test of the happiness of singles (two groups) and of who pairs, not written yet"),
     ("AN.9", "ANALYSIS", "9", "Couples survive shocks better, thanks to pooled food and money.", "family",
@@ -310,6 +310,33 @@ def concave(ids, H, r, min_n: int) -> dict:
                   r2_log=float(r2_log), r2_lin=float(r2_lin))
 
 
+def rich_but_unhappy(people: dict | None, min_n: int) -> tuple[dict, dict]:
+    """ANALYSIS 6 on the people of C5.5 (digest/people.parquet): wealth rank and lifetime happiness regressed on the
+    standardised traits together (character.directions). a: e = ambition's coefficient on wealth; b: e = minus its
+    coefficient on happiness. The other traits are held fixed because traits correlate by chance (MODEL C5.6)."""
+    if not people or "g_A" not in people:
+        r = untestable(0, "this run logged no ambition gene")
+        return r, dict(r)
+    n = int(np.asarray(people["eligible"], bool).sum())
+    traits = [t for t in "IDAWPCG" if "g_" + t in people]
+    if n < max(min_n, len(traits) + 2):
+        r = untestable(n, "too few people")
+        return r, dict(r)
+    from character import directions
+    try:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            d = directions(people, traits=traits, outcomes={"wealth": "wealth", "happiness": "H"})
+    except np.linalg.LinAlgError:
+        d = None
+    j = traits.index("A")
+    if d is None or not all(np.isfinite(d[o][k][j]) for o in ("wealth", "happiness") for k in ("b", "se")):
+        r = untestable(n, "a trait or an outcome does not vary")
+        return r, dict(r)
+    w, h = d["wealth"], d["happiness"]
+    return (result(w["b"][j], w["se"][j], n, b=float(w["b"][j]), traits=len(traits)),
+            result(-h["b"][j], h["se"][j], n, b=float(h["b"][j]), traits=len(traits)))
+
+
 # ---------------------------------------------------------------- reading the run
 def year_key(year, ids) -> np.ndarray:
     return np.asarray(year, np.int64) * (1 << 32) + np.asarray(ids, np.int64)
@@ -357,9 +384,9 @@ def has(y: dict, *cols) -> bool:
     return all(c in y for c in cols)
 
 
-def tests(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | None) -> dict[str, dict]:
+def tests(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | None, people: dict | None = None) -> dict[str, dict]:
     """Every test of MODEL C5.6 on one run: {row id: result}. rows = the generations of C1.1
-    (evolution.generations), genes = digest/genes.parquet, mob = digest/mobility.json."""
+    (evolution.generations), genes = digest/genes.parquet, mob = digest/mobility.json, people = digest/people.parquet."""
     d, h, sm = settings["digest"], settings["hypotheses"], settings["summary"]
     era, min_n = float(settings["mobility"]["era_years"]), int(d["min_cohort"])
     y = run.yearly
@@ -433,7 +460,8 @@ def tests(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | N
                                wealth[adult] / mrow[adult], min_n)
     else:
         out["AN.5b"] = untestable(0, "this run logged no wealth or happiness")
-    for tid in ("AN.2", "AN.3", "AN.4", "AN.6", "AN.7", "AN.9"):
+    out["AN.6a"], out["AN.6b"] = rich_but_unhappy(people, min_n)
+    for tid in ("AN.2", "AN.3", "AN.4", "AN.7", "AN.9"):
         out[tid] = untestable(0, "its test is not written yet")
     return out
 
@@ -502,12 +530,16 @@ def words(rid: str, r: dict, settings: dict) -> str:
         return (f"{r['n']} adults: happiness = a + b r + c r² with r = wealth per member / the year's median, "
                 f"c = {f(r['c'], 4)} (se {g(r['se'], 4)}), {z} for −c. R² on ln r: {g(r['r2_log'], 3)}; on r: "
                 f"{g(r['r2_lin'], 3)} (the log fits better when it is larger).")
+    if rid in ("AN.6a", "AN.6b"):
+        what, of = ("wealth rank", "b") if rid == "AN.6a" else ("lifetime happiness", "−b")
+        return (f"{r['n']} people, the {r['traits']} traits held together: one sd of ambition is worth b = {f(r['b'], 3)} sd "
+                f"of {what} (se {g(r['se'], 3)}), {z} for {of}.")
     return f"e = {f(r['e'], 3)}, se = {g(r['se'], 3)}, {z}."
 
 
 # ---------------------------------------------------------------- the table
 PARTS = {"C5.1": ("C5.1a", "C5.1b"), "C5.4": ("C5.4a", "C5.4b"), "A11.4": ("A11.4a", "A11.4b"),
-         "A11.5": ("A11.5a", "A11.5b"), "AN.5": ("AN.5a", "AN.5b")}
+         "A11.5": ("A11.5a", "A11.5b"), "AN.5": ("AN.5a", "AN.5b"), "AN.6": ("AN.6a", "AN.6b")}
 
 
 def table(results: dict[str, dict], settings: dict) -> dict[str, np.ndarray]:
@@ -547,8 +579,9 @@ def clean(v):
     return v
 
 
-def compute(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | None) -> dict[str, np.ndarray]:
-    return table(tests(run, settings, rows, genes, mob), settings)
+def compute(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | None,
+            people: dict | None = None) -> dict[str, np.ndarray]:
+    return table(tests(run, settings, rows, genes, mob, people), settings)
 
 
 def empty() -> dict[str, np.ndarray]:

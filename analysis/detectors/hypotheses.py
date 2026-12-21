@@ -14,7 +14,8 @@ from .cards import card, signed
 NAME, VERSION = "hypotheses", 1
 SOURCE_SAY = {"MODEL C5": "MODEL.md C5", "A11 love": "MODEL.md A11 (love)", "ANALYSIS": "ANALYSIS.md"}
 PART_LABEL = {"C5.1a": "α", "C5.1b": "δ", "C5.4a": "a · couples", "C5.4b": "b · mobility", "A11.4a": "β_wealth",
-              "A11.4b": "β_wage", "A11.5a": "β_happy", "A11.5b": "β_similar", "AN.5a": "a · Engel", "AN.5b": "b · concave"}
+              "A11.4b": "β_wage", "A11.5a": "β_happy", "A11.5b": "β_similar", "AN.5a": "a · Engel", "AN.5b": "b · concave",
+              "AN.6a": "a · rich", "AN.6b": "b · unhappy"}
 NOTIONS = {"C5.1": ["genes", "gifts", "children"], "C5.2": ["genes", "love"], "C5.3": ["genes", "love", "gifts"],
            "C5.4": ["mobility", "love"], "C5.6a": ["children"], "C5.6b": ["happiness", "love"], "C5.6c": ["children", "wage"],
            "A11.1": ["love", "genes"], "A11.2": ["love"], "A11.3": ["love", "genes"], "A11.4": ["love", "genes"],
@@ -61,6 +62,9 @@ def detect(tables: dict, settings: dict) -> list[dict]:
         text = " ".join((f"{p['label']}: " if len(parts) > 1 else "") + p["text"] for p in parts)
         if v == "not testable yet" and wait:
             text = f"Not testable yet: it waits for {wait}." + (f" {text}" if tid == "C5.3" else "")
+        if tid == "AN.6":
+            text += (" The rest of the sentence is not tested: comparing people need neighbours to compare with, and "
+                     "warmth is read by no rule, so \"simple, warm people\" cannot differ.")
         if tid == "C5.1":
             text += " The second half (lines with α ≈ 0 die out) needs the lineage of every founder: it waits for The people (M8)."
         why = (f"Prediction {number} of {SOURCE_SAY[source]}, tested on every run (MODEL.md C5.6): "

@@ -23,6 +23,7 @@ about 0.5 s and 160 MB, and each panel would redo the same group-bys). First par
       written by analysis/selection.py, whose doc lists the columns.
   digest/hypotheses.parquet         (digest v5, M7): one row per prediction's test or part (MODEL.md C5.6):
       effect e, se, z = e / se, verdict; written by analysis/hypotheses.py, whose doc lists the columns.
+      digest v7: the rows AN.6a and AN.6b (rich but unhappy), read from people.parquet.
   digest/insights.json              {detectors: {name: version}, cards: [...]}: the findings, one card
       each, written by the detectors of analysis/detectors/ (format in detectors/cards.py, APP.md 8.5).
   digest/lenses.parquet, lenses_members.parquet, lenses_homes.parquet, lenses_people.parquet
@@ -56,7 +57,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 6
+DIGEST_VERSION = 7
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 
@@ -374,8 +375,8 @@ def write_selection(run: Run, out_dir: Path, settings: dict) -> list[dict]:
 def write_hypotheses(run: Run, out_dir: Path, settings: dict, rows: list[dict], mob: dict | None) -> None:
     """Digest v5 (M7): every prediction's test (MODEL.md C5.6) -> digest/hypotheses.parquet."""
     import hypotheses  # analysis/hypotheses.py
-    genes = read_part(out_dir.parent, "genes")
-    pq.write_table(pa.table(hypotheses.compute(run, settings, rows, genes, mob)), out_dir / "hypotheses.parquet")
+    genes, people = read_part(out_dir.parent, "genes"), read_part(out_dir.parent, "people")
+    pq.write_table(pa.table(hypotheses.compute(run, settings, rows, genes, mob, people)), out_dir / "hypotheses.parquet")
 
 
 def write_insights(run_dir, settings: dict) -> list[dict]:

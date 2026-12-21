@@ -198,6 +198,80 @@ def test_a_log_shaped_happiness_curve_is_concave_and_fits_the_log_better():
     assert abs(lin["z"]) < 4                                       # a straight line has c = 0
 
 
+# ---------------------------------------------------------------- ANALYSIS 6: rich but unhappy
+def people_with(outcomes: dict, traits: dict) -> dict:
+    """A table as digest/people.parquet: traits given in (0, 1) become genes, everyone eligible."""
+    n = len(next(iter(traits.values())))
+    out = {"eligible": np.ones(n, bool), "birth": np.zeros(n)}
+    out |= {"g_" + t: np.log(np.asarray(v, float) / (1 - np.asarray(v, float))) for t, v in traits.items()}
+    return out | {k: np.asarray(v, float) for k, v in outcomes.items()}
+
+
+def seven(rng, n):
+    return {t: rng.uniform(0.05, 0.95, n) for t in "IDAWPCG"}
+
+
+def z_of(x):
+    return (x - x.mean()) / x.std()
+
+
+def test_rich_but_unhappy_by_hand():
+    # ambition and discipline are ±1 once standardised and orthogonal; u is orthogonal to both and to 1
+    t1, t2, u = np.array([-1, -1, 1, 1.]), np.array([-1, 1, -1, 1.]), np.array([1, -1, -1, 1.])
+    p = people_with({"wealth": 2 * t1 + t2 + u, "H": -2 * t1 + t2 + u}, {"A": 0.5 + 0.2 * t1, "D": 0.5 + 0.1 * t2})
+    a, b = H.rich_but_unhappy(p, min_n=4)
+    # sd(Y) = √6: ambition is worth ±2/√6; residual u/√6 on one degree of freedom, (X'X)⁻¹ = I/4: se = √(1/6)
+    assert a["e"] == pytest.approx(2 / math.sqrt(6)) and a["se"] == pytest.approx(math.sqrt(1 / 6)) and a["z"] == pytest.approx(2)
+    assert b["e"] == pytest.approx(2 / math.sqrt(6)) and b["z"] == pytest.approx(2)      # e = minus the coefficient
+    assert a["b"] == pytest.approx(2 / math.sqrt(6)) and b["b"] == pytest.approx(-2 / math.sqrt(6)) and a["n"] == b["n"] == 4
+
+
+def test_rich_but_unhappy_planted_and_absent():
+    rng = np.random.default_rng(11)
+    tr = seven(rng, 1500)
+    zA = z_of(tr["A"])
+    a, b = H.rich_but_unhappy(people_with({"wealth": 0.15 * zA + rng.normal(size=1500), "H": -0.15 * zA + rng.normal(size=1500)}, tr), 50)
+    assert a["z"] > 3 and b["z"] > 3 and a["e"] == pytest.approx(0.15, abs=0.06)
+    a, b = H.rich_but_unhappy(people_with({"wealth": 0.15 * zA + rng.normal(size=1500), "H": 0.15 * zA + rng.normal(size=1500)}, tr), 50)
+    assert a["z"] > 3 and b["z"] < -3                      # rich and happy: part b is refuted
+    zs = []
+    for _ in range(150):                                   # ambition does nothing: z is a draw of N(0, 1)
+        tr = seven(rng, 400)
+        zs.extend(r["z"] for r in H.rich_but_unhappy(people_with({"wealth": rng.normal(size=400), "H": rng.normal(size=400)}, tr), 50))
+    assert np.std(zs) == pytest.approx(1.0, abs=0.12) and np.mean(np.abs(zs) >= 3) < 0.02
+
+
+def test_rich_but_unhappy_does_not_take_discipline_for_ambition():
+    rng = np.random.default_rng(12)
+    alone, together = [], []
+    for _ in range(120):
+        tr = seven(rng, 600)
+        tr["A"] = np.clip(0.5 + 0.3 * (tr["D"] - 0.5) + rng.normal(0, 0.2, 600), 0.03, 0.97)   # ambition leans on discipline
+        wealth = 0.4 * z_of(tr["D"]) + rng.normal(size=600)                                       # only discipline pays
+        a, _ = H.rich_but_unhappy(people_with({"wealth": wealth, "H": rng.normal(size=600)}, tr), 50)
+        together.append(a["z"])
+        r = float(np.corrcoef(tr["A"], wealth)[0, 1])
+        alone.append(r / math.sqrt((1 - r * r) / 598))
+    assert np.mean(alone) > 2                              # a slope on ambition alone would call it rich
+    assert abs(np.mean(together)) < 0.35 and np.std(together) == pytest.approx(1.0, abs=0.2)
+
+
+def test_rich_but_unhappy_needs_people_and_the_gene():
+    rng = np.random.default_rng(13)
+    tr = seven(rng, 30)
+    p = people_with({"wealth": rng.normal(size=30), "H": rng.normal(size=30)}, tr)
+    a, b = H.rich_but_unhappy(p, 50)
+    assert not np.isfinite(a["z"]) and a["why"] == "too few people" and a["n"] == 30 and b["why"] == "too few people"
+    p["eligible"][:] = False
+    assert H.rich_but_unhappy(p, 5)[0]["n"] == 0
+    no_gene = {k: v for k, v in people_with({"wealth": np.ones(80), "H": np.ones(80)}, seven(rng, 80)).items() if k != "g_A"}
+    for q in (no_gene, None, {}):
+        a, b = H.rich_but_unhappy(q, 50)
+        assert "ambition" in a["why"] and not np.isfinite(b["z"])
+    flat = people_with({"wealth": rng.normal(size=80), "H": rng.normal(size=80)}, seven(rng, 80) | {"A": np.full(80, 0.5)})
+    assert "vary" in H.rich_but_unhappy(flat, 50)[0]["why"]
+
+
 # ---------------------------------------------------------------- the table and the digest
 def test_the_table_has_one_row_per_test_or_part_in_board_order():
     s = app_settings()
@@ -213,6 +287,11 @@ def test_the_table_has_one_row_per_test_or_part_in_board_order():
     assert t["verdict"][row["C5.3"]] == "not testable yet" and "two worlds" in t["waits"][row["C5.3"]]
     assert all(v in VERDICTS for v in t["verdict"]) and all(json.loads(d) is not None for d in t["detail"])
     assert "8" not in t["number"][t["source"] == "ANALYSIS"]        # removed with sectors (D-002)
+    assert len(t["id"]) == 27 and t["part"][row["AN.6a"]] == "a" and t["waits"][row["AN.6a"]] == "x"
+    res["AN.6a"], res["AN.6b"] = H.result(0.12, 0.02, 2800, b=0.12, traits=7), H.result(0.12, 0.02, 2800, b=-0.12, traits=7)
+    t = H.table(res, s)
+    assert t["verdict"][row["AN.6a"]] == t["verdict"][row["AN.6b"]] == "supported" and t["waits"][row["AN.6a"]] == ""
+    assert "ambition" in t["text"][row["AN.6a"]] and "wealth" in t["text"][row["AN.6a"]] and "happiness" in t["text"][row["AN.6b"]]
 
 
 def test_the_digest_v5_writes_every_prediction(tmp_path):
@@ -220,12 +299,33 @@ def test_the_digest_v5_writes_every_prediction(tmp_path):
     s["digest"] = dict(s["digest"], min_cohort=5)
     path, _ = family_run(tmp_path / "fam_s3")
     digest.write(path, s)
-    assert digest.version(path) == digest.DIGEST_VERSION == 6
+    assert digest.version(path) == digest.DIGEST_VERSION == 7
     t = digest.read_part(path, "hypotheses")
     assert set(t["test"]) == {p[0] for p in H.PREDICTIONS}
     row = {i: k for k, i in enumerate(t["id"].tolist())}
     assert np.isfinite(t["z"][row["C5.1b"]])                     # d_child is a gene of the family run
     assert t["verdict"][row["C5.6c"]] == "not testable yet"      # no wages or care logged
+    assert t["verdict"][row["AN.6a"]] == "not testable yet" and "ambition" in t["waits"][row["AN.6b"]]   # no ambition gene in the family run
     tiny = tiny_run(tmp_path / "t_s1")
     digest.write(tiny)
     assert set(digest.read_part(tiny, "hypotheses")["verdict"]) == {"not testable yet"}
+
+
+def test_the_digest_hands_its_people_to_rich_but_unhappy(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from load import Run
+    s = app_settings()
+    tiny = tiny_run(tmp_path / "t_s1")
+    out = digest.write(tiny)
+    rng = np.random.default_rng(14)
+    tr = seven(rng, 300)
+    zA = z_of(tr["A"])
+    people = people_with({"wealth": 0.3 * zA + rng.normal(size=300), "H": -0.3 * zA + rng.normal(size=300)}, tr)
+    pq.write_table(pa.table(people), out / "people.parquet")            # as if the run had 300 complete lives
+    digest.write_hypotheses(Run(str(tiny)), out, s, [], None)
+    t = digest.read_part(tiny, "hypotheses")
+    row = {i: k for k, i in enumerate(t["id"].tolist())}
+    assert t["verdict"][row["AN.6a"]] == t["verdict"][row["AN.6b"]] == "supported" and t["n"][row["AN.6a"]] == 300
+    assert t["e"][row["AN.6a"]] == pytest.approx(H.rich_but_unhappy(people, 50)[0]["e"])
+

@@ -56,6 +56,19 @@ def test_the_verdict_word_score_and_z_of_a_card():
     assert "within drift" in a4["text"] and "Z =" in a4["text"]
 
 
+def test_rich_but_unhappy_is_one_card_with_two_parts_and_says_what_it_leaves_out():
+    cards, _ = cards_of(results(AN_6a=H.result(0.12, 0.02, 2800, b=0.12, traits=7), AN_6b=H.result(0.10, 0.02, 2800, b=-0.10, traits=7)))
+    c = cards["AN.6"]
+    assert c["verdict"] == "supported" and c["data"]["z"] == pytest.approx(5) and c["shape"] == "zBars"
+    assert [p["label"] for p in c["data"]["parts"]] == ["a · rich", "b · unhappy"]
+    assert "not tested" in c["text"] and "warm" in c["text"]
+    cards, _ = cards_of(results(AN_6a=H.result(0.12, 0.02, 2800, b=0.12, traits=7), AN_6b=H.result(-0.10, 0.02, 2800, b=0.10, traits=7)))
+    assert cards["AN.6"]["verdict"] == "refuted" and cards["AN.6"]["data"]["z"] == pytest.approx(-5)   # rich and happy
+    cards, _ = cards_of(results(AN_6a=H.result(0.12, 0.02, 600, b=0.12, traits=7), AN_6b=H.result(0.04, 0.02, 600, b=-0.04, traits=7)))
+    assert cards["AN.6"]["verdict"] == "undecided"
+    assert "not tested" in cards_of(results())[0]["AN.6"]["text"]
+
+
 def test_a_part_left_untestable_keeps_the_test_open():
     cards, _ = cards_of(results(C5_4b=H.result(0.2, 0.05, 900, eras=[{"from": 0, "to": 100, "n": 400, "slope": 0.1, "se": 0.03},
                                                                      {"from": 200, "to": 300, "n": 500, "slope": 0.3, "se": 0.04}])))

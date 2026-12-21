@@ -185,7 +185,7 @@ def test_a_custom_card_is_verdict_free_and_its_numbers_are_the_table(fake):
 def test_digest_v6_meta_and_files(fake):
     path, _ = fake
     meta = json.loads((path / "digest" / "meta.json").read_text(encoding="utf-8"))
-    assert meta["digest_version"] == digest.DIGEST_VERSION == 6
+    assert meta["digest_version"] == digest.DIGEST_VERSION == 7
     assert {"age_1", "sex_0", "sex_1"} <= set(meta["groups"]) and set(meta["hist"]) == set(meta["columns"])
     h = digest.read_hist(path, "age", "all")
     q = digest.read_quantiles(path, "age", "all")

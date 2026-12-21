@@ -157,4 +157,6 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   row per prediction's test or part: e, se, z, n, verdict (supported, refuted, undecided, not
   testable yet), the word shown, its numbers in words, what an untestable one waits for; the
   detector `detectors/hypotheses.py` turns each test into one card (lens P6).
+- Digest v7 (MODEL.md C5.6, "ANALYSIS 6"): `hypotheses.parquet` gains the rows AN.6a and AN.6b (rich but
+  unhappy), computed from `people.parquet` with the regression of `analysis/character.py`; 27 rows.
 - `meta.json`: digest_version, groups, columns, quantiles.
