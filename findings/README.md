@@ -14,5 +14,6 @@ How we built things is in `Work History/`; this folder is about what we discover
 | F-006 | [F-006-education.md](F-006-education.md) | Education bought by parents: does wealth finally matter for descendants? | done: rich children educated 2.4× more, wasted talent ≈ 50 %; α neutral with school only; still no persistence or homogamy (wealth earns nothing) |
 | F-007 | [F-007-stable-founders.md](F-007-stable-founders.md) | Does a stable founding population remove the baby boom and its echoes? | done: birth-rate variability ÷4, echo gone, no founding famine |
 | F-008 | [F-008-birth-gap.md](F-008-birth-gap.md) | What do 270 days between births change? | done: −4.5 % births over 100 years; no difference seen in years 100–300; age similarity of couples (A11.2) to check on more seeds |
+| F-009 | [F-009-which-knobs-matter.md](F-009-which-knobs-matter.md) | Which of 27 knobs move the headline numbers, at half and double their default? | done: 13 move the population (Φ first), 12 the Gini, 11 happiness; for λ₂ the screen cannot tell (it sees only shifts above 81 % of the default; λ₂ has a floor of 2.04/√pairs) |
 
 `bets.yaml` (written by the app, never by hand): the Betting Book, guesses locked before their result.
