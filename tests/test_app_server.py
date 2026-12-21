@@ -1,5 +1,6 @@
 """M0: the server answers /api/catalog, guards run ids and serves static files (docs/APP.md 5)."""
 import json
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -68,3 +69,18 @@ def test_static_and_traversal(server):
     for path in ("/../secret.txt", "/%2E%2E/secret.txt", "/..%5Csecret.txt", "/missing.js"):
         assert call(base + path)[0] == 404
     assert call(base + "/api/catalog", "POST")[0] == 404
+
+
+def test_a_whole_page_of_connections_waits_its_turn(tmp_path):
+    """The shell asks for about 30 files at once. On a busy machine the server gets to them late: none may be refused
+    meanwhile (the standard queue of 5 refused some, and the page stayed blank)."""
+    httpd = serve(App(tmp_path, version="v-test"), 0)          # bound and listening, but not serving yet
+    socks = []
+    try:
+        for _ in range(40):
+            socks.append(socket.create_connection(httpd.server_address, timeout=10))
+    finally:
+        for s in socks:
+            s.close()
+        httpd.server_close()
+    assert len(socks) == 40

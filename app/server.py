@@ -866,6 +866,12 @@ def make_handler(app: App):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    # The shell asks for about 30 files at once. On a busy machine (runs being computed) the standard queue of 5
+    # refused some of them, a module failed to load and the page stayed blank.
+    request_queue_size = 128
+
+
 def serve(app: App, port: int) -> ThreadingHTTPServer:
     """A server bound to 127.0.0.1 only (port 0 = any free port). Call serve_forever() on it."""
-    return ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
+    return Server(("127.0.0.1", port), make_handler(app))
