@@ -588,6 +588,7 @@ Run each setting with **many seeds** (e.g., 30–100) and report distributions, 
 5. **Engel's law** and a **concave (≈ log) money–happiness curve** emerge without being coded.
 6. **Rich but unhappy:** high ambition (fast aspiration) + high comparison + burnout → rich
    people with low H̃; "simple, warm" people with modest means among the happiest.
+   (The ambition half is tested on every run: MODEL C5.6, "ANALYSIS 6". Comparison and warmth are not in the model.)
 7. **Loneliness trap:** unhappy people pair less, which keeps them unhappy (bimodal H̃ for singles).
 8. **Cobweb cycles** in sector choice when people react to current wages with a lag.
 9. **Couples survive shocks better** thanks to food/money pooling.

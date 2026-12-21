@@ -156,8 +156,10 @@ happier for 300 years without spreading.
   prediction 2. They are marked "added after" above and in `docs/ANALYSIS.md`.
 
 ## What's next
-- **AN.6 on the hypothesis board.** "Rich but unhappy" is listed as not testable yet. Its test is here: ambition's
-  coefficient on wealth above zero and on happiness below zero.
+- **AN.6 on the hypothesis board.** Done on 2026-12-22 (MODEL C5.6, "ANALYSIS 6", digest v7). "Rich but unhappy" is
+  supported in the 51 runs on disk that have a complete cohort, which are 45 distinct histories in 17 worlds: z from
+  4.8 to 12.6 for wealth and from 5.7 to 11.1 for happiness. The 207 hundred-year runs have too few people. The card
+  says that envy and warmth are not tested.
 - **AN.1 measures the wrong thing.** "The poor work harder" is refuted on the board (z about −11), where poor means a
   low wealth rank. The rule says a high λ, and by λ it holds: effort goes from 0.77 to 0.83 and the work beyond the
   free effort from 0.64 to 0.79. The board's test could read λ.
