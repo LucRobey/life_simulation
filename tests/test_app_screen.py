@@ -1,4 +1,6 @@
 """T9, which knobs matter (docs/ANALYSIS.md "Which knobs matter", APP.md 9.11)."""
+import json
+
 import numpy as np
 import pytest
 
@@ -42,6 +44,7 @@ def test_effect_and_bend_by_hand():
     assert (d["E"], d["B"]) == pytest.approx(((11 - 2) / 2, (11 + 2 - 10) / 2))
     assert (d["luckE"], d["luckB"]) == pytest.approx((np.sqrt(2 / 3), np.sqrt(2 / 3 + 4 / 3)))
     assert d["beyond"] and not d["bent"]                                            # 4.5 > 3·0.816; 1.5 < 3·1.414
+    assert type(d["beyond"]) is bool and type(d["bent"]) is bool and json.dumps(d)  # plain JSON, not numpy booleans
     d = S.effect([1, 2, 3], [2, 2, 2, 2, 2], [1, 2], 1.0, 3)
     assert d["luckE"] == pytest.approx(np.sqrt(1 / 3 + 1 / 2)) and d["luckB"] == pytest.approx(np.sqrt(1 / 3 + 1 / 2 + 4 / 5))
     assert S.effect([], [1], [1], 1.0, 3)["E"] is None and S.effect([1], [1], [1], 0.0, 3)["B"] is None

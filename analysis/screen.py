@@ -37,7 +37,7 @@ def effect(lo, mid, hi, s, k: float) -> dict:
     E = (np.mean(hi) - np.mean(lo)) / s if ok and luck_e else None
     B = (np.mean(hi) + np.mean(lo) - 2 * np.mean(mid)) / s if ok and luck_b else None
     return {"E": None if E is None else float(E), "B": None if B is None else float(B), "luckE": luck_e, "luckB": luck_b,
-            "beyond": E is not None and abs(E) > k * luck_e, "bent": B is not None and abs(B) > k * luck_b}
+            "beyond": bool(E is not None and abs(E) > k * luck_e), "bent": bool(B is not None and abs(B) > k * luck_b)}
 
 
 def _flat(d: dict, p: str = "") -> dict:
