@@ -893,6 +893,8 @@ Fewer than `min_cohort` people, or a run with no ambition gene: *not testable ye
   written 2026-12-22 before running it: *supported*. Its cohort is about 600 people, born in years
   60 to 90, which gives an expected z near 3.9 for each part against a threshold of 3, so *undecided*
   on one part would be no surprise.
+  **Result** (same day, 531 people): a *supported*, b = +0.206, z = +5.4; b *undecided*, b = −0.113,
+  z = +2.9. The whole test is *undecided* on that run: the prediction missed by 0.1 of z on part b.
 
 **The other hypotheses of ANALYSIS.md** (2, 3, 4, 7, 9; 8 is gone with sectors, D-002) are
 listed on the board as *not testable yet*, each with what it waits for (an experiment between
