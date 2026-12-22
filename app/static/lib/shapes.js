@@ -947,3 +947,96 @@ export function leverBoard(canvas, data, o = {}) {
     if (on && on.E != null) tag(c, `${on.label} ${on.range || ''}: ${on.E >= 0 ? '+' : ''}${fmt(on.E)} spreads${on.beyond ? ', beyond luck' : ', within luck'}${on.bent ? ', bent' : ''}`, X(on.E), yt + (hot + 0.5) * h - 1, W);
   } });
 }
+
+/* the parts of a household's year (MODEL.md A9.1), one colour each, the same on both boards below */
+function budgetColor(id) {
+  const t = toy.tokens();
+  return { start: t.stone, earned: t.money, inherited: t.woodDark, brought: t.love, food: t.food, food_minors: toy.rampColor(t.food, 1, 3),
+    food_adults: t.food, comfort: t.leaf, tuition: t.school, given: t.love, left: t.stone }[id] || t.label;
+}
+
+/**
+ * The money board (Z5, APP.md 9.3): a household's year as two bars on one scale, what came in above, where it went
+ * below. data() = {title, came: [{id, label, value}], went: [...], closed}. The bars are equally long when `closed` (the
+ * year balances, MODEL.md A9.1); else (a run that logged only part of it) the missing end of the lower bar is dashed.
+ * A thin slice is drawn as thin as it is: every part has its swatch, name and coins under its bar. A pointed part
+ * gives its share. Canvas: canvas.board.money (240 x 90).
+ */
+export function moneyBoard(canvas, data, o = {}) {
+  const W = 240, H = 90, x0 = 12, x1 = 228, bh = 13, rows = [['came', 'What came in', 16], ['went', 'Where it went', 55]];
+  const coins = v => v > 0 && v < 10 ? v.toFixed(1) : fmt(Math.round(v || 0)).replace(/\.0+$/, '');
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5);
+    if (!d) { toy.label(c, o.waiting || 'counting the coins…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const sum = ps => ps.reduce((a, p) => a + p.value, 0), top = Math.max(1e-9, sum(d.came), sum(d.went)), m = s.mouse;
+    let hot = null;
+    for (const [key, name, y] of rows) {
+      const parts = d[key], total = sum(parts), step = (x1 - x0) / Math.max(4, parts.length);
+      toy.label(c, `${name}: ${coins(total)} coins`, x0, y - 2.5, { size: 4.6, weight: 600, color: t.inkSoft });
+      let x = x0;
+      parts.forEach((p, i) => {
+        const w = p.value / top * (x1 - x0), kx = x0 + i * step, ky = y + bh + 6;
+        const on = m && ((m.x >= x && m.x < x + w && m.y >= y && m.y <= y + bh) || (m.x >= kx && m.x < kx + step && m.y >= ky - 5 && m.y <= ky + 8));
+        c.fillStyle = budgetColor(p.id); c.fillRect(x, y, w, bh);
+        if (w > 1) { c.fillStyle = toy.alpha(t.shadowRgb, 0.14); c.fillRect(x, y + bh - 1.4, w, 1.4); }
+        c.fillStyle = budgetColor(p.id); c.fillRect(kx, ky - 3, 3, 3);
+        toy.label(c, p.label, kx + 4.2, ky, { size: 4, color: p.value > 0 ? t.ink : t.inkMuted });
+        toy.label(c, coins(p.value), kx + 4.2, ky + 5.2, { size: 4.6, weight: 600, color: p.value > 0 ? t.ink : t.inkMuted });
+        if (on) hot = { p, x, w, y, total };
+        x += w;
+      });
+      if (!d.closed && key === 'went' && x < x1 - 1) {
+        c.strokeStyle = t.inkMuted; c.lineWidth = 0.4; c.setLineDash([1.5, 1.2]); c.strokeRect(x, y, x1 - x, bh); c.setLineDash([]);
+        if (x1 - x > 30) toy.label(c, 'not logged in this run', (x + x1) / 2, y + bh / 2 + 1.4, { size: 4, color: t.inkMuted, align: 'center' });
+      }
+    }
+    if (hot) {
+      c.strokeStyle = t.ink; c.lineWidth = 0.6; c.strokeRect(hot.x, hot.y, Math.max(0.6, hot.w), bh);
+      tag(c, `${hot.p.label}: ${coins(hot.p.value)} coins, ${(100 * hot.p.value / Math.max(1e-9, hot.total)).toFixed(1)} %`, hot.x + hot.w / 2, hot.y + 6, W);
+    }
+  } });
+}
+
+/**
+ * A house over the years (Z5): the lower bar of the money board once per year, as shares, side by side. data() =
+ * {years, parts: [{id, label, share: [per year]}]}; o.year() = the shown year (ringed, a peg on top); a click or a drag
+ * calls o.onPick(year). Colours: the money board's. Canvas: canvas.board.strip (240 x 70).
+ */
+export function budgetStrip(canvas, data, o = {}) {
+  const W = 240, H = 70, x0 = 12, x1 = 228, yt = 18, yb = 56;
+  const at = e => { const d = data(); if (!d || !d.years.length) return null; const r = canvas.getBoundingClientRect(), n = d.years.length;
+    return d.years[Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width * W - x0) / (x1 - x0) * n)))]; };
+  let drag = false, last = null;
+  const pick = e => { const y = at(e); if (y != null && y !== last && o.onPick) { last = y; o.onPick(y); } };
+  canvas.addEventListener('pointerdown', e => { drag = true; last = null; canvas.setPointerCapture(e.pointerId); pick(e); });
+  canvas.addEventListener('pointermove', e => { if (drag) pick(e); });
+  for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { drag = false; });
+  canvas.style.cursor = 'pointer'; canvas.style.touchAction = 'none';
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5);
+    if (!d || !d.years.length) { toy.label(c, 'counting the coins…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const n = d.years.length, bw = (x1 - x0) / n, now = o.year ? d.years.indexOf(o.year()) : -1, m = s.mouse;
+    const hot = m && m.x >= x0 && m.x < x1 && m.y > yt - 4 && m.y < yb + 4 ? Math.floor((m.x - x0) / bw) : -1;
+    let hit = null;
+    for (let i = 0; i < n; i++) {
+      let y = yb;
+      for (const p of d.parts) {
+        const h = (p.share[i] || 0) * (yb - yt);
+        c.fillStyle = budgetColor(p.id); c.fillRect(x0 + i * bw, y - h, Math.max(0.3, bw - (bw > 2 ? 0.4 : 0)), h);
+        if (i === hot && m.y <= y && m.y > y - h) hit = p;
+        y -= h;
+      }
+    }
+    if (now >= 0) {
+      const x = x0 + now * bw; c.strokeStyle = t.ink; c.lineWidth = 0.6; c.strokeRect(x - 0.3, yt - 0.3, bw + 0.2, yb - yt + 0.6);
+      toy.peg(c, x + bw / 2, yt - 0.8, { fam: 0, k: 1.3 });
+    }
+    toy.label(c, `year ${d.years[0]}`, x0, yb + 6, { size: 4, color: t.inkMuted });
+    if (n > 1) toy.label(c, `year ${d.years[n - 1]}`, x1, yb + 6, { size: 4, color: t.inkMuted, align: 'right' });
+    if (hot >= 0) tag(c, `year ${d.years[hot]}${hit ? `: ${hit.label}, ${(100 * hit.share[hot]).toFixed(1)} %` : ''}`, x0 + (hot + 0.5) * bw, yt + 2, W);
+  } });
+}

@@ -1,7 +1,7 @@
 """Household spending: food, comfort, savings, solved with the shadow price lambda (MODEL.md A5).
 
 READS: hh.m, hh.K, hh.a, p.h, p.traits (weights, patience), p.hh, w.p_food
-WRITES: hh.m, hh.K, hh.lam, p.h, hh.acc_food, hh.acc_comfort, hh.acc_lam, ledger(food, comfort)
+WRITES: hh.m, hh.K, hh.lam, p.h, hh.acc_food, hh.acc_food_minors, hh.acc_comfort, hh.acc_lam, ledger(food, comfort)
 """
 import numpy as np
 
@@ -177,8 +177,8 @@ def run(w):
     hix = pos[p.hh[ids]]
     n = np.bincount(hix, minlength=hids.size).astype(float)
 
-    om_h, om_c, om_s, g_d = household_terms(cfg, p.traits[ids], p.genome[ids],
-                                            w.age(ids) >= cfg.life.adult_age, hix, n)
+    adult = w.age(ids) >= cfg.life.adult_age
+    om_h, om_c, om_s, g_d = household_terms(cfg, p.traits[ids], p.genome[ids], adult, hix, n)
 
     M = hh.m[hids].copy()
     m_mem, bequest = None, None
@@ -194,6 +194,7 @@ def run(w):
     hh.lam[hids] = lam
     comfort_cost = comfort_units * cfg.prices.p_comfort
     hh.acc_food[hids] += food_cost
+    hh.acc_food_minors[hids] += w.p_food * np.bincount(hix, weights=food_units * ~adult, minlength=hids.size)
     hh.acc_comfort[hids] += comfort_cost
     hh.acc_lam[hids] += lam
     hh.acc_days[hids] += 1.0

@@ -95,6 +95,8 @@ A run that failed in the app's queue also has `failed.json` (exit code, last 50 
 | K_pc, aspiration | comfort stock per member, household aspiration |
 | skill, effort_mean, H_mean, hunger_mean, wage_mean | person's yearly means (wage = daily wage) |
 | hh_income_year, hh_food_year, hh_comfort_year | household money flows over the year |
+| hh_start_year, hh_inherited_year, hh_brought_year | household money when the year began; inherited; brought in by a person (gift on leaving home, a partner's money) (MODEL A9.1; absent from runs made before 2026-12-22) |
+| hh_food_minors_year, hh_tuition_year, hh_given_year, hh_minors | the part of the food the minors ate; tuition; gifts to leavers; minors in the home at the year's end (same) |
 | lambda_mean | household shadow price of money, yearly mean |
 | I, D, A, W, P, C, G | traits (= sigmoid of the genes) |
 | g_I … g_G | trait genes (logit scale) |

@@ -1,7 +1,7 @@
 """Death: Gompertz aging + starvation (MODEL.md A7), then inheritance (A8).
 
 READS: p.birth_day, p.h, p.hh, p.partner, p.mother, p.father, hh.m
-WRITES: p.alive, p.death_day, p.partner, p.hh (orphans), hh.m, hh.alive, ledger(estate_lost), events
+WRITES: p.alive, p.death_day, p.partner, p.hh (orphans), hh.m, hh.acc_inherited, hh.alive, ledger(estate_lost), events
 """
 import numpy as np
 
@@ -58,6 +58,7 @@ def settle_household(w, hid, dead_here):
     tax = cfg.family.tau * estate if others.size else 0.0
     if tax > 0:
         hh.m[others] += tax / others.size
+        hh.acc_inherited[others] += tax / others.size
     estate -= tax
 
     # minors in this household go to a foster household
@@ -76,6 +77,7 @@ def settle_household(w, hid, dead_here):
         share = estate / kids.size
         for k in kids:
             hh.m[p.hh[k]] += share
+            hh.acc_inherited[p.hh[k]] += share
             w.event("inherit", k, int(dead_ids[0]), float(share), "")
     elif estate > 0:
         w.ledger.flow("estate_lost", -estate)

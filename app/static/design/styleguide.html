@@ -204,6 +204,15 @@
   </section>
 
   <section>
+    <h2>The money of a house <small>shapes.js · APP.md §9.3 · MODEL.md A9.1</small></h2>
+    <p class="why">The inside of a house: one year of its money as two bars on one scale, what came in and where it went. They are equally long because the year must balance. Below, the same lower bar for every year of the house, as shares: click or drag to change the year.</p>
+    <div class="card"><canvas class="board money" id="moneyb"></canvas>
+      <p class="note">shapes.moneyBoard(canvas, data), canvas.board.money. Invented household. Colours: stone = had and left, gold = earned, orange = food (light the children's, full the adults'), green = comfort, blue = school, pink = money that moves with a person.</p>
+      <canvas class="board strip" id="stripb"></canvas>
+      <p class="note">shapes.budgetStrip(canvas, data, {year, onPick}), canvas.board.strip. Invented years. <code>canvas.housepeg</code>: a member's peg in the room's table.</p></div>
+  </section>
+
+  <section>
     <h2>The mirror <small>toy.js, shapes.js · APP.md §9.8</small></h2>
     <p class="why">Twin worlds: the same people and the same dice, one rule changed. The board shows one life above the line and its twin's upside down below; a ringed event is missing from the other life; the coral flag is where the two lives part.</p>
     <div class="demo">
@@ -1013,6 +1022,13 @@ shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4,
   const lb = { title: 'Population (invented)', k: 3, selected: 0, rows: [lv('food abundance Φ', 18.2), lv('births p_b', 9.4, { bent: true }),
     lv('ageing b_G', -7.1), lv('skill premium κ_S', 3.3, { few: true }), lv('tuition c2', -1.2), lv('mutation μ', 0.4),
     lv('pension', null, { missing: true }), lv('pairing p_pair (placebo)', 0, { placebo: true })] };
+  const part = (id, label, value) => ({ id, label, value });
+  shapes.moneyBoard($('moneyb'), () => ({ closed: true, came: [part('start', 'had', 120), part('earned', 'earned', 1700), part('inherited', 'inherited', 180), part('brought', 'brought in', 0)],
+    went: [part('food_minors', "children's food", 480), part('food_adults', "adults' food", 400), part('comfort', 'comfort', 820), part('tuition', 'school', 58), part('given', 'given', 22), part('left', 'left', 220)] }));
+  let stripYear = 12;
+  const yrs = Array.from({ length: 40 }, (_, i) => i), kid = i => i > 5 && i < 26 ? 0.25 * Math.sin((i - 5) / 21 * Math.PI) : 0;
+  shapes.budgetStrip($('stripb'), () => ({ years: yrs, parts: [{ id: 'food_minors', label: "children's food", share: yrs.map(kid) }, { id: 'food_adults', label: "adults' food", share: yrs.map(() => 0.25) },
+    { id: 'comfort', label: 'comfort', share: yrs.map(i => 0.7 - kid(i)) }, { id: 'left', label: 'left', share: yrs.map(() => 0.05) }] }), { year: () => stripYear, onPick: y => { stripYear = y; } });
   shapes.leverBoard($('leverb'), () => lb, { topic: 'family', onPick: i => { lb.selected = i; } });
   shapes.mapBoard($('mapb'), () => mp, { topic: 'money', onPick: i => { mp.selected = i; } });
   shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });

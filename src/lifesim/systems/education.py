@@ -9,7 +9,7 @@ a failed year ends schooling; a passed final year completes the level; (2) paren
 (3) tuition is paid from the household's money; if it cannot be paid, the students drop out.
 
 READS: p.birth_day, p.home, p.school, p.school_day, p.edu, p.traits, p.genome, p.hh, hh.lam, hh.m
-WRITES: p.school, p.school_day, p.edu, hh.m, ledger(tuition), events
+WRITES: p.school, p.school_day, p.edu, hh.m, hh.acc_tuition, ledger(tuition), events
 """
 import numpy as np
 
@@ -118,4 +118,5 @@ def run(w):
             p.school[i] = 0
         pay = np.where(broke, 0.0, due)
         hh.m[: hh.n] -= pay
+        hh.acc_tuition[: hh.n] += pay
         w.ledger.flow("tuition", -pay.sum())

@@ -51,6 +51,7 @@ class World:
         self.p_food = float(cfg.prices.p_food)   # today's food price (set by the market system)
         self.luck = luck.make(self)          # the dice of everything after the founding (MODEL A15)
         self._found()
+        self.st.hh.m_start[: self.st.hh.n] = self.st.hh.m[: self.st.hh.n]   # year 0 starts with the endowment (A9.1)
 
     # ---- helpers available to systems
     def age(self, ids):
@@ -90,6 +91,7 @@ class World:
             invariants.check(self)
         self.log.daily_row(self)
         if self.day % 365 == 364:
+            invariants.check_household_year(self)
             self.log.yearly_snapshot(self, self.day // 365)
         self.day += 1
 

@@ -40,6 +40,7 @@ Routes (milestone M0):
   GET  /api/runs/<id>/roots/<pid>   The people: the family roots laid out (app/panels/roots.py, Z1, M8)
   GET  /api/runs/<id>/thread/<pid>?gene=<k>   one gene's copy followed down to a founder, with its knots (Z6)
   GET  /api/runs/<id>/person/<pid>  Z4: a life (name, dates, traits, yearly path, needs, events, story) (M8)
+  GET  /api/runs/<id>/household/<hh>   Z5: every year of a house: its money, its members, λ (app/panels/household.py)
   GET  /api/runs/<id>/family/<pid>?depth=&measure=   Z3: the family river of the founder's family
   GET  /api/runs/<id>/casting       Z7: the casting cards; /fates?a=&b= Z8 two fates; /search?q= Z9
   GET  /api/runs/<id>/newborns?year=&draw=   G2: eight babies of a year, nothing about their future (M13)
@@ -573,13 +574,27 @@ class App:
             raise ApiError(400, str(e)) from None
         raise ApiError(404, "Unknown address.")
 
-    PEOPLE = ("person", "family", "casting", "fates", "search")
+    PEOPLE = ("person", "household", "family", "casting", "fates", "search")
 
     def people(self, run_id: str, parts: list[str], query: dict) -> dict:
         """The people (M8, APP.md 9.3): person/<pid>, family/<pid>, casting, fates?a=&b=, search?q=."""
         from .panels import people as PP
         run_dir = self.run_dir(run_id)
         what = parts[0]
+        if what == "household":
+            from .panels import household as HO
+            try:
+                if len(parts) == 2:
+                    return HO.household(run_dir, self.settings, int(parts[1]))
+            except ValueError:
+                raise ApiError(400, "A household's id is a whole number.") from None
+            except KeyError:
+                raise ApiError(404, f"Household {parts[1]} never appears in this run's yearly snapshots.") from None
+            except LookupError as e:
+                raise ApiError(409, str(e)) from None
+            except FileNotFoundError:
+                raise ApiError(409, "This run's yearly logs were deleted: The people needs them.") from None
+            raise ApiError(404, "Unknown address.")
         try:
             if what in ("person", "family") and len(parts) == 2:
                 pid = int(parts[1])

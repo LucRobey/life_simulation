@@ -648,6 +648,45 @@ money ≥ 0, h ∈ [0, h_max], F, S, traits ∈ [0,1], couples symmetric, every 
 household, every living household non-empty, dead people in no household, children's parents
 exist, inheritance distributes 100% of an estate.
 
+### A9.1 A household's year (app panel Z5)
+The ledger above adds up the whole world. The same count, for one household over one year, says where
+its money went. No rule changes: these are sums of flows that already exist, so the same seed gives
+the same history. For a household alive at the end of the year:
+
+  m₁ = m₀ + Y + X + B − F − C − T − G
+
+**Terms (a household's year):**
+- `m₀` — the money in the house when the year begins (0 for a home founded during the year; the
+  founders' endowment in year 0).
+- `Y` — earned: wages and pensions of the members.
+- `X` — inherited: shares of estates, and of the inheritance tax when τ > 0.
+- `B` — brought: the money that comes in with a person. The gift a child leaves home with (seen from
+  the new home), or the money of the household that moves in when a couple forms.
+- `F` — food, split into `F_c`, what the minors ate, and F − F_c, what the adults ate.
+- `C` — comfort bought. It is shared by everybody in the house, so it is not split by person.
+- `T` — tuition.
+- `G` — given to children who leave home (A13).
+- `m₁` — the money left when the year ends.
+
+F_c = Σ_days p_food Σ_minors q_i, with q_i the units member i ate that day and p_food that day's price.
+**What the children cost** is F_c + T. It is a lower bound: it leaves out their share of comfort and the
+wages not earned while caring for them (A12).
+**Saved** over the year is s = m₁ − m₀. It can be negative.
+
+Why B is needed: a home changes members. When a couple forms, one household absorbs the other, whose
+row disappears. The absorbed money is B for the one that stays, and what the other earned and spent
+before that day is not in its year. A household dissolved during the year has no row at all.
+
+Goods (K) stay outside the count, as in A9: only money is balanced.
+
+**Check:** |m₀ + Y + X + B − F − C − T − G − m₁| ≤ 1e-7 · max(1, m₀ + Y + X + B) for every living
+household at each yearly snapshot (`invariants.check_household_year`). A broken balance is a bug, like the ledger's.
+
+**Seen in a prototype** (60 years, N0 = 500, seed 42; so not predictions): the largest error after
+year 0 is about 1e-11 coins; every existing column is identical bit for bit; `yearly.parquet` grows by 8 %.
+From year 10 on, food takes 46 % of what is earned (16 % is the minors' food), comfort 53 %, tuition 0.9 %,
+gifts under 0.1 %. In homes with children, 47 % of the food is theirs. Almost nothing is saved.
+
 ---
 
 # Part C — v2 design: evolution of character, love and children (in progress)
