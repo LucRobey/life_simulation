@@ -237,6 +237,17 @@
   </section>
 
   <section>
+    <h2>Subjects and lessons <small>base.css · APP.md §9.12 · LAYOUT.md §3.5</small></h2>
+    <div class="chips"><button class="chip topic-body"><i></i>Food</button><button class="chip topic-money"><i></i>Money</button><button class="chip topic-family"><i></i>Love</button></div>
+    <div class="roomgrid">
+      <div><p class="hint">Worked out line after line: the newest line is lit; no teacher here, the lines need the room.</p>
+        <div class="bb worked"><div class="line"><p>Every morning hunger rises by r.</p><span>h → h + r</span></div><div class="line"><p>Eating a share φ takes back only φ·r.</p><span>h → h + r − φ r</span></div></div></div>
+      <div><p class="hint">Words only: the same lines without symbols.</p>
+        <div class="bb worked words"><div class="line"><p>Every morning hunger rises by the same amount.</p></div></div></div>
+    </div>
+  </section>
+
+  <section>
     <h2>The page <small>base.css · LAYOUT.md §3</small></h2>
     <p class="why">Every chapter is this skeleton. Click the signs (the climber climbs to the one you choose; "The people" makes the time bar slim), click the island to open a sheet, and walk into the room. Standard controls stay standard: a sign is a button, the time bar a slider.</p>
     <div class="shell" id="skel">
@@ -260,7 +271,7 @@
       <main>
         <div class="stagewrap" id="skwrap">
           <div class="stage"><canvas id="skstage"></canvas></div>
-          <div class="cap2" id="skcap"><button class="mini" id="skq">?</button><small id="sknum">Cover</small><h2 id="sktitle">The story so far</h2><p class="ctxline">World default · seed 42 · year <span id="skyear">180</span></p><p>Where were you?</p><p class="do">Click the island to open a sheet.</p></div>
+          <div class="cap2" id="skcap"><button class="mini" id="skq">?</button><small id="sknum">Cover</small><h2 id="sktitle">The story so far</h2><p class="ctxline">World default · seed 42 · year <span id="skyear">180</span></p><button class="subject topic-body"><i></i>Food ▾</button><p>Where were you?</p><p class="do">Click the island to open a sheet.</p></div>
           <div class="timecard" id="sktime"><div class="say">Year <b id="sksay">180</b> · 1 980 people</div><input type="range" id="skrange" min="0" max="300" value="180"><div class="barrow" id="skbar"><label>Compare with <select><option>nothing</option><option>τ = 0.3</option></select></label><label><input type="checkbox"> show the seeds</label></div></div>
           <div class="sheetbox topic-money" id="sksheet"><button class="mini x" id="skclose">Close</button>
             <div class="section-title">Money · a sheet</div><div class="title">The richest house</div>
