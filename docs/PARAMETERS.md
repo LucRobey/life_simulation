@@ -164,6 +164,8 @@ These never enter the model: they only change how the app reads, summarises and 
 | digest | complete_years | 60 | a cohort is complete when it ends 60 years before the run's end, so its children reached 18 (MODEL C1.1, P2; was a hidden number) |
 | digest | age_groups | 18, 40, 65 | B4: age groups 0–17, 18–39, 40–64, 65+ (18 and 65 are `summary.adult_age` and `retire_age`) |
 | digest | hist_bins, hist_range, hist_log_ratio | 24, 0.005–0.995, 20 | B3: 24 bins between the run's 0.5 % and 99.5 % quantiles of a column (zeros apart), in ln c when positive, hi / lo > 20 and the median falls in the first equal bin (ANALYSIS.md M10) |
+| look | happiness | 0.4, 0.95 | the five happiness colours split this range of H equally (cuts 0.51, 0.62, 0.73, 0.84), in every chapter: people live between those values, so 0 to 1 painted nearly everyone the same colour (owner, 2026-12-22) |
+| look | live_seconds, fast_years, words_max | 4, 9, 14 | Play: "Live it" spends 4 s on a year and draws its events, "Fast" passes 9 years a second without them; at most 14 floating words at once |
 | mobility | rank_bins | 10 | B5: equal-count bins of the parents' rank for the rank–rank curve |
 | compare | min_seeds | 3 | B8: the seed band and Welch's d need 3 seeds per world: with 2, \|d\| ≥ 3 happens by chance about 1 time in 10 (owner, 2026-12-04) |
 | relation | bins, log_ratio, window | 15, 20, 10 | P4: 15 equal-count bins of x; log axis when q99 / q1 > 20 and the median falls in the first equal bin; "around the shared year" = 10 years |

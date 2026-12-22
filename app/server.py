@@ -204,7 +204,7 @@ class App:
                 status = self.worlds_scene(run_id)["status"]
             out.append({k: c.get(k) for k in ("id", "sign", "title", "question", "todo", "bridge",
                                                "milestone", "built", "bench", "soon")} | {"status": status})
-        return {"chapters": out, "run": run["id"] if run else None, "world": world["id"] if world else None}
+        return {"chapters": out, "look": self.settings["look"], "run": run["id"] if run else None, "world": world["id"] if world else None}
 
     def scene(self, chapter_id: str, run_id=None, year=None, lens=None, gene=None) -> dict:
         chapters = scenes.load_chapters(self.chapters_file)
