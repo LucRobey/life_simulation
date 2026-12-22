@@ -78,6 +78,7 @@ import mimetypes
 import threading
 import time
 import traceback
+from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -109,6 +110,9 @@ class App:
         self.chapters_file = scenes.CHAPTERS_FILE
         self._catalog, self._raw, self._looked, self._bets = None, None, 0.0, None
         self._scanner = catalog.Scanner()
+        self._request = threading.local()                      # .began: when this thread's request arrived
+        self._kept, self._kept_for, self._kept_lock = OrderedDict(), None, threading.Lock()     # scene answers (kept_scene)
+        self.warm_up, self._warm = False, set()                # python -m app sets warm_up; the runs already warmed
         self._bets_lock = threading.Lock()
         from .panels import bets, experiment
         self.bets_file = Path(bets_file) if bets_file else bets.default_file(self.runs_dir)
@@ -133,9 +137,9 @@ class App:
     # ---- catalog
     def catalog(self, fresh: bool = False) -> dict:
         """The runs as they are on disk now (fresh) or at most CATALOG_TTL ago. Looking costs one listing per run
-        folder; the catalog is built again only when a run or the bets changed. A request that waited while another
-        one looked takes that answer: the look began after the request arrived, so it is fresh enough."""
-        asked = time.perf_counter()
+        folder; the catalog is built again only when a run or the bets changed. One request looks once, and a request
+        that waited while another one looked takes that answer: the look began after it arrived, so it is fresh enough."""
+        asked = getattr(self._request, "began", None) or time.perf_counter()
         with self._lock:
             old = asked >= self._looked if fresh else time.perf_counter() - self._looked > CATALOG_TTL
             if self._catalog is None or old:
@@ -275,6 +279,46 @@ class App:
             return scenes.cover(run_dir, run, world, self.settings, year)
         y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
         return scenes.building(chapter, chapters, run, world, y)
+
+    KEPT = ("cover", "years", "people", "findings")          # the scenes that only read the run and the catalog
+    KEEP = 16                                                # answers kept, about 2 MB each
+
+    def kept_scene(self, chapter_id: str, query: dict):
+        """A scene's answer, kept in memory while no run changed: going back to a chapter costs one look at the folders."""
+        cat, key, kept = self.catalog(fresh=True), (chapter_id, tuple(sorted(query.items()))), chapter_id in self.KEPT
+        with self._kept_lock:
+            if self._kept_for is not cat:
+                self._kept.clear()
+                self._kept_for = cat
+            if kept and key in self._kept:
+                self._kept.move_to_end(key)
+                return self._kept[key]
+        scene = self.scene(chapter_id, query.get("run"), query.get("year"), query.get("lens"), query.get("gene"))
+        answer = self.json(scene)
+        with self._kept_lock:
+            if kept and self._kept_for is cat:
+                self._kept[key] = answer
+                while len(self._kept) > self.KEEP:
+                    self._kept.popitem(last=False)
+        self.warm(scene.get("context"))
+        return answer
+
+    def warm(self, context: dict | None) -> None:
+        """Prepare the big chapters of a run in the background once it is first shown, so the first click on them is quick."""
+        run = (context or {}).get("run")
+        if not self.warm_up or not run or run in self._warm:
+            return
+        self._warm.add(run)
+        year = context.get("year")
+        query = {"run": run} | ({} if year is None else {"year": str(year)})
+
+        def work():
+            for chapter_id in self.KEPT:
+                try:
+                    self.kept_scene(chapter_id, query)
+                except Exception:  # noqa: BLE001 — the click itself will say what is wrong
+                    pass
+        threading.Thread(target=work, daemon=True).start()
 
     def with_worlds(self, scene: dict, run: dict) -> dict:
         """What the year bar can add to its hill (B8): the seeds of the run's world, the worlds to compare with."""
@@ -840,6 +884,13 @@ class App:
     # ---- routing
     def handle(self, method: str, path: str, body: bytes | None = None):
         """-> (status, content type, bytes). path may carry a query (?run=...); body = a POST's JSON."""
+        self._request.began = time.perf_counter()
+        try:
+            return self.route(method, path, body)
+        finally:
+            self._request.began = None
+
+    def route(self, method: str, path: str, body: bytes | None = None):
         url = urlsplit(path)
         parts = [unquote(p) for p in url.path.split("/") if p]
         query = {k: v[-1] for k, v in parse_qs(url.query).items()}
@@ -910,7 +961,7 @@ class App:
         if method == "GET" and parts == ["chapters"]:
             return self.json(self.chapters(query.get("run")))
         if method == "GET" and len(parts) == 2 and parts[0] == "scene":
-            return self.json(self.scene(parts[1], query.get("run"), query.get("year"), query.get("lens"), query.get("gene")))
+            return self.kept_scene(parts[1], query)
         if method == "GET" and parts[:1] == ["lens"] and len(parts) in (2, 4):
             return self.json(self.lens(parts[1:], query))
         if method == "GET" and len(parts) == 2 and parts[0] == "series":

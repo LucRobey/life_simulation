@@ -9,6 +9,8 @@ year, from summary + digest only) and the "being built" scene of the chapters no
 """
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -118,8 +120,16 @@ def village(run_dir, year: int, settings: dict) -> dict:
 
 
 def villages(run_dir, settings: dict) -> list[dict]:
-    """village() for every year of the digest, reading the files once (The years' timeline)."""
+    """village() for every year of the digest (The years' timeline). Kept in memory: read it, never change it."""
+    p = Path(run_dir).resolve()
+    files = [f for f in (p / "digest" / "yearly_quantiles.parquet", p / "digest" / "yearly_totals.parquet") if f.exists()]
+    return _villages(str(p), tuple(f.stat().st_mtime_ns for f in files), json.dumps({k: settings[k] for k in ("scene", "digest")}, sort_keys=True))
+
+
+@lru_cache(maxsize=4)
+def _villages(run_dir: str, stamps: tuple, used: str) -> list[dict]:
     import digest
+    settings = json.loads(used)
     q, t = _quantiles(run_dir, columns=VILLAGE_COLUMNS), digest.read_totals(run_dir)
     years = q["year"].astype(int)
     order = np.argsort(years, kind="mergesort")
