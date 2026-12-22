@@ -118,6 +118,13 @@ Hidden while the island is lifted.
 - **Board:** every chart is drawn on a wooden board with **one peg standing on the curve**
   (at the shared year, or at the mouse). A second world is a dashed line; seeds are faint lines.
 
+### 3.5 A subject: a way across the chapters (D-022)
+Food, Money, Work, School, Love, Children, Happiness, Ageing and death, Genes: nine subjects, each an opening question and a few of
+the 17 rules. A subject is **not a chapter and has no sign on the branch**. It is chosen from the caption, stays while you move between
+chapters, and its name in the caption opens its sheet: the lesson, then what each chapter holds about it, then "All subjects". On the
+meadow its huts stay bright and the others fade. Its **lesson** is a room of The rules: one step at a time, never a long page
+(APP.md §9.12).
+
 ## 4. The chapters in detail
 
 Panel ids (T1, B2…) refer to `docs/APP.md` §8.3. Every panel has a home here; "notice board"
