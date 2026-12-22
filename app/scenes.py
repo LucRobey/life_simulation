@@ -32,6 +32,13 @@ def n_(v) -> str:
     return f"{int(round(v)):,}".replace(",", " ")
 
 
+def happy_words(settings: dict) -> str:
+    """The five happiness colours in words, with their cuts (config `look.happiness`)."""
+    lo, hi = settings["look"]["happiness"]
+    a, b, c, d = (f"{lo + (hi - lo) * k / 5:.2f}" for k in range(1, 5))
+    return f"five colours from blue, H under {a}, by {b} and {c}, to coral, H {d} and more"
+
+
 def x_(v, digits=2) -> str:
     if v is None or not np.isfinite(v):
         return "–"
@@ -248,7 +255,7 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                   "list": items, "tables": tables},
         "opens": {"depth": "sheet"}})
     legend = (f"One house per {pph} people, a hut, house or manor by its fifth's wealth; one peg per {ppp} people, "
-              f"coloured by its fifth's happiness; one grave per {dpg} deaths of the last {v['span']} years; "
+              f"coloured by its fifth's happiness ({happy_words(settings)}); one grave per {dpg} deaths of the last {v['span']} years; "
               f"trees follow mean happiness.")
     return {"context": context(run, world, y), "status": cover_status(v),
             "legend": legend, "objects": objects, "lists": [{"title": "Everything here", "items": items}]}
@@ -329,17 +336,15 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
                     "opens": {"depth": "sheet"}})
     s = settings["scene"]
     legend = (f"One grave per {s['deaths_per_grave']} deaths of the last {s['grave_years']} years, trees for mean "
-              f"happiness; the houses with a sign post are places (bakery, school, market, nursery, the richest house): "
+              f"happiness; the houses with a picture sign are places (bakery, school, market, nursery, the richest house): "
               f"click one for its series. The pile on the newspaper stand is one paper per issue printed so far "
               f"(one every {gz['years_per_issue']} years); while Play runs, the paper boy carries each new front page.")
     years = [r["year"] for r in timeline]
     lens = lens if lens in dict(LN.CHIPS) else "village"
-    hm = LN.homes(run_dir, settings)
     block = LN.block(run_dir, settings, lens, gene, years)
     return {"context": context(run, world, y), "status": f"{len(timeline)} years", "legend": legend,
             "objects": objects, "timeline": timeline, "lenses": LN.chips(), "lens": block,
-            "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
-            "sample_every": int(settings["lenses"]["sample_every"]),
+            **LN.village_life(run_dir, settings, years),
             "gazette": {"years_per_issue": int(gz["years_per_issue"]), "boy_seconds": float(gz["boy_seconds"]),
                         "flip_seconds": float(gz["flip_seconds"])},
             "lists": [{"title": g["title"], "topic": g["topic"], "items": g["items"]} for g in groups]}

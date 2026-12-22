@@ -129,6 +129,20 @@ chapters, and its name at the top right opens its sheet: the lesson, then what e
 meadow its huts stay bright and the others fade. Its **lesson** is a room of The rules: one step at a time, never a long page
 (APP.md §9.12).
 
+### 3.6 The village and its time (The years, The people, The findings)
+- **Streets** (`static/lib/streets.js`): homes stand along ring streets round a square, joined by six straight ones: three rings,
+  and one more outside, everything drawn smaller, when the run has more homes than they hold. A household keeps its place
+  for its whole life; homes never overlap. The five places stand round the square with a **picture sign** (loaf, book, coin,
+  child, crown), with the well, the notice board and the newspaper stand between them; the field is west, the graveyard east, the pier south.
+- **Play has two paces**, a switch beside it. **"Live it"**: a year lasts `look.live_seconds`, with its seasons, and every
+  event of the followed homes is played: a newborn hops out with a heart, someone who dies rises and fades, someone who changes
+  household walks there by the streets, a home bounces when its condition changes, people who join or leave the followed homes
+  come and go by the pier. At most `look.words_max` words float at once. **"Fast"**: `look.fast_years` years a second, no event.
+  The year bar gives the same events in words, so nothing is lost when motion is reduced.
+- **The server finds the events** (`app/panels/lenses.py` `events`), the page only plays them.
+- **A lens** pulls the island into three islets in about a second; each home (or person) travels to its class.
+- **The findings** pale the village and plant their flags round the square, topic by topic.
+
 ## 4. The chapters in detail
 
 Panel ids (T1, B2…) refer to `docs/APP.md` §8.3. Every panel has a home here; "notice board"
@@ -190,7 +204,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
     only the sample). Where the measure is a living condition (money, happiness, hunger, wage)
     the bad islet is dry and bare and the good one lush; the others stay plain.
   - The places and the notice board belong to the Village; in a lens they make way for the islets.
-    In the Village the places are landmarks with a sign post (the richest house included: it no
+    In the Village the places are landmarks with a picture sign (the richest house included: it no
     longer stands for the richest fifth, since the homes are now real households).
   - Each islet's sign opens the islet's sheet: its share, arrivals and departures, the share that
     stays one more year P_kk and the expected stay 1 / (1 − P_kk) (whole run, and the last

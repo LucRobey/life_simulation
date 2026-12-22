@@ -1032,6 +1032,10 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
   mean_a, mean_b, say} | {too_few: "2 seeds", n_a, n_b, say}`.
   `GET /api/seeds?run=&compare=` → the seeds table `{world, seeds: [..], rows: [{key, label,
   values: [per seed], mean, sd}], other?: {..}, d: {key: d | null}}`.
+- **The living village (M19):** the scenes `years` and `findings` also carry `slots` (the most homes at once: it decides
+  the number of streets), `names` and, per year, `events` = {born, died, moved, came, left: person ids; built, closed, richer,
+  poorer: households; say: the same in words}, each year against the year before (`panels/lenses.py`). `/api/chapters`
+  carries `look` (`config/app.yaml`): the range of the happiness colours and the two paces of Play.
 - **The year bar's hill (M19):** the scenes `years`, `people` and `findings` all carry `seeds`,
   `compare` and a `timeline` with one row per year; each row holds the bar's four numbers as
   numbers: `pop`, `happiness` (mean H of everyone alive), `gini` (wealth), `food` (coins a day).

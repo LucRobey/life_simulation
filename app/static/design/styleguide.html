@@ -103,6 +103,11 @@
   </section>
 
   <section>
+    <h2>The living village <small>toy.js · lib/streets.js · DESIGN.md §5 · LAYOUT.md §3.6</small></h2>
+    <div class="stage" style="aspect-ratio:16/10"><canvas id="villagedemo"></canvas></div>
+    <p class="why">Streets round a square, the five public places with a picture sign, a pier, a field, and the seasons of a lived year (they turn here in 12 s). A word tag rises and fades where something happened.</p>
+  </section>
+  <section>
     <h2>Lenses: islets, bridges, a followed person <small>toy.js · DESIGN.md §5 · LAYOUT.md §4.3</small></h2>
     <p class="why">A lens splits the world into three islets joined by plank bridges with rope rails; people walk across a bridge when their class changes. Where the measure is a living condition the bad islet is dry (sand, cracks, bare trees, stones) and the good one lush (deep grass, trees, flowers); the others stay plain. Click someone to follow them: a solid ring and a coral flag, a dotted coral trail behind them, a grave where it ends.</p>
     <div class="stage" style="aspect-ratio:16/6"><canvas id="lensdemo"></canvas></div>
@@ -274,7 +279,8 @@
       <div class="dock">
         <div class="mid">
           <div class="barrow showme"><span>Show me</span><button class="chip">The climb</button><button class="chip">The oldest</button></div>
-          <div class="yearbar"><div class="say"><button class="mini">▶ Play</button><b>Year <span id="sksay">180</span></b><span>46 followed homes (invented)</span><button class="mini" id="skcmp">Compare</button></div>
+          <div class="yearbar"><div class="say"><button class="mini">▶ Play</button><div class="switch small"><button class="on">Live it</button><button>Fast</button></div><b>Year <span id="sksay">180</span></b><span></span><button class="mini" id="skcmp">Compare</button></div>
+            <p class="said">46 followed homes: 2 born, 1 died (invented)</p>
             <input type="range" id="skrange" min="0" max="300" value="180" aria-label="Year">
             <div class="nums" id="sknums"><button class="on"><small>People alive</small><b></b></button><button><small>Happiness</small><b></b></button><button><small>Gini of wealth</small><b></b></button><button><small>Food price</small><b></b></button></div>
             <div class="barrow hide" id="skbar"><label>Compare with <select><option>nothing</option><option>τ = 0.3</option></select></label><label><input type="checkbox" id="skseeds"> Show the seeds</label></div></div>
@@ -495,6 +501,7 @@ InvariantError: money is not conserved (day 43 912)</pre>
 <script type="module">
 import * as toy from '../lib/toy.js';
 import { MARKS, drawMark } from '../marks.js';
+import { ISLAND, village } from '../lib/streets.js';
 import * as shapes from '../lib/shapes.js';
 // Equations: KaTeX (app/static/vendor/katex) typesets every element with data-tex;
 // the plain text inside stays as the fallback.
@@ -529,14 +536,35 @@ toy.stage(document.getElementById('states'), { w: 320, h: 100, onFrame(s) {
     toy.label(c, name, x, 56, { size: 4, align: 'center' });
   });
   toy.label(c, 'home(ctx, x, y, cond 0–4, {smoke})', 24, 64, { size: 3.4, color: T.inkMuted });
-  const H = [0.1, 0.45, 0.65, 0.9], hop = i => (i === 3 && !s.reduced ? toy.hop(s.t, 1, 1.2) : 0);
-  H.forEach((h, i) => toy.peg(c, 238 + i * 10, 44, { color: toy.happyColor(h), k: 1.6, slump: h < 0.6 ? (0.6 - h) / 0.5 : 0, lift: hop(i) }));
-  toy.label(c, 'sad ← happiness → happy', 236, 56, { size: 4 });
+  const H = [0.3, 0.57, 0.68, 0.78, 0.9], hop = i => (i === 4 && !s.reduced ? toy.hop(s.t, 1, 1.2) : 0);
+  H.forEach((h, i) => toy.peg(c, 236 + i * 9, 44, { color: toy.happyColor(h), k: 1.6, slump: h < 0.6 ? (0.6 - h) / 0.5 : 0, lift: hop(i) }));
+  toy.setHappyRange([0.4, 0.95]);                             // the server gives it (config/app.yaml `look.happiness`)
+  toy.label(c, 'happiness H, colour changes at ' + toy.happyCuts().join(' · '), 210, 56, { size: 3.4 });
   toy.peg(c, 250, 86, { color: toy.happyColor(0.6), k: 1.6, need: 1, t: s.t });
   toy.peg(c, 276, 86, { color: toy.happyColor(0.3), k: 1.6, need: 2, slump: 0.6, t: s.t });
   toy.label(c, 'short of food · hungry', 244, 96, { size: 4 });
   toy.label(c, 'peg {slump, need}', 150, 86, { size: 3.4, color: T.inkMuted });
 } });
+
+/* the living village: the same layout as the app's (lib/streets.js), seasons on a loop */
+{
+  const v = village(60), C = ISLAND, ids = ['bakery', 'school', 'market', 'nursery', 'manor'], topics = ['body', 'learning', 'money', 'family', 'money'];
+  toy.stage(document.getElementById('villagedemo'), { onFrame(s) {
+    const c = s.ctx, p = s.reduced ? 0.4 : (s.t / 12) % 1, near = (m, w) => Math.max(0, 1 - Math.abs(p - m) / w), S = { bloom: near(0.2, 0.14), fall: near(0.68, 0.16), snow: near(0.93, 0.08) };
+    toy.sea(c, 320, 200, s.t, s.view);
+    const g = toy.land(c, C.x, C.y, C.rx, C.ry, { t: s.t, ...S });
+    toy.streets(c, C.x, C.y, v.streets, v.radials, { k: v.k, to: [v.pier.x, v.pier.y] });
+    toy.field(c, v.field.x, v.field.y, { t: s.t, grow: p > 0.72 ? 0.15 : Math.min(1, p / 0.6), ripe: p * 1.5 }); toy.pier(c, v.pier.x, v.pier.y, { t: s.t });
+    ids.forEach((id, i) => toy.place(c, id, v.places[id].x, v.places[id].y, toy.topicColor(topics[i])));
+    toy.well(c, v.places.square.x, v.places.square.y, 1.15);
+    v.trees.slice(0, 12).forEach(t => toy.tree(c, t.x, t.y, t.k, toy.bob(s.t, t.ph, 0.35, 5), S));
+    v.spots.slice(0, 20).forEach((q, i) => { c.save(); c.translate(q.x, q.y); c.scale(1.42, 1.42); toy.home(c, 0, 0, i % 5, { smoke: i % 2, t: s.t + i }); c.restore(); });
+    toy.icon(c, 'loaf', 20, 14, 0.5); toy.icon(c, 'crown', 34, 14, 0.5);
+    toy.wordTag(c, v.spots[2].x, v.spots[2].y - 10, 'Ada is born', (s.t / 2.4) % 1, 'heart');
+    toy.grass(c, 296, 20, 16, 9, toy.mix(T.grass, T.sand, 0.4)); toy.label(c, 'grass · mix', 296, 36, { size: 3.4, align: 'center' });
+    toy.snow(c, g, S.snow, s.t);
+  } });
+}
 
 /* lenses: three islets, two bridges, one followed walker */
 {

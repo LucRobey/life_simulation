@@ -64,7 +64,7 @@ is wrong.
 | work, effort | `--work` | `#81c995` | tools, fields |
 | genes | `--gene` | `#9b87c9` | gene threads, the Genes topic |
 | death, age | `--stone-shade` | `#9c9488` | graves |
-| happiness | `--happy-1` … `--happy-5` | `#8ab4f8` `#a6c8f0` `#f2d48a` `#fbbc6a` `#f28b82` | strands and pegs colored by H, sad → happy |
+| happiness | `--happy-1` … `--happy-5` | `#8ab4f8` `#a6c8f0` `#f2d48a` `#fbbc6a` `#f28b82` | strands and pegs colored by H, sad → happy; five equal steps over `look.happiness` (0.4 to 0.95: cuts 0.51, 0.62, 0.73, 0.84), the same in every chapter |
 
 ### 2.4b Topics
 A topic colours the sign post of its huts, the edge of its sheets and its chips:
@@ -140,6 +140,9 @@ meaning: pick one.
   **lush** (deep grass, more trees, flowers); other lenses stay **plain**. A **followed person**
   (`toy.followMark`) wears a solid ring and a small coral flag; their path is a **dotted coral
   trail** (`toy.trail`), ended by a grave when they die.
+- **The village** (`static/chapters/village.js`): `toy.land` (a coast that is not quite round), `toy.streets`, `toy.place`
+  (a public place with its picture sign, `toy.icon`), `toy.pier` (to and from the homes we do not follow) and `toy.field`
+  (decoration). `toy.wordTag` = what just happened, to whom.
 - **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
   **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
   histogram.
@@ -163,15 +166,17 @@ meaning: pick one.
 - **Idle motion on every page** (law 1): islands bob (±0.8 px, ~4 s period, phase per
   object), waves drift, pegs wander slowly, trees can sway. Idle motion is slow and small, and
   must never pull the eye away from what the owner reads.
+- **Three kinds of movement**, told apart in "How to read": an **event of the run** (only in "Live it", each from the log),
+  a **change of view** (a lens, a sheet: your click), and **decoration** (walks to the field, seasons, waves, smoke: no data).
 - **Durations:** 150 ms (press), 250 ms (hover lift, fade), 400 ms (panel change, page
   change). Lift and settle use a spring (`toy.spring`), so objects overshoot slightly, like wood.
-- **Time** in a world runs on its own when nobody touches it (slow auto-play) and is
-  taken over by the mouse when the owner scrubs.
+- **Time** in a world never runs by itself: Play passes the years ("Live it" or "Fast"), and scrubbing takes over.
 - **`prefers-reduced-motion`:** idle motion stops, auto-play stops, and state changes become
   instant. `toy.stage` exposes `reduced`.
 - **Performance:** one `requestAnimationFrame` loop per page (`toy.stage`), paused when the
   stage is off-screen or the tab is hidden; static layers (terrain, board) are drawn once on an
   offscreen canvas; aim for under 4 ms per frame.
+  A village that falls under 48 frames a second drops its decoration by itself: smoke becomes one still puff, foam and walks stop.
 
 ## 7. God's hand: how the world reacts to the mouse
 Every page uses at least one pattern from **A–E** (law 3). All reactions are reversible: when

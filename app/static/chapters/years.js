@@ -1,59 +1,33 @@
-/* The years (LAYOUT.md §4.3, APP.md §8.3 B1 B2 B10, M4 + M7b): the village in the year of the time bar,
+/* The years (LAYOUT.md §4.3, LIVING_ISLAND.md §2-3, APP.md §8.3 B1 B2 B10): the village in the year of the time bar,
  * seen through a lens.
- * - Village: the island with its seven places, the notice board, the graves and the trees (the
- *   scene's timeline, as in M4); its homes are the real followed households (the scene's `homes`),
- *   each drawn by its state (toy.home, toy.peg), on the spot of a stable slot.
+ * - Village: the streets, the places, the graves and the trees (village.js); its homes are the real followed households
+ *   (the scene's `homes`), each on the spot of a stable slot for its whole life, its people in front of the door.
  * - Any other lens: three islets sized by the share of the whole population, joined by two bridges;
  *   homes (household lenses) or people (person lenses) stand on the islet of their class and walk
  *   across the bridges when it changes. Signs and bridge counts come from the server.
- * The server places everything (classes, slots, counts, names, legends): this module only draws,
+ * Movement is of three kinds. An event of the run ("Live it": the scene's `events`): births, deaths, moves, homes that
+ * open, close or change. A change of view: a lens pulls the island apart. Decoration: walks, seasons, smoke.
+ * The server places everything (classes, slots, counts, events, names, legends): this module only draws,
  * animates and formats numbers for tooltips.
  * God's hand: pointed things get a ring, places rise a little (A); click someone to follow them:
  * ring, flag, dotted trail and their story sheet (pattern: the hand picks one, the world keeps its trail). */
 import * as toy from '../lib/toy.js';
 import { hash } from './cover.js';
+import * as village from './village.js';
+import { ISLAND, route, long } from '../lib/streets.js';
 import * as shapes from '../lib/shapes.js';
 import { newbornRoom } from './newborns.js';
 
-const CX = 162, CY = 106, IR = 140, HOUSE_K = 1.6, TREE_K = 1.5, HOME_K = 1.3, LCY = 106;
-const PLACES = {
-  square: { x: CX - 76, y: CY + 4 }, board: { x: CX - 62, y: CY + 27 }, bakery: { x: CX - 50, y: CY - 30 },
-  school: { x: CX + 46, y: CY - 34 }, market: { x: CX - 24, y: CY + 38 }, nursery: { x: CX + 22, y: CY + 40 },
-  graveyard: { x: CX + 72, y: CY + 18 }, manor: { x: CX + 4, y: CY - 40 }, stand: { x: CX - 94, y: CY + 26 },
-};
-const STAND_K = 1.2;
-const SIGN = { bakery: 'body', school: 'learning', market: 'money', nursery: 'family', manor: 'money' };
+const CX = ISLAND.x, LCY = 106;                          // the middle of the islets
+const SLOW = 48, LENS_S = 1, WORD_S = 2.4, FADE_S = 2.4;            // seconds: a lens pulls the island apart; a word floats; a soul rises
 const CONDS = ['a ruin', 'a shack', 'a house', 'a nice house', 'a manor'];
 const EDU = ['no school', 'basic school', 'advanced school'];
-const far = (p, list, d) => list.every(q => Math.hypot(p.x - q.x, (p.y - q.y) * 1.4) > d);
+const clamp = v => Math.max(0, Math.min(1, v)), smooth = f => { f = clamp(f); return f * f * (3 - 2 * f); };
+const back = f => { f = clamp(f); return 1 + 2.5 * (f - 1) ** 3 + 1.5 * (f - 1) ** 2; };      // grows a little too far, then settles, like wood
 const sun = (i, N) => { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / N); return [d * Math.cos(a), d * Math.sin(a)]; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WOMAN = 0;                                         // sex 0 = woman (src/lifesim/state.py); toy.peg wants 1 for a woman
 export const pegSex = sex => (sex === WOMAN ? 1 : 0);
-
-/* The village's layout, shared with The people (same homes on the same spots, M8). */
-export const VILLAGE = { CX, CY, IR, HOUSE_K, TREE_K, HOME_K, PLACES };
-/* the homes' spots: a sunflower spiral around the places, the first ones in the middle; `most` = the
-   largest slot count of the run (lens.used), so the same run always gets the same spots */
-export function villageSpots(most) {
-  const spots = [], avoid = Object.values(PLACES), N0 = Math.max(most, 60);
-  let spotI = 0;
-  const spotsFor = n => { for (; spots.length < n && spotI < N0 * 12; spotI++) {
-    const i = spotI, r = Math.sqrt((i + 0.5) / (N0 * 1.6)), a = i * 2.39996;
-    const p = { x: CX - 6 + r * 100 * Math.cos(a), y: CY - 4 + r * 50 * Math.sin(a) };
-    if (far(p, [...avoid, ...spots], 13)) spots.push({ x: p.x + (hash('h' + i) - 0.5) * 2, y: p.y + (hash(i + 'h') - 0.5) * 1.5 });
-  } };
-  spotsFor(most);
-  return { spots, spotsFor };
-}
-export function villageTrees() {
-  const treeSpots = [], avoid = Object.values(PLACES);
-  for (let i = 0; treeSpots.length < 24 && i < 160; i++) {
-    const a = hash('tree' + i) * 6.283, p = { x: CX + 106 * Math.cos(a), y: CY - 2 + 53 * Math.sin(a) };
-    if (far(p, [...avoid, ...treeSpots], 12)) treeSpots.push({ ...p, ph: hash('ph' + i) * 6 });
-  }
-  return treeSpots;
-}
 
 /**
  * Mobility in the era of the shown year (B5): /api/rules/mobility/matrix, the era whose children
@@ -115,22 +89,22 @@ export function make(scene, shell = {}) {
   let lens = scene.lens, yi = rows.length - 1, row = rows[yi];
   const blocks = new Map([[lens.id + ':' + lens.gene, lens]]);
 
-  const most = Math.max(6, ...lens.id === 'village' ? lens.used.map(u => u[0]) : [80]);
-  const { spots, spotsFor } = villageSpots(most);
-  const treeSpots = villageTrees();
+  const look = shell.look || { words_max: 14, live_seconds: 4 }, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const land = village.make(scene.slots), PLACES = land.places, HOME = village.HOME_K * land.k;
+  const LIVE = scene.events || rows.map(() => ({ say: '' }));
 
-  const view = { selected: null, hits: [], timeline: rows };
-  const isl = [0, 1, 2].map(() => ({ cx: 160, r: 30, tcx: 160, tr: 30 }));
-  const ents = new Map();
+  const view = { selected: null, hits: [], timeline: rows, live: !!scene.events };
+  const isl = [0, 1, 2].map(() => ({ cx: CX, r: 30, tcx: CX, tr: 30 }));
+  const homes = new Map(), folk = new Map(), words = [];   // the homes (household id) and the people (person id) on the island
   let hover = null, pinned = null, trail = [], storyBox = null, story = null;
+  let split = lens.id === 'village' ? 0 : 1, move = 1;     // 0 = one island, 1 = three islets; move = 0..1 through a change of lens
+  let S = village.season(null), beat = 1 / 60, light = false;     // light: under SLOW frames a second, smoke stands still, foam and walks stop (LIVING_ISLAND.md §3.8)
 
   /* ---------------- who is where this year ---------------- */
-  const homesOf = i => scene.homes[i] || [];
-  const hhOf = new Map();                                // person id -> household, this year
-  const isPerson = () => lens.person;
-  const keyOf = (id) => isPerson() ? 'p' + id : (hhOf.has(id) ? 'h' + hhOf.get(id) : null);
+  const isPerson = () => lens.person, inVillage = () => lens.id === 'village';
+  const paceNow = () => (shell.playing && shell.playing()) || false;               // false, 'live' or 'fast'
   function layoutIslets() {
-    if (lens.id === 'village') return;
+    if (inVillage()) return;
     const Y = lens.years[yi], tot = Y.n.reduce((a, b) => a + b, 0) || 1;
     const r = Y.n.map(v => 16 + 44 * Math.sqrt(v / tot)), gap = 15, w = 2 * (r[0] + r[1] + r[2]) + 2 * gap;
     let x = 164 - w / 2;
@@ -138,37 +112,71 @@ export function make(scene, shell = {}) {
     if (!isl.drawn) for (const I of isl) { I.cx = I.tcx; I.r = I.tr; }   // first time: no slide in from nowhere
     isl.drawn = true;
   }
-  function onYear(fresh) {                              // a new year (or a new lens): every entity gets its class, maybe a path
-    hhOf.clear();
-    for (const h of homesOf(yi)) for (const m of h[3]) hhOf.set(m[0], h[0]);
+  /* the way over the bridges from one class to another */
+  function crossing(from, to) {
+    const up = to > from, path = [];
+    for (let j = up ? from : from - 1; up ? j < to : j >= to; j += up ? 1 : -1) path.push({ j, up }, { j, up, end: true });
+    return path;
+  }
+  /* the year or the lens changed. how = 'live' (the next year of "Live it": its events are played), 'jump' (any other
+     year: everyone is simply where they belong; in a lens they still walk the bridges) or 'lens' (everyone travels) */
+  function onYear(how) {
+    const live = how === 'live' && !still, E = LIVE[yi], did = Object.fromEntries(Object.entries(E).map(([k, v]) => [k, new Set(v)]));
     layoutIslets();
-    const here = new Set();
-    for (const [key, c] of lens.at[yi]) {
-      const k = (isPerson() ? 'p' : 'h') + key; here.add(k);
-      const e = ents.get(k);
-      if (!e) {
-        const from = isPerson() && ents.get('h' + hhOf.get(key));
-        ents.set(k, { x: from ? from.x : null, y: from ? from.y : null, c, path: [], lens: lens.id });
-        continue;
+    if (how === 'lens') { move = still ? 1 : 0; words.length = 0; }
+    if (how !== 'live') for (const e of [...homes.values(), ...folk.values()]) { e.hold = 0; e.then = null; e.was = null; if (how === 'jump') { e.from = null; e.sq = 0; } }
+    if (how === 'jump') words.length = 0;
+    const at = new Map(lens.at[yi].map(([key, c, slot]) => [key, [c, slot]])), seenH = new Set(), seenP = new Set();
+    const wait = id => live ? hash(id + ':' + row.year) * look.live_seconds * 0.4 : 0;            // events come one after the other, not all at once
+    for (const h of scene.homes[yi]) {
+      const id = h[0], [c, slot] = (!isPerson() && at.get(id)) || [0, 0]; seenH.add(id);
+      let e = homes.get(id);
+      if (!e) { e = { id, x: null, g: how === 'jump' ? 1 : 0, sq: 0, lift: 0, path: [], c }; homes.set(id, e); if (live && inVillage()) { e.hold = wait(id); e.then = () => say(e.x, e.y - 10, 'a new home'); } }
+      else {
+        if (!inVillage() && !isPerson() && how !== 'lens' && e.c !== c) e.path = crossing(e.c, c);
+        if (live && did.richer.has(id) || live && did.poorer.has(id)) { const up = did.richer.has(id); e.hold = wait(id); e.was = e.h[1]; e.then = () => { e.was = null; e.sq = 1; if (up && inVillage()) say(e.x, e.y - 10, '', 'coin'); }; }
+        else { e.was = null; }
       }
-      if (lens.id !== 'village' && !fresh && e.c !== c && e.lens === lens.id) {
-        const up = c > e.c, path = [];
-        for (let j = up ? e.c : e.c - 1; up ? j < c : j >= c; j += up ? 1 : -1) path.push({ j, up }, { j, up, end: true });
-        e.path = path;
-      }
-      e.c = c; e.lens = lens.id;
+      Object.assign(e, { h, c, slot, gone: false });
+      const n = h[3].length;
+      h[3].forEach((m, j) => {
+        const pid = m[0], [pc, pslot] = (isPerson() && at.get(pid)) || [null, 0]; seenP.add(pid);
+        let p = folk.get(pid);
+        if (!p) {
+          p = { id: pid, x: null, g: how === 'jump' ? 1 : 0, path: [], lift: 0, joy: 0, rest: 2 + hash('r' + pid) * 16, c: pc }; folk.set(pid, p);
+          if (live && inVillage()) {
+            p.hold = wait(pid);
+            if (did.born.has(pid)) p.then = () => { p.joy = 2.2; say(p.x, p.y - 8, `${name(pid)} is born`, 'heart'); };
+            else { p.g = 1; p.x = land.pier.x; p.y = land.pier.y + 4; p.go = true; }
+          }
+        } else {
+          if (live && inVillage() && p.hh !== id) { p.hold = wait(pid); p.go = true; p.then = () => say(p.x, p.y - 8, `${name(pid)} moves house`); }
+          else if (isPerson() && how !== 'lens' && pc != null && p.c != null && p.c !== pc) p.path = crossing(p.c, pc);
+          else if (how === 'jump' && !isPerson()) { p.x = null; p.path = []; p.out = false; }
+        }
+        Object.assign(p, { m, hh: id, j, n, c: pc, slot: pslot, leaving: null });
+      });
     }
-    for (const k of [...ents.keys()]) if (!here.has(k)) ents.delete(k);
-    if (lens.id === 'village') spotsFor(Math.max(...lens.used[yi]));
+    for (const [id, e] of homes) if (!seenH.has(id)) { if (how === 'jump') homes.delete(id); else e.gone = true; }
+    for (const [id, p] of folk) if (!seenP.has(id) && !p.leaving) {
+      if (how === 'jump') { folk.delete(id); continue; }
+      const dead = people[id][2] >= 0 && people[id][2] < row.year;
+      p.leaving = live && dead ? 'soul' : live && inVillage() ? 'walk' : 'fade'; p.t = 0; p.path = []; p.hold = live ? wait(id) : 0;
+      if (p.leaving === 'soul') p.then = () => { if (inVillage()) say(p.x, p.y - 8, `${name(id)} dies at ${people[id][2] - people[id][1]}`); };
+      if (p.leaving === 'walk') p.go = true;
+    }
+    if (how === 'lens') for (const e of [...homes.values(), ...folk.values()]) { e.from = e.x == null ? null : [e.x, e.y]; e.path = []; e.out = false; e.hold = 0; e.go = false; e.was = null; }
     if (pinned) renderStory();
   }
+  const name = id => String((scene.names || {})[id] || 'Someone').split(' ')[0];
+  const say = (x, y, text, kind) => { if (words.length < look.words_max && x != null) words.push({ x, y, text, kind, t: 0 }); };
 
-  view.setYear = y => {                                 // the year asked, or the nearest one logged
+  view.setYear = (y, live = false) => {                 // the year asked, or the nearest one logged; live: the next year of "Live it"
     let i = byYear.get(y);
     if (i == null) i = rows.reduce((b, x, j) => Math.abs(x.year - y) < Math.abs(rows[b].year - y) ? j : b, 0);
-    if (i !== yi || !ents.size) { const was = row.year; yi = i; row = rows[i]; onYear(false); gazette.crossed(was, row.year); }
+    if (i !== yi || !homes.size) { const was = row.year, next = live && i === yi + 1; yi = i; row = rows[i]; onYear(next ? 'live' : 'jump'); gazette.crossed(was, row.year); }
   };
-  view.row = () => ({ year: row.year, say: lens.id === 'village' ? `${homesOf(yi).length} followed homes` : lens.years[yi].say });
+  view.row = () => ({ year: row.year, say: inVillage() ? LIVE[yi].say : lens.years[yi].say });
 
   /* ---------------- the lens chips (above the stage) ---------------- */
   const lensEl = document.getElementById('lenses'), geneEl = document.getElementById('genes');
@@ -199,9 +207,9 @@ export function make(scene, shell = {}) {
       blocks.set(id + ':' + b.gene, b);
     }
     if (mine !== asking) return;
-    lens = b; trail = [];
+    const other = b.id !== lens.id; lens = b; trail = [];
     geneEl && geneEl.classList.toggle('hide', id !== 'genes');
-    onYear(true);
+    onYear(other || b.person ? 'lens' : 'jump');
     if (shell.setLens) shell.setLens(lens.id, lens.gene);
     if (shell.legend) shell.legend(view.legend());
     if (shell.refreshBar) shell.refreshBar();
@@ -213,25 +221,24 @@ export function make(scene, shell = {}) {
   view.question = () => (lens.id === 'village' ? null : lens.q);
 
   /* ---------------- drawing ---------------- */
-  function drawPeg(c, s, x, y, id, m, k) {
-    const p = people[id], age = row.year - p[1], H = m[1] / 100, ph = (id * 0.618) % 1 * 6.28;
-    const happy = m[2] === 0 && H >= 0.75 && !s.reduced;
-    const lift = happy && Math.sin(s.t * 0.9 + ph) > 0.8 ? toy.hop(s.t, ph, 1.2) * k : 0;
-    toy.peg(c, x, y, { color: toy.happyColor(H), sex: pegSex(p[0]), child: age < 16, old: age >= 60, k,
-      slump: m[2] / 100, need: m[3], t: s.t + ph, lift });
+  function drawPeg(c, s, p, x, y, k, hop) {
+    const q = people[p.id], m = p.m, age = row.year - q[1], H = m[1] / 100, ph = (p.id * 0.618) % 1 * 6.28;
+    const happy = !hop && m[2] === 0 && H >= 0.75 && !s.reduced && Math.sin(s.t * 0.9 + ph) > 0.8;
+    toy.peg(c, x, y, { color: toy.happyColor(H), sex: pegSex(q[0]), child: age < 16, old: age >= 60, k,
+      slump: m[2] / 100, need: m[3], t: s.t + ph, lift: p.lift + (hop ? toy.hop(s.t * 0.9, ph, 1.4) : happy ? toy.hop(s.t, ph, 1.2) : 0) * k });
   }
   const who = id => { const p = people[id], a = row.year - p[1]; return `${a < 16 ? (p[0] === WOMAN ? 'girl' : 'boy') : p[0] === WOMAN ? 'woman' : 'man'}, ${a}`; };
   const fed = m => m[7] > 0 ? ` · hunger ${(m[7] / 1000).toFixed(2)}` : '';
   function homeTip(h) {
     const ms = h[3].map(m => `${who(m[0])}: H ${(m[1] / 100).toFixed(2)}${fed(m)}`).join('<br>');
-    const cls = lens.id !== 'village' && !isPerson() ? (ents.get('h' + h[0]) || {}).c : null;
+    const cls = lens.id !== 'village' && !isPerson() ? (homes.get(h[0]) || {}).c : null;
     return `${CONDS[h[1]]}${cls != null ? ` on ${lens.names[cls]}` : ''}<br>${h[2] ? 'smoke: everyone ate enough' : 'no smoke: someone went short'}<br>${ms}<br><i>click to follow its eldest</i>`;
   }
   function personTip(id, m) {
-    const p = people[id], gi = traits.findIndex(g => g.id === lens.gene), c = (ents.get('p' + id) || {}).c;
+    const p = people[id], gi = traits.findIndex(g => g.id === lens.gene), c = isPerson() ? (folk.get(id) || {}).c : null;
     const what = { genes: `${traits[gi] ? traits[gi].name : ''} ${(p[3 + gi] / 100).toFixed(2)}`, education: EDU[m[4]],
       age: `born in year ${p[1]}`, family: `${m[5]} living ${m[5] === 1 ? 'child' : 'children'}`, wage: `wage ${(m[6] / 100).toFixed(2)}` }[lens.id] || '';
-    return `${what}${c != null ? ` · ${lens.names[c]}` : ''}<br>H ${(m[1] / 100).toFixed(2)}${fed(m)}<br><i>click to follow</i>`;
+    return `${[(scene.names || {})[id], what, c != null ? lens.names[c] : ''].filter(Boolean).join(' · ')}<br>H ${(m[1] / 100).toFixed(2)}${fed(m)}<br><i>click to follow</i>`;
   }
   function pill(c, x, y, lines, size = 3.4) {
     const t = toy.tokens(); c.font = `600 ${size}px ${t.font}`;
@@ -242,62 +249,109 @@ export function make(scene, shell = {}) {
   }
   const bridgeEnds = j => [isl[j].cx + isl[j].r * 0.9, isl[j + 1].cx - isl[j + 1].r * 0.9];
 
-  function step(s, dt, places) {                        // walk every entity toward its place (over the bridges)
-    for (const [k, e] of ents) {
-      const p = places.get(k); if (!p) continue;
-      if (e.x == null || s.reduced) { e.x = p.xy[0]; e.y = p.xy[1]; e.path = []; continue; }
-      const goal = e.path.length ? e.path[0] : null;
-      let tx, ty;
-      if (goal) { const [x0, x1] = bridgeEnds(goal.j); tx = goal.end ? (goal.up ? x1 : x0) : (goal.up ? x0 : x1); ty = LCY - 1; }
-      else [tx, ty] = p.xy;
-      const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy), st = Math.min(d, Math.max(50, d * 5) * dt);
-      if (d > 0.01) { e.x += dx / d * st; e.y += dy / d * st; }
-      if (goal && d < 1) e.path.shift();
+  /* ---------------- moving ---------------- */
+  const spotOf = e => { const p = land.spots[e.slot] || ISLAND; return [p.x, p.y]; };
+  const onIslet = (c, slot) => {                         // a place on the islet of a class, spread like sunflower seeds; [x, y, scale]
+    const I = isl[c], g = { cx: move < 1 ? I.tcx : I.cx, rx: (move < 1 ? I.tr : I.r) * 0.86, ry: (move < 1 ? I.tr : I.r) * 0.462 };
+    const [u, v] = sun(slot, lens.used[yi][c]), room = Math.sqrt(Math.PI * g.rx * g.ry / Math.max(1, isl.counts[c]));
+    return [g.cx + u * g.rx * 0.9, LCY + (v * 0.72 + 0.2) * g.ry, Math.max(0.7, Math.min(1.5, room / 10))];
+  };
+  const door = (p, e) => {                               // in front of the home: a row of four at most, then a second one
+    const back = p.j > 3, n = back ? p.n - 4 : Math.min(4, p.n), k = e.k;
+    return [e.x + ((back ? p.j - 4 : p.j) - (n - 1) / 2) * 2.35 * k + 0.4 * k, e.y + (2.5 + (back ? 2.2 : 0)) * k];
+  };
+  /* one step along a path: bridges ({j, up, end}) or points ([x, y]); true while walking */
+  function walk(e, dt, speed) {
+    if (!e.path.length) return false;
+    let left = speed * dt;
+    while (e.path.length && left > 0) {
+      const g = e.path[0], [x0, x1] = g.up == null ? [] : bridgeEnds(g.j);
+      const [tx, ty] = g.up == null ? g : [g.end ? (g.up ? x1 : x0) : (g.up ? x0 : x1), LCY - 1];
+      const d = Math.hypot(tx - e.x, ty - e.y);
+      if (d <= left) { e.x = tx; e.y = ty; e.path.shift(); left -= d; } else { e.x += (tx - e.x) / d * left; e.y += (ty - e.y) / d * left; left = 0; }
     }
+    return true;
+  }
+  function toward(e, tx, ty, dt, s) {                    // to its place: at once the first time, through the change of lens, or walking
+    if (e.x == null || s.reduced) { e.x = tx; e.y = ty; e.path = []; return; }
+    if (move < 1 && e.from) { const f = smooth(move); e.x = toy.lerp(e.from[0], tx, f); e.y = toy.lerp(e.from[1], ty, f) - Math.sin(f * Math.PI) * 12; return; }
+    if (walk(e, dt, 60)) return;
+    const d = Math.hypot(tx - e.x, ty - e.y), st = Math.min(d, Math.max(50, d * 6) * dt);
+    if (d > 0.01) { e.x += (tx - e.x) / d * st; e.y += (ty - e.y) / d * st; }
+  }
+  const held = (e, dt) => { if (!(e.hold > 0)) { if (e.then) { const f = e.then; e.then = null; f(); } return false; } e.hold -= dt; return true; };
+  function step(s, dt) {
+    const w = inVillage(), pace = paceNow();
+    for (const e of homes.values()) {
+      const wait = held(e, dt), hide = isPerson() || (e.gone && !wait);
+      e.g = s.reduced ? +!hide : clamp(e.g + (hide ? -1.6 : wait ? 0 : 1.6) * dt); e.sq = Math.max(0, e.sq - dt * 1.3);
+      if (e.gone && e.g <= 0) { homes.delete(e.id); continue; }
+      const [tx, ty, k] = w ? [...spotOf(e), HOME] : isPerson() || e.gone ? [e.x ?? CX, e.y ?? LCY, e.k || 1] : onIslet(e.c, e.slot);
+      e.k = e.k == null || s.reduced ? k : toy.lerp(e.k, k, Math.min(1, dt * 6));
+      if (e.x == null || !w || move < 1) toward(e, tx, ty, dt, s); else { e.x = tx; e.y = ty; }
+    }
+    for (const p of folk.values()) {
+      const e = homes.get(p.hh), hid = isPerson() && p.c == null, wait = held(p, dt);
+      p.joy = Math.max(0, p.joy - dt); p.walking = false;
+      const goal = p.leaving === 'fade' || hid ? 0 : 1;
+      p.g = s.reduced ? goal : wait && !p.go && p.g < 1 && !p.leaving ? p.g : clamp(p.g + (goal ? 2.2 : -2.2) * dt);
+      if (p.leaving) {
+        if (!wait) p.t += dt;
+        if (p.go && !wait) { p.go = false; if (p.x != null) { p.path = route(land, p.x, p.y, land.pier.x, land.pier.y + 12); p.v = pace_(p); } }
+        if (p.leaving === 'walk') p.walking = !wait && walk(p, dt, p.v || 40);
+        if (p.leaving === 'soul' ? p.t > FADE_S : p.leaving === 'walk' ? !wait && !p.path.length : p.g <= 0) { folk.delete(p.id); continue; }
+        if (!w && p.leaving === 'walk') p.leaving = 'fade';
+        continue;
+      }
+      if (isPerson()) {
+        if (hid) { if (e && p.x == null) [p.x, p.y] = [CX, LCY]; continue; }
+        const [tx, ty, k] = onIslet(p.c, p.slot); p.k = p.k == null || s.reduced ? Math.min(k, 1.1) : toy.lerp(p.k, Math.min(k, 1.1), Math.min(1, dt * 6));
+        toward(p, tx, ty, dt, s); continue;
+      }
+      if (!e || e.x == null) continue;
+      const [dx, dy] = door(p, e); p.k = e.k * village.PEG_K;
+      if (p.x == null || s.reduced || move < 1 || !w) { p.x = dx; p.y = dy; p.path = []; p.out = false; p.go = false; continue; }     // in a lens they travel with their home
+      if (p.go && !wait) { p.go = false; p.out = false; p.path = route(land, p.x, p.y, dx, dy); p.v = pace_(p); }
+      if (p.go) continue;
+      p.walking = walk(p, dt, p.v || 13);
+      if (p.walking || p.out && (p.rest -= dt) > 0) continue;
+      if (p.out) { p.out = false; p.v = 13; p.path = route(land, p.x, p.y, dx, dy); p.rest = 8 + hash(p.id + ':' + Math.floor(s.t)) * 26; continue; }
+      if (Math.hypot(dx - p.x, dy - p.y) > 0.1) { const f = Math.min(1, dt * 7); p.x += (dx - p.x) * f; p.y += (dy - p.y) * f; }
+      stroll(p, s, dt, pace);
+    }
+    for (let i = words.length; i--;) { words[i].t += dt; if (words[i].t > WORD_S) words.splice(i, 1); }
+  }
+  const pace_ = p => Math.max(22, long(p.x, p.y, p.path) / (look.live_seconds * 0.55));          // fast enough to arrive within the year
+  /* decoration: a walk to the school, the field, the market, the bakery or the square, and back */
+  function stroll(p, s, dt, pace) {
+    if (light || pace === 'fast' || (pinned && pinned.id === p.id) || (p.rest -= dt) > 0) return;
+    const age = row.year - people[p.id][1], to = age < 6 ? null : age < 16 ? PLACES.school : age >= 60 ? PLACES.square
+      : [land.field, PLACES.market, PLACES.bakery, land.field][Math.floor(hash(p.id + 'd' + Math.floor(s.t)) * 4)];
+    p.rest = 3 + hash(p.id + 'w') * 5; if (!to) return;
+    p.out = true; p.v = 13; p.path = route(land, p.x, p.y, to.x + (hash('x' + p.id) - 0.5) * 20 * land.k, to.y + (6 + hash('y' + p.id) * 4) * land.k);
   }
 
-  function village(c, s, mm, hits, items, places) {
-    const t = toy.tokens(), bob = toy.bob(s.t, 0, 0.5);
-    const at = (x, y, k, fn) => { c.save(); c.translate(x, y + bob); c.scale(k, k); fn(); c.restore(); };
-    const g = toy.island(c, CX, CY + bob, IR, { side: 10 });
-    const G = PLACES.graveyard;
-    toy.ellipse(c, G.x, G.y - 2 + bob, 20, 9, t.sand);
-    const ring = (id, x, y, rx) => {
-      if (view.selected === id) toy.ring(c, x, y + bob, rx, { selected: true });
-      else if (hover && hover.id === id) toy.ring(c, x, y + bob, rx); };
-    const lift = id => (hover && hover.id === id && !s.reduced ? 1.2 : 0);
-    const place = (id, x, y, r, draw) => { hits.push({ id, x, y: y - 6, r }); items.push({ y, d() { ring(id, x, y, r); draw(); } }); };
-    for (const id of ['bakery', 'school', 'market', 'nursery', 'manor']) {
-      const p = PLACES[id];
-      place(id, p.x, p.y, 9, () => { at(p.x, p.y - lift(id), HOUSE_K, () => toy.house(c, 0, 0, id === 'nursery' ? 0 : id === 'manor' ? 2 : 1)); toy.signPost(c, p.x + 8, p.y + bob - 1, toy.topicColor(SIGN[id]), 0.8); });
-    }
-    place('square', PLACES.square.x, PLACES.square.y, 8, () => toy.well(c, PLACES.square.x, PLACES.square.y + bob - lift('square'), 1.2));
-    place('board', PLACES.board.x, PLACES.board.y, 8, () => toy.noticeBoard(c, PLACES.board.x, PLACES.board.y + bob - lift('board'), 1.2, 5));
-    const S = PLACES.stand;                                              // the Gazette: one paper on the pile per issue printed
-    place('stand', S.x + 3, S.y, 9, () => toy.newsStand(c, S.x, S.y + bob - lift('stand'), STAND_K, gazette.printed(row.year)));
-    boyItems(c, s, hits, items, g);
-    hits.push({ id: 'graveyard', x: G.x, y: G.y - 3, r: 18 });
-    items.push({ y: G.y - 12, d() { ring('graveyard', G.x, G.y - 1, 22); } });
-    for (let i = 0, cols = 7; i < row.graves; i++) {
-      const gx = G.x - 15 + (i % cols) * 5 + (Math.floor(i / cols) % 2) * 2.5, gy = G.y - 8 + Math.floor(i / cols) * 4.5;
-      if (gy > G.y + 8) break;                                             // the graveyard is full: the count is in its sheet
-      items.push({ y: gy, d() { toy.grave(c, gx, gy + bob, 1); } });
-    }
-    for (const tr of treeSpots.slice(0, row.trees)) items.push({ y: tr.y, d() { toy.tree(c, tr.x, tr.y + bob, TREE_K, toy.bob(s.t, tr.ph, 0.3, 5)); } });
-    for (const [key, , slot] of lens.at[yi]) { const sp = spots[slot] || { x: g.cx, y: g.cy }; places.set('h' + key, { xy: [sp.x, sp.y + bob], k: HOME_K }); }
+  /* ---------------- drawing: the island whole, or pulled into three islets ---------------- */
+  function drawVillage(c, s, hits, items, a) {
+    land.ground(c, s, { S, a, light });
+    if (a < 0.5) { land.items(c, s, items, { row, S, a }); return; }
+    const place = (id, x, y, r, draw) => {
+      const on = hover && hover.id === id;
+      hits.push({ id, x, y: y - 6 * land.k, r });
+      items.push({ y, d() { if (view.selected === id) toy.ring(c, x, y, r, { selected: true }); else if (on) toy.ring(c, x, y, r); draw(on && !s.reduced ? 1.4 : 0); } });
+    };
+    const G = PLACES.graveyard, gOn = hover && hover.id === 'graveyard';
+    if (gOn || view.selected === 'graveyard') toy.ring(c, G.x, G.y, 20 * land.k, { ry: 12 * land.k, selected: !gOn });
+    hits.push({ id: 'graveyard', x: G.x, y: G.y - 2, r: 15 * land.k });
+    land.items(c, s, items, { row: scene.gazette ? { ...row, papers: gazette.printed(row.year) } : row, S, a, place });
+    boyItems(c, s, hits, items);
   }
-
-  function islets(c, s, places) {
-    const f = s.reduced ? 1 : Math.min(1, 0.1);
+  function drawIslets(c, s, a) {
+    const f = s.reduced ? 1 : 0.1;
     for (const I of isl) { I.cx += (I.tcx - I.cx) * f; I.r += (I.tr - I.r) * f; }
-    const gs = isl.map((I, k) => { const g = toy.island(c, I.cx, LCY, I.r, { side: 5 }); toy.isletMood(c, g, lens.moods[k], { t: s.t, phase: k }); return g; });
-    for (let j = 0; j < 2; j++) toy.bridge(c, ...bridgeEnds(j), LCY - 0.5);
-    const counts = [0, 0, 0]; for (const [, cl] of lens.at[yi]) counts[cl]++;
-    const pre = isPerson() ? 'p' : 'h';
-    for (const [key, cl, slot] of lens.at[yi]) {
-      const g = gs[cl], room = Math.sqrt(Math.PI * g.rx * g.ry / Math.max(1, counts[cl])), [u, v] = sun(slot, lens.used[yi][cl]);
-      places.set(pre + key, { xy: [g.cx + u * g.rx * 0.9, g.cy + (v * 0.72 + 0.2) * g.ry], k: Math.max(0.7, Math.min(1.5, room / 10)) });
-    }
+    if (a < 0.03) return;
+    isl.forEach((I, k) => { const g = toy.island(c, toy.lerp(CX, I.cx, 0.55 + 0.45 * a), LCY, I.r * a, { side: 5 * a }); if (a > 0.6) toy.isletMood(c, g, lens.moods[k], { t: s.t, phase: k }); });
+    if (a > 0.9) for (let j = 0; j < 2; j++) toy.bridge(c, ...bridgeEnds(j), LCY - 0.5);
   }
 
   function signs(c, hits) {
@@ -313,52 +367,62 @@ export function make(scene, shell = {}) {
   }
 
   view.frame = (s, dt) => {
-    const c = s.ctx, t = toy.tokens();
+    const c = s.ctx, hits = [], items = [], goal = inVillage() ? 0 : 1, pace = paceNow();
+    beat = toy.lerp(beat, dt, 0.02); light = light || beat > 1 / SLOW;
+    move = s.reduced ? 1 : Math.min(1, move + dt / LENS_S);
+    split = s.reduced ? goal : clamp(split + Math.sign(goal - split) * Math.min(Math.abs(goal - split), dt / LENS_S));
+    const want = village.season(pace === 'live' && !s.reduced ? shell.phase() : null);
+    for (const k in S) S[k] = toy.lerp(S[k], want[k], s.reduced ? 1 : Math.min(1, dt * 5));
     toy.sea(c, s.W, s.H, s.t, s.view);
     c.save();
-    const mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null;
-    const hits = [], items = [], places = new Map();
-    if (lens.id === 'village') village(c, s, mm, hits, items, places); else islets(c, s, places);
-    step(s, dt, places);
-    /* the homes and people, back to front with the places */
-    const byHh = new Map(homesOf(yi).map(h => [h[0], h]));
-    const pm = new Map(); for (const h of homesOf(yi)) for (const m of h[3]) pm.set(m[0], m);
-    for (const [k, e] of ents) {
-      const p = places.get(k); if (!p || e.x == null) continue;
-      const kk = p.k;
-      if (k[0] === 'p') {
-        const id = +k.slice(1), m = pm.get(id); if (!m) continue;
-        items.push({ y: e.y, d() { drawPeg(c, s, e.x, e.y, id, m, Math.min(kk, 1.1)); } });
-        hits.push({ id: 'person:' + id, x: e.x, y: e.y - 3 * kk, r: 3.2 * kk, follow: id, label: who(id), tip: () => personTip(id, m) });
-        continue;
-      }
-      const h = byHh.get(+k.slice(1)); if (!h) continue;
-      const eldest = h[3].reduce((a, m) => people[m[0]][1] < people[a[0]][1] ? m : a)[0];
+    drawVillage(c, s, hits, items, 1 - smooth((split - 0.3) / 0.7));
+    if (!inVillage()) { isl.counts = [0, 0, 0]; for (const [, cl] of lens.at[yi]) isl.counts[cl]++; }
+    drawIslets(c, s, smooth(split / 0.7));
+    step(s, dt);
+    if (split > 0) hits.length = 0;                                          // the places are out of reach while the island is apart
+    /* the homes and the people, back to front with the places */
+    for (const e of homes.values()) {
+      if (e.x == null || e.g < 0.03) continue;
+      const h = e.h, on = hover && hover.home === e.id;
+      e.lift = toy.lerp(e.lift, on && !s.reduced ? 1.2 : 0, 0.2);
       items.push({ y: e.y, d() {
-        if (hover && hover.id === 'home:' + h[0]) toy.ring(c, e.x, e.y + 1, 6 * kk);
-        c.save(); c.translate(e.x, e.y); c.scale(kk, kk); toy.home(c, 0, 0, h[1], { smoke: !!h[2], t: s.t + h[0] * 0.37 }); c.restore();
-        const n = h[3].length;
-        h[3].forEach((m, j) => drawPeg(c, s, e.x + (j - (n - 1) / 2) * 2.5 * kk + 0.4 * kk, e.y + 2.6 * kk, m[0], m, kk * 0.8));
+        if (on) toy.ring(c, e.x, e.y, 6 * e.k);
+        village.stand(c, e.x, e.y - e.lift, back(e.g), e.k, () => toy.home(c, 0, 0, e.was ?? h[1], { smoke: !!h[2] && !e.gone, t: s.t + h[0] * 0.37, light }), e.sq);
       } });
-      hits.push({ id: 'home:' + h[0], x: e.x, y: e.y - 2 * kk, r: 5.5 * kk, follow: eldest, label: `Household ${h[0]}`, tip: () => homeTip(h) });
+      if (e.gone || isPerson()) continue;
+      const eldest = h[3].reduce((a, m) => people[m[0]][1] < people[a[0]][1] ? m : a)[0];
+      hits.push({ id: 'home:' + e.id, home: e.id, x: e.x, y: e.y - 3.5 * e.k, r: 5 * e.k, follow: eldest, label: `Household ${e.id}`, tip: () => homeTip(h) });
+    }
+    for (const p of folk.values()) {
+      if (p.x == null || p.g < 0.03) continue;
+      const soul = p.leaving === 'soul' && !(p.hold > 0) ? p.t / FADE_S : 0, k = (p.k || HOME * village.PEG_K) * back(p.g), me = hover && hover.id === 'person:' + p.id;
+      p.lift = toy.lerp(p.lift, me && !s.reduced ? 1.4 : 0, 0.2);
+      items.push({ y: p.y + 0.01, d() {
+        c.save(); if (soul) c.globalAlpha = 1 - soul;
+        if (me) toy.ring(c, p.x, p.y, 2.6 * k);
+        drawPeg(c, s, p, p.x + (soul ? Math.sin(p.t * 3) * 1.4 : 0), p.y - (soul ? soul * 24 : 0), k, !s.reduced && (p.walking || p.joy > 0 || (hover && hover.home === p.hh && !isPerson())));
+        c.restore();
+      } });
+      if (!p.leaving) hits.push({ id: 'person:' + p.id, x: p.x, y: p.y - 2.6 * k, r: 2.6 * k, follow: p.id, label: who(p.id), tip: () => personTip(p.id, p.m) });
     }
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());
-    if (lens.id === 'village') boySign(c, s, hits);
+    if (inVillage() && split === 0) { toy.snow(c, { cx: ISLAND.x, cy: ISLAND.y, rx: ISLAND.rx * 0.92, ry: ISLAND.ry * 0.9 }, S.snow, s.t); boySign(c, s, hits); }
     if (pinned) follow(c, s);
-    if (lens.id !== 'village') signs(c, hits);
+    for (const w of words) toy.wordTag(c, w.x, w.y, w.text, w.t / WORD_S, w.kind);
+    if (!inVillage() && split === 1) signs(c, hits);
     c.restore();
-    view.hits = hits; view.mm = mm;
+    view.hits = hits;
   };
 
   /* ---------------- follow one person ---------------- */
   function follow(c, s) {
-    const k = keyOf(pinned.id), e = k && ents.get(k);
-    if (e && e.x != null) {
+    const e = folk.get(pinned.id);
+    if (e && e.x != null && !e.leaving && e.g > 0.5 && move === 1) {
       const last = trail[trail.length - 1];
       if (!last || Math.hypot(last[0] - e.x, last[1] - e.y) > 1.2) { trail.push([e.x, e.y]); if (trail.length > 600) trail.shift(); }
     }
     toy.trail(c, trail);
-    if (e && e.x != null) toy.followMark(c, e.x, e.y, { t: s.t });
+    if (e && e.x != null && !e.leaving && e.g > 0.5) toy.followMark(c, e.x, e.y, { t: s.t });
     else if (trail.length) {                                     // gone: a grave where the trail ends, if they died
       const end = people[pinned.id][2], [x, y] = trail[trail.length - 1];
       if (end >= 0 && row.year > end) toy.grave(c, x, y + 1, 1.1);
@@ -436,15 +500,12 @@ export function make(scene, shell = {}) {
       close() { stopFlip(); box = null; shown = -1; },
     };
 
-    /* the boy's path: out of the stand (first 15 %), up the island's left edge and back (to 85 %), home
-       (the left edge stays clear of the caption and the time bar) */
-    me.where = (g, f) => {
-      const S = PLACES.stand, home = [S.x + 4, S.y + 3];
-      const a0 = Math.atan2((S.y - g.cy) / g.ry, (S.x - g.cx) / g.rx), edge = a => [g.cx + Math.cos(a) * g.rx * 0.93, g.cy + Math.sin(a) * g.ry * 0.9];
-      const e0 = edge(a0);
-      if (f < 0.15) { const u = f / 0.15; return { xy: [home[0] + (e0[0] - home[0]) * u, home[1] + (e0[1] - home[1]) * u], dir: -1 }; }
-      if (f < 0.85) { const u = (f - 0.15) / 0.7, a = a0 + 0.75 * Math.sin(Math.PI * u); return { xy: edge(a), dir: u < 0.5 ? -1 : 1 }; }
-      const u = (f - 0.85) / 0.15; return { xy: [e0[0] + (home[0] - e0[0]) * u, e0[1] + (home[1] - e0[1]) * u], dir: 1 };
+    /* the boy's path: out of the stand, once round the square by its street, and back */
+    me.where = f => {
+      const S = PLACES.stand, [rx, ry] = land.streets[0], a0 = Math.atan2((S.y - ISLAND.y) / ry, (S.x - ISLAND.x) / rx);
+      const on = a => [ISLAND.x + Math.cos(a) * rx, ISLAND.y + 4 * land.k + Math.sin(a) * ry], out = clamp(Math.min(f, 1 - f) / 0.12);
+      const a = a0 + Math.PI * 2 * clamp((f - 0.12) / 0.76), [x, y] = on(a);
+      return { xy: [toy.lerp(S.x + 4 * land.k, x, out), toy.lerp(S.y + 3 * land.k, y, out)], dir: Math.sin(a) > 0 ? -1 : 1 };
     };
 
     function link(text, people) {                      // the names of a story, as links to their lives in The people
@@ -526,13 +587,13 @@ export function make(scene, shell = {}) {
   })();
 
   /* the boy on the island (Play crossed an issue): drawn among the houses, back to front */
-  function boyItems(c, s, hits, items, g) {
+  function boyItems(c, s, hits, items) {
     const b = gazette.boy(); if (!b || s.reduced) return;
     const age = performance.now() / 1000 - b.start, dur = (scene.gazette || {}).boy_seconds || 3;
     if (age > dur) return;
-    const w = gazette.where(g, age / dur), [x, y] = w.xy;
+    const w = gazette.where(age / dur), [x, y] = w.xy;
     b.at = [x, y];
-    items.push({ y, d() { toy.paperBoy(c, x, y, { t: s.t, run: true, dir: w.dir, k: 1.1 }); } });
+    items.push({ y, d() { toy.paperBoy(c, x, y, { t: s.t, run: true, dir: w.dir, k: 1.4 * land.k }); } });
     hits.push({ id: 'stand', x, y: y - 4, r: 5 });
   }
   /* the boy's sign (or, with reduced motion, the sign alone over the stand), on top of everything */
@@ -540,8 +601,8 @@ export function make(scene, shell = {}) {
     const b = gazette.boy(); if (!b) return;
     const age = performance.now() / 1000 - b.start, dur = (scene.gazette || {}).boy_seconds || 3;
     if (age > dur) return;
-    const S = PLACES.stand, bob = toy.bob(s.t, 0, 0.5);
-    const [x, y] = s.reduced || !b.at ? [S.x, S.y + bob - 16] : [b.at[0], b.at[1] - 8];
+    const S = PLACES.stand;
+    const [x, y] = s.reduced || !b.at ? [S.x, S.y - 16] : [b.at[0], b.at[1] - 8];
     const r = toy.paperSign(c, Math.max(40, Math.min(280, x)), Math.max(16, y), b.text, { maxW: 72, size: 3.4 });
     hits.push({ id: 'stand', x: r.x, y: r.y, r: r.w / 2 });
   }
@@ -583,6 +644,6 @@ export function make(scene, shell = {}) {
     if (!((o.also || (o.sheet && o.sheet.also) || []).includes('B5'))) return;
     mobilityPart(sh, { api: sh2.api, run: scene.context.run, year: sh2.yearNow, go: sh2.go, pin: sh2.pin, pinned: sh2.pinned });
   };
-  onYear(true);
+  onYear('jump');
   return view;
 }

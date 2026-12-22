@@ -16,10 +16,11 @@
  * picks up (E). Idle: the island bobs, chimneys smoke, hungry bubbles pulse, trees sway. */
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
-import { VILLAGE, villageSpots, villageTrees, pegSex } from './years.js';
+import * as village from './village.js';
+import { pegSex } from './years.js';
+import { ISLAND } from '../lib/streets.js';
 
-const { CX, CY, IR, HOUSE_K, TREE_K, HOME_K, PLACES } = VILLAGE;
-const PEG_K = 0.95;                                       // a member's peg in front of its home (× the home's scale)
+const CX = ISLAND.x;
 const BUBBLES = [['food', 'body', 'food'], ['work', 'learning', 'work'], ['comfort', 'mind', 'comfort']];
 const YEAR_CHIPS = [{ id: 'hungry', chip: 'Hungry this year', how: 'Everyone on the island whose mean hunger this year was above 0 (a bread bubble or pale).' }];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -30,8 +31,7 @@ export function make(scene, shell = {}) {
   const rows = scene.timeline, byYear = new Map(rows.map((r, i) => [r.year, i]));
   const sample = scene.sample, lens = scene.lens, run = scene.context.run, cards = scene.casting || [];
   const most = Math.max(6, ...lens.used.map(u => u[0]));
-  const { spots, spotsFor } = villageSpots(most);
-  const trees = villageTrees();
+  const land = village.make(most), PLACES = land.places, HOME_K = village.HOME_K * land.k, S = village.season(null);
   let yi = byYear.get(scene.context.year) ?? rows.length - 1, row = rows[yi];
   const view = { selected: null, hits: [], timeline: rows };
   let hover = null, held = null, second = false, cast = null, lifted = null, up = 0, houseRoom = null;
@@ -57,7 +57,6 @@ export function make(scene, shell = {}) {
     let i = byYear.get(y);
     if (i == null) i = rows.reduce((b, x, j) => Math.abs(x.year - y) < Math.abs(rows[b].year - y) ? j : b, 0);
     yi = i; row = rows[i];
-    spotsFor(Math.max(...lens.used[yi]));
     if (held) renderNeeds();
     if (cast) castCount();
     if (houseRoom) houseRoom.show(row.year);
@@ -109,28 +108,18 @@ export function make(scene, shell = {}) {
 
   /* ---------------- drawing the island ---------------- */
   function drawIsland(c, s, hits, items) {
-    const t = toy.tokens(), bob = toy.bob(s.t, 0, 0.5);
-    toy.island(c, CX, CY + bob, IR, { side: 10 });
-    const G = PLACES.graveyard;
-    toy.ellipse(c, G.x, G.y - 2 + bob, 20, 9, t.sand);
-    for (let i = 0, cols = 7; i < row.graves; i++) {
-      const gx = G.x - 15 + (i % cols) * 5 + (Math.floor(i / cols) % 2) * 2.5, gy = G.y - 8 + Math.floor(i / cols) * 4.5;
-      if (gy > G.y + 8) break;
-      items.push({ y: gy, d() { toy.grave(c, gx, gy + bob, 1); } });
-    }
-    for (const id of ['bakery', 'school', 'market', 'nursery', 'manor']) {       // landmarks of The years (no sign posts here)
-      const p = PLACES[id];
-      items.push({ y: p.y, d() { c.save(); c.translate(p.x, p.y + bob); c.scale(HOUSE_K, HOUSE_K); c.globalAlpha = 0.85; toy.house(c, 0, 0, id === 'nursery' ? 0 : id === 'manor' ? 2 : 1); c.restore(); } });
-    }
-    items.push({ y: PLACES.square.y, d() { toy.well(c, PLACES.square.x, PLACES.square.y + bob, 1.2); } });
-    const B = PLACES.board, onBoard = hover && hover.id === 'board';
-    hits.push({ id: 'board', x: B.x, y: B.y - 6, r: 8 });
-    items.push({ y: B.y, d() { if (onBoard || view.selected === 'board') toy.ring(c, B.x, B.y + bob, 8, { selected: view.selected === 'board' }); toy.noticeBoard(c, B.x, B.y + bob - (onBoard && !s.reduced ? 1.2 : 0), 1.2, 5); } });
-    for (const tr of trees.slice(0, row.trees)) items.push({ y: tr.y, d() { toy.tree(c, tr.x, tr.y + bob, TREE_K, toy.bob(s.t, tr.ph, 0.3, 5)); } });
+    land.ground(c, s, { S });
+    const place = (id, x, y, r, draw) => {                                       // landmarks of The years: only the board can be clicked here
+      if (id !== 'board') { items.push({ y, d() { draw(0); } }); return; }
+      const on = hover && hover.id === 'board';
+      hits.push({ id, x, y: y - 6 * land.k, r });
+      items.push({ y, d() { if (on || view.selected === id) toy.ring(c, x, y, r, { selected: view.selected === id }); draw(on && !s.reduced ? 1.4 : 0); } });
+    };
+    land.items(c, s, items, { row, S, place, signs: false });
     const byHh = new Map(homes().map(h => [h[0], h]));
     for (const [hh, , slot] of lens.at[yi]) {
       const h = byHh.get(hh); if (!h) continue;
-      const sp = spots[slot] || { x: CX, y: CY }, x = sp.x, y = sp.y + bob, kk = HOME_K, n = h[3].length;
+      const sp = land.spots[slot] || ISLAND, x = sp.x, y = sp.y, kk = HOME_K, n = h[3].length;
       const famHome = held && h[3].some(m => sample[m[0]][4] === held.family);
       const pointed = hover && hover.home === hh;
       hits.push({ id: 'home:' + hh, home: hh, x, y: y - 3 * kk, r: 4 * kk });
@@ -141,7 +130,7 @@ export function make(scene, shell = {}) {
         c.save(); if (dimHome) c.globalAlpha = 0.35; c.translate(x, y); c.scale(kk, kk); toy.home(c, 0, 0, h[1], { smoke: !!h[2], t: s.t + h[0] * 0.37 }); c.restore();
       } });
       h[3].forEach((m, j) => {
-        const id = m[0], px = x + (j - (n - 1) / 2) * 2.6 * kk + 0.4 * kk, py = y + 2.8 * kk, k = kk * PEG_K;
+        const id = m[0], px = x + (j - (n - 1) / 2) * 2.6 * kk + 0.4 * kk, py = y + 2.8 * kk, k = kk * village.PEG_K;
         const want = held && held.id === id ? 6 : hover && hover.person === id && !s.reduced ? 1.6 : 0;
         const l = (lifts.get(id) || 0) + (want - (lifts.get(id) || 0)) * (s.reduced ? 1 : 0.2); lifts.set(id, l);
         const isLit = cast && lit(id, m, h), on = bright(id, m, h), age = ageOf(id), p = sample[id];

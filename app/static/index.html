@@ -35,7 +35,8 @@
       <div class="chips hide" id="subjects" aria-label="Subjects"></div>
       <div class="barrow showme hide" id="tbar" aria-label="Show me"></div>
       <div class="yearbar hide" id="timebar">
-        <div class="say"><button class="mini" id="tplay">▶ Play</button><b id="tyear"></b><span id="tsay"></span><button class="mini" id="tcmpbtn" aria-expanded="false" aria-controls="tcmprow">Compare</button></div>
+        <div class="say"><button class="mini" id="tplay">▶ Play</button><div class="switch small hide" id="tpace" role="group" aria-label="How Play passes the years"><button data-pace="live" title="A few seconds a year, with its seasons and every event">Live it</button><button data-pace="fast" title="Several years a second, no event drawn">Fast</button></div><b id="tyear"></b><span></span><button class="mini" id="tcmpbtn" aria-expanded="false" aria-controls="tcmprow">Compare</button></div>
+        <p class="said" id="tsay"></p>
         <input type="range" id="trange" min="0" max="0" value="0" aria-label="Year">
         <div class="nums" id="tnums" role="group" aria-label="The number the hill shows"></div>
         <div class="barrow hide" id="tcmprow"><label>Compare with <select id="tcompare"><option value="">no other world</option></select></label>

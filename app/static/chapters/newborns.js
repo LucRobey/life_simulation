@@ -140,7 +140,7 @@ export async function newbornRoom(roomEl, shell) {
     t = 0; playing = true; play.textContent = 'Pause';
     yIn.max = race.n - 1; yIn.value = 0;
     const legend = `Each post carries one of the eight; its height is the ${Q().measure}${r.question === 'happy' ? ' (from the lowest to the highest seen here)' : ''}. `
-      + 'The peg\'s colour is its happiness that year (blue unhappy, coral happy); a grave replaces it at its death. Yours has the ring and the coral flag; a gold flag marks the winners. '
+      + `The peg's colour is its happiness that year (blue under ${toy.happyCuts()[0]}, coral from ${toy.happyCuts()[3]}); a grave replaces it at its death. Yours has the ring and the coral flag; a gold flag marks the winners. `
       + (r.question === 'rich' ? 'The dashed line is the richest fifth of people their age; the race stops at 50.'
         : r.question === 'happy' ? 'The dashed line is the middle of all the babies born that year, over whole lives.' : 'A post keeps growing after a death: the family goes on.');
     result.replaceChildren();

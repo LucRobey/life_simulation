@@ -6,7 +6,7 @@ const NAMES = ['paper', 'paper-2', 'card', 'card-2', 'lip', 'ink', 'ink-soft', '
   'coral', 'coral-lip', 'sky', 'sky-wash', 'danger', 'danger-wash', 'on-accent',
   'sea-top', 'sea-bottom', 'sea', 'sea-deep', 'foam', 'grass', 'grass-2', 'grass-3', 'sand',
   'earth', 'earth-dark', 'leaf', 'leaf-light', 'trunk', 'wood-light', 'wood', 'wood-dark',
-  'wall', 'wall-shade', 'roof', 'roof-shade', 'stone', 'stone-shade', 'hair-old',
+  'leaf-autumn', 'wall', 'wall-shade', 'roof', 'roof-shade', 'stone', 'stone-shade', 'hair-old',
   'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'smoke', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font', 'ramp-light', 'ramp-dark'];
 let T = null;
 
@@ -26,10 +26,18 @@ export function tokens() {
 function rgbOf(hex) { const n = parseInt(hex.replace('#', ''), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 /** Darken (k < 1) or lighten (k > 1) a token color. Light from the top-left: left face 0.86, right face 0.74. */
 export function shade(hex, k) { const [r, g, b] = rgbOf(hex).map(v => Math.min(255, Math.round(v * k))); return `rgb(${r},${g},${b})`; }
+/** Two token colours mixed: f = 0 the first, 1 the second. */
+export function mix(a, b, f) { const A = rgbOf(a), B = rgbOf(b), g = Math.max(0, Math.min(1, f)); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * g).toString(16).padStart(2, '0')).join(''); }
 /** A "r,g,b" token (shadow-rgb...) at a given alpha. */
 export function alpha(triplet, a) { return `rgba(${triplet},${a})`; }
-/** Happiness 0..1 -> one of the five happiness tokens. */
-export function happyColor(h) { const t = tokens(); return t.happy[Math.max(0, Math.min(4, Math.floor(h * 5)))]; }
+/* the range of H the five happiness colours share: config/app.yaml `look.happiness`, given by the server
+   (setHappyRange); the same numbers here, for the pages without a server (tests/test_app_kit.py compares them) */
+let HAPPY = [0.4, 0.95];
+export function setHappyRange(range) { if (range && range[1] > range[0]) HAPPY = range; }
+/** The four values of H where the colour changes (for a legend). */
+export function happyCuts() { return [1, 2, 3, 4].map(k => +(HAPPY[0] + (HAPPY[1] - HAPPY[0]) * k / 5).toFixed(2)); }
+/** Happiness H -> one of the five happiness tokens, equal steps over the range (below it the first, above it the last). */
+export function happyColor(h) { const t = tokens(); return t.happy[Math.max(0, Math.min(4, Math.floor((h - HAPPY[0]) / (HAPPY[1] - HAPPY[0]) * 5 + 1e-9)))]; }
 export function famColor(i) { const t = tokens(); return t.fam[((i % 8) + 8) % 8]; }
 /** The six topics of the notions (DESIGN.md §2.4b): each colours its sign posts, sheet edges and chips. */
 export const TOPICS = { money: 'money', body: 'food', mind: 'happy-4', family: 'love', learning: 'school', genes: 'gene' };
@@ -202,7 +210,7 @@ export function house(ctx, x, y, size = 1) {
  * a hole, a boarded window, a crooked door), 1 shack (dull walls, a plank roof with a patch),
  * 2 house, 3 nice house (a flower box, a little fence), 4 manor (two storeys, a garden, a
  * pennant). (x, y) = front-bottom corner, as house(). o = {smoke: the household ate (smoke
- * rises from the chimney), t: time, for the smoke}.
+ * rises from the chimney), t: time, for the smoke, light: one still puff instead (a slow computer)}.
  */
 export function home(ctx, x, y, cond = 2, o = {}) {
   const t = tokens(), c = Math.max(0, Math.min(4, Math.round(cond)));
@@ -267,6 +275,7 @@ export function home(ctx, x, y, cond = 2, o = {}) {
   ctx.restore();
   if (o.smoke) {                                                             // the household ate: smoke rises
     const tt = o.t || 0;
+    if (o.light) { ellipse(ctx, cb[0] + 0.7, cb[1] - 4, 1.2, 0.9, t.smoke); return; }      // a slow computer: one still puff says the same
     for (let i = 0; i < 3; i++) {
       const f = ((tt * 0.45 + i / 3) % 1);
       ctx.save(); ctx.globalAlpha = 0.75 * (1 - f);
@@ -277,13 +286,14 @@ export function home(ctx, x, y, cond = 2, o = {}) {
   }
 }
 
-/** A round tree. sway (radians-ish) comes from bob() for idle motion. */
-export function tree(ctx, x, y, k = 1, sway = 0) {
-  const t = tokens();
+/** A round tree. sway (radians-ish) comes from bob() for idle motion. o = {fall, bloom} (0..1): the season of a lived year. */
+export function tree(ctx, x, y, k = 1, sway = 0, o = {}) {
+  const t = tokens(), leaf = o.fall ? mix(t.leaf, t.leafAutumn, o.fall) : t.leaf, light = o.fall ? mix(t.leafLight, t.sun, o.fall * 0.7) : t.leafLight;
   shadow(ctx, x + 0.8, y, 2.6 * k, 1.1 * k, 0.16);
   ctx.fillStyle = t.trunk; ctx.fillRect(x - 0.5, y - 3 * k, 1, 3 * k);
-  ellipse(ctx, x + sway, y - 4.6 * k, 2.4 * k, 2.4 * k, t.leaf);
-  ellipse(ctx, x - 0.6 + sway, y - 5.2 * k, 1.4 * k, 1.4 * k, t.leafLight);
+  ellipse(ctx, x + sway, y - 4.6 * k, 2.4 * k, 2.4 * k, leaf);
+  ellipse(ctx, x - 0.6 + sway, y - 5.2 * k, 1.4 * k, 1.4 * k, light);
+  if (o.bloom > 0) for (let i = 0; i < 7; i++) ellipse(ctx, x + sway + Math.cos(i * 2.4) * 1.7 * k, y - (4.7 - Math.sin(i * 2.4) * 1.5) * k, 0.45 * k * o.bloom, 0.45 * k * o.bloom, t.fam[5]);
 }
 
 /**
@@ -342,6 +352,142 @@ export function island(ctx, cx, cy, r, o = {}) {
     ctx.setLineDash(o.ring === 'select' ? [] : [2, 1.5]); ctx.beginPath(); ctx.ellipse(cx, y, r + 2.5, ry + 2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
   return { cx, cy: y, rx: r * 0.86, ry: ry * 0.84 };
+}
+
+/* ---------------- the living island (LIVING_ISLAND.md §2): land, streets, places, pier, field ---------------- */
+const TAU = Math.PI * 2;
+function shore(ctx, x, y, rx, ry, seed) {                                       // a coast that is not quite round
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const a = i / 72 * TAU, w = 1 + 0.02 * Math.sin(3 * a + 1 + seed) + 0.015 * Math.sin(5 * a + 2.2 - seed) + 0.009 * Math.sin(8 * a + seed * 2);
+    ctx.lineTo(x + Math.cos(a) * rx * w, y + Math.sin(a) * ry * w);
+  }
+  ctx.closePath();
+}
+/**
+ * The land the village stands on: a beach, a cut of earth, foam that breathes, grass. (x, y) = its middle, rx and ry
+ * its half-width and half-height. o = {t (idle time: the foam), seed (another coast), fall, snow (0..1, the season
+ * of a lived year), light (no foam: a slow computer)}. Returns {cx, cy, rx, ry}: the grass, as island() does.
+ */
+export function land(ctx, x, y, rx, ry, o = {}) {
+  const t = tokens(), k = Math.min(1, rx / 120), seed = o.seed || 0, fall = o.fall || 0;
+  const fillShore = (dy, fx, fy, fill) => { shore(ctx, x, y + dy * k, rx * fx, ry * fy, seed); ctx.fillStyle = fill; ctx.fill(); };
+  shore(ctx, x + 3 * k, y + 13 * k, rx * 1.03, ry * 1.05, seed); ctx.fillStyle = alpha(t.seaShadowRgb, 0.16); ctx.fill();
+  ctx.lineWidth = 0.7;
+  if (!o.light) for (const off of [0, 0.5]) {
+    const g = ((o.t || 0) * 0.12 + off) % 1;
+    shore(ctx, x, y + 6 * k, rx * (1.03 + g * 0.07), ry * (1.05 + g * 0.1), seed); ctx.strokeStyle = alpha(t.highlightRgb, 0.55 * Math.sin(g * Math.PI)); ctx.stroke();
+  }
+  fillShore(6, 1.03, 1.055, alpha(t.highlightRgb, 0.28));
+  fillShore(9, 1, 1, t.earthDark); fillShore(6.5, 1, 1, t.earth); fillShore(2, 1, 1, mix(t.sand, t.earth, 0.35)); fillShore(0, 1, 1, t.sand);
+  fillShore(0.9, 0.93, 0.915, mix(t.grass2, t.leafAutumn, fall * 0.35)); fillShore(0, 0.925, 0.905, mix(t.grass, t.sand, fall * 0.45));
+  if (o.snow > 0) { ctx.save(); ctx.globalAlpha = o.snow * 0.45; fillShore(0, 0.925, 0.905, t.card); ctx.restore(); }
+  return { cx: x, cy: y, rx: rx * 0.925, ry: ry * 0.905 };
+}
+
+/** The grass of land(), filled again: a veil (a paler village under the flags) or snow. */
+export function grass(ctx, x, y, rx, ry, fill, seed = 0) { shore(ctx, x, y, rx * 0.925, ry * 0.905, seed); ctx.fillStyle = fill; ctx.fill(); }
+
+/**
+ * The village's streets: rings = [[rx, ry], ...] round (x, y), the first round the square, joined by straight streets at the
+ * angles `radials`. o = {k (scale), to: [x, y] (the street to the pier)}.
+ */
+export function streets(ctx, x, y, rings, radials, o = {}) {
+  const t = tokens(), k = o.k || 1, first = rings[0], last = rings[rings.length - 1];
+  const net = () => {
+    ctx.beginPath();
+    for (const [rx, ry] of rings) { ctx.moveTo(x + rx + 2 * k, y + 4 * k); ctx.ellipse(x + k, y + 4 * k, rx + k, ry + k, 0, 0, TAU); }
+    for (const a of radials) { ctx.moveTo(x + Math.cos(a) * first[0] * 0.4, y + Math.sin(a) * first[1] * 0.4); ctx.lineTo(x + Math.cos(a) * last[0], y + 4 * k + Math.sin(a) * last[1]); }
+    if (o.to) { ctx.moveTo(x + k, y + last[1]); ctx.lineTo(...o.to); }
+    ctx.stroke();
+  };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = mix(t.grass2, t.sand, 0.45); ctx.lineWidth = 5.4 * k; net();
+  ctx.strokeStyle = t.sand; ctx.lineWidth = 4 * k; net();
+  ellipse(ctx, x, y + 2.6 * k, 21 * k, 11 * k, mix(t.sand, t.earth, 0.25)); ellipse(ctx, x, y + 2 * k, 20.6 * k, 10.6 * k, t.sand);       // the square
+  ctx.restore();
+}
+
+/** The pier and its boat: where people come from, or leave to, a home that is not followed. (x, y) = its start on the beach. */
+export function pier(ctx, x, y, o = {}) {
+  const t = tokens(), n = 8, b = bob(o.t || 0, 1, 0.6, 4);
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? t.wood : t.woodLight; ctx.fillRect(x - 3.6, y + i * 2, 7.2, 2); }
+  ctx.fillStyle = t.woodDark; for (const i of [2, 7]) for (const dx of [-4.2, 3.2]) ctx.fillRect(x + dx, y + i * 2 - 2, 1, 4.6);
+  const bx = x + 14, by = y + 12 + b;
+  ellipse(ctx, bx + 1, by + 2.4, 8.4, 2.4, alpha(t.seaShadowRgb, 0.25));
+  ctx.fillStyle = t.wood; ctx.beginPath(); ctx.moveTo(bx - 7.4, by - 2); ctx.quadraticCurveTo(bx, by + 5.4, bx + 7.4, by - 2); ctx.fill(); ellipse(ctx, bx, by - 2, 7.4, 1.7, t.woodDark);
+  ctx.fillStyle = t.woodDark; ctx.fillRect(bx - 0.4, by - 14, 0.8, 12);
+  ctx.fillStyle = t.card; ctx.beginPath(); ctx.moveTo(bx + 1, by - 13.6); ctx.quadraticCurveTo(bx + 8, by - 8, bx + 1, by - 4.2); ctx.fill();
+}
+
+/** The field (decoration): rows of wheat. o = {t (idle time), k (scale), grow (0..1: from sprouts to ripe), ripe (0..1: gold)}. */
+export function field(ctx, x, y, o = {}) {
+  const t = tokens(), k = o.k || 1, grow = o.grow ?? 1, ripe = o.ripe ?? 0.7, col = mix(t.leafLight, t.money, ripe);
+  ellipse(ctx, x, y, 19 * k, 14 * k, mix(t.earth, t.sand, 0.35));
+  ctx.strokeStyle = col; ctx.lineWidth = 0.8 * k; ctx.beginPath();
+  for (let r = -3; r <= 3; r++) {
+    const w = Math.sqrt(1 - (r / 3.9) ** 2) * 17;
+    for (let u = -w; u <= w; u += 2.4) { const X = x + u * k, Y = y + r * 3.4 * k; ctx.moveTo(X, Y); ctx.lineTo(X + Math.sin((o.t || 0) * 1.4 + u * 0.3 + r) * 0.4 * k, Y - (0.8 + 2.6 * grow) * k); }
+  }
+  ctx.stroke();
+}
+
+/** A picture instead of a word: 'loaf', 'book', 'coin', 'child', 'crown'. About 18 units wide at k = 1; (x, y) = its middle. */
+export function icon(ctx, name, x, y, k = 1) {
+  const t = tokens(), e = (dx, dy, a, b, f) => ellipse(ctx, dx, dy, a, b, f);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (name === 'loaf') { e(0, 2, 9, 6, t.woodDark); e(0, 0.6, 9, 5.6, t.food); ctx.strokeStyle = t.woodLight; ctx.lineWidth = 1.5; ctx.beginPath(); for (const u of [-4, 0, 4]) { ctx.moveTo(u - 1, -2.6); ctx.lineTo(u + 1, 2); } ctx.stroke(); }
+  else if (name === 'coin') { e(0, 1.6, 7.5, 7.5, t.woodDark); e(0, 0, 7.5, 7.5, t.money); e(0, 0, 5, 5, t.sun); }
+  else if (name === 'crown') poly(ctx, [[-8, 6], [-9, -5], [-4, 0], [0, -8], [4, 0], [9, -5], [8, 6]], t.money);
+  else if (name === 'book') { ctx.fillStyle = t.school; ctx.fillRect(-9, -5, 18, 12); ctx.fillStyle = t.card; ctx.fillRect(-8, -6.5, 7.4, 11.5); ctx.fillRect(0.6, -6.5, 7.4, 11.5); }
+  else if (name === 'child') peg(ctx, 0, 8, { fam: 1, k: 3.6, child: true, sex: 1 });
+  ctx.restore();
+}
+
+/**
+ * A public place of the village: a house with a hanging picture sign, 'bakery' (a loaf), 'school' (a book), 'market' (a
+ * coin), 'nursery' (a child), 'manor', the richest house (a crown). (x, y) = its front-bottom corner. color = its topic's
+ * colour, on the awning of the two shops. o.sign = false: the house alone.
+ */
+const PICTURES = { bakery: 'loaf', school: 'book', market: 'coin', nursery: 'child', manor: 'crown' };
+export function place(ctx, id, x, y, color, k = 1, o = {}) {
+  const t = tokens(), size = id === 'manor' ? 2 : 1, w = [0, 5.25, 6.65][size];
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.save(); ctx.scale(1.75, 1.75); house(ctx, 0, 0, size); ctx.restore();
+  if (id === 'bakery' || id === 'market') poly(ctx, [[-w, -w / 2 - 2.6], [0, -2.6], [-1, 0], [-w - 1, -w / 2]], color);
+  if (o.sign !== false) {
+    ctx.fillStyle = t.woodDark; ctx.fillRect(w + 1.6, -11, 0.7, 11);
+    card(ctx, w - 0.8, -13.6, 7, 6.4, { r: 1.4, lipH: 0.7 }); icon(ctx, PICTURES[id], w + 2.7, -10.4, 0.26);
+  }
+  ctx.restore();
+}
+
+/**
+ * A few words on a paper tag that rises and fades: what just happened, to whom (a lived year). f = 0..1, its life;
+ * kind 'heart' (a birth) or 'coin' (a home's condition changed) adds a picture above. (x, y) = where it happened.
+ */
+export function wordTag(ctx, x, y, text, f, kind) {
+  const t = tokens(), size = 3.4, up = y - 2 - f * f * (3 - 2 * f) * 10;
+  ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, (1 - f) * 2.5, f * 9));
+  if (kind === 'heart') heart(ctx, x, up - 6.5, 1.5);
+  if (kind === 'coin') { ellipse(ctx, x, up - 5, 1.6, 1.6, t.woodDark); ellipse(ctx, x, up - 5.3, 1.6, 1.6, t.money); }
+  if (text) {
+    ctx.font = `600 ${size}px ${t.font}`; const w = ctx.measureText(text).width + 3.6;
+    card(ctx, x - w / 2, up - size, w, size + 1.8, { r: 1.6, lipH: 0.5 }); label(ctx, text, x, up + 0.1, { size, weight: 600, color: t.ink, align: 'center' });
+  }
+  ctx.restore();
+}
+
+/** Snow falling over the land g (land()'s return): a = 0..1, how much; t = time. */
+export function snow(ctx, g, a, time) {
+  if (a <= 0.01) return;
+  const t = tokens(), frac = v => v - Math.floor(v);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = t.card; ctx.beginPath();
+  for (let i = 0; i < 80; i++) {
+    const u = frac(i * 0.618034) * 2 - 1, X = g.cx + u * g.rx + Math.sin(time + i) * 2, tall = Math.sqrt(1 - u * u) * g.ry;
+    const Y = g.cy - tall + frac(i * 0.381 + time * 0.16) * 2 * tall; ctx.moveTo(X + 0.7, Y); ctx.arc(X, Y, 0.7, 0, TAU);
+  }
+  ctx.fill(); ctx.restore();
 }
 
 /**

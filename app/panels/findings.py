@@ -250,18 +250,16 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                     "opens": {"depth": "sheet"}})
     from . import lenses as LN                      # the village is The years' Village lens (M7b), every year (M19)
     legend = ("The village of the shared year; the findings are about the whole run. " + LN.village_legend(settings)
-              + " A flag stands where each supported or "
-              f"refuted finding lives; its colour, the mark on its cloth and its word give the verdict: green with a tick "
+              + " The flags of the supported and refuted "
+              f"findings stand round the square, topic by topic; a flag's colour, the mark on its cloth and its word give the verdict: green with a tick "
               f"\"supported\", red with a cross \"refuted\". Undecided findings (grey dot, |z| below {flag:g}) and those not "
               f"testable yet (grey dot) have no flag: the notice board lists every finding and opens the rooms, the "
               f"hypothesis board first.")
     timeline = [{"year": v["year"], "pop": v["pop"], **marks(v, settings), **h, "say": f"{n_(v['pop'])} alive"}
                 for v, h in zip(vs, headline(run_dir, vs))]
-    hm = LN.homes(run_dir, settings)
     return {"context": context(run, world, y), "status": status(cards), "legend": legend, "objects": objects,
             "timeline": timeline, "lens": LN.block(run_dir, settings, "village", None, years),
-            "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
-            "lenses": [], "sample_every": int(settings["lenses"]["sample_every"]),
+            "lenses": [], **LN.village_life(run_dir, settings, years),
             "lists": [{"title": "Findings", "topic": "genes", "items": findings},
                       {"title": "Rooms", "topic": "genes", "items": rooms}]}
 

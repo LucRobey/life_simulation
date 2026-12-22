@@ -536,7 +536,7 @@ const VERDICT_CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not te
 function chapterShell() {
   const ctx = scene.context || {}, room = $('room');
   const own = p => normPin({ split: false, ...p, run: ctx.run, world: ctx.world, seed: ctx.seed });
-  return { api, run: ctx.run, year: ctx.year, yearNow: () => curYear, playing: () => playing, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
+  return { api, run: ctx.run, year: ctx.year, yearNow: () => curYear, look, playing: () => playing && (lived() ? 'live' : 'fast'), phase: () => playAcc, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
     /* M10: compare and seeds, the seeds table, a missing route said plainly */
     cmp: () => cmp, follow: f => followers.add(f), seedsTable: (box, run, compare) => seedsTable(box, run, compare), missing,
     subject: () => subjects.find(address().subject), openSubject: id => subjects.sheet(id, subjectShell),
@@ -590,8 +590,10 @@ function walkIn(at, keep) {
 function closeRoom() { $('room').classList.remove('open'); $('wrap').classList.remove('in'); write({ ...address(), open: '' }); }
 
 /* ---------------- the year bar: one shared year, a hill to walk it on, Play only when pressed ---------------- */
-const trange = $('trange'), HILL = 'lifesim.hill';
-let curYear = null, playing = false, playAcc = 0;
+const trange = $('trange'), HILL = 'lifesim.hill', PACE = 'lifesim.pace';
+let curYear = null, playing = false, playAcc = 0, pace = localStorage.getItem(PACE) === 'fast' ? 'fast' : 'live';
+/* "Live it" (a year in look.live_seconds, with its events) where the chapter can play one, else "Fast" */
+const lived = () => pace === 'live' && !!(view && view.live);
 /* the four numbers of a year: their place in a timeline row, their series (for the seeds and the other world), their colour */
 const NUMS = [
   { key: 'pop', label: 'People alive', series: 'pop', color: t => t.leafLight, say: v => Math.round(v).toLocaleString('en').replace(/,/g, ' ') },
@@ -629,13 +631,14 @@ function showBar() {
   $('timebar').classList.toggle('hide', !on); stopPlay();
   if (!on) { drawHill(); return; }
   cmp.options = scene.compare || []; compareControls($('tcompare'), $('tseeds')); cmpButton();
+  $('tpace').classList.toggle('hide', !view.live); showPace();
   const ys = view.timeline.map(r => r.year);
   trange.min = ys[0]; trange.max = ys[ys.length - 1];
   setYear(scene.context.year ?? ys[ys.length - 1]); drawHill();
 }
-function setYear(y) {
+function setYear(y, live = false) {
   if (!view || !view.setYear) return;
-  view.setYear(Math.max(+trange.min, Math.min(+trange.max, Math.round(y))));
+  view.setYear(Math.max(+trange.min, Math.min(+trange.max, Math.round(y))), live);
   const r = view.row(), row = view.timeline.find(x => x.year === r.year) || {}; curYear = r.year; trange.value = r.year;
   $('tyear').textContent = `Year ${r.year}`; $('tsay').textContent = $('tsay').title = r.say;
   for (const b of $('tnums').children) { const n = NUMS.find(x => x.key === b.dataset.key), v = row[n.key]; b.lastChild.textContent = v == null ? '–' : n.say(v); }
@@ -645,8 +648,10 @@ function setYear(y) {
 $('tplay').onclick = () => {
   if (playing) return stopPlay();
   if (curYear >= +trange.max) setYear(+trange.min);
-  playing = true; playAcc = 0; $('tplay').textContent = '❚❚ Pause';
+  playing = true; playAcc = lived() ? 0.8 : 0; $('tplay').textContent = '❚❚ Pause';        // the first lived year starts soon after the click
 };
+const showPace = () => { for (const b of $('tpace').children) { const on = b.dataset.pace === pace; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
+$('tpace').onclick = e => { const p = e.target.dataset.pace; if (!p) return; pace = p; localStorage.setItem(PACE, p); playAcc = 0; showPace(); };
 trange.oninput = () => { stopPlay(); setYear(+trange.value); };
 
 /* ---------------- where the island sits: the largest place left free by what floats on the stage ----------------
@@ -689,9 +694,9 @@ const st = toy.stage($('stage'), {
   still: () => inRoom() && ++roomFrames > 40,                         // nothing moves under an open room
   onFrame(s, dt) {
     if (!view) { toy.sea(s.ctx, s.W, s.H, s.t, s.view); return; }
-    if (playing && view.timeline) {                                  // about ten years a second
-      playAcc += dt * 10;
-      if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n); if (curYear >= +trange.max) stopPlay(); }
+    if (playing && view.timeline) {
+      playAcc += dt * (lived() ? 1 / look.live_seconds : look.fast_years);
+      if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n, lived()); if (curYear >= +trange.max) stopPlay(); }
     }
     view.frame(s, dt);
     const h = inRoom() ? null : view.hover(s);
@@ -755,7 +760,7 @@ async function route() {
 addEventListener('hashchange', route);
 
 /* ---------------- the world chip and the run picker sheet ---------------- */
-let defaultRun = null;
+let defaultRun = null, look = null;                         // look = config/app.yaml `look`: the colours of happiness, the speeds of Play
 const num = (v, like = v) => v == null ? '–' : Math.abs(like) >= 100 ? Math.round(v).toLocaleString('en').replace(/,/g, ' ') : v.toFixed(3);
 const NAMES = { pop_mean: 'people', gini_wealth: 'Gini of wealth', mean_H: 'happiness', lambda2: 'λ₂ (memory of origin)' };
 const mb = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`;
@@ -854,7 +859,7 @@ async function start() {
     store.set({ run: '' }); d = await api('chapters');
   }
   await known;
-  chapters = d.chapters; defaultRun = d.run;
+  chapters = d.chapters; defaultRun = d.run; look = d.look; toy.setHappyRange(look.happiness);
   signs(); benchSign();
   if (!location.hash) write({ chapter: 'cover', run: address().run || d.run, year: '', open: '' });
   route();

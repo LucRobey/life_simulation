@@ -18,6 +18,8 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 
+from ..scenes import happy_words
+
 TRAITS = ["I", "D", "A", "W", "P", "C", "G"]
 TRAIT_NAMES = {"I": "intelligence", "D": "discipline", "A": "ambition", "W": "warmth", "P": "patience",
                "C": "contentment", "G": "engagement"}
@@ -152,7 +154,7 @@ def village_legend(settings: dict) -> str:
     return (f"Each home is a real household (one in {L['sample_every']}, followed for its whole life): its look is its "
             f"wealth per member against that year's median (a ruin under {q[0]:g} ×, a shack under {q[1]:g} ×, a house, "
             f"a nice house from {q[2]:g} ×, a manor from {q[3]:g} ×); smoke = everyone ate enough all year. Each peg is a "
-            f"member: colour = happiness H (blue low, coral high), a slumped peg is unhappy (H under {hlo:g}), a bread "
+            f"member: colour = happiness H ({happy_words(settings)}), a slumped peg is unhappy (H under {hlo:g}), a bread "
             f"bubble = short of food, pale and pulsing = hungry (mean hunger {hun:g} and more).")
 
 
@@ -190,6 +192,57 @@ def people(run_dir) -> dict:
     return {int(i): [int(p["sex"][j]), int(p["birth"][j]), int(p["last"][j]),
                      *[round(float(p[g][j]) * 100) if np.isfinite(p[g][j]) else None for g in traits]]
             for j, i in enumerate(p["id"])}
+
+
+def events(homes_by_year: list[list], who: dict, years: list[int]) -> list[dict]:
+    """What happened in the followed homes, one year against the year before (LIVING_ISLAND.md 3.2): per year
+    {born, died, moved, came, left: person ids; built, closed, richer, poorer: households; say: the year in words}.
+    born = first here, born since the year before; died = no longer here and dead; moved = in another followed home;
+    came / left = from or to a home that is not followed. The first year has none."""
+    KEYS = ("born", "died", "moved", "came", "left", "built", "closed", "richer", "poorer")
+    out, was, look = [], None, None
+    for y, before, hs in zip(years, [None, *years], homes_by_year):
+        live = {m[0]: h[0] for h in hs for m in h[3]}
+        cond = {h[0]: h[1] for h in hs}
+        e = {k: [] for k in KEYS}
+        if was is not None:
+            for p, hh in live.items():
+                if p not in was:
+                    e["born" if who[p][1] >= before else "came"].append(p)
+                elif was[p] != hh:
+                    e["moved"].append(p)
+            for p in was:
+                if p not in live:
+                    e["died" if 0 <= who[p][2] < y else "left"].append(p)
+            for hh, c in cond.items():
+                if hh not in look:
+                    e["built"].append(hh)
+                elif c != look[hh]:
+                    e["richer" if c > look[hh] else "poorer"].append(hh)
+            e["closed"] = [hh for hh in look if hh not in cond]
+        words = [f"{len(e[k])} {w}" for k, w in (("born", "born"), ("died", "died"), ("moved", "moved house"),
+                                                 ("came", "joined"), ("left", "left")) if e[k]]
+        n = len(hs)
+        out.append({**{k: sorted(v) for k, v in e.items()},
+                    "say": f"{n} followed home{'' if n == 1 else 's'}" + (": " + ", ".join(words) if words else "")})
+        was, look = live, cond
+    return out
+
+
+def village_life(run_dir, settings: dict, years: list[int]) -> dict:
+    """The followed homes for the living village (The years, The findings): `homes` of every year, `people` (who they
+    are), `names`, `events` of every year and `slots`, the most homes at once: it decides how many streets there are."""
+    from . import people as PE
+    hm, who = homes(run_dir, settings), people(run_dir)
+    try:
+        b = PE.base(run_dir, settings)
+        names = {i: b.name(i) for i in who}
+    except KeyError:                                   # a run that did not log who is who: the page says "Someone"
+        names = {}
+    hs = [hm.get(y, []) for y in years]
+    _, used = assign([[(h[0], 0) for h in row] for row in hs])
+    return {"homes": hs, "people": who, "names": names, "events": events(hs, who, years),
+            "slots": max((u[0] for u in used), default=6), "sample_every": int(settings["lenses"]["sample_every"])}
 
 
 # ---------------------------------------------------------------- stable slots
