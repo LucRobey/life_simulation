@@ -1,6 +1,6 @@
 {
  "recorded": "2026-12-22",
- "commit": "d2d9bce",
+ "commit": "a7083bc",
  "dirty": false,
  "platform": "Windows-11-10.0.26300-SP0",
  "python": "3.12.10",
@@ -95,10 +95,15 @@
    "z": NaN,
    "text": "Not testable in this run: its test is not written yet."
   },
-  "AN.1": {
+  "AN.1a": {
    "verdict": "refuted",
    "z": -10.316527182488073,
    "text": "3175 people of working age with a wage, one point each: effort = a + b \u00d7 wealth rank, b = +0.255 (se 0.025), z = \u221210.3 for \u2212b."
+  },
+  "AN.1b": {
+   "verdict": "supported",
+   "z": 56.76239699561694,
+   "text": "2935 people with at least 4 working years with no child to care for (63 % of the working years): at the same age, their effort is +0.098 higher in the half of those years when the household needed money most (se 0.002), z = +56.8. Over all their years, care included: +0.036."
   },
   "AN.2": {
    "verdict": "not testable yet",
