@@ -1210,8 +1210,8 @@ eat their savings), and some just above 1 are (ρ is a yearly mean: it hides the
 home also buys some comfort).
 **Seen before this was written** (three worlds of 150 years, N₀ = 600, seeds 1–3): the share of
 hungry homes is 40–70 % for ρ in 0.95–1, 23–43 % in 1–1.05, 7–11 % in 1.05–1.1, about 1 % in
-1.1–1.2 and at most 0.4 % above. Fewer than 0.1 % of people live below 1: families pile up just above
-it. The board is therefore a description, not a new test.
+1.1–1.2 and at most 0.4 % above. Fewer than 0.1 % of people live below 1: almost every family keeps
+above it. The board is therefore a description, not a new test.
 
 ---
 

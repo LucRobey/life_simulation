@@ -220,7 +220,7 @@ These never enter the model: they only change how the app reads, summarises and 
 | catchup | runs, runs_compounding, origin_age, tail, ages, wage_age, leaver_ages, late_from, event_years | spaced_s42/s7/s11, alpha18_1.0_y300_s42/s7/s11, 12, 0.2, [14, 60], 30, [19, 21], 20, [−3, 10] | F-011 (ANALYSIS "Catching up"): the runs `analysis/catchup.py` reads with α = 0 and α = 1; the age at which a child's origin is read; the share of children called poor, and rich; the ages compared; the age of the wage split; the ages at which some have left home and students have not; the age from which a leaver is late; the years around leaving home |
 | lesson | food.days | 60 | the food lesson (MODEL C9.1): days drawn after someone starts eating too little (the board stretches to the answer when it is later) |
 | lesson | food.n_max | 3000 | the food lesson: the largest population on the board of the family's food bill |
-| lesson | food.bins | 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5, 3 | the check of C9.1: edges of ρ, the days of food a home's income buys per member |
+| lesson | food.bins | 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.35, 1.5, 1.75, 2 | the check of C9.1: edges of ρ, the days of food a home's income buys per member |
 | lesson | food.min_homes | 20 | the check: a bin with fewer home-years is left empty |
 | lesson | food.change | malthus.N_ref × 2 | "Change this rule" at the end of the food lesson: the launch form opens with this parameter multiplied by this |
 
