@@ -783,6 +783,10 @@ columns of before are bit-identical; a hand-made household (a couple, a child at
 the numbers computed by hand; every house of the sample opens in the browser without errors, in a new run
 and in an old one; the page is compared at 1000 and 1400 px.
 
+**Built (2026-12-22).** On 300 years, N0 = 1000, seed 42: 151,382 household-years, the largest imbalance 2e-11 coins;
+every column of before identical in the four tables; `yearly.parquet` 36 → 39 MB. The 63 houses of year 250 open
+in that run and in the same run made with the code of before.
+
 ### 9.4 The Gazette (B7) — M11
 A small village newspaper, one issue per `gazette.years_per_issue` years (issue k covers the
 years [k·10, k·10 + 10)). It is for **watching**: the stories of real people of the run, told
