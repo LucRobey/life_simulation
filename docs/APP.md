@@ -223,6 +223,9 @@ files), but a run is **read** again only when a file in it changed, and the cata
 when a run, the default config, the model version or a bet changed. So a click costs the same with 3
 runs or 300 (before 2026-12-22 every click read all of them: 3 to 10 seconds with 264 runs on the
 owner's PC).
+One request looks at the folders once. The answers of the scenes cover, years, people and findings stay
+in memory (the last 16) until a run changes, and when a run is first shown the server prepares these four
+in the background (`App.kept_scene`, `App.warm`).
 
 1. **Scan** every `runs/<run_id>/` that has `config.yaml` and `meta.json`. Read `summary.json`
    if present. If it is missing and the logs exist, the run is listed with "summary missing"

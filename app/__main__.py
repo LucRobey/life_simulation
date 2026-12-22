@@ -13,6 +13,7 @@ def main(argv=None):
     ap.add_argument("--runs", default=str(ROOT / "runs"))
     a = ap.parse_args(argv)
     app = App(a.runs, settings=s)
+    app.warm_up = True
     app.jobs.start()            # running jobs of a previous server become "interrupted" (APP.md 6)
     httpd = serve(app, a.port)
     print(f"Life Sim app: http://127.0.0.1:{httpd.server_address[1]}/  (runs: {a.runs}; Ctrl+C stops)", flush=True)

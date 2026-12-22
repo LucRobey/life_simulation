@@ -132,3 +132,24 @@ def test_scene_route(server):
     assert get(server + "/api/scene/cover?run=b_s2")[0] == 409        # no digest: say so
     assert get(server + "/api/scene/nope")[0] == 404
     assert get(server + "/api/scene/cover?run=..")[0] == 404
+
+
+def test_a_scene_is_kept_until_a_run_changes(tmp_path, monkeypatch):
+    """Going back to a chapter answers from memory; a changed run, another year or another run does not."""
+    import json
+    import digest
+    from app.server import App
+    run = tiny_run(tmp_path / "a_s1")
+    digest.write(run)
+    app, made = App(tmp_path, version="v-test"), []
+    real = app.scene
+    monkeypatch.setattr(app, "scene", lambda *a: made.append(a[:3]) or real(*a))
+    ask = lambda y: app.handle("GET", f"/api/scene/cover?run=a_s1&year={y}")   # noqa: E731
+    first = ask(5)
+    assert ask(5) == first and made == [("cover", "a_s1", "5")]
+    assert json.loads(ask(8)[2])["context"]["year"] == 8 and len(made) == 2
+    (run / "summary.json").write_text('{"gini_wealth": 0.5}', encoding="utf-8")
+    ask(5)
+    assert len(made) == 3
+    app.handle("GET", "/api/scene/worlds?run=a_s1"), app.handle("GET", "/api/scene/worlds?run=a_s1")
+    assert len(made) == 5                                                      # the queue lives there: never kept
