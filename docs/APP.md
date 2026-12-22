@@ -1294,6 +1294,31 @@ The math is in `docs/ANALYSIS.md` ("Which knobs matter"); the app only draws it.
 
 ---
 
+### 9.12 Subjects and lessons — M18
+**Spec (owner, 2026-12-22, [D-022](../Work%20History/decisions/D-022-subjects-and-lessons.md)):** a newcomer chooses a
+subject and gets an interactive maths lesson about it. The food lesson is built first; the owner tries it before the other eight.
+- **Nine subjects** (`config/subjects.yaml`): a title, an opening question, a topic colour and its rules. Each of the 17 rules is in
+  exactly one subject (tested). A subject is **a way across the six chapters, not a seventh** (LAYOUT.md §3.5).
+- **Choosing:** "Choose a subject" on the caption, in every chapter. Its sheet lists the nine; one with a lesson opens it, the others open
+  their sheet and say the lesson is not written yet. The subject then stays in the address (`subject=food`) and in the caption;
+  clicking it opens the subject's sheet: its lesson, its rules, its series of The years, this world's findings about it, and
+  "All subjects". On the meadow the subject's huts stay bright and the others fade.
+- **The lesson** is a room of The rules (`#/rules?subject=food&open=lesson:food`), five steps, one at a time:
+  1. **Look:** the question, and something that happened in this world (food price over the years, the hungriest year).
+  2. **Build the rule:** the equation one term at a time, each with its sentence. "Words only" writes it without symbols.
+  3. **Guess, then try:** a question, a slider for the guess, then the model's curve with the guess and the answer on it, and sliders.
+     The answer leaves the server only with a guess.
+  4. **Work it out:** the derivation, one line per press ("Next line").
+  5. **Check it in the world:** the result drawn over what the runs of this world did, one sentence of numbers, then what to do next:
+     "Change this rule" opens the launch form with one parameter changed (nothing is built until Build is pressed), and "Findings about food" the subject's sheet. (The pattern search comes later.)
+- **The maths:** MODEL.md C9 only. The derivation's lines are read from there; curves and answers call the model's functions.
+- **Routes:** `GET /api/subjects`, `GET /api/subjects/<id>?run=`, `GET /api/lessons/<id>?run=&year=`,
+  `GET /api/lessons/<id>/try/<k>?run=&guess=&<slider>=`, `GET /api/lessons/<id>/check?run=`.
+- **Done when:** the subjects partition the rules; both food results equal the model's functions day by day and coin by coin; the check
+  is right on homes made by hand; the lesson can be walked from the cover to its last step at 1400 and 1000 px with no page error.
+
+---
+
 ## 10. Build order
 
 Each milestone is useful alone, ends with green tests, a Work History entry and commits
@@ -1327,6 +1352,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11) | `spec`, `code` |
 | M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5, built 2026-12-11) | `spec`, `code` |
 | M17 | Which knobs matter | T9: the screen at half and double (ANALYSIS), its runs, the lever rack and its room (§9.11) | `spec`, `analysis`, `code` |
+| M18 | Subjects and lessons | nine subjects across the chapters, the lesson room and the food lesson (MODEL C9, §9.12); then the other eight lessons | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

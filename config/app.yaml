@@ -171,3 +171,10 @@ testtube:                 # T6, one household alone (MODEL.md C8)
   seed: 1
   kids_ages: [9, 4]       # the default children's ages (as many as the typical household has beyond its adults)
   days_per_second: 12     # the room plays the days at this pace
+lesson:                   # the lessons (MODEL.md C9, APP.md 9.12)
+  food:
+    days: 60              # days drawn after someone starts eating too little (stretched when the answer is later)
+    n_max: 3000           # the largest population on the board of the family's food bill
+    bins: [0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.35, 1.5, 1.75, 2]   # the check: edges of rho
+    min_homes: 20         # the check: a bin with fewer home-years is left empty
+    change: {key: malthus.N_ref, times: 2}   # "Change this rule": what the launch form opens with

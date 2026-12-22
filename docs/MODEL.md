@@ -1152,6 +1152,67 @@ present: age, hunger after eating h, fatigue F, effort e, care t, wage, happines
 level; and the day's events (births, deaths, leaving home, school, retirement).
 **Reproducible**: one seed; the same household, seed and run give the same days.
 
+## C9. Lessons: what follows from a rule (app, D-022)
+A lesson takes a rule of Part A and works out, line by line, something it does not say openly.
+**No rule changes here.** Each derivation below is a numbered list the app reads and shows one
+line at a time: a sentence, then its formula in LaTeX. Its result is tested against the model's
+own functions, so the algebra cannot drift from the code.
+
+### C9.1 Food: how many people can the land feed?
+Two results, from A3 (hunger), A10 (food price) and A6 (wage).
+
+**Derivation (food.starve):** how long can someone eat too little?
+1. Every morning hunger rises by r. — `h \rightarrow h + r`
+2. Eating the share φ of a day of food takes back only φ·r. — `h \rightarrow h + r - \varphi\, r`
+3. So each day leaves the same small debt behind. — `\Delta h = r\,(1 - \varphi)`
+4. Starting from zero, the debts add up in a straight line. — `h_d = d \; r\,(1 - \varphi)`
+5. Starving begins when the line reaches the threshold. — `d \; r\,(1 - \varphi) \ge h_{starve}`
+6. Divide, and round up to a whole day. — `d^* = \left\lceil \frac{h_{starve}}{r\,(1 - \varphi)} \right\rceil`
+
+- φ — the share of a day of food eaten each day, below 1 (at φ ≥ 1 hunger stays 0: no d*);
+- d — days since the person last had enough; h_d — hunger after eating on day d;
+- r, h_starve — the parameters `needs.r_h` and `needs.h_starve` (A3); the ceiling h_max is far above.
+
+Why this shape: hunger has no recovery term, so a shortage never settles, it accumulates. **There
+is no "a bit too little" that lasts**: halving the shortage 1 − φ only doubles the time. With the
+default values, eating 80 % gives 18 days and 90 % gives 36. From day d* the starvation hazard of
+A7 applies every day: it is the day the danger starts, not the day of death.
+
+**Derivation (food.land):** when is the land full for one family?
+1. A family of n needs n days of food every day. — `\text{cost} = n\, p`
+2. It can pay as long as its wages W cover that. — `n\, p \le W`
+3. So there is a highest price it can bear. — `p^* = \frac{W}{n}`
+4. The price is set by how many people share the land. — `p_0 \left(\frac{N}{N_{ref}}\right)^{\eta} \le \frac{W}{n}`
+5. Divide by the base price, then take the power 1/η. — `\frac{N}{N_{ref}} \le \left(\frac{W}{n\, p_0}\right)^{1/\eta}`
+6. This is the largest population this family can live with. — `N^* = N_{ref} \left(\frac{W}{n\, p_0}\right)^{1/\eta}`
+
+- W — the family's wages per day, Σ w(S, E, e) over those who work (A6); n — everyone who eats;
+- W/(n p₀) — days of food each member can buy when food is at its base price;
+- N_ref, η, p₀ — A10. With η = 0 the price never moves and there is no N*.
+
+Why it matters: wages are anchored to p₀, not to p (A10), so a crowd makes every family poorer in
+food without touching its coins. **The land is not full at one number: it is full at a different N*
+for each family**, first for those with many mouths and low wages. With the default values, two
+parents without a diploma (S = e = 0.7, w = 2.89 each) and three children have N* = 1,156; the
+same couple with no child has 2,890. It leaves out savings, which let a family eat for a while above
+its N*, and effort, which it can raise (A6).
+
+**Checked in the world.** N > N* for a home is the same statement as: its income buys less than one
+day of food per member. So for each home and year
+  ρ = (income of the year) / (365 · n · p̄),   p̄ = the year's mean food price,
+and the prediction is that **hunger appears where ρ < 1 and not above**. Measured on
+`yearly.parquet`: a home is hungry when a member's `hunger_mean` is above 0; the share of hungry
+homes is drawn against ρ, one point per bin, each world's seeds as whiskers. Kept: years after the
+burn-in, homes present the year before with as many members (otherwise the income covers part of a
+year, or n changed). Bins with fewer than `lesson.food.min_homes` homes are left empty.
+Expected departures, both from what the formula leaves out: some homes below 1 are not hungry (they
+eat their savings), and some just above 1 are (ρ is a yearly mean: it hides the bad months, and a
+home also buys some comfort).
+**Seen before this was written** (three worlds of 150 years, N₀ = 600, seeds 1–3): the share of
+hungry homes is 40–70 % for ρ in 0.95–1, 23–43 % in 1–1.05, 7–11 % in 1.05–1.1, about 1 % in
+1.1–1.2 and at most 0.4 % above. Fewer than 0.1 % of people live below 1: almost every family keeps
+above it. The board is therefore a description, not a new test.
+
 ---
 
 # Part B — full target model (original design; partly superseded)

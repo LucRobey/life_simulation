@@ -156,6 +156,13 @@ export function make(scene, shell) {
   view.sheetPart = (sh, o) => part(sh, o);
   view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh, w => { wanted = w; sh.back(); sh.openObj(byId.plot); });   // the telescope is the only room here
 
+  /* open=plant:<key>=<value>: the launch form with one parameter changed (a lesson's "Change this rule", M18) */
+  view.openAddress = open => {
+    const m = /^plant:([\w.]+)=(-?[\d.eE+-]+)$/.exec(open || '');
+    if (!m || !isFinite(+m[2])) return false;
+    wanted = { set: { [m[1]]: +m[2] }, show: true }; shell.openObj(byId.plot); return true;
+  };
+
   /* ---------------------------------------------------------------- the scene again, while jobs are active */
   const active = () => sc.worlds.some(w => w.runs.some(r => ACTIVE.includes(r.state))) || sc.waiting > 0;
   let timer = null;
@@ -378,6 +385,7 @@ export function make(scene, shell) {
       }
       box.append(det);
     }
+    if (W.show && filled.length) filled[0].scrollIntoView({ block: 'center' });
     /* the live world label, the estimate, the dirty warning, Build */
     const say = el('div', 'readout'), worldsSay = el('p', 'note'), err = el('div');
     box.append(el('div', 'section-title', 'What will be built'), say, worldsSay);

@@ -61,7 +61,8 @@ export function curveBoard(canvas, data, o = {}) {
       c.strokeStyle = t.inkMuted; c.lineWidth = 0.4; c.setLineDash([1.5, 1.2]); c.beginPath();
       if (l.y != null) { c.moveTo(x0, Y(l.y)); c.lineTo(x1, Y(l.y)); } else { c.moveTo(X(l.x), yt - 2); c.lineTo(X(l.x), yb); }
       c.stroke(); c.setLineDash([]);
-      toy.label(c, l.label, l.y != null ? x1 : X(l.x) + 1, l.y != null ? Y(l.y) - 1.5 : yt, { size: 3.8, color: t.inkMuted, align: l.y != null ? 'right' : 'left' });
+      const left = l.y != null || X(l.x) > x1 - 32;          // an upright line near the right edge has its words on its left
+      toy.label(c, l.label, l.y != null ? x1 : X(l.x) + (left ? -1 : 1), l.y != null ? Y(l.y) - 1.5 : yt, { size: 3.8, color: t.inkMuted, align: left ? 'right' : 'left' });
     }
     const col = o.topic ? toy.topicColor(o.topic) : t[o.color] || t.coral;
     if (d.band) {                                          // the middle of the people: a shaded strip

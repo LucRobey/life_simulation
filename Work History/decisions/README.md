@@ -24,6 +24,7 @@
 | [D-019](D-019-parallel-milestones.md) | 2026-12-03 | Two app milestones with separate subjects may be built at once by sub-agents on their own branches; the lead agent merges and checks; tests run with `-n auto` | Accepted |
 | [D-020](D-020-personal-luck.md) | 2026-12-11 | Personal luck (option `sim.luck`): each person carries their own dice, so twin worlds stay comparable | Accepted |
 | [D-021](D-021-birth-gap.md) | 2026-12-11 | A mother's births are at least 270 days apart (`family.birth_gap`); model v1.8 | Accepted |
+| [D-022](D-022-subjects-and-lessons.md) | 2026-12-22 | Nine subjects across the six chapters, each with a five-step maths lesson (MODEL C9); food first | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

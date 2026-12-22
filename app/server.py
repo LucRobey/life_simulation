@@ -51,6 +51,10 @@ Routes (milestone M0):
   GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob, or over its two (app/panels/atlas.py, M15, M16)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/screen                  T9: each knob at half and double, its effect on the headline numbers (app/panels/screen.py, M17)
+  GET  /api/subjects                the nine subjects (app/subjects.py, M18); /<id>?run= what the app holds about one
+  GET  /api/lessons/<id>?run=&year=   a subject's maths lesson (app/lessons.py, MODEL.md C9, M18)
+  GET  /api/lessons/<id>/try/<k>?run=&guess=&<slider>=   question k's board and answer, only for a guess
+  GET  /api/lessons/<id>/check?run=   the lesson's result against the runs of the run's world
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)
   GET  /api/jobs                    the queue: {jobs: Queue.snapshot(), paused, running, max_workers}
   POST /api/jobs                    queue a launch {label?, seeds | n_seeds, years, n0, set: {}, sweep: {}}
@@ -361,6 +365,43 @@ class App:
             raise ApiError(409, str(e).strip("'\"")) from None
         except ValueError:
             raise ApiError(400, "A slider value is not a number.") from None
+        raise ApiError(404, "Unknown address.")
+
+    def subjects(self, parts: list[str], query: dict) -> dict:
+        """M18 (APP.md 9.12): the nine subjects, or what the app holds about one."""
+        from . import subjects as SB
+        if not parts:
+            return SB.listing()
+        self.subject(parts[0])
+        return SB.subject(parts[0], self.current(query.get("run"))[2])
+
+    def subject(self, subject_id: str) -> dict:
+        from . import subjects as SB
+        try:
+            return SB.find(subject_id)
+        except StopIteration:
+            raise ApiError(404, f"There is no subject called '{subject_id}'.") from None
+
+    def lesson(self, parts: list[str], query: dict) -> dict:
+        """M18 (APP.md 9.12): a lesson, the answer to one of its questions, or its check in the world."""
+        from . import lessons as LS
+        s = self.subject(parts[0])
+        if s["id"] not in LS.LESSONS:
+            raise ApiError(404, f"The lesson about {s['title'].lower()} is not written yet.")
+        run, _, run_dir = self.current(query.get("run"))
+        if run is None or not scenes.has_digest(run_dir):
+            raise ApiError(409, "This run has no digest yet: compute it from the world chip.")
+        try:
+            if len(parts) == 1:
+                return LS.lesson(s, run_dir, self.settings, query.get("year"))
+            if parts[1:] == ["check"]:
+                return LS.check(s, self.world_runs(run), run_dir, self.settings, self.burn(run))
+            if len(parts) == 3 and parts[1] == "try" and parts[2] in map(str, range(len(LS.LESSONS[s["id"]].tries))):
+                return LS.answer(s, int(parts[2]), run_dir, self.settings, query)
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+        except ValueError:
+            raise ApiError(400, "Make a guess first: a number on the slider.") from None
         raise ApiError(404, "Unknown address.")
 
     def world_runs(self, run: dict | None) -> list:
@@ -761,6 +802,10 @@ class App:
         query = query or {}
         if (parts == ["bets"] and method in ("GET", "POST")) or (parts == ["bets", "reveal"] and method == "POST"):
             return self.json(self.bets(method, parts[1:], query, body))
+        if method == "GET" and parts[:1] == ["subjects"] and len(parts) <= 2:
+            return self.json(self.subjects(parts[1:], query))
+        if method == "GET" and parts[:1] == ["lessons"] and 2 <= len(parts) <= 4:
+            return self.json(self.lesson(parts[1:], query))
         if parts == ["twins"] and method == "GET":
             return self.json(self.twins(query))
         if parts == ["screen"] and method == "GET":
