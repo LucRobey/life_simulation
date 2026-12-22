@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 from .. import ROOT
-from ..catalog import _fmt, flatten
+from ..catalog import _fmt, default_values
 from ..scenes import context, n_, plural
 
 WHY_MAX = 500
@@ -67,7 +67,7 @@ def _number(v) -> bool:
 
 def questions(cat: dict, settings: dict, default_config=None) -> list[dict]:
     """[{id, knob, say, start_x, reference, worlds: {x: world id}, xs, planned}], the config's first."""
-    default = flatten(yaml.safe_load(Path(default_config or ROOT / "config" / "default.yaml").read_text(encoding="utf-8")))
+    default = default_values(default_config)
     out: dict[str, dict] = {}
 
     def add(knob, years, n0, say=None, values=(), planned=False):

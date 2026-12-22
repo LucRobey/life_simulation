@@ -16,6 +16,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from . import notions as N
+from .catalog import read_yaml
 from .scenes import context, n_, plural
 
 # Who can stand on a rule's board: a person to whom the rule applies this year.
@@ -61,10 +62,9 @@ def base_config(run_dir: Path | None):
 def mechanisms(run_dir) -> tuple[list[list[str]], str]:
     """The mechanisms present in a run (rows [mechanism, in this run]) and a note on the config keys
     of today's model that the run's config.yaml lacks."""
-    import yaml
     path = Path(run_dir) / "config.yaml" if run_dir else None
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {} if path and path.exists() else None
-    default = yaml.safe_load(N.DEFAULT_CONFIG.read_text(encoding="utf-8")) or {}
+    raw = read_yaml(path.read_text(encoding="utf-8")) or {} if path and path.exists() else None
+    default = read_yaml(N.DEFAULT_CONFIG.read_text(encoding="utf-8")) or {}
     raw = default if raw is None else raw
 
     def value(key, old):

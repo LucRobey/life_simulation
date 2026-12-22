@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 from . import ROOT
-from .catalog import _fmt, flatten, world_label
+from .catalog import _fmt, default_values, flatten, read_yaml, world_label
 
 DEFAULT_CONFIG = ROOT / "config" / "default.yaml"
 # the known enums of the model (founders.py, systems/births.py, systems/pairing.py)
@@ -50,7 +50,7 @@ def field_type(key: str, default) -> str:
 def form(config_path=DEFAULT_CONFIG) -> list[dict]:
     """One group per section of the config, one field per key, help = the YAML inline comment."""
     path = Path(config_path)
-    flat = flatten(yaml.safe_load(path.read_text(encoding="utf-8")))
+    flat = flatten(read_yaml(path.read_text(encoding="utf-8")))
     sections: list[dict] = []
     current = None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -136,7 +136,7 @@ def _whole(name: str, value, lo: int) -> int:
 
 
 def default_flat(config_path=DEFAULT_CONFIG) -> dict:
-    return flatten(yaml.safe_load(Path(config_path).read_text(encoding="utf-8")))
+    return default_values(config_path)
 
 
 # ---------------------------------------------------------------- run ids and labels

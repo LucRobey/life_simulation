@@ -20,8 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from .. import ROOT
-from ..catalog import _fmt, flatten, folder_bytes
+from ..catalog import _fmt, default_values, folder_bytes
 from ..scenes import context, has_digest, n_, plural, x_
 from . import atlas
 
@@ -115,8 +114,7 @@ def rates(cat: dict, settings: dict) -> dict:
 
 
 def _default_values(default_config=None) -> dict:
-    with open(default_config or ROOT / "config" / "default.yaml", encoding="utf-8") as f:
-        return flatten(yaml.safe_load(f))
+    return default_values(default_config)
 
 
 # ---------------------------------------------------------------- the scene
