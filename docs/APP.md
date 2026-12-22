@@ -217,8 +217,12 @@ Confidence intervals, the life table, hypothesis verdicts and z-scores against t
 are described in `REPORTING.md` and come later; `summary.json` must tolerate new keys.
 
 ### 4.3 The catalog (`app/catalog.py`)
-Built at server start and after every job or deletion. No state is stored: everything is
-recomputed from the run folders, so a folder copied in by hand just appears.
+No state is stored on disk: everything comes from the run folders, so a folder copied in by hand
+just appears. Every request looks at the folders (one listing each: names, sizes and times of the
+files), but a run is **read** again only when a file in it changed, and the catalog is built again only
+when a run, the default config, the model version or a bet changed. So a click costs the same with 3
+runs or 300 (before 2026-12-22 every click read all of them: 3 to 10 seconds with 264 runs on the
+owner's PC).
 
 1. **Scan** every `runs/<run_id>/` that has `config.yaml` and `meta.json`. Read `summary.json`
    if present. If it is missing and the logs exist, the run is listed with "summary missing"

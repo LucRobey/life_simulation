@@ -89,7 +89,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ttf": "font/ttf",
          ".png": "image/png", ".md": "text/plain; charset=utf-8"}
-CATALOG_TTL = 2.0      # seconds a built catalog is reused (it is rebuilt from disk after that)
+CATALOG_TTL = 2.0      # seconds a catalog is reused before looking at the run folders again
 
 
 class ApiError(Exception):
@@ -107,7 +107,8 @@ class App:
         self.settings = settings or app_settings()
         self.version = version
         self.chapters_file = scenes.CHAPTERS_FILE
-        self._catalog, self._raw, self._built = None, None, 0.0
+        self._catalog, self._raw, self._looked, self._bets = None, None, 0.0, None
+        self._scanner = catalog.Scanner()
         self._bets_lock = threading.Lock()
         from .panels import bets, experiment
         self.bets_file = Path(bets_file) if bets_file else bets.default_file(self.runs_dir)
@@ -131,12 +132,24 @@ class App:
 
     # ---- catalog
     def catalog(self, fresh: bool = False) -> dict:
+        """The runs as they are on disk now (fresh) or at most CATALOG_TTL ago. Looking costs one listing per run
+        folder; the catalog is built again only when a run or the bets changed. A request that waited while another
+        one looked takes that answer: the look began after the request arrived, so it is fresh enough."""
+        asked = time.perf_counter()
         with self._lock:
-            if fresh or self._catalog is None or time.time() - self._built > CATALOG_TTL:
+            old = asked >= self._looked if fresh else time.perf_counter() - self._looked > CATALOG_TTL
+            if self._catalog is None or old:
                 from .panels import bets
-                self._raw = catalog.build(self.runs_dir, version=self.version, settings=self.settings)
-                self._catalog = bets.seal(self._raw, bets.read(self.bets_file), self.settings)     # G1: sealed worlds
-                self._built = time.time()
+                looked = time.perf_counter()
+                changed = self._scanner.look(self.runs_dir) or self._raw is None \
+                    or self._raw["version"] != (self.version or catalog.current_version())
+                if changed:
+                    self._raw = catalog.build(self.runs_dir, version=self.version, settings=self.settings, scanner=self._scanner)
+                book = bets.read(self.bets_file)
+                if changed or self._catalog is None or book != self._bets:
+                    self._catalog = bets.seal(self._raw, book, self.settings)     # G1: sealed worlds
+                    self._bets = book
+                self._looked = looked
             return self._catalog
 
     def raw_catalog(self, fresh: bool = True) -> dict:
@@ -949,7 +962,11 @@ class App:
 
     @staticmethod
     def json(obj, status=200):
-        body = json.dumps(catalog.json_safe(obj), allow_nan=False).encode("utf-8")
+        try:
+            body = json.dumps(obj, allow_nan=False)          # most answers are plain already: no copy of the whole answer
+        except (TypeError, ValueError):                      # a NaN or a NumPy number somewhere
+            body = json.dumps(catalog.json_safe(obj), allow_nan=False)
+        body = body.encode("utf-8")
         return status, "application/json", body
 
 

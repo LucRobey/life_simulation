@@ -71,3 +71,59 @@ def test_flags(tmp_path):
     cat = build(tmp_path)
     run = cat["runs"]["f_s1"]
     assert run["summary_missing"] and run["logs_deleted"] and not run["failed"]
+
+
+# ---------------------------------------------------------------- reading only what changed
+def counting(monkeypatch):
+    from app import catalog
+    read, real = [], catalog.scan_run
+    monkeypatch.setattr(catalog, "scan_run", lambda path, default: read.append(path.name) or real(path, default))
+    return read
+
+
+def test_a_run_is_read_again_only_when_a_file_in_it_changed(tmp_path, monkeypatch):
+    from app.server import App
+    for k in (1, 2, 3):
+        tiny_run(tmp_path / f"a_s{k}", seed=k, summary={"gini_wealth": 0.1 * k})
+    read = counting(monkeypatch)
+    app = App(tmp_path, version="v-test")
+    first = app.catalog(fresh=True)
+    assert sorted(read) == ["a_s1", "a_s2", "a_s3"]
+    read.clear()
+    assert app.catalog(fresh=True) is first and read == []                     # nothing changed: nothing read
+    (tmp_path / "a_s2" / "summary.json").write_text('{"gini_wealth": 0.75}', encoding="utf-8")
+    second = app.catalog(fresh=True)
+    assert read == ["a_s2"] and second["runs"]["a_s2"]["summary"] == {"gini_wealth": 0.75}
+    assert second["runs"]["a_s1"]["summary"] == {"gini_wealth": 0.1}
+    read.clear()
+    (tmp_path / "a_s3" / "digest").mkdir()                                     # a file deeper in the folder counts too
+    (tmp_path / "a_s3" / "digest" / "x.json").write_text("1234", encoding="utf-8")
+    third = app.catalog(fresh=True)
+    assert read == ["a_s3"] and third["runs"]["a_s3"]["bytes"] == second["runs"]["a_s3"]["bytes"] + 4
+    assert third == build(tmp_path)                                            # the same catalog as reading everything
+
+
+def test_runs_that_come_and_go_are_seen_at_once(tmp_path):
+    import shutil
+    from app.server import App
+    tiny_run(tmp_path / "a_s1")
+    app = App(tmp_path, version="v-test")
+    assert set(app.catalog(fresh=True)["runs"]) == {"a_s1"}
+    tiny_run(tmp_path / "a_s2", seed=2)
+    cat = app.catalog(fresh=True)
+    assert set(cat["runs"]) == {"a_s1", "a_s2"} and cat["worlds"][cat["baselines"][0]]["n_seeds"] == 2
+    shutil.rmtree(tmp_path / "a_s1")
+    cat = app.catalog(fresh=True)
+    assert set(cat["runs"]) == {"a_s2"} and cat["worlds"][cat["baselines"][0]]["n_seeds"] == 1
+
+
+def test_a_summary_that_could_not_be_read_is_asked_again(tmp_path, monkeypatch):
+    from app import catalog
+    tiny_run(tmp_path / "a_s1", summary={"gini_wealth": 0.5})
+    scanner, real = catalog.Scanner(), catalog._read_json
+    monkeypatch.setattr(catalog, "_read_json", lambda p: None if p.name == "summary.json" else real(p))
+    scanner.look(tmp_path)
+    assert catalog.build(tmp_path, scanner=scanner)["runs"]["a_s1"]["summary"] is None
+    monkeypatch.setattr(catalog, "_read_json", real)
+    assert scanner.look(tmp_path)
+    assert catalog.build(tmp_path, scanner=scanner)["runs"]["a_s1"]["summary"] == {"gini_wealth": 0.5}
