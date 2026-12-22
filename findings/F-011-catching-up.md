@@ -96,8 +96,12 @@ At 30 the poor able earn 0.172 more in ln wage, about 19 %.
 - **One world, one knob.** Three seeds of the default world and three with α = 1.
 
 ## What's next
-- **AN.2 on the hypothesis board.** "Head starts fade when skill does not compound, and persist when it does." These
-  runs say that they fade in both worlds.
+- **AN.2 is on the hypothesis board.** Done on 2026-12-22 (MODEL C5.6, "ANALYSIS 2", digest v9). It asks the question of
+  this finding about skill instead of wealth: how much of the skill lead given by a diploma is left five years after
+  leaving home? With α = 0 the mean is 4 %, and all 212 runs say that the lead fades. With α = 1 it is 120 %, because
+  the lead first grows, and all 12 runs say that it persists. Weak compounding is not enough: α = 0.25 leaves 19 %
+  (6 runs refuted) and α = 0.5 leaves 50 % (20 of 22 undecided). After 20 years 55 % is left with α = 1, and 25 %
+  after 30. So a head start in skill can last for decades, while the one in wealth ends on leaving home in both worlds.
 - **A choice for the owner.** Nothing a family owns lasts beyond the gift, so rich homes cannot stay rich through their
   children. F-006 reached the same point from the other side: wealth earns nothing. An asset that lasts and is handed
   down would be the rule to add.

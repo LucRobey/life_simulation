@@ -646,6 +646,7 @@ Run each setting with **many seeds** (e.g., 30–100) and report distributions, 
 1. **The poor work harder** because v_m is higher for them (§7.2).
 2. **Head starts fade:** a coasting rich child is overtaken by a hard-working poor one within a
    few years when α = 0; with α > 0 the head start persists.
+   (Tested on every run for the skill lead of a diploma: MODEL C5.6, "ANALYSIS 2". For the wealth of the home: F-011.)
 3. **Scarcity trap:** hungry teenagers choose work over school even when school pays more.
 4. **Poverty trap:** with expensive school and no loans, wealth splits into two stable groups
    (two fixed points of dynasty wealth, cf. Galor–Zeira).
