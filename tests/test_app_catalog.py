@@ -127,3 +127,15 @@ def test_a_summary_that_could_not_be_read_is_asked_again(tmp_path, monkeypatch):
     monkeypatch.setattr(catalog, "_read_json", real)
     assert scanner.look(tmp_path)
     assert catalog.build(tmp_path, scanner=scanner)["runs"]["a_s1"]["summary"] == {"gini_wealth": 0.5}
+
+
+def test_a_request_looks_at_the_runs_once(tmp_path, monkeypatch):
+    from app import catalog
+    from app.server import App
+    tiny_run(tmp_path / "a_s1", summary={"gini_wealth": 0.5})
+    app, looks, real = App(tmp_path, version="v-test"), [], catalog.Scanner.look
+    monkeypatch.setattr(catalog.Scanner, "look", lambda self, *a: looks.append(1) or real(self, *a))
+    app.handle("GET", "/api/chapters?run=a_s1")
+    assert len(looks) == 1
+    app.handle("GET", "/api/chapters?run=a_s1")
+    assert len(looks) == 2                                                     # and the next request looks again
