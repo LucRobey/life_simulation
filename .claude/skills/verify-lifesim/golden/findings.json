@@ -1,6 +1,6 @@
 {
  "recorded": "2026-12-22",
- "commit": "a7083bc",
+ "commit": "f5d2578",
  "dirty": false,
  "platform": "Windows-11-10.0.26300-SP0",
  "python": "3.12.10",
@@ -106,9 +106,9 @@
    "text": "2935 people with at least 4 working years with no child to care for (63 % of the working years): at the same age, their effort is +0.098 higher in the half of those years when the household needed money most (se 0.002), z = +56.8. Over all their years, care included: +0.036."
   },
   "AN.2": {
-   "verdict": "not testable yet",
-   "z": NaN,
-   "text": "Not testable in this run: its test is not written yet."
+   "verdict": "supported",
+   "z": 19.699523240705474,
+   "text": "Skill does not compound here (\u03b1 = 0), so fading means that less than half is left. 1541 people 5 years after leaving home, the traits held together: 11 % (se 2 %) of the skill lead of a diploma is left, z = +19.7. Later: \u22121 % after 10, \u22125 % after 20, \u221214 % after 30 years."
   },
   "AN.3": {
    "verdict": "not testable yet",
