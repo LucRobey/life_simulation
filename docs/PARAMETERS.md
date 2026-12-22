@@ -248,6 +248,7 @@ These never enter the model: they only change how the app reads, summarises and 
 | patterns | same | 0.8 | two life facts whose mean \|r\| is above this count as one |
 | patterns | alpha | 0.05 | the false-discovery rate of the search, and the chance shared by the M confirmations |
 | patterns | floor, explains | 0.1, 0.5 | the weakest mean \|r\| worth a card; the share of a link a fact must explain to be named |
+| patterns | facts | 24 facts | each fact's words for a card's sentence and its subjects, in the order of a life: the first fact of a pair is the sentence's subject |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
 run's config and sets `founders.mode: household`, `founders.household` (the household built by

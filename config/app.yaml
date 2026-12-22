@@ -248,3 +248,38 @@ experiment:               # the experiment room (ANALYSIS.md "The experiment roo
     happiness: {ask: "What if people got used to things twice as fast?", knob: needs.lambda0, value: 0.01, outcome: mean_H, more: [weights.w_c0]}
     ageing: {ask: "What if the risk of dying grew more slowly with age?", knob: mortality.b_G, value: 0.08, outcome: pop_mean, more: [life.R]}
     genes: {ask: "What if the founders were more generous?", knob: genetics.g0_alpha, value: 1, outcome: edu_share, more: [genetics.g0_delta, genetics.sigma_founder]}
+patterns:                 # the pattern search (ANALYSIS.md "The pattern search", APP.md 9.14)
+  seeds: 3                # one world to search, the next two to confirm
+  min_years: 100          # a life counts from birth to 60, so shorter worlds hold too few
+  adult_ages: [25, 60]    # an adult fact is a mean over these ages (the end is not included)
+  child_ages: [8, 18]     # a childhood fact
+  decade: 10              # people are ranked among those born in the same decade
+  same: 0.8               # two life facts with a mean |r| above this count as one
+  alpha: 0.05             # false-discovery rate of the search; the chance shared by the confirmations
+  floor: 0.1              # a weaker mean |r| gets no card
+  explains: 0.5           # a third fact is named when it holds this share of a link
+  facts:                  # in the order of a life: the first of a pair is the sentence's subject. subjects: the first is where it is tested
+    I: {name: intelligence, who: More intelligent people, more: are more intelligent, less: are less intelligent, subjects: [genes, school]}
+    D: {name: discipline, who: More disciplined people, more: are more disciplined, less: are less disciplined, subjects: [genes, work]}
+    A: {name: ambition, who: More ambitious people, more: are more ambitious, less: are less ambitious, subjects: [genes, happiness]}
+    P: {name: patience, who: More patient people, more: are more patient, less: are less patient, subjects: [genes]}
+    G: {name: enjoying work, who: People who enjoy work more, more: enjoy work more, less: enjoy work less, subjects: [genes, work]}
+    W: {name: warmth, who: Warmer people, more: are warmer, less: are less warm, subjects: [genes]}
+    C: {name: contentment, who: More contented people, more: are more contented, less: are less contented, subjects: [genes]}
+    desire: {name: the gene for wanting children, who: People born wanting more children, more: were born wanting more children, less: were born wanting fewer children, subjects: [genes, children]}
+    altruism: {name: the gene for generosity, who: People born more generous, more: were born more generous, less: were born less generous, subjects: [genes, children]}
+    parents_edu: {name: "parents' schooling", who: People whose parents studied longer, more: had parents who studied longer, less: had parents who studied less, subjects: [school]}
+    home_wealth: {name: the wealth of the childhood home, who: People raised in richer homes, more: grew up in richer homes, less: grew up in poorer homes, subjects: [money]}
+    siblings: {name: the number of siblings, who: People with more siblings, more: had more siblings, less: had fewer siblings, subjects: [children]}
+    home_hunger: {name: hunger in childhood, who: People who were hungrier as children, more: were hungrier as children, less: were less hungry as children, subjects: [food]}
+    edu: {name: schooling, who: People who studied longer, more: study longer, less: study less, subjects: [school]}
+    skill: {name: skill, who: More skilled people, more: are more skilled, less: are less skilled, subjects: [work]}
+    effort: {name: work effort, who: People who work harder, more: work harder, less: work less, subjects: [work]}
+    wage: {name: the wage, who: Better paid people, more: are better paid, less: are less well paid, subjects: [work]}
+    wealth: {name: wealth, who: Richer people, more: end up richer, less: end up poorer, subjects: [money]}
+    comfort: {name: comfort, who: People who live in more comfort, more: live in more comfort, less: live in less comfort, subjects: [money]}
+    hunger: {name: hunger, who: Hungrier people, more: are hungrier, less: are less hungry, subjects: [food]}
+    coupled: {name: years in a couple, who: People who spend more years in a couple, more: spend more years in a couple, less: spend fewer years in a couple, subjects: [love]}
+    children: {name: the number of children, who: People with more children, more: have more children, less: have fewer children, subjects: [children]}
+    household: {name: the size of the household, who: People in larger households, more: live in larger households, less: live in smaller households, subjects: [love, children, food]}
+    happiness: {name: happiness, who: Happier people, more: are happier, less: are less happy, subjects: [happiness]}

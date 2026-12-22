@@ -982,6 +982,43 @@ export function pairBoard(canvas, data, o = {}) {
   } });
 }
 
+/**
+ * A link between two facts (M21, ANALYSIS.md "The pattern search"): data() = {title, x, y, lines: [{seed, y: [5 places], r}]}.
+ * The people of one decade of birth are ranked by x and cut into five equal groups, fewest first; the height is the group's
+ * mean place for y, 0 to 100 (50, the dashed line = the middle). A thin line per world, a thick one for their mean. The lines
+ * slide when the data changes (the switch "alike in"). o.topic = the subject's. Canvas: canvas.board (160 x 100).
+ */
+export function fifthsBoard(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 22, x1 = 150, yt = 17, yb = 78, ends = ['lowest fifth', '2nd', 'middle', '4th', 'highest fifth'];
+  let shown = null, half = 10;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) { toy.label(c, o.waiting || 'lining people up…', W / 2, H / 2, { align: 'center', color: t.inkMuted }); return; }
+    const n = d.lines[0].y.length, want = d.lines.map(l => l.y), reach = Math.ceil((Math.max(...want.flat().map(v => Math.abs(v - 50))) * 1.12) / 5) * 5;
+    if (!shown || shown.length !== want.length) { shown = want.map(l => [...l]); half = Math.max(10, reach); }
+    const f = s.reduced ? 1 : 0.16;
+    half = toy.lerp(half, Math.max(10, reach), f);
+    shown = shown.map((l, i) => l.map((v, k) => toy.lerp(v, want[i][k], f)));
+    const X = k => x0 + 8 + k / (n - 1) * (x1 - x0 - 16), Y = v => (yt + yb) / 2 - (v - 50) / half * (yb - yt) / 2, col = toy.topicColor(o.topic || 'money');
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    c.setLineDash([2, 2]); c.beginPath(); c.moveTo(x0, Y(50)); c.lineTo(x1, Y(50)); c.stroke(); c.setLineDash([]);
+    for (const v of [50 - half, 50, 50 + half]) toy.label(c, String(Math.round(v)), x0 - 2, Y(v) + 1.3, { size: 4, color: t.inkMuted, align: 'right' });
+    ends.slice(0, n).forEach((w, k) => toy.label(c, w, X(k), yb + 5, { size: 3.8, color: t.inkMuted, align: 'center' }));
+    toy.label(c, `people in five equal groups, by ${d.x}`, (x0 + x1) / 2, yb + 11, { size: 4, color: t.inkSoft, align: 'center' });
+    const line = (ys, color, w) => { c.strokeStyle = color; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); ys.forEach((v, k) => k ? c.lineTo(X(k), Y(v)) : c.moveTo(X(k), Y(v))); c.stroke(); };
+    c.save(); c.globalAlpha = 0.7; shown.forEach(l => line(l, t.stoneShade, 0.7)); c.restore();
+    const mean = ends.slice(0, n).map((_, k) => shown.reduce((a, l) => a + l[k], 0) / shown.length);
+    line(mean, col, 1.6); mean.forEach((v, k) => toy.ellipse(c, X(k), Y(v), 1.7, 1.7, col));
+    const m = s.mouse; if (!m || m.x < x0 || m.x > x1 || m.y < yt - 4 || m.y > yb + 2) return;
+    const k = Math.max(0, Math.min(n - 1, Math.round((m.x - x0 - 8) / (x1 - x0 - 16) * (n - 1)))), near = d.lines.map((l, i) => [Math.abs(Y(shown[i][k]) - m.y), `world ${l.seed}: place ${Math.round(want[i][k])}`, Y(shown[i][k])]);
+    near.push([Math.abs(Y(mean[k]) - m.y) - 0.5, `all worlds: place ${Math.round(want.reduce((a, l) => a + l[k], 0) / want.length)}`, Y(mean[k])]);
+    const best = near.reduce((a, b) => b[0] < a[0] ? b : a);
+    tag(c, best[1], X(k), best[2] - 1, W);
+  } });
+}
+
 /* the parts of a household's year (MODEL.md A9.1), one colour each, the same on both boards below */
 function budgetColor(id) {
   const t = toy.tokens();

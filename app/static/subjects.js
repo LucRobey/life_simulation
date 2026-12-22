@@ -62,7 +62,9 @@ export async function sheet(id, shell) {
   shell.address(`subject:${id}`);
   if (s.lesson) { const p = el('p'), b = el('button', 'pill on', 'Open the lesson'); b.onclick = () => shell.go('rules', { subject: id, open: `lesson:${id}` }); p.append(b); body.append(p); }
   else body.append(el('p', 'claim', 'Its lesson is not written yet. Here is what the app already holds about it.'));
-  const x = el('p'), xb = el('button', 'pill', 'Run an experiment'); xb.onclick = () => shell.go('worlds', { subject: id, open: `experiment:${id}` }); x.append(xb); body.append(x);
+  const x = el('p'), xb = el('button', 'pill', 'Run an experiment'); xb.onclick = () => shell.go('worlds', { subject: id, open: `experiment:${id}` });
+  const pb = el('button', 'pill', 'What emerged?'); pb.onclick = () => shell.go('findings', { subject: id, open: `patterns:${id}` });
+  x.append(xb, ' ', pb); body.append(x);
   let d;
   try { d = await shell.api(`subjects/${id}?run=${encodeURIComponent(shell.run() || '')}`); }
   catch (e) { body.append(el('p', 'note', e.message)); return; }

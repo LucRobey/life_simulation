@@ -40,6 +40,9 @@ about 0.5 s and 160 MB, and each panel would redo the same group-bys). First par
           per column for the whole run (meta.json "hist": {column: {lo, hi, log, edges, values}}): see hist_edges;
       digest/customs.parquet        the customs over generations (analysis/customs.py);
       mobility.json gains the IGE, the rank-rank curve and the eigenvalues (analysis/mobility.py).
+  digest/lives.parquet              (M21, docs/ANALYSIS.md "The pattern search"): one row per whole life, its facts
+      (analysis/patterns.py). It has its own version in its metadata: a digest without it stays valid, and the
+      pattern room adds the file. Absent when the yearly table lacks a column (a very old run).
   digest/meta.json                  digest_version, groups, columns, quantiles, age_groups, hist_bins, hist.
 
 Later parts add files here.
@@ -47,6 +50,7 @@ Later parts add files here.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import warnings
 from pathlib import Path
@@ -339,6 +343,7 @@ def write(run_dir, settings: dict | None = None) -> Path:
     write_customs(run, out_dir, settings or app_settings())
     write_insights(run_dir, settings or app_settings())
     write_lenses(run, out_dir, settings or app_settings())
+    write_lives(run_dir, settings)
     meta = {"digest_version": DIGEST_VERSION, "quantiles": list(s["quantiles"]),
             "groups": groups, "wealth": "within-year rank of money_pc + K_pc", "columns": cols,
             "age_groups": list(s["age_groups"]), "hist_bins": bins, "hist": edges}
@@ -356,6 +361,39 @@ def write_lenses(run: Run, out_dir: Path, settings: dict) -> None:
     """Digest v5 (M7b): the lenses and their sample (analysis/lenses.py, ANALYSIS.md "Lenses")."""
     import lenses
     lenses.write(run.yearly, out_dir, settings)
+
+
+LIVES_VERSION = 1
+
+
+def lives_stamp(settings: dict) -> bytes:
+    """What digest/lives.parquet depends on besides the run: its version and the ages the facts are averaged over."""
+    p = settings["patterns"]
+    return json.dumps([LIVES_VERSION, p["adult_ages"], p["child_ages"]]).encode()
+
+
+def has_lives(run_dir, settings: dict) -> bool:
+    path = Path(run_dir) / "digest" / "lives.parquet"
+    try:
+        return (pq.read_schema(path).metadata or {}).get(b"lives") == lives_stamp(settings)
+    except (OSError, pa.ArrowInvalid):
+        return False
+
+
+def write_lives(run_dir, settings: dict | None = None) -> bool:
+    """M21: one row per whole life (analysis/patterns.py) -> digest/lives.parquet. False when the yearly table lacks a column."""
+    import patterns
+    settings = settings or app_settings()
+    source, out_dir, p = Path(run_dir) / "yearly.parquet", Path(run_dir) / "digest", settings["patterns"]
+    if set(patterns.COLUMNS) - set(pq.read_schema(source).names):
+        return False
+    t = pq.read_table(source, columns=patterns.COLUMNS)
+    lives = patterns.lives({c: t.column(c).to_numpy() for c in t.column_names}, p["adult_ages"], p["child_ages"])
+    out_dir.mkdir(exist_ok=True)
+    tmp = out_dir / "lives.tmp"                                               # whole or absent, whoever reads meanwhile
+    pq.write_table(pa.table(lives).replace_schema_metadata({b"lives": lives_stamp(settings)}), tmp)
+    os.replace(tmp, out_dir / "lives.parquet")
+    return True
 
 
 SELECTION_PARTS = ("genes", "gradients", "people", "winners")

@@ -155,7 +155,8 @@ export function make(scene, shell) {
   view.sheetPart = (sh, o) => part(sh, o);
   view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh, w => { wanted = w; sh.back(); sh.openObj(byId.plot); });   // the telescope is the only room here
 
-  /* open=plant:<key>=<value>: the launch form with one parameter changed (the experiment room's "The form with every parameter", M20) */
+  /* open=grow:<years>:<seeds>: the launch form with the current world's rules and these seeds
+     open=plant:<key>=<value>: the launch form with one parameter changed (the experiment room's "The form with every parameter", M20) */
   view.openAddress = open => {
     const x = /^experiment:([a-z]+|X-\d+)$/.exec(open || '');          // the experiment room (M20): a subject, or an experiment already asked
     if (x) {
@@ -163,6 +164,8 @@ export function make(scene, shell) {
       experimentRoom(room, { ...shell, refresh }, x[1]).catch(e => { const back = el('button', 'pill', '← Back to the sea'); back.onclick = shell.back; room.replaceChildren(back, el('p', 'claim', e.message)); });
       return true;
     }
+    const g = /^grow:(\d+):([\d,]+)$/.exec(open || ''), now = g && sc.worlds.find(w => w.current);      // more seeds of the current world (the pattern search, M21)
+    if (now) { wanted = { years: +g[1], n0: now.n0, seeds: g[2].split(','), set: now.values }; shell.openObj(byId.plot); return true; }
     const m = /^plant:([\w.]+)=(-?[\d.eE+-]+)$/.exec(open || '');
     if (!m || !isFinite(+m[2])) return false;
     wanted = { set: { [m[1]]: +m[2] }, show: true }; shell.openObj(byId.plot); return true;
@@ -345,7 +348,7 @@ export function make(scene, shell) {
     const filled = [];                                                // the fields the atlas filled in: marked changed once the form is whole
     const fields = P.fields, byKey = Object.fromEntries(fields.map(f => [f.key, f]));
     const defYears = byKey['sim.years'] ? byKey['sim.years'].def : null, defN0 = byKey['sim.n0'] ? byKey['sim.n0'].def : null;
-    const st = { years: W.years ?? P.years ?? plot.years ?? 300, n0: W.n0 ?? P.n0 ?? defN0 ?? 1000, seeds: (P.seeds || plot.seeds || [42, 7, 11]).join(', '),
+    const st = { years: W.years ?? P.years ?? plot.years ?? 300, n0: W.n0 ?? P.n0 ?? defN0 ?? 1000, seeds: (W.seeds || P.seeds || plot.seeds || [42, 7, 11]).join(', '),
       label: '', set: {}, sweeps: [] };
     box.append(askButton('Ask one question instead'), el('p', 'note', 'An experiment changes one rule, runs pairs of twin worlds and answers in one sentence.'));
     const form = el('div', 'form');
@@ -394,7 +397,7 @@ export function make(scene, shell) {
           row.classList.toggle('changed', !same); sum.lastChild.textContent = ` · ${shown.length} keys` + (g.fields.some(x => x.key in st.set) ? ' · changed' : ''); live_();
         });
         inner.append(row);
-        if (W.set && f.key in W.set && +W.set[f.key] !== +f.def) { input.value = W.set[f.key]; det.open = true; filled.push(input); }
+        if (W.set && f.key in W.set && String(W.set[f.key]) !== String(f.def)) { if (f.type === 'bool') input.checked = !!W.set[f.key]; else input.value = W.set[f.key]; det.open = true; filled.push(input); }
       }
       box.append(det);
     }
@@ -436,7 +439,7 @@ export function make(scene, shell) {
     }
     [yI, nI, sI].forEach(i => i.addEventListener('input', live_));
     live_();
-    filled.forEach(i => i.dispatchEvent(new Event('input')));
+    filled.forEach(i => { i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); });
     build.onclick = async () => {
       build.disabled = true; err.replaceChildren();
       const sweep = {}; for (const sw of st.sweeps) if (sw.key && sweepVals(sw).length) sweep[sw.key] = sweepVals(sw);
