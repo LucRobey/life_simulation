@@ -12,6 +12,7 @@ The page only draws and animates: it never computes a class, a line or a count.
 from __future__ import annotations
 
 import heapq
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -160,9 +161,16 @@ def village_legend(settings: dict) -> str:
 
 # ---------------------------------------------------------------- the followed households, drawn by state
 def homes(run_dir, settings: dict) -> dict:
-    """{year: [[hh, cond, smoke, [[id, H×100, slump×100, need, edu, kids, wage×100, hunger×1000], ...]], ...]}."""
-    t = tables(run_dir)
-    L = settings["lenses"]
+    """{year: [[hh, cond, smoke, [[id, H×100, slump×100, need, edu, kids, wage×100, hunger×1000], ...]], ...]}.
+    Kept in memory (The years, The people, The findings and the cover all ask for it): read it, never change it."""
+    tables(run_dir)                                    # says so when the digest has no lenses
+    p = Path(run_dir) / "digest" / "lenses_members.parquet"
+    return _homes(str(Path(run_dir).resolve()), p.stat().st_mtime, json.dumps(settings["lenses"], sort_keys=True))
+
+
+@lru_cache(maxsize=4)
+def _homes(run_dir: str, stamp: float, lens_settings: str) -> dict:
+    t, L = _tables(run_dir, stamp), json.loads(lens_settings)
     q = np.asarray(L["home_conditions"], float)
     hlo, hun = float(L["happiness"][0]), float(L["hunger"][1])
     span = float(L["happiness"][1]) - hlo if L["happiness"][1] > hlo else 0.15

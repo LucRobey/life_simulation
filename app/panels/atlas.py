@@ -3,13 +3,10 @@ The math is analysis/atlas.py. Takes the SEALED catalog (App.catalog()), so a se
 from __future__ import annotations
 
 import math
-from pathlib import Path
 
 import numpy as np
-import yaml
 
-from .. import ROOT
-from ..catalog import NOT_OBSERVABLE, _stat, flatten
+from ..catalog import NOT_OBSERVABLE, _stat, default_values
 from .seeds import SUMMARY_LABELS
 
 TOPICS = {"money": ("mean_p_food", "median_lambda", "gini_money", "gini_wealth", "top10_share"),
@@ -25,7 +22,7 @@ def _number(v) -> bool:
 
 
 def _default(default_config=None) -> dict:
-    return flatten(yaml.safe_load(Path(default_config or ROOT / "config" / "default.yaml").read_text(encoding="utf-8")))
+    return default_values(default_config)
 
 
 def maps(cat: dict, default_config=None) -> list[dict]:

@@ -13,9 +13,9 @@ from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
-import yaml
 
 from . import ROOT
+from .catalog import read_yaml
 
 CHAPTERS_FILE = ROOT / "config" / "chapters.yaml"
 FIFTHS = ["the poorest fifth", "the second fifth", "the middle fifth", "the fourth fifth", "the richest fifth"]
@@ -23,7 +23,7 @@ SIZES = ["hut", "house", "manor"]
 
 
 def load_chapters(path=CHAPTERS_FILE) -> list[dict]:
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))["chapters"]
+    return read_yaml(Path(path).read_text(encoding="utf-8"))["chapters"]
 
 
 # ---------------------------------------------------------------- formatting (plain English)

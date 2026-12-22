@@ -1,6 +1,7 @@
 """The catalog: runs -> worlds -> experiments, rebuilt from the run folders (docs/APP.md 4.3).
 
-No state is stored: everything is recomputed from runs/, so a folder copied in by hand appears.
+No state is stored on disk: everything comes from runs/, so a folder copied in by hand appears.
+A `Scanner` remembers what it read: a run folder is read again only when a file in it changed.
 
 - run: a folder with config.yaml and meta.json. Names starting with "_" are scratch runs, except
   "_running" and "_trash", which are never listed.
@@ -42,15 +43,48 @@ def current_version() -> str:
     return VERSION
 
 
-def folder_bytes(path: Path) -> int:
-    total = 0
-    for dirpath, _, files in os.walk(path):
-        for f in files:
-            try:
-                total += os.path.getsize(os.path.join(dirpath, f))
-            except OSError:
-                pass
-    return total
+def read_yaml(text: str):
+    """yaml.safe_load with libyaml when it is there: the same answer, about nine times faster."""
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
+_defaults: dict = {}
+
+
+def default_values(path=None) -> dict:
+    """config/default.yaml as {"section.key": value}, read again only when the file changed."""
+    path = Path(path or ROOT / "config" / "default.yaml")
+    st = path.stat()
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    if key not in _defaults:
+        _defaults[key] = flatten(read_yaml(path.read_text(encoding="utf-8")))
+    return dict(_defaults[key])
+
+
+def stamp(path) -> tuple:
+    """What tells that a folder changed: ((name, size, time of the last change), ...) of every file in it. One
+    listing per folder and no file opened, so it stays cheap over hundreds of runs."""
+    out, todo = [], [(str(path), "")]
+    while todo:
+        folder, prefix = todo.pop()
+        try:
+            with os.scandir(folder) as entries:
+                for e in entries:
+                    if e.is_dir(follow_symlinks=False):
+                        todo.append((e.path, f"{prefix}{e.name}/"))
+                        continue
+                    try:
+                        s = e.stat()
+                    except OSError:
+                        continue
+                    out.append((prefix + e.name, s.st_size, s.st_mtime_ns))
+        except OSError:
+            continue
+    return tuple(sorted(out))
+
+
+def folder_bytes(path) -> int:
+    return sum(size for _, size, _ in stamp(path))
 
 
 def _read_json(p: Path):
@@ -87,7 +121,7 @@ IMPLIED = {"sim.luck": "stream", "sim.dice": 0, "family.birth_gap": 0}
 def scan_run(path: Path, default: dict) -> dict | None:
     meta = _read_json(path / "meta.json")
     try:
-        cfg = yaml.safe_load((path / "config.yaml").read_text(encoding="utf-8"))
+        cfg = read_yaml((path / "config.yaml").read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return None
     if meta is None or not isinstance(cfg, dict):
@@ -156,24 +190,53 @@ def _stat(values):
     return {"mean": float(x.mean()), "sd": float(x.std(ddof=1)) if x.size > 1 else None, "n": int(x.size)}
 
 
-def build(runs_dir, default_config=None, version: str | None = None, settings: dict | None = None) -> dict:
-    """Scan runs_dir and return the catalog (plain JSON-ready dicts; see module docstring)."""
+class Scanner:
+    """Remembers the runs already read. `look` lists the folders, reads the ones that are new or changed,
+    and says whether anything changed since the last look."""
+
+    def __init__(self):
+        self.runs: dict[str, tuple] = {}           # folder name -> (stamp, run entry)
+        self.default, self._dir = None, None
+
+    def look(self, runs_dir, default_config=None) -> bool:
+        runs_dir, default = Path(runs_dir), default_values(default_config)
+        default.pop("sim.seed", None)
+        changed = (default, runs_dir) != (self.default, self._dir)
+        if changed:
+            self.default, self._dir, self.runs = default, runs_dir, {}
+        seen = {}
+        for p in sorted(runs_dir.iterdir()) if runs_dir.is_dir() else []:
+            if p.name in HIDDEN or not p.is_dir():
+                continue
+            mark = stamp(p)
+            old = self.runs.get(p.name)
+            if old is not None and old[0] == mark:
+                seen[p.name] = old
+                continue
+            r = scan_run(p, self.default)
+            changed = changed or r is not None
+            if r is None:
+                continue
+            # a summary that is there but could not be read (another program holds it): ask again next time
+            unread = r["summary"] is None and any(name == "summary.json" for name, _, _ in mark)
+            seen[p.name] = (None if unread else mark, r)
+        changed = changed or seen.keys() != self.runs.keys()
+        self.runs = seen
+        return changed
+
+
+def build(runs_dir, default_config=None, version: str | None = None, settings: dict | None = None,
+          scanner: Scanner | None = None) -> dict:
+    """The catalog of runs_dir (plain JSON-ready dicts; see module docstring). A scanner that has already
+    looked at the folder spares reading it again."""
     from settings import app_settings
     s = (settings or app_settings())["catalog"]
-    runs_dir = Path(runs_dir)
-    with open(default_config or ROOT / "config" / "default.yaml", encoding="utf-8") as f:
-        default = flatten(yaml.safe_load(f))
-    default.pop("sim.seed", None)
     version = version or current_version()
+    if scanner is None:
+        scanner = Scanner()
+        scanner.look(runs_dir, default_config)
 
-    runs = []
-    if runs_dir.is_dir():
-        for p in sorted(runs_dir.iterdir()):
-            if p.is_dir() and p.name not in HIDDEN:
-                r = scan_run(p, default)
-                if r is not None:
-                    r["comparable"] = r["version"] == version
-                    runs.append(r)
+    runs = [{**r, "comparable": r["version"] == version} for _, r in scanner.runs.values()]
 
     # ---- worlds
     worlds: dict[str, dict] = {}
