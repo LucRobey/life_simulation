@@ -1213,6 +1213,322 @@ hungry homes is 40–70 % for ρ in 0.95–1, 23–43 % in 1–1.05, 7–11 % in
 1.1–1.2 and at most 0.4 % above. Fewer than 0.1 % of people live below 1: almost every family keeps
 above it. The board is therefore a description, not a new test.
 
+### C9.2 Money: what is one more coin worth?
+Two results, from A4 (security) and A5 (spending).
+
+**Derivation (money.coin):** how fast does a coin lose its worth?
+1. Money kept makes one feel safer, less and less. — `s_s = 1 - (1 - s_{floor})\, e^{-x}, \quad x = \frac{m}{n\, m_{ref}}`
+2. Happiness counts its logarithm, so a coin is worth the slope of that. — `v(x) \propto \frac{d}{dx} \ln s_s`
+3. Take the slope. — `v(x) \propto \frac{(1 - s_{floor})\, e^{-x}}{1 - (1 - s_{floor})\, e^{-x}}`
+4. Divide top and bottom by the exponential. — `v(x) \propto \frac{1}{\frac{e^{x}}{1 - s_{floor}} - 1}`
+5. Compare with the first coin ever saved, at x = 0. — `\frac{v(0)}{v(x)} = \frac{e^{x} / (1 - s_{floor}) - 1}{1 / (1 - s_{floor}) - 1}`
+6. Tidy up: this is how many times less the same coin is worth. — `\frac{v(0)}{v(x)} = \frac{e^{x} - (1 - s_{floor})}{s_{floor}}`
+
+- m — money kept by the household, n its members; m_ref = N_sec · p_food (A4): N_sec days of food;
+- x — savings in units of N_sec days of food per member; v(x) — what one more coin kept brings to ln H;
+- s_floor — how safe one feels with nothing saved (`needs.s_floor`). At s_floor = 0 the first coin is
+  worth infinitely more than any other and the ratio does not exist.
+
+Why this shape: the exponential says safety fills up like a glass, the logarithm says a gain counts
+in proportion to what one already feels. Together the worth of a coin falls faster than
+exponentially at first, then by a factor e for every further N_sec days saved. With the default
+values, a coin is worth 4.4 times less (2e − 1) to someone with 30 days of food saved than to someone
+with nothing, and 13.8 times less at 60 days. ω_s and the horizon F_s of A5 multiply every v(x)
+alike, so they cancel.
+
+**Derivation (money.share):** why do the poor spend a larger share on food?
+1. The best split is where one more coin is worth the same everywhere. — `v_{food} = v_{comfort} = v_{kept} = \lambda`
+2. A missing meal is worth far more than anything else, so food is served first. — `v_{food} \gg v_{comfort},\ v_{kept} \quad \text{while hungry}`
+3. But a full plate is enough: n members need n days of food, rich or poor. — `\text{food} = n\, p`
+4. Divide by the money M they have. — `\frac{\text{food}}{M} = \frac{n\, p}{M}`
+5. When M is too small to feed everyone, everything goes on food. — `\frac{\text{food}}{M} = \min\!\left(1,\ \frac{n\, p}{M}\right)`
+
+- M — the money the household can use that day; p — the price of a day of food;
+- each member wakes one day hungry (h = r_h), as in a home that ate enough the day before.
+
+Why it matters: this is **Engel's law**, the oldest regularity of household budgets, and no rule
+says it. It comes from one asymmetry: hunger can be filled, comfort and safety only fill up more and
+more slowly. Three members with 5 coins at p = 1 spend 60 % on food; with 50 coins, 6 %.
+
+**Checked in the world.** The same home-years as C9.1, with ρ the days of food its income buys per
+member. If everyone eats enough and no more, the share of the income spent on food is 1/ρ. The board
+draws the mean measured share per bin of ρ, seeds as whiskers, over min(1, 1/ρ).
+Expected departure: near ρ = 1, homes that also buy some comfort or eat their savings.
+**Seen before this was written** (the three worlds of C9.1): the two agree to 0.01 in every bin above
+ρ = 1 (0.85 at 1.1–1.2, 0.54 at 1.75–2, 0.31 at 3–4); just below 1 the measured share is about 0.92.
+
+### C9.3 Work: why do some people work harder?
+Two results, from A6 (skill, effort) and A3 (fatigue).
+
+**Derivation (work.skill):** where does skill settle?
+1. Practice builds skill, faster when much is left to learn. — `\text{learned} = L\, e\,(1 - S)`
+2. Coasting loses some of it. — `\text{lost} = \delta_S\,(1 - e)\, S`
+3. Skill stops moving when the two are equal. — `L\, e\,(1 - S) = \delta_S\,(1 - e)\, S`
+4. Put everything with S on one side. — `L\, e = S\,\big(L\, e + \delta_S\,(1 - e)\big)`
+5. Divide. The starting skill is nowhere in the answer. — `S^* = \frac{L\, e}{L\, e + \delta_S\,(1 - e)}`
+
+- L = L₀(0.5 + I) — learning speed; δ_S — how fast skill fades; e — effort, held constant;
+- valid for `skill.alpha` = 0 (the default). With α > 0 the past matters more and S* has no such form.
+
+Why this shape: the equation is linear in S, so whatever the start, the distance to S* shrinks by the
+same fraction every year, L e + δ_S(1 − e) (about 30 % a year with the default values). **Skill
+remembers a few years, not a childhood.** With I = 0.5, L = δ_S and S* = e exactly: seven tenths of
+the full effort ends at a skill of 0.7.
+
+**Derivation (work.effort):** how hard does someone choose to work?
+1. A little more effort raises the pay, and each coin is worth λ. — `\lambda\, \frac{\partial w}{\partial e}`
+2. It also builds skill, which raises every later pay. — `+\ \lambda\, \frac{\partial}{\partial e}\!\left[\frac{\partial w}{\partial S}\, \Gamma\, \Delta S\right]`
+3. And work itself brings some joy. — `+\ \frac{j}{1 + j\, e}`
+4. But it tires, and more and more as one nears exhaustion. — `\text{cost} = \frac{\omega_F\, k}{1 - k\, e + \varepsilon}`
+5. The best effort is where the last bit brings as much as it costs. — `\lambda\, g(e^*) + \frac{j}{1 + j\, e^*} = \frac{\omega_F\, k}{1 - k\, e^* + \varepsilon}`
+6. A coin worth more lifts the left side only, so the crossing moves right. — `\lambda \uparrow \ \Rightarrow\ e^* \uparrow`
+
+- g(e) — the first two gains, in coins: today's pay and the future pay Γ years make of the skill learned;
+- k = k₀(1.5 − D) — how tiring effort is for this person; ω_F — the weight of rest; no care load here;
+- if the cost is above the gain from e = 0 on, the answer is e* = 0.
+
+Why it matters: **nobody is written as hard-working**. The same person works more when a coin is
+worth more to the home (it is poor, or has many mouths), when discipline makes work less tiring, or
+when more years are left to profit from what is learned. With the default values, S = 0.7, 35 years
+old and average traits: e* = 0.59 at λ = 0.05, 0.73 at 0.07, 0.92 at 0.2, and 0 at 0.03. The model
+then picks among 11 levels with a little noise (β_e), so a real choice falls near e*.
+
+**Checked in the world** (work.skill). For each worker aged 30 to R − 1 after the burn-in, S* is
+computed from this year's mean effort and the person's intelligence, and the board draws the mean
+real skill per bin of S*, over the line S = S*. Expected departure: skill lags behind when effort
+changes, so the points lean towards the middle (too high at low S*, too low at high S*).
+**Seen before this was written** (same worlds): 0.24 for S* in 0.1–0.2, 0.49 in 0.4–0.5, 0.75 in
+0.7–0.8, 0.96 above 0.9; and people without a diploma stand within 0.02 of the others in every bin above 0.1,
+although the diploma gave the others a head start.
+
+### C9.4 School: when is a diploma worth its price?
+Two results, from A14.
+
+**Derivation (school.price):** how poor can parents be and still lean towards school?
+1. A diploma adds a little to every day's wage. — `b = \kappa_E\, w_0\, \bar e`
+2. The child earns it from the end of school to retirement, far years counting less. — `b\, A(\bar\gamma,\ R - a_E)`
+3. Parents feel it through their altruism, a coin of the child being worth the usual λ̄. — `\text{gain} = \bar\alpha\, \bar\lambda\, b\, A(\bar\gamma,\ R - a_E)`
+4. They pay the school every day, with their own coins. — `\text{price} = \lambda\, c_E\, A(\bar\gamma,\ T_E)`
+5. They lean towards school while the gain is above the price. — `\bar\alpha\, \bar\lambda\, b\, A(\bar\gamma, R - a_E) > \lambda\, c_E\, A(\bar\gamma, T_E)`
+6. So a coin may be worth at most this many times the usual. — `\left(\frac{\lambda}{\bar\lambda}\right)^* = \frac{\bar\alpha\, b\, A(\bar\gamma, R - a_E)}{c_E\, A(\bar\gamma, T_E)}`
+
+- λ — what a coin is worth to these parents, λ̄ — to the median working household; their ratio says
+  how much poorer than usual they feel; A(γ, T) — T years, discounted (A12);
+- ᾱ, γ̄ — the parents' altruism and patience; c_E, T_E — tuition a day and years of the level.
+
+Why this shape: both sides are λ-priced coins over a number of years, so only ratios survive. With
+the default values the limit is 4.6 for secondary school (ᾱ = 0.5, P = 0.5): **a small daily gain
+over 47 years outweighs a price paid for 3**. At the limit the choice is a coin flip, not a wall
+(s_e). Higher education has one more cost, the wages not earned while studying, felt whatever the
+parents' own λ: with average patience ΔU is negative whatever their altruism, and only the
+patient lean towards it. What the parents' sum leaves out is the risk of failing: the rule does not look at it.
+
+**Derivation (school.finish):** what is the chance to finish?
+1. Each year is passed with a chance that depends on intelligence. — `q = \sigma\!\left(\frac{I - I_{th}}{s_{pass}}\right)`
+2. A failed year ends school, so the second year needs both. — `q \cdot q = q^2`
+3. And so on, for the T years of the course. — `P = q^{T}`
+4. An easy-looking chance shrinks fast. — `0.73^{3} = 0.39`
+
+- I_th, s_pass — `education.I_th`, `education.s_pass`; the numbers are those of I = 0.3.
+
+Why it matters: a power turns a gentle slope into a filter. At I = 0.3 one passes 73 years in 100 but
+finishes 39 courses in 100; at I = 0.5, 95 and 86.
+
+**Checked in the world** (school.price). For each child who turned 15 during a year after the
+burn-in: enrolled = in secondary school at the end of that year, against r = λ/λ̄ of that year (the
+home's yearly mean λ over the median of the homes with a working adult). The formula's line is the
+mean, over the same children, of σ(ΔU / s_e) with their own parents' altruism and patience. The
+sentence below also compares the share who had finished by 18 with q³ (school.finish).
+Expected departures: λ moves from day to day while parents decide on one day, so a yearly mean
+smears the curve; homes above r = 4 are few.
+**Seen before this was written** (same worlds): 52–58 % enrol for r between 0.5 and 2, about 45 %
+between 3 and 6, about 35 % above 6. Finished: 0–3 % for I below 0.2 and 91–93 % for I in 0.5–0.7,
+within 0.08 of q³ in every bin and usually below it (some families can no longer pay).
+
+### C9.5 Love: how long until two people say yes?
+Two results, from A11, for people whose tastes have no preference (every β = 0): only the spark ε decides.
+
+**Derivation (love.evening):** what is the chance that a search ends with a couple?
+1. You like someone when the spark beats your pickiness. — `a = P(\varepsilon > \theta)`
+2. It takes two: the other must like you as well. — `q = a \cdot a = a^2`
+3. So a meeting fails with the chance left. — `1 - q`
+4. All n meetings of the search fail together with this chance. — `(1 - q)^n`
+5. At least one succeeds the rest of the time. — `s = 1 - (1 - q)^n`
+
+- a — the chance that one says yes; with θ = 0, ε ~ N(0, 1) gives a = ½ and q = ¼;
+- n — `love.n_meet`, candidates met in one search (fewer when singles are few).
+
+**Derivation (love.wait):** how long does a single wait?
+1. A single goes looking p times a year, and each search succeeds with chance s. — `p\, s \ \text{couples a year, started by each single}`
+2. A couple ends two waits: the one who searched and the one who was found. — `r = 2\, p\, s`
+3. Every day the same small share of the singles leaves. — `\frac{dW}{dt} = -\,r\, W`
+4. So the share still waiting melts away. — `W(t) = e^{-r t}`
+5. And the mean wait is the inverse of the rate. — `\bar t = \frac{1}{r} = \frac{1}{2\, p\, s}`
+
+- p — `love.p_search`, searches a year; W(t) — share still single t years after starting to look.
+- Step 2 supposes as many single women as single men, both searching.
+
+Why this shape: saying yes is squared, so **pickiness costs twice**: at a = ½ a meeting works one
+time in four, at a = ¼ one time in sixteen. A constant chance has no memory: someone alone for three
+years waits as long again, on average, as someone who just started. With the default values
+s = 0.763 and the mean wait is 239 days; half have found someone after 166.
+
+**Checked in the world** (love.wait). Everyone who left home after the burn-in and at least
+`lesson.love.years` before the end: the share not yet in a couple t years later, over W(t) = e^{−rt}
+with a = ½. Expected departure: a long tail. Real people have tastes and pickiness in their genes,
+so some are often refused; and when one sex has fewer singles, the others wait.
+**Seen before this was written** (same worlds): half are in a couple after 0.43–0.44 year (formula:
+0.45), but the mean wait is 1.2–1.7 years (formula: 0.66) and 12–17 % are still alone after 3 years
+(formula: 1 %). So the formula gets the first half and misses the tail.
+
+### C9.6 Children: why have one more?
+Two results, from A12.
+
+**Derivation (children.years):** how long do eighteen years feel from today?
+1. Next year counts a little less than this one. — `1,\ \gamma`
+2. Each further year loses the same share again. — `1,\ \gamma,\ \gamma^2,\ \dots,\ \gamma^{T-1}`
+3. Add the T years. — `A = 1 + \gamma + \gamma^2 + \dots + \gamma^{T-1}`
+4. Multiply by γ: the same sum, shifted by one. — `\gamma A = \gamma + \gamma^2 + \dots + \gamma^{T}`
+5. Subtract, and almost everything cancels. — `A - \gamma A = 1 - \gamma^{T}`
+6. Divide. — `A(\gamma, T) = \frac{1 - \gamma^{T}}{1 - \gamma}`
+
+- γ = γ_min + (γ_max − γ_min) P — patience per year; T — years. With P = 0.5, γ = 0.9475 and 18 years
+  of food weigh like 11.8 years of today's; with γ → 1, A → T.
+
+**Derivation (children.stop):** when does one more child cost more than its joy?
+1. A child fills the wish for a family, the next one a little less. — `\Delta_n = \omega_{fam} \ln \frac{s_{fam}(n + 1)}{s_{fam}(n)}`
+2. The joy lasts as long as the parents live. — `\text{joy}_n = \sum_{\text{parents}} A(\gamma,\ L - a)\, \Delta_n`
+3. One more mouth is fed for 18 years. — `\text{food} = A(\gamma, 18)\, \lambda\, p`
+4. And cared for during 13: less work, more fatigue. — `\text{care}_n = \sum_{\text{parents}} A(\gamma, 13)\, \big(U^*_n - U^*_{n+1}\big)`
+5. Another child makes the parents better off while joy wins. — `\text{joy}_n > \text{food} + \text{care}_n`
+6. The joy keeps falling, the food does not: they lean to stop at the first n where it loses. — `N^* = \min\{\, n : \text{joy}_n \le \text{food} + \text{care}_n \,\}`
+
+- n — children already there, all under 13 in the lesson; U*_n — a parent's best effort utility while
+  caring for n children (A12); L − a — the years the parent expects to live (`family.life_horizon`).
+
+Why this shape: joy is a logarithm of something that fills up, so it falls by more than half from
+the first child to the second, while the food bill is the same for each. The rule itself is softer:
+below zero ΔU makes a birth rare, not impossible (s_b). For two parents of 28 and 30 with average traits and
+skill 0.6, a coin worth λ = 0.05 and food at 1.2: the first child brings 6.7 against a cost of 2.5,
+the second 2.7 against 2.2, the third 1.3 against 1.9, so N* = 2; at λ = 0.02 N* = 3, at λ = 0.1 N* = 1.
+**A dearer coin means fewer children**: food and lost work are paid in coins, joy is not.
+
+**Checked in the world** (children.stop). For each couple and year after the burn-in (woman 20 to 41 at
+the end of the year), P = 365 · P_birth from that year's state (A12), and the births of the next
+year. After a birth the couple waits G days (D-021), so the expected births a year are
+P / (1 + P · G/365) once there is a child. The board draws births per couple and year by number of
+children already there, over the mean of that prediction for the same couples.
+Expected departures: the state moves within the year; a first birth has no wait before it (P alone
+would be the ceiling).
+**Seen before this was written** (same worlds): 0.36–0.37 births a year without children (predicted
+0.34), 0.13–0.16 with one (0.14–0.16), 0.03 with two (0.03), 0.02 with three (0.01–0.02).
+
+### C9.7 Happiness: why doesn't more always feel better?
+Two results, from A3–A4 (aspiration, happiness).
+
+**Derivation (happiness.habit):** how long until something new feels ordinary?
+1. What you are used to moves towards what you have. — `a \rightarrow a + \lambda_a\,(\kappa - a)`
+2. So each day closes the same share of the gap. — `\text{gap} \rightarrow (1 - \lambda_a)\, \text{gap}`
+3. After d days this much of it is left. — `\text{gap}_d = (1 - \lambda_a)^d\, \text{gap}_0`
+4. Half of it is gone when — `(1 - \lambda_a)^d = \tfrac{1}{2}`
+5. Take logarithms, and round up to a whole day. — `d^* = \left\lceil \frac{\ln 2}{-\ln(1 - \lambda_a)} \right\rceil`
+
+- κ — possessions per member, held at their new level; a — what one is used to;
+- λ_a = λ₀(0.5 + A) — how fast one gets used to it: the ambitious sooner.
+
+Why it matters: the size of the gain is nowhere in the answer. **A palace becomes ordinary as fast
+as a chair**: with A = 0.5, half of the way in 139 days. Once a = κ, comfort is worth
+s_c = (1 + κ)/(2 + 2κ) = ½, for the rich and the poor alike.
+
+**Derivation (happiness.weakest):** can plenty make up for an empty plate?
+1. Happiness multiplies the needs, each with its weight. — `H = \prod_k s_k^{\,\omega_k}, \quad \sum_k \omega_k = 1`
+2. When every need is met at the same level s, so is happiness. — `H = s`
+3. Let one need, food, fall to a lower level z. — `H = s^{\,1 - \omega_h}\, z^{\,\omega_h}`
+4. Compared with before, happiness is multiplied by this. — `\frac{H}{s} = \left(\frac{z}{s}\right)^{\omega_h}`
+5. An average would only have lost a slice; a product can fall to nothing. — `z \rightarrow 0 \ \Rightarrow\ H \rightarrow 0`
+
+- s, z — satisfactions between 0 and 1 (the code adds ε = 0.01 to each, so H never quite reaches 0);
+- ω_h — the weight of food among the needs: 0.43 for average traits, without the family need; not at work (e = 0).
+
+Why this shape: a sum lets one need buy another, a product does not. With the other needs at 0.8 and food at
+0.1, H = 0.34; the weighted average would say 0.50.
+
+**Checked in the world** (happiness.habit). For each home and year after the burn-in, s_c is computed
+from its possessions and aspiration, and drawn against possessions per member. If people get used
+to what they have, every point stands at ½. The dashed line is what comfort would be if everyone were used to
+the median home's possessions. Expected departure: above ½ for homes still growing, below for those losing
+or sharing with a new member.
+**Seen before this was written** (same worlds): 0.50–0.51 on average for homes with 50 to 1,600 per
+member, 0.48 below 50 and 0.53–0.55 for the very few above 1,600.
+
+### C9.8 Ageing and death: how long is a life?
+Two results, from A7, for someone who always eats enough (no starvation).
+
+**Derivation (ageing.double):** how many years double the risk of dying?
+1. The risk of dying grows by the same factor every year. — `\mu(a) = a_G\, e^{b_G a}`
+2. Wait d more years. — `\mu(a + d) = a_G\, e^{b_G a}\, e^{b_G d}`
+3. Compare: the age cancels. — `\frac{\mu(a + d)}{\mu(a)} = e^{b_G d}`
+4. It has doubled when — `e^{b_G d} = 2`
+5. Take the logarithm. — `d^* = \frac{\ln 2}{b_G}`
+
+- a_G — the risk a year at age 0 (`mortality.a_G`), b_G — its growth (`mortality.b_G`).
+
+**Derivation (ageing.median):** by what age is half of a generation gone?
+1. In a short time dt, a share μ dt of those alive dies. — `\frac{dS}{da} = -\,\mu(a)\, S`
+2. So the logarithm of the survivors adds up the risks. — `\ln S(x) = -\int_0^x a_G\, e^{b_G a}\, da`
+3. The sum of an exponential is an exponential. — `\ln S(x) = -\frac{a_G}{b_G}\left(e^{b_G x} - 1\right)`
+4. Half are left when — `\frac{a_G}{b_G}\left(e^{b_G x} - 1\right) = \ln 2`
+5. Solve for the age. — `x^* = \frac{1}{b_G} \ln\!\left(1 + \frac{b_G \ln 2}{a_G}\right)`
+
+- S(x) — the share of people born together still alive at age x.
+
+Why this shape: adding up a risk that doubles every 8.2 years, almost all of the sum lies in the last
+few doublings. So **halving the risk at every age adds only about one doubling time**, 8 years, to
+the median life of 75. The curve of survivors stays flat for decades, then falls quickly.
+
+**Checked in the world** (ageing.median). A life table: for each 5-year age class after the burn-in,
+M = deaths of old age / person-years lived in that class (one per person and yearly snapshot), and
+S(x) = exp(−5 Σ M). Starvation deaths leave the table without counting as deaths of old age, so
+the check is about the same risk as the formula. The formula's line is S(x) of step 3.
+Expected departure: noise among the very old, who are few.
+**Seen before this was written** (same worlds): 0.74–0.77 alive at 65 (formula 0.745), 0.49–0.51 at 75
+(0.502), 0.20 at 85 (0.199).
+
+### C9.9 Genes: which characters spread?
+Two results, from A2, with the drift of C1.
+
+**Derivation (genes.lost):** how easily does luck lose a gene?
+1. A child copies each gene from one parent or the other, by a coin flip. — `P(\text{copied}) = \tfrac{1}{2}`
+2. So one child misses it with the same chance. — `P(\text{missed}) = \tfrac{1}{2}`
+3. Each child is a new flip. — `P(\text{all } n \text{ miss it}) = \left(\tfrac{1}{2}\right)^{n}`
+
+- one parent carries a gene nobody else has; n — the number of children; mutations (μ) are left out.
+
+**Derivation (genes.drift):** how far does an average gene move by luck alone?
+1. The next generation copies N parents at random. — `\bar z' = \text{mean of } N \text{ random copies}`
+2. The mean of N draws wobbles by the spread divided by N. — `\mathrm{Var}(\bar z' - \bar z) = \frac{V}{N}`
+3. The next generation starts from there and wobbles again. — `\mathrm{Var}_2 = \frac{V}{N} + \frac{V}{N}`
+4. After G generations the wobbles have added up. — `\mathrm{Var}_G = \frac{G\, V}{N}`
+5. The typical distance is the square root. — `\sigma_G = \sqrt{\frac{G\, V}{N}}`
+
+- V — the gene's variance among people (founders: 1), taken as constant: true while G is much smaller than N;
+- N — the parents who count, N_e of C1.1: fewer than the people, because some have many children
+  and others none.
+
+Why it matters: a gene that does nothing still moves, by √G, so luck looks like progress. **A
+character has spread for a reason only when it moved further than luck does**: beyond 2σ, which
+luck passes one time in twenty. With 300 parents, ten generations move an idle gene by about 0.18 of
+the spread between people.
+
+**Checked in the world** (genes.drift). Two genes enter no rule except likeness in love: warmth and contentment
+(`theory.neutral_genes`). From the digest: D_g(k), the move of the mean since the founders, for each
+idle gene and seed. The board draws the root mean square of D at each generation, whiskers from the
+smallest to the largest |D|, over σ_k = √(Σ V_j / N_e,j) averaged over seeds in the same way. The
+sentence names the genes that selection moved (|Z| ≥ `digest.z_flag` with the same sign in every seed).
+Expected departure: few points (two genes times the seeds), so the measured line is rough.
+**Seen before this was written** (same worlds, 3 generations after the founders): 6 × 3 idle moves, all but
+two within 2σ; desire for children and discipline flagged in the three worlds.
+
 ---
 
 # Part B — full target model (original design; partly superseded)
