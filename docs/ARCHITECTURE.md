@@ -159,4 +159,6 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   detector `detectors/hypotheses.py` turns each test into one card (lens P6).
 - Digest v7 (MODEL.md C5.6, "ANALYSIS 6"): `hypotheses.parquet` gains the rows AN.6a and AN.6b (rich but
   unhappy), computed from `people.parquet` with the regression of `analysis/character.py`; 27 rows.
+- Digest v8 (MODEL.md C5.6, "ANALYSIS 1"): the row AN.1 becomes AN.1a (the same numbers) and AN.1b (effort on
+  the need for money within one life); 28 rows.
 - `meta.json`: digest_version, groups, columns, quantiles.

@@ -175,6 +175,93 @@ def test_effort_falls_with_wealth_one_point_per_person():
     assert r["n"] == 500 and r["b"] == pytest.approx(-0.2, abs=4 * r["se"]) and r["e"] == -r["b"] and r["z"] > 3
 
 
+def test_effort_on_need_by_hand():
+    # everyone is 30, so removing the age means shifts nothing; person 4 has too few years
+    ids = np.array([1] * 4 + [2] * 4 + [3] * 5 + [4] * 3)
+    need = np.array([.1, .2, .8, .9,   .9, .1, .5, .6,   .1, .2, .3, .4, .5,   .1, .5, .9])
+    effort = np.array([.5, .5, .7, .9,   .6, .4, .5, .7,   .1, .2, .9, .4, .5,   .0, .5, 1.])
+    r = H.effort_on_need(ids, np.full(16, 30), need, effort, np.ones(16, bool), half_years=2, min_n=2)
+    # person 1: .8 − .5; person 2 (sorted by need: .4, .5 | .7, .6): .65 − .45; person 3 (middle year out): .45 − .15
+    d = np.array([0.3, 0.2, 0.3])
+    assert r["n"] == 3 and r["e"] == pytest.approx(d.mean()) and r["se"] == pytest.approx(d.std(ddof=1) / math.sqrt(3))
+    assert r["d_all"] == pytest.approx(d.mean()) and r["share_free"] == 1.0
+    assert H.halves_difference(ids, need, effort, 2) == pytest.approx(d)
+    assert H.halves_difference(ids, need, effort, 1) == pytest.approx([0.3, 0.2, 0.3, 1.0])     # person 4 counts with one year per half
+
+
+def lives(rng, people=400, years=12):
+    """people × years worker-years: ids, age (each life starts at its own age), a need in (0, 1) and a person's own level."""
+    ids = np.repeat(np.arange(people), years)
+    age = np.repeat(rng.integers(19, 50, people), years) + np.tile(np.arange(years), people)
+    return ids, age, rng.random(ids.size), np.repeat(rng.normal(0, 0.1, people), years)
+
+
+def test_effort_on_need_planted_and_absent():
+    rng = np.random.default_rng(21)
+    ids, age, need, own = lives(rng)
+    free = np.ones(ids.size, bool)
+    r = H.effort_on_need(ids, age, need, 0.5 + 0.2 * need + own + rng.normal(0, 0.05, ids.size), free, 2, 50)
+    # the upper half of 12 uniform draws is 0.5 above the lower half on average: d = 0.2 × 0.5
+    assert r["n"] == 400 and r["e"] == pytest.approx(0.1, abs=0.01) and r["z"] > 3
+    zs = []
+    for _ in range(150):                                   # need does nothing: z is a draw of N(0, 1)
+        ids, age, need, own = lives(rng, people=120, years=8)
+        zs.append(H.effort_on_need(ids, age, need, 0.5 + own + rng.normal(0, 0.05, ids.size), np.ones(ids.size, bool), 2, 50)["z"])
+    assert np.std(zs) == pytest.approx(1.0, abs=0.15) and abs(np.mean(zs)) < 0.25
+
+
+def test_effort_on_need_at_the_same_age():
+    rng = np.random.default_rng(22)
+    ids, age, _, own = lives(rng)
+    need = 1.0 - (age - 19) / 45 + rng.normal(0, 0.02, ids.size)          # the young need money more
+    effort = 0.9 - 0.3 * (age - 19) / 45 + own + rng.normal(0, 0.05, ids.size)   # and work more, for another reason
+    assert H.paired_difference(H.halves_difference(ids, need, effort, 2))["z"] > 10   # a life's own years look linked
+    assert abs(H.effort_on_need(ids, age, need, effort, np.ones(ids.size, bool), 2, 50)["z"]) < 3
+
+
+def test_effort_on_need_leaves_the_years_of_care_out():
+    rng = np.random.default_rng(23)
+    ids, age, need, own = lives(rng)
+    care = rng.random(ids.size) < 0.4                                     # a child at home: more need, and less paid effort
+    need = np.where(care, 0.6 + 0.4 * need, 0.6 * need)
+    effort = 0.5 + 0.2 * need + own - 0.25 * care + rng.normal(0, 0.05, ids.size)
+    r = H.effort_on_need(ids, age, need, effort, ~care, 2, 50)
+    assert r["z"] > 3 and r["e"] == pytest.approx(0.2 * 0.3, abs=0.015)   # 0.6 × uniform: the halves are 0.3 apart
+    assert r["d_all"] < 0 and r["share_free"] == pytest.approx(0.6, abs=0.03) and r["n_all"] == 400
+
+
+def test_effort_on_need_needs_enough_lives():
+    rng = np.random.default_rng(24)
+    ids, age, need, own = lives(rng, people=30, years=8)
+    r = H.effort_on_need(ids, age, need, need + own, np.ones(ids.size, bool), 2, 50)
+    assert not np.isfinite(r["z"]) and r["n"] == 30 and "too few" in r["why"]
+    r = H.effort_on_need(ids, age, need, need + own, np.zeros(ids.size, bool), 2, 5)
+    assert not np.isfinite(r["z"]) and r["n"] == 0
+
+
+def test_the_board_reads_need_among_all_workers_and_keeps_the_years_without_care(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from load import Run
+    rng = np.random.default_rng(25)
+    tiny = tiny_run(tmp_path / "t_s1")
+    ids, age, need, own = lives(rng, people=200, years=10)
+    year = np.tile(np.arange(10), 200)
+    care = np.where(rng.random(ids.size) < 0.4, 0.3, 0.0)
+    lam = np.exp(2 * need + 3 * (care > 0))                               # children raise the need for money
+    effort = np.clip(0.5 + 0.2 * need + own - 0.3 * (care > 0) + rng.normal(0, 0.03, ids.size), 0, 1)
+    y = {"year": year, "id": ids, "age": age.astype(float), "hh": ids, "money_pc": rng.random(ids.size), "K_pc": np.zeros(ids.size),
+         "wage_mean": np.ones(ids.size), "effort_mean": effort, "lambda_mean": lam, "care_mean": care, "H_mean": np.full(ids.size, 0.6)}
+    pq.write_table(pa.table(y), tiny / "yearly.parquet")
+    out = H.tests(Run(str(tiny)), app_settings(), [], {}, None)
+    assert np.isfinite(out["AN.1a"]["z"]) and "AN.1" not in out
+    b = out["AN.1b"]
+    assert b["z"] > 3 and b["d_all"] < 0 and b["share_free"] == pytest.approx(0.6, abs=0.04) and b["n"] > 150
+    del y["care_mean"]
+    pq.write_table(pa.table(y), tiny / "yearly.parquet")
+    assert "care" in H.tests(Run(str(tiny)), app_settings(), [], {}, None)["AN.1b"]["why"]
+
+
 def test_engels_law_from_household_sums():
     """Food share = 0.9 − 0.1 ln(income per member), exact for each household's sums."""
     rng = np.random.default_rng(9)
@@ -287,7 +374,8 @@ def test_the_table_has_one_row_per_test_or_part_in_board_order():
     assert t["verdict"][row["C5.3"]] == "not testable yet" and "two worlds" in t["waits"][row["C5.3"]]
     assert all(v in VERDICTS for v in t["verdict"]) and all(json.loads(d) is not None for d in t["detail"])
     assert "8" not in t["number"][t["source"] == "ANALYSIS"]        # removed with sectors (D-002)
-    assert len(t["id"]) == 27 and t["part"][row["AN.6a"]] == "a" and t["waits"][row["AN.6a"]] == "x"
+    assert len(t["id"]) == 28 and t["part"][row["AN.6a"]] == "a" and t["waits"][row["AN.6a"]] == "x"
+    assert [t["part"][row[i]] for i in ("AN.1a", "AN.1b")] == ["a", "b"] and "AN.1" not in row
     res["AN.6a"], res["AN.6b"] = H.result(0.12, 0.02, 2800, b=0.12, traits=7), H.result(0.12, 0.02, 2800, b=-0.12, traits=7)
     t = H.table(res, s)
     assert t["verdict"][row["AN.6a"]] == t["verdict"][row["AN.6b"]] == "supported" and t["waits"][row["AN.6a"]] == ""
@@ -299,7 +387,7 @@ def test_the_digest_v5_writes_every_prediction(tmp_path):
     s["digest"] = dict(s["digest"], min_cohort=5)
     path, _ = family_run(tmp_path / "fam_s3")
     digest.write(path, s)
-    assert digest.version(path) == digest.DIGEST_VERSION == 7
+    assert digest.version(path) == digest.DIGEST_VERSION == 8
     t = digest.read_part(path, "hypotheses")
     assert set(t["test"]) == {p[0] for p in H.PREDICTIONS}
     row = {i: k for k, i in enumerate(t["id"].tolist())}

@@ -38,7 +38,8 @@ def test_the_verdict_word_score_and_z_of_a_card():
     cards, _ = cards_of(results(
         C5_6b=H.result(0.02, 0.004, 900, H_couple=0.6, H_single=0.58),            # z = 5: supported
         C5_6c=H.result(-0.1, 0.05, 300, share=0.4),                                  # z = -2: undecided
-        AN_1=H.result(-0.2, 0.02, 600, b=0.2, r2=0.1, x_mean=0.5),                  # z = -10: refuted
+        AN_1a=H.result(-0.2, 0.02, 600, b=0.2, r2=0.1, x_mean=0.5),                 # z = -10: refuted
+        AN_1b=H.result(0.09, 0.002, 580, d_all=0.04, n_all=600, share_free=0.6, half_years=2),   # z = 45: supported
         C5_1a=H.pooled_z(4.0, 6) | {"gene": "altruism"}, C5_1b=H.pooled_z(3.5, 6) | {"gene": "d_child"},
         A11_4a=H.pooled_z(1.0, 6) | {"gene": "b_wealth"}, A11_4b=H.pooled_z(-2.0, 6) | {"gene": "b_wage"},
         A11_5a=H.pooled_z(0.5, 6) | {"gene": "b_happy"}, A11_5b=H.pooled_z(-5.0, 6) | {"gene": "b_similar"}))
@@ -46,7 +47,10 @@ def test_the_verdict_word_score_and_z_of_a_card():
     assert b["verdict"] == "supported" and b["data"]["z"] == pytest.approx(5) and b["score"] == pytest.approx(min(1, 5 / (2 * flag)))
     assert b["shape"] == "zBars" and b["data"]["parts"][0]["z"] == pytest.approx(5)
     assert cards["C5.6c"]["verdict"] == "undecided" and cards["C5.6c"]["score"] == pytest.approx(2 / (2 * flag))
-    assert cards["AN.1"]["verdict"] == "refuted" and cards["AN.1"]["score"] == 1.0
+    an1 = cards["AN.1"]                                     # one part refuted: the test is, with that part's z
+    assert an1["verdict"] == "refuted" and an1["score"] == 1.0 and an1["data"]["z"] == pytest.approx(-10)
+    assert [p["label"] for p in an1["data"]["parts"]] == ["a · by wealth", "b · by need"]
+    assert "character" in an1["text"] and "no child to care for" in an1["text"] and "all their years" in an1["text"]
     c51 = cards["C5.1"]                                     # both parts supported: the weaker part's z
     assert c51["verdict"] == "supported" and c51["data"]["z"] == pytest.approx(3.5) and c51["data"]["gene"] == "altruism"
     assert [p["label"] for p in c51["data"]["parts"]] == ["α", "δ"]

@@ -13,7 +13,7 @@ from .cards import card, signed
 
 NAME, VERSION = "hypotheses", 1
 SOURCE_SAY = {"MODEL C5": "MODEL.md C5", "A11 love": "MODEL.md A11 (love)", "ANALYSIS": "ANALYSIS.md"}
-PART_LABEL = {"C5.1a": "α", "C5.1b": "δ", "C5.4a": "a · couples", "C5.4b": "b · mobility", "A11.4a": "β_wealth",
+PART_LABEL = {"AN.1a": "a · by wealth", "AN.1b": "b · by need", "C5.1a": "α", "C5.1b": "δ", "C5.4a": "a · couples", "C5.4b": "b · mobility", "A11.4a": "β_wealth",
               "A11.4b": "β_wage", "A11.5a": "β_happy", "A11.5b": "β_similar", "AN.5a": "a · Engel", "AN.5b": "b · concave",
               "AN.6a": "a · rich", "AN.6b": "b · unhappy"}
 NOTIONS = {"C5.1": ["genes", "gifts", "children"], "C5.2": ["genes", "love"], "C5.3": ["genes", "love", "gifts"],
@@ -62,6 +62,9 @@ def detect(tables: dict, settings: dict) -> list[dict]:
         text = " ".join((f"{p['label']}: " if len(parts) > 1 else "") + p["text"] for p in parts)
         if v == "not testable yet" and wait:
             text = f"Not testable yet: it waits for {wait}." + (f" {text}" if tid == "C5.3" else "")
+        if tid == "AN.1" and [p["verdict"] for p in parts] == ["refuted", "supported"]:
+            text += (" The two parts disagree because of character: discipline raises effort and wealth together, so "
+                     "between people the rich work more, while need makes each person work more.")
         if tid == "AN.6":
             text += (" The rest of the sentence is not tested: comparing people need neighbours to compare with, and "
                      "warmth is read by no rule, so \"simple, warm people\" cannot differ.")

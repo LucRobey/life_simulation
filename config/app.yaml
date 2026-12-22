@@ -60,6 +60,7 @@ customs:                  # P7 (windows = digest.gen_years; a window needs diges
   fertile_years: 22       # birth spacing and first-birth age drop windows ending after end - this
 hypotheses:               # digest/hypotheses.parquet (MODEL.md C5.6); the verdict uses digest.z_flag
   couple_ages: [25, 60]   # C5.6 b: adults of these ages compare their years in a couple and single
+  need_min_years: 2       # ANALYSIS 1 b: a person counts with this many worker-years in each half of their years
 lenses:                   # digest/lenses.parquet and the lenses of The years (ANALYSIS.md "Lenses")
   sample_every: 10        # the homes shown are the households whose id is a multiple of this
   money: [0.5, 2.0]       # wealth per member against the year's median: poorest below, richest from

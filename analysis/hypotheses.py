@@ -1,5 +1,5 @@
 """Every prediction becomes a test: effect e, its standard error se, z = e / se and a verdict
-(MODEL.md C5.6, app milestone M7). Called by digest.write (digest v5; v7 adds ANALYSIS 6).
+(MODEL.md C5.6, app milestone M7). Called by digest.write (digest v5; v7 adds ANALYSIS 6, v8 the second part of ANALYSIS 1).
 
     digest/hypotheses.parquet   one row per test or part of a test:
         id ("C5.4a"), test ("C5.4"), source ("MODEL C5", "A11 love", "ANALYSIS"), number ("4"),
@@ -56,7 +56,7 @@ PREDICTIONS = [
     ("A11.5", "A11 love", "5", "β_happy and β_similar are neutral: they drift.", "family", ""),
     ("A11.6", "A11 love", "6", "Early generations: fertility drops, then recovers as β_age evolves.", "family",
      "a test of a shape over time (a dip then a recovery), not written yet"),
-    ("AN.1", "ANALYSIS", "1", "The poor work harder: effort falls with wealth.", "learning", ""),
+    ("AN.1", "ANALYSIS", "1", "The poor work harder (effort falls with wealth), because money is worth more to them.", "learning", ""),
     ("AN.2", "ANALYSIS", "2", "Head starts fade when skill does not compound, and persist when it does.", "learning",
      "two worlds, with and without skill compounding (experiments, M11's Atlas)"),
     ("AN.3", "ANALYSIS", "3", "Scarcity trap: hungry teenagers choose work over school even when school pays more.",
@@ -282,6 +282,45 @@ def effort_on_wealth(ids, rank, effort, min_n: int) -> dict:
     return slope_test(x[i], y[j], min_n) | {"x_mean": float(x[i].mean()) if len(i) else np.nan}
 
 
+def halves_difference(ids, key, value, half_years: int) -> np.ndarray:
+    """One number per person with at least 2 · half_years rows: the mean of value over the upper half of their rows
+    sorted by key, minus the mean over the lower half (the middle row of an odd count is left out)."""
+    ids, key, value = np.asarray(ids), np.asarray(key, float), np.asarray(value, float)
+    order = np.lexsort((key, ids))
+    ids, value = ids[order], value[order]
+    u, start, n = np.unique(ids, return_index=True, return_counts=True)
+    h = n // 2
+    who = np.repeat(np.arange(len(u)), n)
+    pos = np.arange(len(ids)) - np.repeat(start, n)
+    low, high = pos < np.repeat(h, n), pos >= np.repeat(n - h, n)
+    lo = np.bincount(who[low], weights=value[low], minlength=len(u))
+    hi = np.bincount(who[high], weights=value[high], minlength=len(u))
+    ok = h >= max(int(half_years), 1)
+    return (hi[ok] - lo[ok]) / h[ok]
+
+
+def effort_on_need(ids, age, need, effort, free, half_years: int, min_n: int) -> dict:
+    """ANALYSIS 1 b: each person against themselves. Over the worker-years with no care load (free), need and effort
+    lose their mean at each age; d = a person's mean effort in the needier half of their years minus the other half;
+    e = mean of d, se = sd / √n. d_all: the same mean over every worker-year, care included (not a test)."""
+    from character import demean_by
+    ids, age, need, effort = np.asarray(ids), np.asarray(age), np.asarray(need, float), np.asarray(effort, float)
+    ok = np.isfinite(need) & np.isfinite(effort)
+    free = np.asarray(free, bool) & ok
+
+    def differences(m):
+        if not m.any():
+            return np.zeros(0)
+        return halves_difference(ids[m], demean_by(need[m], age[m]), demean_by(effort[m], age[m]), half_years)
+
+    d, every = differences(free), differences(ok)
+    extra = {"d_all": float(every.mean()) if len(every) else np.nan, "n_all": int(len(every)),
+             "share_free": float(free.sum() / ok.sum()) if ok.any() else np.nan, "half_years": int(half_years)}
+    if len(d) < max(min_n, 2):
+        return untestable(len(d), "too few people with enough working years and no child to care for") | extra
+    return paired_difference(d) | extra
+
+
 def engel(hh, food, income, income_pm, min_n: int) -> dict:
     """ANALYSIS 5 a: one point per household (one value per household-year given): f = Σ food / Σ income,
     x = ln(mean income per member); OLS f = a + b x, e = −b."""
@@ -439,9 +478,17 @@ def tests(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | N
         age = np.asarray(y["age"], float)
         rank = within_group_rank(np.asarray(y["money_pc"], float) + np.asarray(y.get("K_pc", 0.0), float), y["year"])
         work = (age >= float(sm["adult_age"])) & (age < float(sm["retire_age"])) & (np.asarray(y["wage_mean"], float) > 0)
-        out["AN.1"] = effort_on_wealth(np.asarray(y["id"])[work], rank[work], np.asarray(y["effort_mean"], float)[work], min_n)
+        out["AN.1a"] = effort_on_wealth(np.asarray(y["id"])[work], rank[work], np.asarray(y["effort_mean"], float)[work], min_n)
+        if has(y, "lambda_mean", "care_mean"):
+            need = within_group_rank(np.asarray(y["lambda_mean"], float)[work], np.asarray(y["year"])[work])   # among the year's workers
+            out["AN.1b"] = effort_on_need(np.asarray(y["id"])[work], np.floor(age[work] + 1e-9).astype(np.int64), need,
+                                          np.asarray(y["effort_mean"], float)[work], np.asarray(y["care_mean"], float)[work] == 0,
+                                          int(h["need_min_years"]), min_n)
+        else:
+            out["AN.1b"] = untestable(0, "this run logged no need for money (λ) or no care")
     else:
-        out["AN.1"] = untestable(0, "this run logged no wages or effort")
+        out["AN.1a"] = untestable(0, "this run logged no wages or effort")
+        out["AN.1b"] = untestable(0, "this run logged no wages or effort")
     if has(y, "hh", "hh_food_year", "hh_income_year", "n_hh"):
         hk = year_key(y["year"], y["hh"])
         _, first = np.unique(hk, return_index=True)                      # one row per household-year
@@ -520,9 +567,14 @@ def words(rid: str, r: dict, settings: dict) -> str:
         return (f"Mean age gap of the couples formed in years {a['from']:.0f}–{a['to']:.0f}: {g(a['gap'], 1)} years "
                 f"({a['n']} couples); in {b['from']:.0f}–{b['to']:.0f}: {g(b['gap'], 1)} years ({b['n']}). "
                 f"The gap shrank by {f(r['e'], 2)} years (se {g(r['se'], 2)}), {z}.")
-    if rid == "AN.1":
+    if rid == "AN.1a":
         return (f"{r['n']} people of working age with a wage, one point each: effort = a + b × wealth rank, "
                 f"b = {f(r['b'], 3)} (se {g(r['se'], 3)}), {z} for −b.")
+    if rid == "AN.1b":
+        return (f"{r['n']} people with at least {2 * r['half_years']} working years with no child to care for "
+                f"({r['share_free'] * 100:.0f} % of the working years): at the same age, their effort is {f(r['e'], 3)} higher "
+                f"in the half of those years when the household needed money most (se {g(r['se'], 3)}), {z}. Over all their "
+                f"years, care included: {f(r['d_all'], 3)}.")
     if rid == "AN.5a":
         return (f"{r['n']} households: food share of income = a + b × ln(income per member), b = {f(r['b'], 3)} "
                 f"(se {g(r['se'], 3)}), {z} for −b; mean food share {g(r['share_mean'] * 100, 0)} %.")
@@ -538,7 +590,7 @@ def words(rid: str, r: dict, settings: dict) -> str:
 
 
 # ---------------------------------------------------------------- the table
-PARTS = {"C5.1": ("C5.1a", "C5.1b"), "C5.4": ("C5.4a", "C5.4b"), "A11.4": ("A11.4a", "A11.4b"),
+PARTS = {"C5.1": ("C5.1a", "C5.1b"), "C5.4": ("C5.4a", "C5.4b"), "A11.4": ("A11.4a", "A11.4b"), "AN.1": ("AN.1a", "AN.1b"),
          "A11.5": ("A11.5a", "A11.5b"), "AN.5": ("AN.5a", "AN.5b"), "AN.6": ("AN.6a", "AN.6b")}
 
 
