@@ -22,7 +22,7 @@ export const MARKS = {
     { draw: pegs, text: 'A peg stands for many people. The colour is the happiness of their wealth fifth: blue is low, coral is high.' },
     GRAVES, TREES, BOARD, IDLE],
   rules: [{ draw: c => toy.hut(c, 13, Y, toy.topicColor('money'), { k: 1.2, built: true }), text: 'A hut is one rule. Its roof has the colour of its topic. Click it, then walk in for the equation.' },
-    { draw: c => toy.path(c, 5, 18, 31, 8, { on: true, w: 1.2 }), text: 'A path goes from one rule to another that reads what it changes. Point at a hut to light its paths.' },
+    { draw(c) { toy.path(c, 5, 18, 31, 8, { on: true, w: 1.2, color: toy.topicColor('money') }); toy.pathBead(c, 5, 18, 31, 8, 0.6, { k: 1.4 }); }, text: 'Point at a hut to see its paths: in its colour, what this rule feeds; white, what feeds it. Beads run from cause to effect.' },
     { draw: c => toy.tubeHouse(c, X, Y, { k: 1.1 }), text: 'The test tube: one household alone under the real rules.' },
     { draw: c => toy.leverRack(c, X, Y, { k: 1 }), text: 'The lever rack ranks the parameters by how much each one moves the world.' }, BOARD, IDLE],
   worlds: [{ draw(c) { toy.island(c, X, 13, 14, { side: 3 }); toy.runHouse(c, 13, 14, 'done', {}); toy.runHouse(c, 23, 15, 'done', {}); }, text: 'An islet is one world (one set of rules). Each house on it is a run with its own seed, its own luck.' },

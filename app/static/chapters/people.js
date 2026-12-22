@@ -35,7 +35,7 @@ export function make(scene, shell = {}) {
   const land = village.make(most);
   const C = crowd.make({ scene, shell, land, lens, people: sample, name: id => String((sample[id] || [])[3] || 'Someone').split(' ')[0] });      // the homes and the people, and how they move
   let yi = byYear.get(scene.context.year) ?? rows.length - 1, row = rows[yi];
-  const view = { selected: null, hits: [], timeline: rows, live: true };
+  const view = { selected: null, hits: [], timeline: rows, live: true, world: 'village' };
   let hover = null, held = null, second = false, cast = null, lifted = null, up = 0, houseRoom = null;
   const lives = new Map();                                // person id -> promise of /person/<id>
 

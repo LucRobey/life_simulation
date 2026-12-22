@@ -138,6 +138,11 @@ meadow its huts stay bright and the others fade. Its **lesson** is a room of The
   shown once you moved it) goes back. Another chapter starts whole again.
 - **The thread:** a dotted coral line ties what you picked on the island to its sheet, so you always see what a sheet is about.
 
+### 3.5c A change of chapter
+It stays the same island. Between The rules and the chapters of the village, what leaves sinks into the ground from the
+square outwards, then what comes rises the same way (1.5 s in all; nothing with reduced motion). The years, The people and The findings
+show the same village at the same year, so the homes simply stay; the flags of The findings are planted one by one.
+
 ### 3.6 The village and its time (The years, The people, The findings)
 - **Streets** (`static/lib/streets.js`): homes stand along ring streets round a square, joined by six straight ones: three rings,
   and one more outside, everything drawn smaller, when the run has more homes than they hold. A household keeps its place
@@ -162,9 +167,10 @@ The village today, fully alive (trees shake, people wander). The signs' status l
 summary. Later: clicking anything jumps to the chapter that explains it.
 
 ### 1 · The rules
-- **Meadow:** nobody lives here. One hut per notion (17), grouped by topic with a coloured sign
-  post (topic colours: `DESIGN.md` §2.4). Paths in the grass = what feeds what (**T1**).
-  Pointing at a hut lights its paths and fades the rest.
+- **Meadow:** nobody lives here. One hut per notion (17), grouped by topic round the notice board, its **name on a tag**
+  and its **roof in the topic's colour**. The topic's name over a group opens its list of rules. No path is drawn until you
+  point at a hut (or pick one): then a path in its colour runs to every rule it feeds, a white one comes from every rule that
+  feeds it, beads run from cause to effect, and the rest fades. The test tube and the lever rack stand at the edge, named too.
 - **The schoolroom (inside a hut) = T2 + T3.** Generated from the notion registry, never
   hand-built per rule:
   - **blackboard:** the equation (KaTeX); each term can be pointed at; a **teacher peg** walks

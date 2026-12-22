@@ -67,7 +67,7 @@ is wrong.
 | happiness | `--happy-1` … `--happy-5` | `#8ab4f8` `#a6c8f0` `#f2d48a` `#fbbc6a` `#f28b82` | strands and pegs colored by H, sad → happy; five equal steps over `look.happiness` (0.4 to 0.95: cuts 0.51, 0.62, 0.73, 0.84), the same in every chapter |
 
 ### 2.4b Topics
-A topic colours the sign post of its huts, the edge of its sheets and its chips:
+A topic colours the roofs of its huts, the edge of its sheets and its chips:
 Money `--money` · Body `--food` · Mind `--happy-4` · Family `--love` · Learning `--school` ·
 Genes `--gene` (`#9b87c9`, a soft violet kept clearly apart from `--fam-4`, which is for people).
 `toy.topicColor(topic)` returns the colour of a topic in canvas code.

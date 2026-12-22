@@ -211,12 +211,12 @@ export function peg(ctx, x, y, o = {}) {
 }
 
 /** A house: size 0 hut, 1 house, 2 manor. (x, y) = front-bottom corner. */
-export function house(ctx, x, y, size = 1) {
+export function house(ctx, x, y, size = 1, roof = null) {      // roof: another colour than the usual coral
   const t = tokens(), w = [2.2, 3, 3.8][size], h = [2.2, 3, 3.6][size];
   shadow(ctx, x + 1, y - 0.6, w * 1.4, w * 0.6, 0.15);
   const fB = [x, y], lB = [x - w, y - w / 2], rB = [x + w, y - w / 2], fT = [x, y - h], lT = [x - w, y - w / 2 - h], rT = [x + w, y - w / 2 - h], ap = [x, y - w / 2 - h - w * 0.9];
   poly(ctx, [lB, fB, fT, lT], t.wall); poly(ctx, [fB, rB, rT, fT], t.wallShade);
-  poly(ctx, [lT, fT, ap], t.roof); poly(ctx, [fT, rT, ap], t.roofShade);
+  poly(ctx, [lT, fT, ap], roof || t.roof); poly(ctx, [fT, rT, ap], roof ? shade(roof, 0.82) : t.roofShade);
   ctx.fillStyle = t.woodDark; ctx.fillRect(x - w * 0.6, y - w * 0.5 - h * 0.15, w * 0.3, h * 0.5);
 }
 
@@ -724,29 +724,29 @@ export function crate(ctx, x, y, o = {}) {
   }
 }
 
-/**
- * A rule's hut on the meadow of The rules: a small house with the sign post of its topic.
- * o = {k (scale), built (false: still under scaffolding), lift}. (x, y) = front-bottom corner.
- */
+/** A rule's hut (the meadow of The rules): a small house whose roof has its topic's colour.
+ * o = {k (scale), built (false: under scaffolding), lift}. (x, y) = its front corner. */
 export function hut(ctx, x, y, color, o = {}) {
-  const k = o.k || 2.2, l = o.lift || 0;
-  ctx.save(); ctx.translate(x, y - l); ctx.scale(k, k);
-  if (o.built === false) buildingHouse(ctx, 0, 0, 0, 0.55); else house(ctx, 0, 0, 0);
+  const k = o.k || 2.2;
+  ctx.save(); ctx.translate(x, y - (o.lift || 0)); ctx.scale(k, k);
+  if (o.built === false) buildingHouse(ctx, 0, 0, 0, 0.55); else house(ctx, 0, 0, 1, color);
   ctx.restore();
-  signPost(ctx, x + 3.2 * k, y - 0.4 * k, color, k / 2.2);
 }
 
+/* the middle point of a path's curve: it sags a little, or bends toward o.to (the island's middle), so paths part from each other */
+const bend = (x0, y0, x1, y1, o) => o.to ? [pull(x0, x1, o.to.x), pull(y0, y1, o.to.y)] : [(x0 + x1) / 2, (y0 + y1) / 2 + 4];
+const pull = (a, b, c) => c + ((a + b) / 2 - c) * 0.7;
+
 /**
- * A path worn into the grass between two places (what feeds what). It sags a little, like a
- * trail. o = {on (lit: the hand points at one end), dim (faded: the hand points elsewhere), w,
- * alpha (the resting opacity, 0.55 by default: lower it when there are many paths)}.
+ * A path worn into the grass between two places (what feeds what). o = {on (lit: the hand points at one end), dim (faded:
+ * the hand points elsewhere), w, alpha (the resting opacity, 0.55 by default), color, to (a point it bends toward)}.
  */
 export function path(ctx, x0, y0, x1, y1, o = {}) {
   const t = tokens(), w = o.w || 1.1;
   ctx.save(); ctx.lineCap = 'round';
-  ctx.globalAlpha = o.dim ? 0.15 : o.on ? 1 : o.alpha ?? 0.55;
-  ctx.strokeStyle = o.on ? t.card : t.sand; ctx.lineWidth = o.on ? w * 1.5 : w;
-  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + 4, x1, y1); ctx.stroke();
+  ctx.globalAlpha *= o.dim ? 0.15 : o.on ? 1 : o.alpha ?? 0.55;
+  ctx.strokeStyle = o.color || (o.on ? t.card : t.sand); ctx.lineWidth = o.on ? w * 1.5 : w;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(...bend(x0, y0, x1, y1, o), x1, y1); ctx.stroke();
   ctx.restore();
 }
 
@@ -1218,11 +1218,11 @@ export function paperSign(ctx, x, y, text, o = {}) {
  * path() between the same two points (the same sagging curve). o = {k (size), a (opacity)}.
  */
 export function pathBead(ctx, x0, y0, x1, y1, f, o = {}) {
-  const t = tokens(), k = o.k || 1, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + 4, g = 1 - f;
+  const t = tokens(), k = o.k || 1, [cx, cy] = bend(x0, y0, x1, y1, o), g = 1 - f;
   const x = g * g * x0 + 2 * g * f * cx + f * f * x1, y = g * g * y0 + 2 * g * f * cy + f * f * y1;
   ctx.save(); ctx.globalAlpha = o.a ?? 1;
   ellipse(ctx, x, y, 1.6 * k, 1.1 * k, alpha(t.highlightRgb, 0.45));
-  ellipse(ctx, x, y, 0.8 * k, 0.6 * k, t.card);
+  ellipse(ctx, x, y, 1.1 * k, 0.9 * k, t.woodDark); ellipse(ctx, x, y - 0.3 * k, 0.95 * k, 0.8 * k, t.woodLight);
   ctx.restore();
 }
 

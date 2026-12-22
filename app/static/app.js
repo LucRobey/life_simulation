@@ -709,6 +709,24 @@ function dragBy(dx, dy) {
   cam.z = shotNow.z; cam.at = { x: shotNow.mid.x - dx / shotNow.k, y: shotNow.mid.y - dy / shotNow.k };
 }
 $('whole').onclick = () => { if (cam.id != null) closeSheet(); wide(); };
+/* ---------------- a change of chapter on the same island (LIVING_ISLAND.md §3.3): what the old chapter had sinks into the
+ * ground from the square outwards, then what the new one has rises the same way. Chapters that show the same things
+ * (view.world: the village, the huts) simply swap; one without a world of this island changes at once. */
+const SINK_S = 0.6, RISE_S = 0.9, WAVE = 0.45;               // seconds; WAVE = the share of the time the edge waits for the square
+let ghost = null, turn = 9;                                  // the chapter that leaves; seconds since the change
+function change(old, next) {
+  const same = old && next && old.world === next.world, on = !st.reduced && !same && next && next.world && old;
+  ghost = on && old.world ? old : null; turn = on ? (ghost ? 0 : SINK_S) : 9;
+}
+const wave = f => (x, y) => { const d = Math.min(1, Math.hypot(x - ISLE.cx, (y - ISLE.cy) * 1.8) / ISLE.rx) * WAVE, g = Math.max(0, Math.min(1, (f - d) / (1 - WAVE))); return g * g * (3 - 2 * g); };
+function turning(s, dt) {                                    // sets s.rise(x, y) and s.roads (the streets) for the chapters; true while the old one is still there
+  if (turn >= SINK_S + RISE_S) { s.rise = null; s.roads = 1; ghost = null; return false; }
+  turn += dt;
+  const out = ghost && turn < SINK_S, f = Math.min(1, out ? turn / SINK_S : (turn - SINK_S) / RISE_S), w = wave(f);
+  s.rise = out ? (x, y) => 1 - w(x, y) : w; s.roads = out ? 1 - f : f;
+  if (!out) ghost = null;
+  return out;
+}
 /* a dotted thread ties what is selected on the island to its sheet */
 function thread(s) {
   const sh = $('sheet'); if (!sh.classList.contains('open') || innerWidth < 900 || !view || inRoom()) return;
@@ -733,13 +751,14 @@ const st = toy.stage($('stage'), {
   still: () => inRoom() && ++roomFrames > 40,                         // nothing moves under an open room
   onFrame(s, dt) {
     if (!view) { toy.sea(s.ctx, s.W, s.H, s.t, s.view); return; }
+    if (turning(s, dt)) { ghost.frame(s, dt); return; }
     if (playing && view.timeline) {
       playAcc += dt * (lived() ? 1 / look.live_seconds : look.fast_years);
       if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n, lived()); if (curYear >= +trange.max) stopPlay(); }
     }
     view.frame(s, dt);
     thread(s);
-    const h = inRoom() || s.dragging ? null : view.hover(s);
+    const h = inRoom() || s.dragging || s.rise ? null : view.hover(s);
     $('stage').style.cursor = s.dragging ? 'grabbing' : h ? 'pointer' : shotNow.z > 1.001 ? 'grab' : '';
     toy.tip(tipEl, s.mouse, h ? `<b>${h.label}</b><br>${h.tip}` : null);
   },
@@ -776,8 +795,9 @@ async function route() {
   $('subjects').classList.toggle('hide', ch.id !== 'cover'); $('subjects').replaceChildren();
   if (ch.id === 'cover') subjects.chips($('subjects'), subjectShell, a.subject);
   if (view && view.leave) view.leave();                                      // the chapter you leave lets go of the keys
-  view = null; wide(); cam.id = null;
+  const old = view; view = null; wide(); cam.id = null;
   view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t, ...chapterShell() });
+  change(old, view);
   caption(ch, sc.context);
   curYear = sc.context.year; showBar();
   const legend = view.legend ? view.legend() : sc.legend;
