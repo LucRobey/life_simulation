@@ -435,7 +435,7 @@ Each panel is one Python function `panel(ctx) → list of shapes` in `app/panels
 | Z2 | Breeding bench | pick two parents (real or made up): distribution of their children's genomes by the model's own inheritance function; then people of the run with similar traits and what their lives were | genome function + run | — |
 | Z3 | Family river | x = year, y = wealth rank, colour = H, strands split when children leave | yearly | §9.3 |
 | Z4 | A life | needs, money, H, effort over the life, events, the told story | person rows + events | §9.3 (person panel) |
-| Z5 | A household's year | where the money went (food, comfort, savings, children, gifts), λ, who worked how much | daily/yearly household rows | — |
+| Z5 | A household's year | where the money went (food, comfort, savings, children, gifts), λ, who worked how much | `yearly.parquet` (new household columns) | MODEL A9.1, §9.3 |
 | Z6 | Gene through a lineage | carriers of one founder's gene copies over time | genome + lineage | — |
 | Z7 | Casting | families and people picked by detectors, each with why | insights | §9.3 |
 | Z8 | Two fates | two people or families with similar starts and different ends, aligned by age | yearly | — |
@@ -751,6 +751,41 @@ size are decided in §12.
 **Done when:** on `runs/fstable_s42` (300 years) the casting returns in under 10 s the first time,
 each family opens as a river, and every person's strand agrees with their yearly rows (test on
 `analysis/fake_run.py` output: ranks, birth and death years).
+
+**A household's year (Z5), approved by the owner on 2026-12-22.** The math is MODEL.md A9.1.
+
+- **Log.** Seven new columns in `yearly.parquet`, the same for every member of a household, like
+  `hh_income_year`: `hh_start_year` (m₀), `hh_inherited_year` (X), `hh_brought_year` (B),
+  `hh_food_minors_year` (F_c), `hh_tuition_year` (T), `hh_given_year` (G), and `hh_minors` (minors in the home
+  at the year's end). The model's version does not change, because no rule does: the runs on disk stay
+  comparable.
+- **Runs made before.** Their houses still open. They show earned, food and comfort, and say that the
+  rest was not logged. Nothing is guessed.
+- **The way in.** On the island of The people, a house can be pointed at (tooltip: the family, how many
+  live there, saved or not) and clicked: you walk into its room. The life's sheet gets a pill, "Their house
+  this year".
+- **The room**, top to bottom:
+  1. One sentence: "In year 10 the four of them earned 1,760 coins, spent 1,749 and kept 10 more than they
+     started with."
+  2. **The money board.** Two bars of the same length, one above the other. Top, what came in: had, earned,
+     inherited, brought. Bottom, where it went: children's food, adults' food, comfort, school, given, kept.
+     They have the same length because of A9.1. A thin slice is never widened: its number is written beside it.
+  3. **Who did what.** Each member as a peg with their mean effort, care and daily wage.
+  4. **What a coin was worth.** λ (`lambda_mean`) over the household's life, a peg at the shared year.
+  5. **The house over the years.** The bottom bar as one strip per year of this household, as shares.
+     Dragging the peg moves the shared year, and the whole room follows.
+- **Routes.** `GET /runs/<id>/household/<hh>` returns every year of the household at once, so changing the
+  year does not ask the server again.
+- **Kit first.** The money board is a new shape in `shapes.js`, shown in the style guide in its own commit.
+
+**Done when:** the balance holds in every household-year of a 300-year run; the daily and yearly
+columns of before are bit-identical; a hand-made household (a couple, a child at school, a leaver) gives
+the numbers computed by hand; every house of the sample opens in the browser without errors, in a new run
+and in an old one; the page is compared at 1000 and 1400 px.
+
+**Built (2026-12-22).** On 300 years, N0 = 1000, seed 42: 151,382 household-years, the largest imbalance 2e-11 coins;
+every column of before identical in the four tables; `yearly.parquet` 36 → 39 MB. The 63 houses of year 250 open
+in that run and in the same run made with the code of before.
 
 ### 9.4 The Gazette (B7) — M11
 A small village newspaper, one issue per `gazette.years_per_issue` years (issue k covers the
@@ -1259,6 +1294,31 @@ The math is in `docs/ANALYSIS.md` ("Which knobs matter"); the app only draws it.
 
 ---
 
+### 9.12 Subjects and lessons — M18
+**Spec (owner, 2026-12-22, [D-022](../Work%20History/decisions/D-022-subjects-and-lessons.md)):** a newcomer chooses a
+subject and gets an interactive maths lesson about it. The food lesson is built first; the owner tries it before the other eight.
+- **Nine subjects** (`config/subjects.yaml`): a title, an opening question, a topic colour and its rules. Each of the 17 rules is in
+  exactly one subject (tested). A subject is **a way across the six chapters, not a seventh** (LAYOUT.md §3.5).
+- **Choosing:** "Choose a subject" on the caption, in every chapter. Its sheet lists the nine; one with a lesson opens it, the others open
+  their sheet and say the lesson is not written yet. The subject then stays in the address (`subject=food`) and in the caption;
+  clicking it opens the subject's sheet: its lesson, its rules, its series of The years, this world's findings about it, and
+  "All subjects". On the meadow the subject's huts stay bright and the others fade.
+- **The lesson** is a room of The rules (`#/rules?subject=food&open=lesson:food`), five steps, one at a time:
+  1. **Look:** the question, and something that happened in this world (food price over the years, the hungriest year).
+  2. **Build the rule:** the equation one term at a time, each with its sentence. "Words only" writes it without symbols.
+  3. **Guess, then try:** a question, a slider for the guess, then the model's curve with the guess and the answer on it, and sliders.
+     The answer leaves the server only with a guess.
+  4. **Work it out:** the derivation, one line per press ("Next line").
+  5. **Check it in the world:** the result drawn over what the runs of this world did, one sentence of numbers, then what to do next:
+     "Change this rule" opens the launch form with one parameter changed (nothing is built until Build is pressed), and "Findings about food" the subject's sheet. (The pattern search comes later.)
+- **The maths:** MODEL.md C9 only. The derivation's lines are read from there; curves and answers call the model's functions.
+- **Routes:** `GET /api/subjects`, `GET /api/subjects/<id>?run=`, `GET /api/lessons/<id>?run=&year=`,
+  `GET /api/lessons/<id>/try/<k>?run=&guess=&<slider>=`, `GET /api/lessons/<id>/check?run=`.
+- **Done when:** the subjects partition the rules; both food results equal the model's functions day by day and coin by coin; the check
+  is right on homes made by hand; the lesson can be walked from the cover to its last step at 1400 and 1000 px with no page error.
+
+---
+
 ## 10. Build order
 
 Each milestone is useful alone, ends with green tests, a Work History entry and commits
@@ -1292,6 +1352,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M15 | The Atlas | B9 for one knob: the telescope of A new world and its room (§9.5, built 2026-12-11) | `spec`, `code` |
 | M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5, built 2026-12-11) | `spec`, `code` |
 | M17 | Which knobs matter | T9: the screen at half and double (ANALYSIS), its runs, the lever rack and its room (§9.11) | `spec`, `analysis`, `code` |
+| M18 | Subjects and lessons | nine subjects across the chapters, the lesson room and the food lesson (MODEL C9, §9.12); then the other eight lessons | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.
@@ -1388,6 +1449,7 @@ the runs and enjoying them, not for analysing or fixing them.
 **To settle at the start of the milestone concerned (the owner said: later):**
 - M3: the exact registry fields for a room, and how fine the precomputed slider grid is.
 - Z5 "a household's year": add household-level logging (savings, child costs, gifts per
-  year: a spec change and more disk) or drop the panel? Deferred past M8.
+  year: a spec change and more disk) or drop the panel? The owner chose to build it (2026-12-22); the spec
+  is MODEL.md A9.1 and §9.3.
 - ~~Which outcomes are the four "headline numbers"~~: kept as population, Gini of wealth, mean
   happiness, λ₂ (owner, 2026-12-04).

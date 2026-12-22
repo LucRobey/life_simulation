@@ -24,7 +24,8 @@
 | [D-019](D-019-parallel-milestones.md) | 2026-12-03 | Two app milestones with separate subjects may be built at once by sub-agents on their own branches; the lead agent merges and checks; tests run with `-n auto` | Accepted |
 | [D-020](D-020-personal-luck.md) | 2026-12-11 | Personal luck (option `sim.luck`): each person carries their own dice, so twin worlds stay comparable | Accepted |
 | [D-021](D-021-birth-gap.md) | 2026-12-11 | A mother's births are at least 270 days apart (`family.birth_gap`); model v1.8 | Accepted |
-| [D-023](D-023-living-island.md) | 2026-12-22 | The living island: the island fills the window, a village with streets, lived years, chapters that change on the same island | Proposed |
+| [D-022](D-022-subjects-and-lessons.md) | 2026-12-22 | Nine subjects across the six chapters, each with a five-step maths lesson (MODEL C9); food first | Accepted |
+| [D-023](D-023-living-island.md) | 2026-12-22 | The living island: the island fills the window, a village with streets, lived years, chapters that change on the same island | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.
@@ -34,6 +35,6 @@
   wage information, envy θ). Not built in v1.
 - **Savings and retirement:** v1 saves only for "security" over 30 days and relies on an outside
   pension. Real planning needs the Bellman module. Should the pension stay?
-- **The app:** open questions in `docs/APP.md` §12 (household logging for Z5; the headline numbers were kept, 2026-12-04).
+- **The app:** open questions in `docs/APP.md` §12 (the headline numbers were kept, 2026-12-04; household logging for Z5 was approved and built, 2026-12-22).
 - **Calibration targets:** what should a "realistic" run look like (share of hungry people,
   birth rate, Gini)? Φ = 2.0 is a first guess.

@@ -1,0 +1,61 @@
+# The nine subjects (docs/APP.md 9.12, app/LAYOUT.md 3.5, D-022): a way across the six chapters.
+# Each rule of the notion registry (app/notions.py) belongs to exactly one subject.
+# topic: the subject's colour (app/DESIGN.md 2.4b). series: what The years holds about it, first the
+# numbers that matter most; the logged columns of its rules are added after them.
+# A subject has a lesson when app/lessons.py holds one.
+
+subjects:
+  - id: food
+    title: Food
+    question: How many people can the land feed?
+    topic: body
+    rules: [hunger, food_price]
+    series: [p_food, pop, deaths, "col:hh_food_year"]
+  - id: money
+    title: Money
+    question: What is one more coin worth?
+    topic: money
+    rules: [spending, security, mobility]
+    series: [gini_wealth, "col:money_hh", "col:hh_income_year"]
+  - id: work
+    title: Work
+    question: Why do some people work harder?
+    topic: learning
+    rules: [wage, effort, skill, fatigue]
+    series: []
+  - id: school
+    title: School
+    question: When is a diploma worth its price?
+    topic: learning
+    rules: [school]
+    series: [diploma_share]
+  - id: love
+    title: Love
+    question: How long until two people say yes?
+    topic: family
+    rules: [love]
+    series: [couples]
+  - id: children
+    title: Children
+    question: Why have one more?
+    topic: family
+    rules: [children, gifts]
+    series: [births]
+  - id: happiness
+    title: Happiness
+    question: Why doesn't more always feel better?
+    topic: mind
+    rules: [happiness, comfort]
+    series: []
+  - id: ageing
+    title: Ageing and death
+    question: How long is a life?
+    topic: body
+    rules: [mortality]
+    series: [age_death, deaths]
+  - id: genes
+    title: Genes
+    question: Which characters spread?
+    topic: genes
+    rules: [genes]
+    series: []

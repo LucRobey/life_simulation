@@ -7,6 +7,8 @@
  * - Pick someone up (Z4): the peg lifts, three need bubbles appear (food, work, comfort), the family
  *   stays bright and its homes get a ring; the sheet tells the life and shows its board.
  * - Two in hand (Z8): "Compare with someone", then a second peg: the two fates room, aligned by age.
+ * - Walk into a house (Z5): a room with the year's money board, who did what, what a coin was worth, and
+ *   the house over the years (shapes.moneyBoard, shapes.budgetStrip); the shared year moves the room.
  * - Family river (Z3): a room drawn by shapes.riverBoard.
  * - Lift the island (Z1, Z6): the roots are drawn by roots.js (built on its own branch); this module
  *   lifts the island and hands it the stage: m.openRoots(stage, {run, pid, year, api, onFocus, onClose}).
@@ -33,7 +35,7 @@ export function make(scene, shell = {}) {
   let yi = byYear.get(scene.context.year) ?? rows.length - 1, row = rows[yi];
   const view = { selected: null, sheetOpen: 0, hits: [], timeline: rows, slim: true };
   const tf = { k: 1, x: 0, y: 0 };
-  let hover = null, held = null, second = false, cast = null, lifted = null, up = 0;
+  let hover = null, held = null, second = false, cast = null, lifted = null, up = 0, houseRoom = null;
   const lifts = new Map();                                // person id -> current lift (spring-ish)
   const lives = new Map();                                // person id -> promise of /person/<id>
 
@@ -57,6 +59,7 @@ export function make(scene, shell = {}) {
     spotsFor(Math.max(...lens.used[yi]));
     if (held) renderNeeds();
     if (cast) castCount();
+    if (houseRoom) houseRoom.show(row.year);
   };
   view.row = () => ({ year: row.year, say: row.say + (cast ? ` · ${castCount()} lit by "${cast.chip}"` : '') });
   view.legend = () => scene.legend;
@@ -128,8 +131,11 @@ export function make(scene, shell = {}) {
       const h = byHh.get(hh); if (!h) continue;
       const sp = spots[slot] || { x: CX, y: CY }, x = sp.x, y = sp.y + bob, kk = HOME_K, n = h[3].length;
       const famHome = held && h[3].some(m => sample[m[0]][4] === held.family);
+      const pointed = hover && hover.home === hh;
+      hits.push({ id: 'home:' + hh, home: hh, x, y: y - 3 * kk, r: 4 * kk });
       const dimHome = !h[3].some(m => bright(m[0], m, h));
       items.push({ y, d() {
+        if (pointed) toy.ring(c, x, y + 1, 6.5 * kk);
         if (famHome) toy.ring(c, x, y + 1, 6.5 * kk, { selected: true });
         c.save(); if (dimHome) c.globalAlpha = 0.35; c.translate(x, y); c.scale(kk, kk); toy.home(c, 0, 0, h[1], { smoke: !!h[2], t: s.t + h[0] * 0.37 }); c.restore();
       } });
@@ -186,15 +192,22 @@ export function make(scene, shell = {}) {
     const mm = toLocal(s); hover = null;
     if (!mm) return null;
     let best = Infinity;
-    for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, mm.y - h.y); if (d < h.r && d < best) { best = d; hover = h; } }
+    for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, mm.y - h.y); if (d < h.r && d + (h.home != null ? 100 : 0) < best) { best = d + (h.home != null ? 100 : 0); hover = h; } }   // a peg wins over its house
     if (!hover) return null;
     if (hover.id === 'board') return scene.objects.find(o => o.id === 'board');
+    if (hover.home != null) {
+      const k = homes().findIndex(h => h[0] === hover.home), h = homes()[k], s1 = scene.saved && scene.saved[yi][k];
+      const oldest = h[3].map(x => x[0]).sort((a, b) => ageOf(b) - ageOf(a))[0], n = h[3].length;
+      const kept = s1 == null ? '' : Math.abs(s1) < 0.5 ? ' · saved nothing this year' : ` · ${s1 > 0 ? 'saved' : 'used up'} ${Math.abs(s1) < 10 ? Math.abs(s1).toFixed(1) : shapes.number(Math.abs(s1))} coins this year`;
+      return { id: hover.id, label: `The ${familyOf(oldest)} home`, tip: `${n} ${n === 1 ? 'person lives' : 'people live'} here${kept}<br><i>click to walk in</i>` };
+    }
     const id = hover.person, p = sample[id], m = homes().flatMap(h => h[3]).find(x => x[0] === id);
     const H = m ? (m[1] / 100).toFixed(2) : '–', hu = m && m[7] ? ` · hunger ${(m[7] / 1000).toFixed(2)}` : '';
     return { id: hover.id, label: p[3], tip: `${ageOf(id)} years old · happiness ${H}${hu}<br><i>${second ? 'click: compare their fates' : 'click to pick up'}</i>` };
   };
   view.click = s => {
     if (lifted) { if (lifted.click) lifted.click(s); return; }
+    if (hover && hover.home != null) { openHouse(hover.home); return; }
     if (!hover || hover.person == null) return;
     if (second && held && hover.person !== held.id) { const a = held.id; second = false; openFates(a, hover.person); return; }
     pick(hover.person);
@@ -210,8 +223,9 @@ export function make(scene, shell = {}) {
     if (!lives.has(id)) lives.set(id, shell.api(`runs/${q(run)}/person/${id}`).catch(e => { lives.delete(id); throw e; }));
     return lives.get(id);
   };
-  let needsBox = null;
+  let needsBox = null, houseDoor = null;
   function renderNeeds() {
+    if (houseDoor) { const off = houseDoor.d.path.year.indexOf(row.year) < 0; houseDoor.el.disabled = off; houseDoor.el.title = off ? 'Not alive in this year: move the year.' : ''; }
     if (!needsBox || !held || !held.data) return;
     const v = needsNow(), d = held.data;
     needsBox.replaceChildren(el('div', 'section-title', `What ${d.sex === 0 ? 'she' : 'he'} needs in year ${row.year}`));
@@ -245,7 +259,12 @@ export function make(scene, shell = {}) {
     const acts = el('p'), liftB = el('button', 'pill', 'Lift the island: the roots'), riv = el('button', 'pill', 'Family river'), two = el('button', 'pill', 'Compare with someone');
     liftB.onclick = () => liftIsland(id); riv.onclick = () => openRiver(id);
     two.onclick = () => { second = true; two.textContent = 'Now click a second person'; two.disabled = true; };
-    acts.append(liftB, ' ', riv, ' ', two); sh.append(acts);
+    const hi = d.path.year.indexOf(row.year);
+    const door = el('button', 'pill', 'Their house this year');
+    door.disabled = hi < 0; if (hi < 0) door.title = 'Not alive in this year: move the year.';
+    door.onclick = () => { const i = d.path.year.indexOf(row.year); if (i >= 0) openHouse(d.path.hh[i]); };
+    houseDoor = { el: door, d };
+    acts.append(door, ' ', liftB, ' ', riv, ' ', two); sh.append(acts);
     needsBox = el('div'); sh.append(needsBox); renderNeeds();
     const cv = el('canvas', 'board'); sh.append(el('div', 'section-title', 'Wealth rank and happiness over the life'), cv, el('p', 'note', d.board.note));
     shapes.seriesBoard(cv, () => d.board, { year: () => row.year });
@@ -269,6 +288,65 @@ export function make(scene, shell = {}) {
     const bench = el('button', 'mini', 'Put them on the rules\' bench →');
     bench.onclick = () => shell.go && shell.go('rules', { year: String(row.year) });
     sh.append(el('p', null, ''), bench);
+  }
+
+  const familyOf = id => sample[id][3].split(' ').slice(1).join(' ');
+
+  function pegOnce(cv, m) {                                 // drawn once, no loop: the table is rebuilt at every year
+    const k = 6; cv.width = 10 * k; cv.height = 12 * k;
+    const c = cv.getContext('2d'); c.scale(k, k);
+    toy.peg(c, 5, 10.5, { color: toy.happyColor(m.H ?? 0.5), sex: pegSex(m.sex), child: m.age < 16, old: m.age >= 60, k: 1.4 });
+  }
+
+  /* ---------------- the inside of a house (Z5): a room, one year of its money ---------------- */
+  async function openHouse(hh) {
+    const room = shell.walkIn(view.where('home:' + hh), `house:${hh}`);
+    const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the island'), tt = el('div'), title = el('div', 'title', 'A house');
+    back.onclick = () => shell.back(); tt.append(el('small', null, 'A household\'s year'), title); head.append(back, tt);
+    const wait = el('p', 'note', 'Counting the coins…'); room.append(head, wait);
+    let d;
+    try { d = await shell.api(`runs/${q(run)}/household/${hh}`); } catch (e) { wait.textContent = e.message; return; }
+    if (!room.contains(head)) return;                       // another room opened meanwhile
+    wait.remove();
+    const ys = d.years.map(r => r.year), near = y => d.years.reduce((a, r) => Math.abs(r.year - y) < Math.abs(a.year - y) ? r : a);
+    let cur = near(row.year);
+    const bar = el('div', 'card benchyear'), yb = el('b'), rw = el('div'), r = el('input');
+    r.type = 'range'; r.min = ys[0]; r.max = ys[ys.length - 1]; r.setAttribute('aria-label', 'Year');
+    r.oninput = () => shell.setYear(+r.value);
+    rw.append(r); bar.append(yb, rw);
+    const say = el('p', 'claim'), outside = el('p', 'note'), kids = el('p');
+    const money = el('canvas', 'board money'), strip = el('canvas', 'board strip'), lam = el('canvas', 'board');
+    const people = el('table', 'plain'), cardP = el('div', 'card'), cardL = el('div', 'card'), grid = el('div', 'roomgrid');
+    cardP.append(el('div', 'section-title', 'Who did what'), people, el('p', 'note', 'Effort and care are yearly means: effort from 0 to 1, care in the same units. The wage is what a working day paid, on average. Click a name to open the life.'));
+    cardL.append(el('div', 'section-title', 'What a coin was worth'), lam, el('p', 'note', 'λ is the happiness one more coin would have bought the house: high in lean years, low in easy ones.'));
+    grid.append(cardP, cardL);
+    room.append(bar, outside, say, money, kids, el('p', 'note', d.note), grid, el('div', 'section-title', 'The house over the years'), strip,
+      el('p', 'note', 'The lower bar of every year, as shares, in the same colours. Click or drag to move the year.'));
+    toy.rider(r);
+    shapes.moneyBoard(money, () => ({ came: cur.came, went: cur.went, closed: d.closed }));
+    shapes.budgetStrip(strip, () => d.strip, { year: () => cur.year, onPick: y => shell.setYear(y) });
+    shapes.seriesBoard(lam, () => d.lam, { year: () => cur.year });
+    const show = y => {
+      if (!room.contains(head)) { houseRoom = null; return; }
+      cur = near(y);
+      title.textContent = `The ${cur.family} home`;
+      yb.textContent = `Year ${cur.year}`; r.value = cur.year; say.textContent = cur.say;
+      outside.textContent = y === cur.year ? '' : `In year ${y} this house ${y < ys[0] ? 'was not founded yet' : 'was gone'}: here is year ${cur.year}, the nearest it lived.`;
+      outside.classList.toggle('hide', y === cur.year);
+      const minors = cur.members.filter(m => m.age < 18).length;
+      kids.textContent = cur.children_cost > 0 ? `The children cost at least ${Math.round(cur.children_cost).toLocaleString('en').replace(/,/g, ' ')} coins this year: what they ate and their school${minors ? '' : ' (none was under 18 any more when the year ended)'}.` : '';
+      kids.classList.toggle('hide', !(cur.children_cost > 0));
+      const hr = el('tr'); ['Who', 'Effort', 'Care', 'Wage a day'].forEach(x => hr.append(el('th', null, x)));
+      people.replaceChildren(hr, ...cur.members.map(m => {
+        const tr = el('tr'), td = el('td'), cv = el('canvas', 'housepeg'), b = el('button', 'mini', m.name);
+        b.onclick = () => { shell.back(); pick(m.id); };
+        td.append(cv, b, el('small', null, ` ${m.age} years old${m.school ? ', at school' : ''}`));
+        pegOnce(cv, m);
+        const num = (v, k) => el('td', 'n', v == null || (k && !(v > 0)) ? '–' : v.toFixed(2));
+        tr.append(td, num(m.effort, true), num(m.care, true), num(m.wage, true)); return tr;
+      }));
+    };
+    houseRoom = { show }; show(row.year);
   }
 
   /* ---------------- two fates (Z8): a room, both lives aligned by age ---------------- */
@@ -395,10 +473,11 @@ export function make(scene, shell = {}) {
     }
   };
 
-  /* ---------------- the address: person:<id>, river:<id>, roots:<id>, fates or fates:<a>,<b> ---------------- */
+  /* ---------------- the address: person:<id>, house:<household>, river:<id>, roots:<id>, fates or fates:<a>,<b> ---------------- */
   view.openAddress = open => {
     const [k, v] = (open || '').split(':');
     if (k === 'person' && v) { pick(+v); return true; }
+    if (k === 'house' && v) { openHouse(+v); return true; }
     if (k === 'river' && v) { openRiver(+v); return true; }
     if (k === 'roots' && v) { liftIsland(+v); return true; }
     if (k === 'fates') { const [a, b] = (v || '').split(','); openFates(a ? +a : undefined, b ? +b : undefined); return true; }

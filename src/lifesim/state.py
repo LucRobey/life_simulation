@@ -61,6 +61,13 @@ HOUSEHOLD_FIELDS = {
     "acc_food": (np.float64, 0.0, ()),
     "acc_comfort": (np.float64, 0.0, ()),
     "acc_lam": (np.float64, 0.0, ()),
+    # the rest of a household's year (MODEL.md A9.1)
+    "m_start": (np.float64, 0.0, ()),   # money when the year began (0 for a home founded since)
+    "acc_inherited": (np.float64, 0.0, ()),
+    "acc_brought": (np.float64, 0.0, ()),
+    "acc_food_minors": (np.float64, 0.0, ()),
+    "acc_tuition": (np.float64, 0.0, ()),
+    "acc_given": (np.float64, 0.0, ()),
     "acc_days": (np.float64, 0.0, ()),
 }
 

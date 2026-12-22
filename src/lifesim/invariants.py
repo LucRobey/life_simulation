@@ -43,3 +43,22 @@ def check(w):
     bad((p.mother[kids] >= p.n).any() or (p.father[kids] >= p.n).any(), "child with unknown parent")
     if errs:
         raise InvariantError(f"day {w.day}: " + "; ".join(errs))
+
+
+def household_balance(hh, hids):
+    """What a household's year leaves unexplained (MODEL.md A9.1), and the money it handled:
+    m0 + Y + X + B - F - C - T - G - m1, which must be 0, and m0 + Y + X + B."""
+    came = hh.m_start[hids] + hh.acc_income[hids] + hh.acc_inherited[hids] + hh.acc_brought[hids]
+    went = hh.acc_food[hids] + hh.acc_comfort[hids] + hh.acc_tuition[hids] + hh.acc_given[hids]
+    return came - went - hh.m[hids], came
+
+
+def check_household_year(w):
+    """Every living household's year must balance, just before the yearly snapshot (MODEL.md A9.1)."""
+    hids = w.st.alive_households()
+    gap, came = household_balance(w.st.hh, hids)
+    bad = ~(np.abs(gap) <= 1e-7 * np.maximum(1.0, came))
+    if bad.any():
+        k = int(np.flatnonzero(bad)[0])
+        raise InvariantError(f"day {w.day}: the year of household {hids[k]} does not balance by {gap[k]:.6g} coins "
+                             f"({int(bad.sum())} households)")

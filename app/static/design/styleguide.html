@@ -204,6 +204,15 @@
   </section>
 
   <section>
+    <h2>The money of a house <small>shapes.js · APP.md §9.3 · MODEL.md A9.1</small></h2>
+    <p class="why">The inside of a house: one year of its money as two bars on one scale, what came in and where it went. They are equally long because the year must balance. Below, the same lower bar for every year of the house, as shares: click or drag to change the year.</p>
+    <div class="card"><canvas class="board money" id="moneyb"></canvas>
+      <p class="note">shapes.moneyBoard(canvas, data), canvas.board.money. Invented household. Colours: stone = had and left, gold = earned, orange = food (light the children's, full the adults'), green = comfort, blue = school, pink = money that moves with a person.</p>
+      <canvas class="board strip" id="stripb"></canvas>
+      <p class="note">shapes.budgetStrip(canvas, data, {year, onPick}), canvas.board.strip. Invented years. <code>canvas.housepeg</code>: a member's peg in the room's table.</p></div>
+  </section>
+
+  <section>
     <h2>The mirror <small>toy.js, shapes.js · APP.md §9.8</small></h2>
     <p class="why">Twin worlds: the same people and the same dice, one rule changed. The board shows one life above the line and its twin's upside down below; a ringed event is missing from the other life; the coral flag is where the two lives part.</p>
     <div class="demo">
@@ -224,6 +233,17 @@
         <p><b>peg(…, {tired})</b>: the moon bubble (the bread bubble wins when both).</p>
         <p class="note">Invented ripple and household; in the app the ripple comes from <code>/api/rules/&lt;id&gt;/ripple</code> and the days from <code>/api/testtube</code>.</p>
       </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Subjects and lessons <small>base.css · APP.md §9.12 · LAYOUT.md §3.5</small></h2>
+    <div class="chips"><button class="chip topic-body"><i></i>Food</button><button class="chip topic-money"><i></i>Money</button><button class="chip topic-family"><i></i>Love</button></div>
+    <div class="roomgrid">
+      <div><p class="hint">Worked out line after line: the newest line is lit; no teacher here, the lines need the room.</p>
+        <div class="bb worked"><div class="line"><p>Every morning hunger rises by r.</p><span>h → h + r</span></div><div class="line"><p>Eating a share φ takes back only φ·r.</p><span>h → h + r − φ r</span></div></div></div>
+      <div><p class="hint">Words only: the same lines without symbols.</p>
+        <div class="bb worked words"><div class="line"><p>Every morning hunger rises by the same amount.</p></div></div></div>
     </div>
   </section>
 
@@ -251,7 +271,7 @@
       <main>
         <div class="stagewrap" id="skwrap">
           <div class="stage"><canvas id="skstage"></canvas></div>
-          <div class="cap2" id="skcap"><button class="mini" id="skq">?</button><small id="sknum">Cover</small><h2 id="sktitle">The story so far</h2><p class="ctxline">World default · seed 42 · year <span id="skyear">180</span></p><p>Where were you?</p><p class="do">Click the island to open a sheet.</p></div>
+          <div class="cap2" id="skcap"><button class="mini" id="skq">?</button><small id="sknum">Cover</small><h2 id="sktitle">The story so far</h2><p class="ctxline">World default · seed 42 · year <span id="skyear">180</span></p><button class="subject topic-body"><i></i>Food ▾</button><p>Where were you?</p><p class="do">Click the island to open a sheet.</p></div>
           <div class="timecard" id="sktime"><div class="say">Year <b id="sksay">180</b> · 1 980 people</div><input type="range" id="skrange" min="0" max="300" value="180"><div class="barrow" id="skbar"><label>Compare with <select><option>nothing</option><option>τ = 0.3</option></select></label><label><input type="checkbox"> show the seeds</label></div></div>
           <div class="sheetbox topic-money" id="sksheet"><button class="mini x" id="skclose">Close</button>
             <div class="section-title">Money · a sheet</div><div class="title">The richest house</div>
@@ -1013,6 +1033,13 @@ shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4,
   const lb = { title: 'Population (invented)', k: 3, selected: 0, rows: [lv('food abundance Φ', 18.2), lv('births p_b', 9.4, { bent: true }),
     lv('ageing b_G', -7.1), lv('skill premium κ_S', 3.3, { few: true }), lv('tuition c2', -1.2), lv('mutation μ', 0.4),
     lv('pension', null, { missing: true }), lv('pairing p_pair (placebo)', 0, { placebo: true })] };
+  const part = (id, label, value) => ({ id, label, value });
+  shapes.moneyBoard($('moneyb'), () => ({ closed: true, came: [part('start', 'had', 120), part('earned', 'earned', 1700), part('inherited', 'inherited', 180), part('brought', 'brought in', 0)],
+    went: [part('food_minors', "children's food", 480), part('food_adults', "adults' food", 400), part('comfort', 'comfort', 820), part('tuition', 'school', 58), part('given', 'given', 22), part('left', 'left', 220)] }));
+  let stripYear = 12;
+  const yrs = Array.from({ length: 40 }, (_, i) => i), kid = i => i > 5 && i < 26 ? 0.25 * Math.sin((i - 5) / 21 * Math.PI) : 0;
+  shapes.budgetStrip($('stripb'), () => ({ years: yrs, parts: [{ id: 'food_minors', label: "children's food", share: yrs.map(kid) }, { id: 'food_adults', label: "adults' food", share: yrs.map(() => 0.25) },
+    { id: 'comfort', label: 'comfort', share: yrs.map(i => 0.7 - kid(i)) }, { id: 'left', label: 'left', share: yrs.map(() => 0.05) }] }), { year: () => stripYear, onPick: y => { stripYear = y; } });
   shapes.leverBoard($('leverb'), () => lb, { topic: 'family', onPick: i => { lb.selected = i; } });
   shapes.mapBoard($('mapb'), () => mp, { topic: 'money', onPick: i => { mp.selected = i; } });
   shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });

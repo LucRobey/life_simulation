@@ -64,6 +64,7 @@ app/
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
     index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
+    subjects.js            the nine subjects: chips on the cover, the caption's button, their sheets (M18)
     lib/sea.js             where the islets and their signs stand on the sea of worlds (pure, tested in node)
     lib/shapes.js          the only drawing code for data (curve board with stacks and log axes, series
                            board, matrix board, the findings' boards: M3, M4, M5, M6)
@@ -74,6 +75,7 @@ app/
                            newborns.js (Adopt a newborn: the nursery's room in The years, G2, M13),
                            bets.js (The next bet: the easels, the Betting Book's rooms, G1, M13), twins.js (the mirror's room, G3, M14),
                            levers.js (Which knobs matter: the lever rack's room on the meadow, T9, M17),
+                           lesson.js (a subject's lesson in five steps, a room of the meadow, M18),
                            building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   launch.py jobs.py trash.py       the launch form, the queue of runs, deleting runs (M9, docs/APP.md §6, §7)
@@ -81,10 +83,13 @@ app/
   theory.py                theory against the runs: the registry's predictions (T7, MODEL.md C6, M12)
   typical.py tube.py       the run's typical person and household; the test tube's routes (T6, MODEL.md C8, M12;
                            the page is chapters/tube.js, a room of the meadow)
+  subjects.py lessons.py   the nine subjects (config/subjects.yaml) and their maths lessons (MODEL.md C9, M18);
+                           a new lesson = its derivations in C9 + one entry of LESSONS, the page needs no change
   ripple.py                the ripple: one pass along the arrows for the typical person (T5, MODEL.md C7, M12)
   panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;
                            P5 findings list and P6 hypothesis board, M7; worlds.py: the sea of worlds, M9; atlas.py: the Atlas, B9, M15, M16;
+                           household.py: a household's year, the inside of a house, Z5;
                            newborns.py: Adopt a newborn, G2, M13; bets.py: the Betting Book, the sealed worlds, G1, M13; twins.py: twin worlds, G3, M14;
                            screen.py: which knobs matter, T9, M17)
 ```

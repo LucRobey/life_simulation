@@ -1,6 +1,6 @@
 # The living island: layout and motion rules (M19, D-023)
 
-**Status: proposed, waiting for the owner's approval.** The owner chose "Build all of it" from the mockup
+**Status: approved by the owner (2026-12-22).** The owner chose "Build all of it" from the mockup
 `static/design/liveworld/` on 2026-12-22. This file says exactly what will be built. The story, the six
 chapters, the rooms and every panel stay as they are in `LAYOUT.md`. When a step is built, its rules move
 into `LAYOUT.md` §3 and `DESIGN.md` §5, §6, §8.

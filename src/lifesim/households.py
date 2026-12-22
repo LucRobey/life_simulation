@@ -32,6 +32,7 @@ def merge(st, into, other):
     n_tot = mem_into + mem_other.size
     hh.a[into] = (hh.a[into] * mem_into + hh.a[other] * mem_other.size) / max(n_tot, 1)
     hh.m[into] += hh.m[other]
+    hh.acc_brought[into] += hh.m[other]
     hh.K[into] += hh.K[other]
     hh.m[other] = 0.0
     dissolve(st, other)

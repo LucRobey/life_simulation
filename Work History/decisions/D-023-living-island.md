@@ -1,5 +1,5 @@
 # D-023 — The living island: full-window layout and motion
-**Date:** 2026-12-22 · **Status:** Proposed
+**Date:** 2026-12-22 · **Status:** Accepted (owner, 2026-12-22)
 
 ## Context
 The owner asked for better layout and animations. In the app, cards covered the island, paragraphs stood under
