@@ -24,6 +24,7 @@ analysis/                  biography.py, stories.py, compare.py (runs side by si
                            screen.py (which knobs matter: E, B, the runs to make),
                            screen_power.py (what the screen can see: smallest visible shift, λ₂'s floor),
                            character.py (F-010: what each trait is worth, work for pleasure or for money),
+                           catchup.py (F-011: can a poor able child pass a rich coasting one, leaving home),
                            luck_check.py (do the two lucks obey the same laws? A15),
                            evolution.py (Price equation, drift benchmark, gene trajectories),
                            summary.py (summary.json), digest.py (digest/), settings.py (config/app.yaml),

@@ -152,6 +152,16 @@ character:                # analysis/character.py (ANALYSIS.md "Character and wo
   need_groups: 5          # groups of the need for money: within-year rank of lambda
   full_life_years: 40     # a whole working life: at least this many worker-years (of 45 possible)
   age_bands: [19, 30, 45, 64]   # the three ages of a working life
+catchup:                  # analysis/catchup.py (ANALYSIS.md "Catching up", F-011)
+  runs: [spaced_s42, spaced_s7, spaced_s11]                        # the default world, alpha = 0
+  runs_compounding: [alpha18_1.0_y300_s42, alpha18_1.0_y300_s7, alpha18_1.0_y300_s11]   # the same world, alpha = 1
+  origin_age: 12          # origin = the home's wealth when the child has this age (before any school choice)
+  tail: 0.2               # poor / rich: the lowest / highest share of the children by origin
+  ages: [14, 60]          # whole ages at which the two groups are compared
+  wage_age: 30            # age of the wage comparison and of its split
+  leaver_ages: [19, 21]   # ages at which some have left home and students have not
+  late_from: 20           # left home late: at this age or after; early: more than a year before it
+  event_years: [-3, 10]   # years since a person's own leaving date
 testtube:                 # T6, one household alone (MODEL.md C8)
   years: 3                # default length
   years_max: 10

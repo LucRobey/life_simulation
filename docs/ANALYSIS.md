@@ -620,6 +620,13 @@ children of the poorest fifth out-earn those of the richest fifth in 35 % of the
 4. In the wage lead of the poor able at 30, skill and effort count for them and the diploma counts against them.
 5. Skill counts for more than effort in that lead.
 
+**Added after the results (2026-12-22, not predicted).** Prediction 1 failed on one threshold: h among those still at
+home at 19 to 21 is 0.32, not above 0.4. Two checks were added, and F-011 reports them as such.
+- **Early and late leavers**: h by whole age, once among the children who left before 19 and once among those who left
+  at `catchup.late_from` = 20 or later. If leaving is the cause, each group loses its head start at its own age.
+- **Household size**: the mean number of members at 20, 30, 40, 50 and 60 in the two groups. Wealth is counted per
+  member, so more children at home lower a person's rank.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|
