@@ -383,6 +383,49 @@ money and happiness already differ a little from the first day.
 would be without twins; (sd strangers / sd twins)² is how many times fewer seeds twins need
 (Var d = 2σ²(1 − ρ)). With 5 seeds these spreads are themselves rough (± 35 %).
 
+## The experiment room (M20)
+One question, one number X chosen before any run, S pairs of twin worlds (MODEL A15): pair s = seed s, a **base** and a
+**twin** with one knob changed. X is a number of `summary.json`, so it is already averaged after the burn-in. Pure functions:
+`analysis/experiment.py`.
+
+  d_s = X_twin − X_base,  d̄ = mean of d_s,  e = sd(d) / √S (n − 1),  I = [d̄ − 3e, d̄ + 3e]
+
+- **e**, the error: how far luck usually moves the mean of S differences.
+- **I**: every change the runs still allow. For normal differences it holds the true change with probability
+  1 − F(S), where F(S) = P(|T_{S−1}| > 3), T Student's t: F = 9.5 % for 3 pairs, 4.0 % for 5, 1.5 % for 10, 0.7 % for 20.
+  F is also how often a rule that does nothing passes the first test below.
+- **m**, the smallest change worth noticing: one per number, fixed in the settings before any run. For a count it is a
+  share of the base world's mean, for a number between 0 and 1 a plain difference.
+
+**Two tests, four answers.** Real and large are different questions: with twins a tiny effect can be sure.
+
+| 0 outside I (the same as \|t\| > 3) | size | answer |
+|---|---|---|
+| yes | \|d̄\| ≥ m | **moved**: the rule moved X by d̄, more than luck does |
+| yes | \|d̄\| < m | **little**: it moves X, but by very little |
+| no | \|d̄\| + 3e < m (I inside ±m) | **nothing**: if it does anything, it is less than \|d̄\| + 3e |
+| no | I reaches beyond ±m | **unclear**: these runs cannot tell |
+
+**How many pairs would tell.** S* = ⌈(4 sd(d) / m)²⌉: then m = 4e. With m = 4e and 5 to 20 pairs, a true change of size m
+passes the first test 8 times in 10, and a rule that does nothing gets "nothing" 6 times in 10 (400,000 simulated
+experiments). S* is rough: 5 differences know their own spread to ± 35 %. When S* ≤ S the answer sits near m and only says "a few more pairs".
+
+**Adding pairs.** All pairs are judged together, never the new ones alone. Judging at 5 and again at 10 calls a rule that
+does nothing real 5.0 % of the time instead of 4.0 %; judging the new pairs alone would make it 7.8 %. No result is shown
+while pairs are missing: each look is one more chance for luck.
+
+**The guess** g is a change. It is in I (the runs allow it), or too big, too small, or in the wrong direction. It never changes the answer.
+
+**The other numbers** that pass both tests are listed as worth testing next, without an answer: many numbers find false effects.
+
+**Trial (2026-12-22, 60 worlds: 100 years, N0 = 600, 5 pairs, one question per subject).** The land feeding twice as many: people
++453 ± 32 (moved). Half the care of a child: births a year +7.7 ± 1.0 (moved). Skill lost half as fast: effort −0.033 ± 0.013
+(moved). Free secondary school: diplomas +0.029 ± 0.026 (moved). More generous founders: diplomas +0.035 ± 0.016 (moved). Looking for love
+half as often: births −0.88 ± 0.78 (little). An inheritance tax of 70 %: Gini of wealth +0.003 ± 0.005 (nothing). Getting used to
+things twice as fast: happiness 0.000 ± 0.002 (nothing). A slower rise of the risk of death: people +10 ± 47 (unclear, S* = 8). ± is 3e.
+Twins against strangers (same founders, other dice): (sd strangers / sd twins)² is about 9 for people alive, 2 for the Gini of
+wealth, 1 for mean happiness. The parent–child rank correlation is too noisy for 5 pairs: 3e was 0.8 to 2 times its own value.
+
 ## The Atlas (B9, M15)
 One knob at values x₀ < … < x_K, one world each, and one number of `summary.json`. World k has n_k
 finished seeds, whose values have mean m_k and standard deviation s_k (n_k − 1). The board draws m_k ± s_k.

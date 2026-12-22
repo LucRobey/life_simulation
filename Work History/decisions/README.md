@@ -26,6 +26,7 @@
 | [D-021](D-021-birth-gap.md) | 2026-12-11 | A mother's births are at least 270 days apart (`family.birth_gap`); model v1.8 | Accepted |
 | [D-022](D-022-subjects-and-lessons.md) | 2026-12-22 | Nine subjects across the six chapters, each with a five-step maths lesson (MODEL C9); food first | Accepted |
 | [D-023](D-023-living-island.md) | 2026-12-22 | The living island: the island fills the window, a village with streets, lived years, chapters that change on the same island | Accepted |
+| [D-024](D-024-experiment-room.md) | 2026-12-22 | The experiment room: one number chosen before the runs, pairs of twin worlds, four possible answers | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

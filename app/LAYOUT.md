@@ -202,6 +202,8 @@ island. The wealth fifths, once drawn as houses and pegs, are in "Everything her
   estimate of time and disk). Each new run is a house whose walls rise with the real progress
   (year / years), with scaffolding and pegs carrying logs; the roof goes on when it is done.
   Builders with nothing to do fish from the shore.
+- **The experiment room (M20):** ask one "what if?", guess one number, run pairs of twin worlds, read one sentence (APP.md §9.13).
+  Reached from a lesson, a subject's sheet, or the empty plot.
 - **World sheet = R2, B8:** seeds with progress or headline numbers, "Enter this world"
   (makes it the current world), "Move to trash" (**R4**, plain dialog; the trash is a list).
 

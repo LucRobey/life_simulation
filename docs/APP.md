@@ -1323,7 +1323,7 @@ The owner approved its level and pace on 2026-12-22: the other eight are written
      The answer leaves the server only with a guess.
   4. **Work it out:** the derivation, one line per press ("Next line").
   5. **Check it in the world:** the result drawn over what the runs of this world did, one sentence of numbers, then what to do next:
-     "Change this rule" opens the launch form with one parameter changed (nothing is built until Build is pressed), and "Findings about food" the subject's sheet. (The pattern search comes later.)
+     "Change this rule" opens the subject's experiment (§9.13), and "Findings about food" the subject's sheet. (The pattern search comes later.)
 - **What each lesson works out, and checks:** Food: days until starvation, the largest crowd (C9.1). Money: a coin's falling worth, the food
   share of a budget; checked on homes' budgets (C9.2). Work: where skill settles, the best effort; checked on workers' skill (C9.3).
   School: how poor parents can be, the chance to finish; checked on enrolment at 15 (C9.4). Love: an evening's chance, the mean wait;
@@ -1335,6 +1335,32 @@ The owner approved its level and pace on 2026-12-22: the other eight are written
   `GET /api/lessons/<id>/try/<k>?run=&guess=&<slider>=`, `GET /api/lessons/<id>/check?run=`.
 - **Done when:** the subjects partition the rules; each lesson's two results equal the model's own functions; its check
   is right on a small world made by hand; every lesson can be walked from the cover to its last step at 1400 and 1000 px with no page error.
+
+---
+
+### 9.13 The experiment room — M20
+**Spec (owner, 2026-12-22, [D-024](../Work%20History/decisions/D-024-experiment-room.md)):** from a lesson, ask "what if?", guess one number,
+and pairs of twin worlds answer in one sentence. The maths is in `docs/ANALYSIS.md` ("The experiment room").
+- **Where:** a room of A new world (`#/worlds?subject=food&open=experiment:food`, or `experiment:X-001` for one already asked).
+  Opened from a lesson's last step ("Change this rule"), the subject's sheet, and the sea's empty plot and list.
+- **1. Ask:** the subject's ready question, or another numeric knob of its rules with "Half" and "Double"; the one number to
+  watch; a slider for the guess (a change, in % for a count). A noisy number carries a warning. "The form with every parameter" opens the launch form.
+- **2. Run:** the worlds to make and those reused, the time, the disk; nothing starts before "Run". Then how many pairs are finished,
+  and nothing else. When a world failed or the queue stopped, "Make the missing worlds".
+- **3. Read:** the sentence; the board (`shapes.pairBoard`): one dot per pair, the mean with I, the band ±m, the guess as a flag;
+  what the guess was worth; the other numbers worth testing next; "Add pairs", "Enter this world", "Two lives compared" (Twin Worlds).
+- **Worlds:** seeds 1 to S, `sim.luck: personal`; ordinary runs made by the queue. A finished, not failed run of the same
+  version, years, N0 and seed is reused, and so is one already in the queue: the bases serve every experiment.
+- **Kept** in `findings/experiments.yaml` (beside the runs for any other runs folder): `{id, date, subject, ask, knob, from, to, outcome, m, guess, years,
+  n0, pairs, version, commit, looks: [{date, pairs, …answer}]}`. Written before the first world starts; the number and m never change
+  afterwards. An answer is kept once read, so it survives the deletion of its runs.
+- **Routes:** `GET /api/experiments?subject=` (what can be asked, and the experiments asked before); `POST /api/experiments/preview`
+  `{knob, value, pairs}`; `POST /api/experiments` `{subject, knob, value, outcome, guess, pairs}`; `GET /api/experiments/<id>`;
+  `POST /api/experiments/<id>/pairs` `{pairs}`; `POST /api/experiments/<id>/missing`.
+- **Settings:** `experiment` in `config/app.yaml` (pairs, years, N0, the numbers with their m, one question per subject).
+- **Done when:** each answer by hand on made-up pairs; F(S) and the four answers' rates by simulation; a knob no rule reads gives
+  exactly 0 for every pair; no route gives a number while a pair is missing; the trial's table comes out of the room; the three steps
+  walked at 1400 and 1000 px with no page error.
 
 ---
 
@@ -1373,6 +1399,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M17 | Which knobs matter | T9: the screen at half and double (ANALYSIS), its runs, the lever rack and its room (§9.11) | `spec`, `analysis`, `code` |
 | M18 | Subjects and lessons | nine subjects across the chapters, the lesson room and the food lesson (MODEL C9, §9.12); then the other eight lessons | `spec`, `code` |
 | M19 | The living island | the full window, streets and lived years, a camera, named huts and flags, night (`app/LIVING_ISLAND.md`, five steps, D-023) | `spec`, `code` |
+| M20 | The experiment room | one question, one number, pairs of twin worlds, one sentence (ANALYSIS "The experiment room", §9.13, D-024) | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

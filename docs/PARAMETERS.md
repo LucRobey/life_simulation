@@ -225,7 +225,6 @@ These never enter the model: they only change how the app reads, summarises and 
 | lesson | food.n_max | 3000 | the food lesson: the largest population on the board of the family's food bill |
 | lesson | food.bins | 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.35, 1.5, 1.75, 2 | the check of C9.1: edges of ρ, the days of food a home's income buys per member |
 | lesson | food.min_homes | 20 | the check: a bin with fewer home-years is left empty |
-| lesson | food.change | malthus.N_ref × 2 | "Change this rule" at the end of the food lesson: the launch form opens with this parameter multiplied by this |
 | lesson | money.days, m_max | 60, 200 | the money lesson (C9.2): days of food saved, and coins of the day, on its two boards |
 | lesson | money.bins, min_homes | 0.9 to 4 (11 edges), 20 | its check: edges of ρ; a bin with fewer home-years is left empty |
 | lesson | work.age, ages | 35, [30, 65] | the work lesson (C9.3): the worker of question 2; the ages of the check (and before R) |
@@ -239,7 +238,10 @@ These never enter the model: they only change how the app reads, summarises and 
 | lesson | happiness.bins, min_homes | 0 to 3200 (8 edges), 20 | its check: edges of possessions per member; home-years a bin needs |
 | lesson | ageing.age, band, min_years | 30, 5, 100 | the ageing lesson (C9.8): the person of question 1; years per class of the life table; person-years a class needs |
 | lesson | genes.generations, kids | 20, 8 | the genes lesson (C9.9): generations, and children, on its two boards |
-| lesson | money, work, school, love, children, happiness, ageing, genes: change | needs.N_sec × 2, skill.delta_S × 0.5, education.c1 × 2, love.p_search × 2, family.w_f0 × 0.5, needs.lambda0 × 0.2, mortality.a_G × 0.5, genetics.mu × 5 | "Change this rule" at the end of each lesson |
+| experiment | pairs, pairs_max, years, n0 | 5, 40, 100, 1000 | the experiment room (ANALYSIS "The experiment room"): pairs of twin worlds by default and at most; years and founders of its worlds |
+| experiment | beyond, tell | 3, 4 | I = d̄ ± 3e; S* is the number of pairs at which m = 4e |
+| experiment | outcomes: m | people alive and births a year 5 % of the base; mean happiness and Gini of wealth 0.01; mean effort and adults with a diploma 0.02; parent–child rank correlation 0.05 | the smallest change worth noticing, per number (owner, 2026-12-22); `reach` = how far the guess's slider goes |
+| experiment | questions | malthus.N_ref 2000, family.tau 0.7, skill.delta_S 0.15, education.c1 0, love.p_search 0.5, care.c0 0.15, needs.lambda0 0.01, mortality.b_G 0.08, genetics.g0_alpha 1 | the ready question of each subject (food to genes): the knob, its new value and the number watched; `more` = other knobs offered beside those of the subject's rules |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
 run's config and sets `founders.mode: household`, `founders.household` (the household built by
