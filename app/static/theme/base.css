@@ -281,6 +281,11 @@ canvas.mark{display:block;width:72px;height:48px}
 /* three boards side by side (Winners by criterion); one column under 1000 px */
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);align-items:start}
 @media (max-width:999px){.trio{grid-template-columns:1fr}}
+/* a link of the pattern search (M21): the sentence, its word, r; one explained by a fact stands under the card of that fact */
+.row.link > .verdict{flex:none}
+.row.link > b{flex:none;width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.row.link.under{width:calc(100% - var(--sp-5));margin-left:var(--sp-5)}
+.row.link.on{box-shadow:inset 0 0 0 2px var(--coral)}
 /* the breeding bench: the two parents and the buttons in one row */
 .bench2{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0}
 .bench2 input{width:110px;border:0;border-radius:var(--r-pill);background:var(--card);box-shadow:inset 0 2px 0 var(--lip);padding:6px 12px;font:inherit;font-size:var(--fs-sm);color:var(--ink)}

@@ -217,6 +217,17 @@
   </section>
 
   <section>
+    <h2>The pattern search <small>shapes.js · APP.md §9.14</small></h2>
+    <p class="why">A link between two facts of people's lives. People born in the same decade stand in line by one fact and are cut into five equal groups; the height is where each group stands, on average, in the line of the other fact (0 to 100, the dashed line is the middle). A thin grey line per world, a thick coloured one for all of them. Click the board: the same people, compared only with people alike in a third fact; the lines slide.</p>
+    <div class="card"><canvas class="board" id="fifthsb"></canvas>
+      <p class="note">shapes.fifthsBoard(canvas, data, {topic}). Invented values.</p></div>
+    <div class="card">
+      <button class="row link on"><span>More disciplined people end up richer.</span><span class="verdict ok">emerged</span><b>+0.44</b></button>
+      <button class="row link under"><span>People who work harder end up richer.<br><small>through discipline</small></span><span class="verdict wait">tug of war</span><b>+0.29</b></button>
+      <p class="note">.row.link: the sentence, its word, r. .under: a link explained by a fact, below the card of that fact. .on: the one on the right.</p></div>
+  </section>
+
+  <section>
     <h2>The money of a house <small>shapes.js · APP.md §9.3 · MODEL.md A9.1</small></h2>
     <p class="why">The inside of a house: one year of its money as two bars on one scale, what came in and where it went. They are equally long because the year must balance. Below, the same lower bar for every year of the house, as shares: click or drag to change the year.</p>
     <div class="card"><canvas class="board money" id="moneyb"></canvas>
@@ -1096,6 +1107,9 @@ shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4,
   shapes.budgetStrip($('stripb'), () => ({ years: yrs, parts: [{ id: 'food_minors', label: "children's food", share: yrs.map(kid) }, { id: 'food_adults', label: "adults' food", share: yrs.map(() => 0.25) },
     { id: 'comfort', label: 'comfort', share: yrs.map(i => 0.7 - kid(i)) }, { id: 'left', label: 'left', share: yrs.map(() => 0.05) }] }), { year: () => stripYear, onPick: y => { stripYear = y; } });
   shapes.pairBoard($('pairb'), () => ({ title: 'Change of the number of people alive (invented)', d: [410, 470, 455, 440, 490], mean: 453, lo: 412, hi: 494, m: 51, guess: 300, digits: 0 }), { topic: 'family' });
+  const five = [[[38, 45, 51, 56, 60], [40, 46, 49, 55, 60], [39, 47, 50, 54, 61]], [[54, 53, 51, 49, 43], [55, 52, 50, 49, 44], [53, 54, 50, 48, 45]]]; let alike = 0;
+  shapes.fifthsBoard($('fifthsb'), () => ({ title: alike ? 'Wealth, among people alike in discipline (invented)' : 'Wealth (invented)', x: 'work effort', lines: five[alike].map((y, i) => ({ seed: i + 1, y })) }), { topic: 'learning' });
+  $('fifthsb').addEventListener('click', () => { alike = 1 - alike; });
   shapes.leverBoard($('leverb'), () => lb, { topic: 'family', onPick: i => { lb.selected = i; } });
   shapes.mapBoard($('mapb'), () => mp, { topic: 'money', onPick: i => { mp.selected = i; } });
   shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });

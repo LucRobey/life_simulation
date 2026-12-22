@@ -52,6 +52,8 @@ Routes (milestone M0):
   GET  /api/experiments/<id>        its finished pairs; its answer once every pair is there
   POST /api/experiments/preview {knob, value, pairs}   POST /api/experiments {subject, knob, value, outcome, guess, pairs}
   POST /api/experiments/<id>/pairs {pairs}   POST /api/experiments/<id>/missing
+  GET  /api/patterns?run=&subject=   the pattern search: few | measuring | ready, the guesses, the cards (app/panels/patterns.py, M21)
+  GET  /api/patterns/board?run=&x=&y=&q=   one link's lines, a world each; q = among people alike in that fact
   GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob, or over its two (app/panels/atlas.py, M15, M16)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/screen                  T9: each knob at half and double, its effect on the headline numbers (app/panels/screen.py, M17)
@@ -120,6 +122,8 @@ class App:
         self.experiments_file = experiment.default_file(self.runs_dir)
         self._lock = threading.Lock()
         self._jobs = None
+        from .panels.patterns import Lives
+        self.lives = Lives(self.settings)
 
     # ---- the queue (M9, app/jobs.py): built on first use; python -m app calls jobs.start()
     @property
@@ -403,6 +407,22 @@ class App:
             return AT.room(self.catalog(), self.settings, query.get("experiment"), query.get("outcome"))
         except KeyError:
             raise ApiError(404, "The atlas has no such experiment or number.") from None
+        except LookupError as e:
+            raise ApiError(409, str(e)) from None
+
+    def patterns(self, parts: list[str], query: dict) -> dict:
+        """The pattern search (M21, APP.md 9.14)."""
+        from .panels import patterns as PT
+        subject = self.subject(query["subject"]) if query.get("subject") else None
+        run, _, _ = self.current(query.get("run"))
+        if run is None:
+            raise ApiError(404, "There is no world yet: build one in A new world.")
+        try:
+            if parts:
+                return PT.board(self.catalog(), run, self.runs_dir, self.lives, query.get("x"), query.get("y"), query.get("q") or None)
+            return PT.room(self.catalog(), run, self.runs_dir, self.lives, subject)
+        except KeyError:
+            raise ApiError(404, "The search has no such fact.") from None
         except LookupError as e:
             raise ApiError(409, str(e)) from None
 
@@ -937,6 +957,8 @@ class App:
             if method == "POST" and len(parts) == 2 and parts[1] != "preview":
                 raise ApiError(404, "Unknown address.")
             return self.json(self.experiments(method, parts[1:], query, body))
+        if parts in (["patterns"], ["patterns", "board"]) and method == "GET":
+            return self.json(self.patterns(parts[1:], query))
         if parts == ["screen"] and method == "GET":
             return self.json(self.screen())
         if parts == ["atlas"] and method == "GET":

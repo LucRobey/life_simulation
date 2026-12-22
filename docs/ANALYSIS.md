@@ -426,6 +426,63 @@ things twice as fast: happiness 0.000 ± 0.002 (nothing). A slower rise of the r
 Twins against strangers (same founders, other dice): (sd strangers / sd twins)² is about 9 for people alive, 2 for the Gini of
 wealth, 1 for mean happiness. The parent–child rank correlation is too noisy for 5 pairs: 3e was 0.8 to 2 times its own value.
 
+## The pattern search (M21)
+Compare every pair of facts about people's lives, keep the links that show in every world, and set aside those a rule already
+contains. Pure functions: `analysis/patterns.py`.
+
+**One life, one point.** A person counts if born in the run to known parents and alive in every yearly row from 8 to 59. A fact is
+one number per person: adult facts are means over ages 25 to 59 (wealth and comfort per member, hunger, effort, skill, wage, happiness,
+household size, share of years in a couple), childhood facts means over ages 8 to 17 (wealth and hunger of the home); then children
+born, diploma, siblings, parents' diplomas (mean of the two), the traits, and the genes of desire and altruism.
+35 years of one person are one point, not 35.
+
+**Rank inside a decade of birth.** u = the person's rank of x among those born in the same decade, minus the decade's mean, divided by its size.
+r(x, y) = Σ u v / √(Σ u² Σ v²), over everyone. Drifts of the whole society play no part.
+Two life facts of the same age with a mean |r| above `same` = 0.8 rank people the same way: the later one in the list joins the first.
+
+**How far luck moves r.** For n independent people in D decades, artanh(r) has standard deviation 1/√(n − D − 3). Relatives share genes
+and homes, so it is κ times that. Worlds with different seeds are independent, so their spread measures κ, pooled over all Q pairs:
+
+  κ² = Σ_pairs Σ_s w_s² (artanh r_s − ā)² / (Q (S − 1)),  w_s = √(n_s − D_s − 3),  ā = Σ_s w_s² artanh r_s / Σ_s w_s²,  κ ≥ 1
+
+  z_s = w_s artanh(r_s) / κ
+
+- **ā** is the pair's mean over the S worlds; a pair whose true link differs between worlds makes κ larger, which is cautious.
+- One κ for all pairs: a pair of facts that run strongly in families has more luck than this, one that does not has less.
+- **The check:** warmth W and contentment C enter no rule but likeness in love. Their links should pass a 5 % test about 5 % of the
+  time and never be confirmed. They take no part in κ or in the search.
+
+**Search, then confirm.** World A = the lowest seed; it keeps the pairs passing a 5 % false-discovery rate (Benjamini–Hochberg:
+the largest k with p_(k) ≤ 0.05 k / Q), M of them. A pair is **confirmed** if the next two seeds both have its sign and
+p < 0.05 / M. A confirmed pair with a mean |r| below `floor` = 0.1 is real but too weak to show. Every pair is searched once: a subject only
+filters the list, so looking at nine subjects gives luck no extra chance. More seeds sharpen κ and are shown as an extra check.
+The weakest link these worlds could confirm is about r = tanh(z* κ / w), z* the normal quantile of 0.05 / M (two-sided).
+
+**What we wrote ourselves.** An arrow = one rule reads a fact and changes another, + or − when the rule has one direction. What is not a
+fact here (fatigue, care, the value of money) is passed through: discipline lowers fatigue, fatigue lowers happiness, so discipline → happiness is one arrow.
+A merged fact keeps all its arrows.
+
+| arrows between x and y | label |
+|---|---|
+| none | **emerged** |
+| both + and − | **tug of war**: rules pull apart, and which one wins is written nowhere |
+| all of one known sign, the link has the other | **against** the rule |
+| anything else | written in the rules, set aside |
+
+**What explains it.** Among people alike in a third fact q, the link left is the partial correlation, and q's share is E:
+
+  r_xy·q = (r_xy − r_xq r_yq) / √((1 − r_xq²)(1 − r_yq²)),  E = 1 − r_xy·q / r_xy  (mean over the three worlds)
+
+The largest E is named if it reaches `explains` = 0.5; above 1 the link turns around. A fact of a later age than both x and y
+(genes, then childhood, then adult life) cannot explain them and is not tried. E says where a link passes, not what causes it.
+It is the same as removing from u and v the part that follows q's ranks, then correlating what is left; the room's switch draws exactly that.
+
+**Trial (2026-12-22, 8 worlds: 150 years, N0 = 600, about 1,150 lives each).** 150 pairs, M = 53, 31 confirmed: 16 written, 12 emerged,
+3 tugs of war. All 31 kept their sign in the five worlds not used. κ = 1.38 with three worlds, 1.32 with eight. Over the 168 ways to choose the three
+worlds, idle links passed 5 % 17 % of the time without κ and 6.5 % with it, and none was ever confirmed. Harder workers
+end up richer (r = +0.29), but among equally disciplined people they are poorer in all eight worlds (−0.14 to −0.23), as the effort rule says.
+**Not seen:** links weaker than about 0.13 in worlds of this size, U shapes, waves over time. People who die before 60 are left out.
+
 ## The Atlas (B9, M15)
 One knob at values x₀ < … < x_K, one world each, and one number of `summary.json`. World k has n_k
 finished seeds, whose values have mean m_k and standard deviation s_k (n_k − 1). The board draws m_k ± s_k.

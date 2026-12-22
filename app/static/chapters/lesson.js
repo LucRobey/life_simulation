@@ -131,7 +131,9 @@ export async function lessonRoom(room, shell, id, step = 1) {
     const p = el('p'), change = el('button', 'pill on', 'Change this rule'), found = el('button', 'pill', `Findings about ${d.title.toLowerCase()}`);
     change.onclick = () => shell.go('worlds', { subject: id, open: `experiment:${id}` });
     found.onclick = () => { shell.back(); shell.openSubject(id); };
-    p.append(change, ' ', found);
+    const more = el('button', 'pill', `What emerged around ${d.title.toLowerCase()}?`);
+    more.onclick = () => shell.go('findings', { subject: id, open: `patterns:${id}` });
+    p.append(change, ' ', more, ' ', found);
     r.append(el('div', 'section-title', 'What next?'), p, el('p', 'note', `"Change this rule" opens an experiment: ${d.experiment} Nothing starts until you press Run.`));
   }
 

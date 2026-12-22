@@ -242,6 +242,13 @@ These never enter the model: they only change how the app reads, summarises and 
 | experiment | beyond, tell | 3, 4 | I = d̄ ± 3e; S* is the number of pairs at which m = 4e |
 | experiment | outcomes: m | people alive and births a year 5 % of the base; mean happiness and Gini of wealth 0.01; mean effort and adults with a diploma 0.02; parent–child rank correlation 0.05 | the smallest change worth noticing, per number (owner, 2026-12-22); `reach` = how far the guess's slider goes |
 | experiment | questions | malthus.N_ref 2000, family.tau 0.7, skill.delta_S 0.15, education.c1 0, love.p_search 0.5, care.c0 0.15, needs.lambda0 0.01, mortality.b_G 0.08, genetics.g0_alpha 1 | the ready question of each subject (food to genes): the knob, its new value and the number watched; `more` = other knobs offered beside those of the subject's rules |
+| patterns | seeds, min_years | 3, 100 | the pattern search (ANALYSIS "The pattern search"): worlds it needs, and their shortest length |
+| patterns | adult_ages, child_ages | [25, 60], [8, 18] | the ages an adult fact and a childhood fact are averaged over (the end is not included) |
+| patterns | decade | 10 | years of birth ranked together |
+| patterns | same | 0.8 | two life facts whose mean \|r\| is above this count as one |
+| patterns | alpha | 0.05 | the false-discovery rate of the search, and the chance shared by the M confirmations |
+| patterns | floor, explains | 0.1, 0.5 | the weakest mean \|r\| worth a card; the share of a link a fact must explain to be named |
+| patterns | facts | 24 facts | each fact's words for a card's sentence and its subjects, in the order of a life: the first fact of a pair is the sentence's subject |
 
 **The test tube's own config** (MODEL C8, never in `config/default.yaml`): the app copies the
 run's config and sets `founders.mode: household`, `founders.household` (the household built by

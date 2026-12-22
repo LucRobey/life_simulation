@@ -12,6 +12,7 @@ import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import * as years from './years.js';
 import { ISLAND } from '../lib/streets.js';
+import { patternRoom } from './patterns.js';
 
 const VERDICT = { supported: ['work', 'ok'], refuted: ['danger', 'no'], undecided: ['stoneShade', 'wait'], 'not testable yet': ['stoneShade', 'wait'] };
 const CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not testable yet': 'wait' };
@@ -65,6 +66,13 @@ export function make(scene, shell = {}) {
   view.where = id => { const h = flagHits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : base.where(id); };
   view.sheetPart = (sh, o, shell) => o.id === 'board' ? noticeBoard(sh, o, shell) : evidence(sh, o, shell);
   view.room = room;
+  /* open=patterns:<subject | all>: the pattern search (M21) */
+  view.openAddress = open => {
+    const m = /^patterns:([a-z]+)$/.exec(open || ''); if (!m) return false;
+    const box = shell.walkIn(null, open);
+    patternRoom(box, shell, m[1]).catch(e => { const back = el('button', 'pill', '← Back to the island'); back.onclick = shell.back; box.replaceChildren(back, el('p', 'claim', e.message)); });
+    return true;
+  };
   return view;
 }
 
@@ -121,6 +129,9 @@ function evidence(sh, o, shell, inRoom = false) {
 function noticeBoard(sh, o, shell) {
   const d = o.sheet; if (!d.findings) return;
   sh.append(el('div', 'section-title', 'Rooms'));
+  const s = shell.subject && shell.subject(), pr = el('button', 'row'), ps = el('span', null, s ? `What emerged around ${s.title.toLowerCase()}?` : 'What emerged?');
+  ps.append(el('br'), el('small', null, 'The links between two facts of people\'s lives that hold in every world and that no rule contains.'));
+  pr.append(ps); pr.onclick = () => shell.go('findings', { open: `patterns:${s ? s.id : 'all'}` }); sh.append(pr);
   for (const it of d.rooms) {
     const r = el('button', 'row'), sp = el('span', null, it.label); sp.append(el('br'), el('small', null, it.value)); r.append(sp);
     r.onclick = () => shell.room(it.open); sh.append(r);

@@ -302,6 +302,8 @@ island. The wealth fifths, once drawn as houses and pegs, are in "Everything her
 - **The findings list (P5)** is the notice board's list: every card best first, with chips by
   verdict and by topic. Flags stand only for the supported and refuted cards, at the place of
   their topic; the others live in the list and on the board.
+- **The pattern search (M21)** is a room: "What emerged around food?", links between two facts of a life that hold in every world
+  and that no rule contains (APP.md §9.14). Reached from a lesson, a subject's sheet, or the notice board.
 
 ### 6 · The next bet
 - **The same island**, with one easel per question along the trail, its name and state on tags; easels rise and sink like the huts.
