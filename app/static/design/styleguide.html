@@ -105,6 +105,7 @@
   <section>
     <h2>The living village <small>toy.js · lib/streets.js · DESIGN.md §5 · LAYOUT.md §3.6</small></h2>
     <div class="stage" style="aspect-ratio:16/10"><canvas id="villagedemo"></canvas></div>
+    <p class="note"><code>.win.night</code> (<code>.night</code>): light words over the dark sea. toy.night(a, {windows, lamps}): the last third of every turn here; in the app it falls on the cover only.</p>
     <p class="why">Streets round a square, the five public places with a picture sign, a pier, a field, and the seasons of a lived year (they turn here in 12 s). A word tag rises and fades where something happened.</p>
   </section>
   <section>
@@ -564,6 +565,7 @@ toy.stage(document.getElementById('states'), { w: 320, h: 100, onFrame(s) {
     toy.wordTag(c, v.spots[2].x, v.spots[2].y - 10, 'Ada is born', (s.t / 2.4) % 1, 'heart');
     toy.grass(c, 296, 20, 16, 9, toy.mix(T.grass, T.sand, 0.4)); toy.label(c, 'grass · mix', 296, 36, { size: 3.4, align: 'center' });
     toy.snow(c, g, S.snow, s.t);
+    toy.night(c, s.view, near((s.t / 24) % 1, 0.8) * 1.4, { windows: v.spots.slice(0, 20).filter((q, i) => i % 3).map(q => ({ x: q.x, y: q.y, k: 1.42 })), lamps: [{ x: C.x + 40, y: C.y + 8 }] }, s.t);
   } });
 }
 

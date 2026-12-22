@@ -115,3 +115,17 @@ def test_the_island_stays_while_the_chapters_change(base, browser):
         page.wait_for_timeout(1700 if i > 3 else 150)
     assert errors == [] and page.evaluate("location.hash").startswith("#/rules")
     page.close()
+
+
+def test_the_cover_is_the_only_night(base, browser):
+    """LAYOUT.md §4.0: the words over the sea are light on the cover, and day breaks when you leave it."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{base}/#/cover?run=a_s1&year=5")
+    page.wait_for_function("document.querySelector('#wrap').classList.contains('night')")
+    page.evaluate("document.querySelector('#signs .sign[data-id=rules]').click()")
+    page.wait_for_function("document.querySelector('#captitle').textContent === 'The rules'")
+    page.wait_for_function("!document.querySelector('#wrap').classList.contains('night')")
+    assert errors == []
+    page.close()

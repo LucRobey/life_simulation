@@ -143,7 +143,8 @@ meaning: pick one.
 - **The village** (`static/chapters/village.js`): `toy.land` (a coast that is not quite round), `toy.streets`, `toy.place`
   (a public place with its picture sign, `toy.icon`), `toy.pier` (to and from the homes we do not follow) and `toy.field`
   (decoration). `toy.wordTag` = what just happened, to whom; `toy.nameTag` = a name that must be read over
-  grass or earth. Homes and people move the same way in The years and The people (`static/chapters/crowd.js`).
+  grass or earth. `toy.night` = the dark and its lights,
+  on the cover only: a lit window is data, a lamp is not. Homes and people move the same way in The years and The people (`static/chapters/crowd.js`).
 - **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
   **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
   histogram.

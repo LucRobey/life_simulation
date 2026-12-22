@@ -47,6 +47,7 @@ export function make(scene, shell) {
   index();
   const view = { selected: null, box: { x: 0, y: 0, w: 320, h: 200 }, tiltX: 0, tiltY: 0, hits: [] };
   live = view;
+  view.mine = () => isl.find(i => i.w.current) || isl[0] || { x: 160, y: 100, r: 34 };      // your island, for the camera that comes down from the village
 
   /* ---------------------------------------------------------------- drawing */
   view.frame = (s, dt) => {
@@ -67,7 +68,7 @@ export function make(scene, shell) {
       const w = it.w, id = 'world:' + w.id, on = hover && hover.world === w.id;
       it.lift = toy.lerp(it.lift, on && !s.reduced ? 3 : 0, 0.2);
       const y = it.y + toy.bob(s.t, it.ph, 0.6);
-      const top = toy.island(c, it.x, y, it.r, { lift: it.lift, side: Math.max(3, it.r * 0.15), ring: w.current ? 'select' : on || view.selected === id ? 'hover' : null });
+      const top = toy.island(c, it.x, y, it.r, { seed: it.ph, lift: it.lift, side: Math.max(3, it.r * 0.15), ring: w.current ? 'select' : on || view.selected === id ? 'hover' : null });
       H.push({ id, world: w.id, x: it.x, y: top.cy, r: it.r * 0.95, ry: it.r * 0.6, kind: 'islet' });
       const spots = homes(w.runs.length, it.r);
       /* several houses going up on one islet: one label with their mean progress, above the islet */
