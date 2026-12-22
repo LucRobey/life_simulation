@@ -31,14 +31,14 @@ export function make(most) {
   const v = layout(most), C = ISLAND, k = v.k, G = v.places.graveyard;
   const grow = new Array(v.trees.length).fill(null);                         // trees come and go with the years
   /* flat on the ground: the land, the streets, the field, the pier. Returns the grass {cx, cy, rx, ry} */
-  v.ground = (c, s, { S, a = 1, light = false }) => {
+  v.ground = (c, s, { S, a = 1, light = false, pier = true }) => {
     if (a < 0.03) return null;
     const g = toy.land(c, C.x, C.y, C.rx * a, C.ry * a, { t: s.t, fall: S.fall, snow: S.snow, light });
     c.save(); c.globalAlpha = a ** 3; c.translate(C.x, C.y); c.scale(a, a); c.translate(-C.x, -C.y);      // everything on it shrinks with it
     if (a > 0.5) {
-      toy.streets(c, C.x, C.y, v.streets, v.radials, { k, to: [v.pier.x, v.pier.y - 1] });
+      toy.streets(c, C.x, C.y, v.streets, v.radials, { k, to: pier ? [v.pier.x, v.pier.y - 1] : null });
       toy.field(c, v.field.x, v.field.y, { t: s.t, k, grow: S.grow, ripe: S.ripe });
-      toy.pier(c, v.pier.x, v.pier.y, { t: s.t });
+      if (pier) toy.pier(c, v.pier.x, v.pier.y, { t: s.t });
       toy.ellipse(c, G.x, G.y, 19 * k, 11 * k, toy.mix(toy.tokens().grass3, toy.tokens().sand, 0.35));
     }
     c.restore();

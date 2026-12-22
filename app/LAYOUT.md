@@ -129,6 +129,15 @@ chapters, and its name at the top right opens its sheet: the lesson, then what e
 meadow its huts stay bright and the others fade. Its **lesson** is a room of The rules: one step at a time, never a long page
 (APP.md §9.12).
 
+### 3.5b The camera
+- **The island is whole** when you arrive. The camera goes to the person you pick (The people) or follow (The years, on the
+  whole island only: through a lens, all three islets stay in sight) and stays with them while they walk
+  (`look.zoom_person`). A chapter says whom to follow with `view.focus()`; the shell does the rest.
+- **You take over at any time:** the wheel zooms where the pointer is (on the person you follow, if there is one), up to
+  `look.zoom_max`; dragging moves. A drag is never a click. **Esc**, closing the sheet, or **The whole island** (bottom right,
+  shown once you moved it) goes back. Another chapter starts whole again.
+- **The thread:** a dotted coral line ties what you picked on the island to its sheet, so you always see what a sheet is about.
+
 ### 3.6 The village and its time (The years, The people, The findings)
 - **Streets** (`static/lib/streets.js`): homes stand along ring streets round a square, joined by six straight ones: three rings,
   and one more outside, everything drawn smaller, when the run has more homes than they hold. A household keeps its place
@@ -243,7 +252,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   household's possessions per member against its aspiration, 1 − s_c, APP.md §9.3; fatigue and security are not logged per person), the family stays bright
   and its houses get a ring. The sheet tells the life in words and shows its board.
 - **Lift the island: the family roots (Z1, Z6).** No page change: the island rises and
-  shrinks to the top of the stage, a block of earth hangs under it over the sea, and the roots
+  shrinks to the top of the stage, a block of earth hangs under it over the sea (its pier is gone, nobody walks), and the roots
   grow down one generation at a time.
   - **Depth is birth year** (a line in the soil every 50 years), so the vertical axis is data.
   - **A root has the colour of that ancestor's family:** a marriage is another colour joining.

@@ -97,7 +97,7 @@ $('how').onclick = () => openHow();
 /* "How to read": what to do here, each mark drawn with one sentence, then the exact rules (the server's words) */
 function openHow() {
   const sh = sheetFrame(), title = el('div', 'title', here.title); title.id = 'sheettitle';
-  sh.append(el('div', 'section-title', 'How to read'), title, el('p', null, here.todo));
+  sh.append(el('div', 'section-title', 'How to read'), title, el('p', null, here.todo), el('p', 'note', 'The wheel brings you closer, dragging moves the island, Esc shows all of it again.'));
   for (const m of MARKS[here.id] || []) {
     const r = el('div', 'markrow'), cv = el('canvas', 'mark'); cv.setAttribute('aria-hidden', 'true');
     r.append(cv, el('span', null, m.text)); sh.append(r); drawMark(cv, m);
@@ -676,9 +676,48 @@ function place() {
     if (co.offsetHeight) { const x = dock.offsetLeft + co.offsetLeft - 8, y = dock.offsetTop + co.offsetTop - 8;
       while (B > y && covers(f, x, y)) { B -= 6; f = fit(); } }
   }
+  f.box = box; f.cx = (L + R) / 2; f.cy = (T + B) / 2;
   return f;
 }
 let spot = null, spotSize = '';
+
+/* ---------------- the camera (LIVING_ISLAND.md §3.5): it goes to whoever the chapter follows (view.focus()) and stays with
+ * them; the wheel zooms where the pointer is, dragging moves, Esc goes back to the whole island. cam.z = the zoom you chose,
+ * cam.at = the place you chose; null = the chapter's own. */
+const cam = { z: null, at: null, id: null };
+const wide = () => { cam.z = cam.at = null; };
+function shot(f) {                                          // the place of the island, seen through the camera
+  const F = (view && view.focus && view.focus()) || null, id = F ? F.id : null;
+  if (id !== cam.id) { cam.id = id; if (id != null) wide(); }                    // someone new in hand: go to them
+  const z = cam.z || (F ? look.zoom_person : 1), b = f.box, free = Math.min(1, (z - 1) / 0.8), mx = b.x + b.w / 2, my = b.y + b.h / 2;
+  const near = (v, m, half) => m + Math.max(-half, Math.min(half, v - m)) * free, to = cam.at || F || { x: mx, y: my };
+  const x = near(to.x, mx, b.w / 2), y = near(to.y, my, b.h / 2), k = f.k * z;
+  $('whole').classList.toggle('hide', !cam.z && !cam.at);
+  return { k, x: (z > 1 ? f.cx : f.x + mx * f.k) - x * k, y: (z > 1 ? f.cy : f.y + my * f.k) - y * k, z, mid: { x, y } };
+}
+let shotNow = null;
+function zoomBy(delta) {
+  const m = st.mouse, z0 = shotNow ? shotNow.z : 1, z = Math.max(1, Math.min(look.zoom_max, z0 * Math.exp(-delta * 0.0012)));
+  if (z <= 1.001 && cam.id == null) return wide();
+  const held = cam.id != null && !cam.at;                    // following someone: they stay in the middle
+  if (!held && m && shotNow) { const c = shotNow.mid, f = 1 - z0 / z, X = (m.px - shotNow.x) / shotNow.k, Y = (m.py - shotNow.y) / shotNow.k;
+    cam.at = { x: c.x + (X - c.x) * f, y: c.y + (Y - c.y) * f }; }
+  cam.z = z;
+}
+function dragBy(dx, dy) {
+  if (!shotNow || shotNow.z <= 1.001) return;                // the whole island is already in sight
+  cam.z = shotNow.z; cam.at = { x: shotNow.mid.x - dx / shotNow.k, y: shotNow.mid.y - dy / shotNow.k };
+}
+$('whole').onclick = () => { if (cam.id != null) closeSheet(); wide(); };
+/* a dotted thread ties what is selected on the island to its sheet */
+function thread(s) {
+  const sh = $('sheet'); if (!sh.classList.contains('open') || innerWidth < 900 || !view || inRoom()) return;
+  const F = view.focus && view.focus(), w = !F && view.selected && view.where && view.where(view.selected);
+  if (!F && !w) return;
+  const x = (F ? F.x : w.x * 320) * s.at.k + s.at.x, y = (F ? F.y - F.top : w.y * 200) * s.at.k + s.at.y, d = s.ctx.canvas.width / $('stage').clientWidth;
+  s.ctx.save(); s.ctx.setTransform(d, 0, 0, d, 0, 0);
+  toy.thread(s.ctx, x, y - 8, sh.offsetLeft, sh.offsetTop + 58, s.t); s.ctx.restore();
+}
 
 $('tbar').addEventListener('wheel', e => { if (!e.deltaX) { $('tbar').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
@@ -687,8 +726,8 @@ const tipEl = $('tip');
 const inRoom = () => $('room').classList.contains('open');
 const st = toy.stage($('stage'), {
   frame(s, dt) {
-    const want = place(), size = `${innerWidth}x${innerHeight}`;
-    spot = !spot || size !== spotSize || s.reduced ? want : lerpAt(spot, want, Math.min(1, dt * 7)); spotSize = size;
+    const want = shotNow = shot(place()), size = `${innerWidth}x${innerHeight}`;
+    spot = !spot || size !== spotSize || s.reduced ? want : lerpAt(spot, want, Math.min(1, dt * (s.dragging ? 30 : cam.z ? 12 : 5))); spotSize = size;
     return spot;
   },
   still: () => inRoom() && ++roomFrames > 40,                         // nothing moves under an open room
@@ -699,16 +738,18 @@ const st = toy.stage($('stage'), {
       if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n, lived()); if (curYear >= +trange.max) stopPlay(); }
     }
     view.frame(s, dt);
-    const h = inRoom() ? null : view.hover(s);
-    $('stage').style.cursor = h ? 'pointer' : '';
+    thread(s);
+    const h = inRoom() || s.dragging ? null : view.hover(s);
+    $('stage').style.cursor = s.dragging ? 'grabbing' : h ? 'pointer' : shotNow.z > 1.001 ? 'grab' : '';
     toy.tip(tipEl, s.mouse, h ? `<b>${h.label}</b><br>${h.tip}` : null);
   },
+  onDrag: dragBy, onWheel: zoomBy,
   onClick(s) {
     if (!view) return;
     const h = view.hover(s);
     if (h) { view.click && view.click(s, h); openObject(h.id); } else if ($('sheet').classList.contains('open')) closeSheet();
   } });
-addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('room').classList.contains('open')) { if (!(view && view.bench)) closeRoom(); } else closeSheet(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('room').classList.contains('open')) { if (!(view && view.bench)) closeRoom(); } else { closeSheet(); wide(); } } });
 
 /* ---------------- routing ---------------- */
 let token = 0;
@@ -735,7 +776,7 @@ async function route() {
   $('subjects').classList.toggle('hide', ch.id !== 'cover'); $('subjects').replaceChildren();
   if (ch.id === 'cover') subjects.chips($('subjects'), subjectShell, a.subject);
   if (view && view.leave) view.leave();                                      // the chapter you leave lets go of the keys
-  view = null;
+  view = null; wide(); cam.id = null;
   view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t, ...chapterShell() });
   caption(ch, sc.context);
   curYear = sc.context.year; showBar();

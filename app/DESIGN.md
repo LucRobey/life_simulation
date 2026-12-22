@@ -142,7 +142,8 @@ meaning: pick one.
   trail** (`toy.trail`), ended by a grave when they die.
 - **The village** (`static/chapters/village.js`): `toy.land` (a coast that is not quite round), `toy.streets`, `toy.place`
   (a public place with its picture sign, `toy.icon`), `toy.pier` (to and from the homes we do not follow) and `toy.field`
-  (decoration). `toy.wordTag` = what just happened, to whom.
+  (decoration). `toy.wordTag` = what just happened, to whom; `toy.nameTag` = a name that must be read over
+  grass or earth. Homes and people move the same way in The years and The people (`static/chapters/crowd.js`).
 - **Trees** (`toy.tree`) mean happiness or health of a place, flowers mean happiness, and
   **graves** (`toy.grave`) are deaths. Graves pile up where deaths happen: they *are* the
   histogram.
@@ -194,8 +195,9 @@ the mouse leaves, things settle back within 300 ms. Reactions never change data.
 | H | **Tooltip card** | a small card follows the cursor at (+16, +12) with the object's story in one or two lines | world stats |
 | I | **Walk in** | a click on a hut or a sign zooms the stage into the object (≈ 400 ms) and its room fades in; "Back to the island" zooms out | a rule's schoolroom |
 | J | **Lift the island** | with someone in hand the island rises and shrinks to the top of the stage; what is under it (the family roots) grows in | the family roots |
+| K | **Go closer** | the camera goes to who you picked and follows them; the wheel zooms, dragging moves, Esc goes back; `toy.thread` ties them to their sheet | a life in The people |
 
-- The cursor over a stage is a crosshair. Clickable objects show `pointer`.
+- The cursor over a stage is an arrow. Clickable objects show `pointer`; an island you can drag shows `grab`.
 - A reaction must answer "what is this?" or "what is related?" (A, B, D, H), or let the owner
   **act** on the world (C, E, F, G). Pure decoration with no meaning is not allowed.
 - **Originality:** for each new page, invent at least one physical metaphor of its own (a

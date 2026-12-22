@@ -17,7 +17,8 @@
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import * as village from './village.js';
-import { pegSex } from './years.js';
+import * as crowd from './crowd.js';
+import { pegSex } from './crowd.js';
 import { ISLAND } from '../lib/streets.js';
 
 const CX = ISLAND.x;
@@ -31,14 +32,14 @@ export function make(scene, shell = {}) {
   const rows = scene.timeline, byYear = new Map(rows.map((r, i) => [r.year, i]));
   const sample = scene.sample, lens = scene.lens, run = scene.context.run, cards = scene.casting || [];
   const most = Math.max(6, ...lens.used.map(u => u[0]));
-  const land = village.make(most), PLACES = land.places, HOME_K = village.HOME_K * land.k, S = village.season(null);
+  const land = village.make(most);
+  const C = crowd.make({ scene, shell, land, lens, people: sample, name: id => String((sample[id] || [])[3] || 'Someone').split(' ')[0] });      // the homes and the people, and how they move
   let yi = byYear.get(scene.context.year) ?? rows.length - 1, row = rows[yi];
-  const view = { selected: null, hits: [], timeline: rows };
+  const view = { selected: null, hits: [], timeline: rows, live: true };
   let hover = null, held = null, second = false, cast = null, lifted = null, up = 0, houseRoom = null;
-  const lifts = new Map();                                // person id -> current lift (spring-ish)
   const lives = new Map();                                // person id -> promise of /person/<id>
 
-  Object.defineProperty(view, 'box', { get: () => lifted ? { x: 0, y: 0, w: 320, h: 200 } : null });      // the roots need the whole frame
+  Object.defineProperty(view, 'box', { get: () => lifted ? { x: 40, y: -16, w: 240, h: 216 } : null });      // the roots need the whole height
 
   /* ---------------- who stands where this year ---------------- */
   const homes = () => scene.homes[yi] || [];
@@ -53,10 +54,10 @@ export function make(scene, shell = {}) {
     return lit(id, m, h);
   }
 
-  view.setYear = y => {
+  view.setYear = (y, live = false) => {                    // live: the next year of "Live it", its events are played
     let i = byYear.get(y);
     if (i == null) i = rows.reduce((b, x, j) => Math.abs(x.year - y) < Math.abs(rows[b].year - y) ? j : b, 0);
-    yi = i; row = rows[i];
+    if (i !== yi || !C.row) { const next = live && i === yi + 1; yi = i; row = rows[i]; C.show(lens, yi, row, next ? 'live' : 'jump'); }
     if (held) renderNeeds();
     if (cast) castCount();
     if (houseRoom) houseRoom.show(row.year);
@@ -107,42 +108,23 @@ export function make(scene, shell = {}) {
   }
 
   /* ---------------- drawing the island ---------------- */
-  function drawIsland(c, s, hits, items) {
-    land.ground(c, s, { S });
+  function drawIsland(c, s, hits, items, still = false) {                         // still: lifted over its roots, no pier and nobody walks
+    land.ground(c, s, { S: C.S, light: C.light, pier: !still });
     const place = (id, x, y, r, draw) => {                                       // landmarks of The years: only the board can be clicked here
       if (id !== 'board') { items.push({ y, d() { draw(0); } }); return; }
       const on = hover && hover.id === 'board';
       hits.push({ id, x, y: y - 6 * land.k, r });
       items.push({ y, d() { if (on || view.selected === id) toy.ring(c, x, y, r, { selected: view.selected === id }); draw(on && !s.reduced ? 1.4 : 0); } });
     };
-    land.items(c, s, items, { row, S, place, signs: false });
-    const byHh = new Map(homes().map(h => [h[0], h]));
-    for (const [hh, , slot] of lens.at[yi]) {
-      const h = byHh.get(hh); if (!h) continue;
-      const sp = land.spots[slot] || ISLAND, x = sp.x, y = sp.y, kk = HOME_K, n = h[3].length;
-      const famHome = held && h[3].some(m => sample[m[0]][4] === held.family);
-      const pointed = hover && hover.home === hh;
-      hits.push({ id: 'home:' + hh, home: hh, x, y: y - 3 * kk, r: 4 * kk });
-      const dimHome = !h[3].some(m => bright(m[0], m, h));
-      items.push({ y, d() {
-        if (pointed) toy.ring(c, x, y + 1, 6.5 * kk);
-        if (famHome) toy.ring(c, x, y + 1, 6.5 * kk, { selected: true });
-        c.save(); if (dimHome) c.globalAlpha = 0.35; c.translate(x, y); c.scale(kk, kk); toy.home(c, 0, 0, h[1], { smoke: !!h[2], t: s.t + h[0] * 0.37 }); c.restore();
+    land.items(c, s, items, { row, S: C.S, place, signs: false });
+    const kin = m => held && sample[m[0]][4] === held.family;
+    C.draw(c, s, items, hits, {
+      home: e => ({ ring: e.h[3].some(kin) ? 'select' : hover && hover.home === e.id && 'hover', dim: !e.h[3].some(m => bright(m[0], m, e.h)), hit: {} }),
+      person: p => {
+        const mine = held && held.id === p.id, on = hover && hover.person === p.id;
+        return { ring: !held && cast && lit(p.id, p.m) ? 'select' : on && 'hover', dim: !bright(p.id, p.m), up: mine ? 4 : on ? 1.6 : 0, hit: {},
+          over: mine ? (x, y) => drawBubbles(c, x, y) : null };
       } });
-      h[3].forEach((m, j) => {
-        const id = m[0], px = x + (j - (n - 1) / 2) * 2.6 * kk + 0.4 * kk, py = y + 2.8 * kk, k = kk * village.PEG_K;
-        const want = held && held.id === id ? 6 : hover && hover.person === id && !s.reduced ? 1.6 : 0;
-        const l = (lifts.get(id) || 0) + (want - (lifts.get(id) || 0)) * (s.reduced ? 1 : 0.2); lifts.set(id, l);
-        const isLit = cast && lit(id, m, h), on = bright(id, m, h), age = ageOf(id), p = sample[id];
-        items.push({ y: py + 0.01, d() {
-          if (isLit && !held) toy.ring(c, px, py, 2.6 * k, { selected: true });
-          toy.peg(c, px, py, { color: toy.happyColor(m[1] / 100), sex: pegSex(p[0]), child: age < 16, old: age >= 60, k,
-            slump: m[2] / 100, need: m[3], t: s.t + id * 0.37, lift: l, dim: !on });
-          if (held && held.id === id) drawBubbles(c, px, py - l - 9 * k);
-        } });
-        hits.push({ id: 'person:' + id, person: id, x: px, y: py - 2.5 * k - l, r: 2.4 * k });
-      });
-    }
   }
   function drawBubbles(c, x, y) {
     const v = needsNow(); if (!v) return;
@@ -160,6 +142,7 @@ export function make(scene, shell = {}) {
     /* roots.js draws the whole stage while the island is lifted: sea, earth, roots, our island lifted */
     if (lifted && lifted.frame) { view.hits = []; if (lifted.frame(s, dt) === false) putDown(); return; }
     up += ((lifted ? 1 : 0) - up) * (s.reduced ? 1 : Math.min(1, dt * 3));
+    C.keep = held && held.id; C.tick(s, dt); C.step(s, dt);
     toy.sea(c, s.W, s.H, s.t, s.view);
     c.save();
     /* J: the island rises and shrinks to the top of the stage while the roots grow under it */
@@ -168,6 +151,7 @@ export function make(scene, shell = {}) {
     const hits = [], items = [];
     drawIsland(c, s, hits, items);
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());
+    if (up < 0.05) { toy.snow(c, { cx: ISLAND.x, cy: ISLAND.y, rx: ISLAND.rx * 0.92, ry: ISLAND.ry * 0.9 }, C.S.snow, s.t); C.say(c); }
     c.restore();
     view.hits = up > 0.05 ? [] : hits;
   };
@@ -202,6 +186,11 @@ export function make(scene, shell = {}) {
   view.where = id => {
     const h = view.hits.find(x => x.id === id || (held && x.person === held.id && id === 'held'));
     return h ? { x: h.x / 320, y: h.y / 200 } : null;
+  };
+  /* where the camera goes (app.js): to the person in hand, for as long as they stand on the island */
+  view.focus = () => {
+    const p = held && !lifted ? C.folk.get(held.id) : null;
+    return p && p.x != null && !p.leaving ? { id: held.id, x: p.x, y: p.y - 3 * (p.k || 1), top: 9 * (p.k || 1) + p.lift } : null;
   };
   view.closed = () => { held = null; second = false; view.selected = null; };
 
@@ -422,8 +411,8 @@ export function make(scene, shell = {}) {
     while (!view.s) await new Promise(r => requestAnimationFrame(r));   // opened from the address: wait for the first frame
     /* the chapter's own island, drawn by roots.js lifted and shrunk (it scales around (160, 106)) */
     const island = s => {                    // this island is rounder than the roots' plain one: shrink it to the same top half
-      const c = s.ctx, hits = [], items = []; c.save(); c.translate(CX, 92); c.scale(0.7, 0.7); c.translate(-CX, -92);
-      drawIsland(c, s, hits, items); items.sort((a, b) => a.y - b.y).forEach(it => it.d()); c.restore(); };
+      const c = s.ctx, hits = [], items = []; c.save(); c.translate(CX, 92); c.scale(0.86, 0.86); c.translate(-CX, -92);
+      drawIsland(c, s, hits, items, true); items.sort((a, b) => a.y - b.y).forEach(it => it.d()); c.restore(); };
     let r;
     try {
       r = await m.openRoots(view.s, { run, pid, year: row.year, api: shell.api,

@@ -463,7 +463,7 @@ InvariantError: money is not conserved (day 43 912)</pre>
     <p class="why">With someone in hand, the island lifts and the roots grow down. Depth is birth year (a soil line every 50 years); a root has its parent's family colour, so a marriage shows as another colour joining. Founders came from outside the story: a seed. Point at anyone; follow a gene down to the founder it came from (a knot where it mutated).</p>
     <div class="demo">
       <div class="stage"><canvas id="roots"></canvas></div>
-      <div class="card"><p><b>earthBlock(lines)</b> · <b>root(color, grow)</b> · <b>medal(color, dead)</b> · <b>founderSeed</b> · <b>knot</b> · <b>geneThread</b> · <b>hairBundle(n)</b>: everyone behind a great-great-grandparent, thickness ∝ √n · <b>moreTag(n)</b>: children past the edge.</p>
+      <div class="card"><p><b>earthBlock(lines)</b> (its width at a depth: <b>earthHalf</b>) · <b>root(color, grow)</b> · <b>medal(color, dead)</b> · <b>founderSeed</b> · <b>knot</b> · <b>geneThread</b> · <b>hairBundle(n)</b>: everyone behind a great-great-grandparent, thickness ∝ √n · <b>moreTag(n)</b>: children past the edge.</p>
         <div class="chips"><button class="chip" id="rgene"><i class="topic-genes"></i>Follow a gene: patience</button><button class="chip" id="rgrow">Grow again</button></div>
         <p class="note">Invented family. In the app the server lays out the real lineage (M8); toy.js only draws it.</p></div>
     </div>
@@ -559,6 +559,7 @@ toy.stage(document.getElementById('states'), { w: 320, h: 100, onFrame(s) {
     toy.well(c, v.places.square.x, v.places.square.y, 1.15);
     v.trees.slice(0, 12).forEach(t => toy.tree(c, t.x, t.y, t.k, toy.bob(s.t, t.ph, 0.35, 5), S));
     v.spots.slice(0, 20).forEach((q, i) => { c.save(); c.translate(q.x, q.y); c.scale(1.42, 1.42); toy.home(c, 0, 0, i % 5, { smoke: i % 2, t: s.t + i }); c.restore(); });
+    toy.nameTag(c, 'Ada', v.spots[5].x, v.spots[5].y - 13); toy.thread(c, v.spots[5].x, v.spots[5].y - 18, 318, 30, s.t, 0.35);
     toy.icon(c, 'loaf', 20, 14, 0.5); toy.icon(c, 'crown', 34, 14, 0.5);
     toy.wordTag(c, v.spots[2].x, v.spots[2].y - 10, 'Ada is born', (s.t / 2.4) % 1, 'heart');
     toy.grass(c, 296, 20, 16, 9, toy.mix(T.grass, T.sand, 0.4)); toy.label(c, 'grass · mix', 296, 36, { size: 3.4, align: 'center' });
@@ -860,7 +861,7 @@ toy.stage(document.getElementById('easels'), { w: 160, h: 80, onFrame(s) {
     const c = s.ctx, m = s.mouse; under = s.reduced ? 1 : Math.min(1, under + dt * 1.5); grow = s.reduced ? 4.2 : Math.min(4.2, grow + dt * 1.6);
     toy.sea(c, 320, 200, s.t);
     const lines = []; for (let y = 200; y >= 150; y -= 50) lines.push({ y: ROOT_Y + (P[0].born - y) * K, text: `year ${y}` });
-    toy.earthBlock(c, 160, 40, 194, { lines, a: under, halfTop: 74, halfBottom: 40 });
+    toy.earthBlock(c, 160, 40, 194, { lines, a: under }); for (const l of lines) toy.ellipse(c, 160 + toy.earthHalf(l.y, 40, 194), l.y, 1.2, 1.2, T.wallShade);
     const top = toy.island(c, 160, 28 + toy.bob(s.t, 0, 0.4), 76, { side: 8 });
     toy.house(c, top.cx - 36, top.cy - 2, 1); toy.tree(c, top.cx + 44, top.cy, 0.9, toy.bob(s.t, 1, 0.3, 3)); toy.tree(c, top.cx - 54, top.cy + 2, 1);
     let hov = null;

@@ -103,7 +103,22 @@ export function stage(canvas, opts = {}) {
   canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(), zoom = canvas.clientWidth / r.width;
     s.mouse = { px: (e.clientX - r.left) * zoom, py: (e.clientY - r.top) * zoom, cx: e.clientX, cy: e.clientY }; aim(s.mouse); });
   canvas.addEventListener('pointerleave', () => { s.mouse = null; });
-  canvas.addEventListener('click', () => opts.onClick && opts.onClick(s));
+  /* o.onDrag(dx, dy) in CSS px while the pointer drags (then the release is no click); o.onWheel(deltaY) with the pointer at s.mouse */
+  let grab = null; s.dragging = false;
+  if (opts.onDrag) {
+    canvas.addEventListener('pointerdown', e => { if (e.button === 0) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false }; });
+    canvas.addEventListener('pointermove', e => {
+      if (!grab || e.pointerId !== grab.id) return;
+      const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+      if (!grab.far && Math.hypot(dx, dy) < 5) return;
+      if (!grab.far) { grab.far = true; canvas.setPointerCapture(e.pointerId); }
+      s.dragging = true; grab.x = e.clientX; grab.y = e.clientY; opts.onDrag(dx, dy);
+    });
+    const drop = () => { if (grab && !grab.far) grab = null; s.dragging = false; };          // kept until the click that follows a drag
+    canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', () => { grab = null; s.dragging = false; });
+  }
+  if (opts.onWheel) canvas.addEventListener('wheel', e => { e.preventDefault(); opts.onWheel(e.deltaY * (e.deltaMode === 1 ? 16 : 1)); }, { passive: false });
+  canvas.addEventListener('click', () => { const dragged = grab && grab.far; grab = null; if (!dragged && opts.onClick) opts.onClick(s); });
   new IntersectionObserver(es => { s.visible = es[0].isIntersecting; }).observe(canvas);
   let last = performance.now();
   const loop = now => {
@@ -478,6 +493,12 @@ export function wordTag(ctx, x, y, text, f, kind) {
   ctx.restore();
 }
 
+/** A name on a small paper card, centred on x, its text on the line y: readable over grass, houses and earth. */
+export function nameTag(ctx, text, x, y, size = 3.6) {
+  const t = tokens(); ctx.font = `600 ${size}px ${t.font}`; const w = ctx.measureText(text).width + 3.4;
+  card(ctx, x - w / 2, y - size, w, size + 1.7, { r: 1.5, lipH: 0.5 }); label(ctx, text, x, y, { size, weight: 600, color: t.ink, align: 'center' });
+}
+
 /** Snow falling over the land g (land()'s return): a = 0..1, how much; t = time. */
 export function snow(ctx, g, a, time) {
   if (a <= 0.01) return;
@@ -778,6 +799,14 @@ export function ring(ctx, x, y, rx, o = {}) {
   ctx.setLineDash(o.selected ? [] : [2, 1.5]); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
 }
 
+/** A dotted thread from something on the island to its sheet, drawn in CSS px: (x0, y0) the object, (x1, y1) the sheet's edge. */
+export function thread(ctx, x0, y0, x1, y1, time = 0, k = 1) {      // k: smaller in a picture
+  const top = Math.min(y0 - 60 * k, y1);
+  ctx.save(); ctx.strokeStyle = tokens().coral; ctx.lineWidth = 2.5 * k; ctx.lineCap = 'round'; ctx.setLineDash([0.1, 8 * k]); ctx.lineDashOffset = -time * 14;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0, top, x1 - 90 * k, y1, x1, y1);
+  ctx.save(); ctx.strokeStyle = tokens().card; ctx.lineWidth = 5 * k; ctx.stroke(); ctx.restore(); ctx.stroke(); ctx.restore();      // a cream edge, to be seen over the houses
+}
+
 /**
  * Need bubbles over a person (what people need, IDEAS.md tier A): one small pie per need,
  * items = [{value 0..1, color}], filled clockwise from noon. The caller names the needs in its legend.
@@ -1001,24 +1030,25 @@ export function hiker(ctx, x, y, o = {}) {
 }
 
 /* ---------------- the family roots under the lifted island (LAYOUT.md §4, The people) ---------------- */
+/** Half the width of the block of earth at the height y: as wide as the island at the top, widest a third of the way down. */
+export function earthHalf(y, top, bottom, o = {}) {
+  const f = Math.max(0, Math.min(1, (y - top) / Math.max(1, bottom - top))), ht = o.halfTop ?? 74, hb = o.halfBottom ?? 52;
+  return ht + (hb - ht) * f * f + (o.bulge ?? 14) * Math.sin(Math.PI * f ** 0.8);
+}
+
 /**
  * The block of earth that hangs under the lifted island: tapered from halfTop (at top) to
  * halfBottom (at bottom), centred on cx. o.lines = [{y, text}] soil lines (one every 50 years);
  * o.a = opacity while it grows in. The server lays out the family; this only draws the soil.
  */
 export function earthBlock(ctx, cx, top, bottom, o = {}) {
-  const t = tokens(), a = o.a ?? 1, ht = o.halfTop ?? 96, hb = o.halfBottom ?? 52;
-  const half = y => ht + (hb - ht) * (y - top) / Math.max(1, bottom - top);
+  const t = tokens(), a = o.a ?? 1, half = y => earthHalf(y, top, bottom, o), h = bottom - top, STEPS = 90;
+  const edge = f => half(top + f * h) * Math.sqrt(Math.max(0, 1 - (Math.max(0, f - 0.8) / 0.2) ** 3));          // the bottom is rounded
+  const side = (from, to) => { for (let i = 0; i <= STEPS; i++) { const f = from + (to - from) * i / STEPS; ctx.lineTo(cx + (from < to ? 1 : -1) * edge(f), top + f * h); } };
   ctx.save(); ctx.globalAlpha = a;
-  ellipse(ctx, cx + 6, bottom + 4, hb + 20, 6, alpha(t.seaShadowRgb, 0.16));
-  ctx.fillStyle = t.earth; ctx.beginPath(); ctx.moveTo(cx - ht, top); ctx.lineTo(cx + ht, top);
-  ctx.bezierCurveTo(cx + half(top + (bottom - top) * 0.5), top + (bottom - top) * 0.5, cx + hb + 4, bottom - 10, cx + hb - 12, bottom);
-  ctx.lineTo(cx - hb + 12, bottom);
-  ctx.bezierCurveTo(cx - hb - 4, bottom - 10, cx - half(top + (bottom - top) * 0.5), top + (bottom - top) * 0.5, cx - ht, top);
-  ctx.fill();
-  ctx.fillStyle = alpha(t.shadowRgb, 0.12); ctx.beginPath(); ctx.moveTo(cx + ht * 0.55, top); ctx.lineTo(cx + ht, top);       // right side in shade
-  ctx.bezierCurveTo(cx + half(top + (bottom - top) * 0.5), top + (bottom - top) * 0.5, cx + hb + 4, bottom - 10, cx + hb - 12, bottom);
-  ctx.lineTo(cx + hb * 0.4, bottom); ctx.closePath(); ctx.fill();
+  ellipse(ctx, cx + 4, bottom + 4, half(bottom), 5, alpha(t.seaShadowRgb, 0.16));
+  ctx.fillStyle = t.earth; ctx.beginPath(); side(0, 1); side(1, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = alpha(t.shadowRgb, 0.12); ctx.beginPath(); side(0, 1); ctx.quadraticCurveTo(cx + half(top + h * 0.5) * 0.8, top + h * 0.6, cx + half(top) * 0.7, top); ctx.closePath(); ctx.fill();   // right side in shade
   for (const l of o.lines || []) {
     if (l.y <= top || l.y >= bottom - 2) continue; const w = half(l.y) - 6;
     ctx.strokeStyle = t.earthDark; ctx.lineWidth = 0.4; ctx.setLineDash([1.6, 1.2]); ctx.beginPath(); ctx.moveTo(cx - w, l.y); ctx.lineTo(cx + w, l.y); ctx.stroke(); ctx.setLineDash([]);
