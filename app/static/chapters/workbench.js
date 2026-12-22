@@ -4,7 +4,7 @@
 import * as toy from '../lib/toy.js';
 
 export function make() {
-  return { bench: true, selected: null, sheetOpen: 0,
-    frame(s) { toy.sea(s.ctx, s.W, s.H, s.t); },
+  return { bench: true, selected: null,
+    frame(s) { toy.sea(s.ctx, s.W, s.H, s.t, s.view); },
     hover() { return null; } };
 }

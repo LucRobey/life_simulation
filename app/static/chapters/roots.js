@@ -10,8 +10,7 @@
  *         closeSheet?(), legend?(text), drawIsland?(s, dt)  the chapter's own island, drawn lifted and shrunk,
  *         onRiver?(pid)        opens the family river (Z3) when the chapter has it}
  * returns {frame(s, dt) -> false once the island is down, hover(s) -> {label, tip, id, kind} | null,
- *          click(s) -> true when used, focus(pid), gene(k | null), close(), pid, year, data,
- *          sheetOpen (set it like a view's: the share of the stage a sheet hides; the roots slide left)}
+ *          click(s) -> true when used, focus(pid), gene(k | null), close(), leave(), pid, year, data}
  *
  * The server lays out everything (app/panels/roots.py): x in -1..1 (a slot's place in a balanced
  * binary tree, mother left) and depth = birth year. This module only scales, draws and animates.
@@ -39,8 +38,8 @@ export function relation(g, s) {
 export async function openRoots(stage, ctx) {
   const t = toy.tokens();
   let data = null, thread = null, gene = null, pid = +ctx.pid, year = ctx.year;
-  let under = 0, target = 1, grow = 0, hits = [], hover = null, closing = false, closed = false, token = 0, shift = 0, tgrow = 0;
-  const self = { sheetOpen: 0 };                             // share of the stage hidden by a sheet (set by the caller, as for a view)
+  let under = 0, target = 1, grow = 0, hits = [], hover = null, closing = false, closed = false, token = 0, tgrow = 0;
+  const self = {};
   const lifts = new Map();                                    // id -> spring of a pointed face
 
   /* ---------------- data ---------------- */
@@ -124,9 +123,8 @@ export async function openRoots(stage, ctx) {
     under = s.reduced ? target : toy.lerp(under, target, clamp(dt * 5));
     if (closing && under < 0.01) { if (!closed) { closed = true; ctx.onClose && ctx.onClose(); } return false; }
     if (data) { grow = s.reduced ? 60 : Math.min(60, grow + dt * 2.4); tgrow = s.reduced ? 60 : Math.min(60, tgrow + dt * 4); }
-    toy.sea(c, s.W, s.H, s.t);
-    shift = s.reduced ? -self.sheetOpen * s.W / 2 : toy.lerp(shift, -self.sheetOpen * s.W / 2, clamp(dt * 6));
-    c.save(); c.translate(shift, 0);
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save();
     hits = [];
     if (data && under > 0.02) underworld(s, under);
     const sc = 1 - 0.4 * under, bob = toy.bob(s.t, 0, 0.4);
@@ -226,7 +224,7 @@ export async function openRoots(stage, ctx) {
 
   /* ---------------- the hand ---------------- */
   function hoverAt(s) {
-    const m = s.mouse && { x: s.mouse.x - shift, y: s.mouse.y }; if (!m || !data || under < 0.6) { hover = null; return null; }
+    const m = s.mouse && { x: s.mouse.x, y: s.mouse.y }; if (!m || !data || under < 0.6) { hover = null; return null; }
     hover = null;
     for (const h of hits) {
       const inside = h.kind === 'bundle' ? toy.inEllipse(m, h.x, h.y, h.rx, h.ry) : Math.hypot(m.x - h.x, m.y - h.y) < h.r;
@@ -238,6 +236,7 @@ export async function openRoots(stage, ctx) {
   function focus(id) { if (id == null || id < 0) return; load(id).catch(err); }
   function err(e) { if (ctx.sheet) { const sh = ctx.sheet(''); sh.append(el('div', 'title', 'The roots'), el('p', 'claim', e.message)); } }
   async function setGene(k) { gene = k; await loadThread().catch(err); sheet(); }
+  function leave() { closing = true; token++; removeEventListener('keydown', onKey, true); }      // another chapter: let go of the keys at once
   function close() {
     if (closing) return; closing = true; target = 0; token++;
     removeEventListener('keydown', onKey, true);
@@ -257,6 +256,6 @@ export async function openRoots(stage, ctx) {
 
   await load(pid);
   ctx.legend && ctx.legend(legendText().replace('How to read the roots: ', ''));
-  Object.assign(self, { frame, hover: hoverAt, click, focus, close, gene: k => setGene(k) });
+  Object.assign(self, { frame, hover: hoverAt, click, focus, close, leave, gene: k => setGene(k) });
   return Object.defineProperties(self, { pid: { get: () => pid }, data: { get: () => data }, year: { get: () => year } });
 }

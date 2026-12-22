@@ -1,10 +1,11 @@
-/* The shell (app/LAYOUT.md 3, docs/APP.md 10 M2).
+/* The shell (app/LAYOUT.md 3, docs/APP.md 10 M2 and M19).
  * State lives in the address: #/<chapter>?run=<id>&year=<y>&open=<object>&lens=<l>&gene=<g>&subject=<s>, so any view can be
  * bookmarked; the current run and year are also kept in localStorage.
  * A chapter module (static/chapters/*.js) gets its scene and draws the island:
  *   make(scene, shell) -> {frame(s), click(s), hover(s) -> object or null}
  * (shell = what a chapter may ask of the shell: chapterShell() below, plus sheets and the lens of The years)
- * The shell owns the one stage, the tooltip, sheets, rooms, the caption and the menu. */
+ * The shell owns the one stage and where the island sits on it, the tooltip, sheets, rooms, the title card,
+ * the year bar and the menu. */
 import * as toy from './lib/toy.js';
 import * as cover from './chapters/cover.js';
 import * as building from './chapters/building.js';
@@ -17,16 +18,16 @@ import * as worlds from './chapters/worlds.js';
 import * as bets from './chapters/bets.js';
 import * as shapes from './lib/shapes.js';
 import * as subjects from './subjects.js';
+import { MARKS, drawMark } from './marks.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const KEY = 'lifesim.current', SEEN = 'lifesim.seen';
+const KEY = 'lifesim.current';
 const MODULES = { cover, rules, years, workbench, findings, people, worlds, bets };
 
 let chapters = [], scene = null, view = null, catalog = null, objects = {};
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
   set(v) { localStorage.setItem(KEY, JSON.stringify(Object.assign(store.get(), v))); } };
-const seen = new Set(JSON.parse(localStorage.getItem(SEEN) || '[]'));
 
 /* ---------------- the address ---------------- */
 function address() {
@@ -62,36 +63,59 @@ function signs() {
   }
   toy.climber(box);
 }
-const mark = id => document.querySelectorAll('#signs .sign').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+function mark(id) {
+  document.querySelectorAll('#signs .sign').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  const on = document.querySelector('#signs .sign.on'), menu = $('menu');
+  if (on && innerWidth < 900) menu.scrollLeft = on.offsetLeft - (menu.clientWidth - on.offsetWidth) / 2;      // the row of signs of a small window
+}
 
-/* ---------------- caption, legend, next row ---------------- */
+/* ---------------- the title card, the top right, the ways on ---------------- */
+let here = null, legendText = '';                            // the chapter shown; its exact rules, for "How to read"
 function caption(ch, ctx) {
   const i = chapters.findIndex(c => c.id === ch.id);
+  here = ch;
   $('capnum').textContent = ch.bench ? ch.sign : i === 0 ? 'Cover' : `Chapter ${i} of 6`;
   $('captitle').textContent = ch.title;
   ctxLine(ctx);
   subjects.button($('capsub'), address().subject, subjectShell);
-  $('capq2').textContent = ch.question; $('capdo').textContent = ch.todo;
-  $('cap').classList.toggle('small', seen.has(ch.id));
-  seen.add(ch.id); localStorage.setItem(SEEN, JSON.stringify([...seen]));
+  $('capq2').textContent = ch.question;
   $('bridge').textContent = ch.bridge;
   const story = chapters.filter(c => !c.bench), j = story.findIndex(c => c.id === ch.id);
   const nxt = ch.bench ? story[0] : j === story.length - 1 ? story[1] : story[j + 1];
-  $('next').textContent = `${j === story.length - 1 ? '↺ ' : ''}${nxt.sign === 'Cover' ? '' : nxt.sign + ' · '}${nxt.title} →`;
+  $('nextname').textContent = `${j === story.length - 1 ? '↺ ' : ''}${nxt.sign === 'Cover' ? '' : nxt.sign + ' · '}${nxt.title} →`;
   $('next').onclick = () => go(nxt.id);
 }
-function ctxLine(ctx) { $('capctx').textContent = ctx && ctx.run ? `World ${ctx.world} · seed ${ctx.seed} · year ${ctx.year ?? '–'}` : 'No run chosen'; }
-$('capq').onclick = () => $('cap').classList.toggle('small');
+/* the world, the seed and the year: always shown; a click opens the list of worlds */
+function ctxLine(ctx) {
+  if (!ctx || !ctx.run) { $('world').textContent = 'choose a world ▾'; return; }
+  $('world').replaceChildren(`${ctx.world} · seed ${ctx.seed}`, ...(ctx.year == null ? [] : [' · ', el('b', null, `year ${ctx.year}`)]), ' ▾');
+}
+function setLegend(text) { legendText = text || ''; if ($('legend')) $('legend').textContent = legendText; }
+const listObject = () => objects.board || objects.book || null;     // the chapter's plain list
+$('all').onclick = () => { const o = listObject(); if (o) openObject(o.id); };
+$('how').onclick = () => openHow();
+/* "How to read": what to do here, each mark drawn with one sentence, then the exact rules (the server's words) */
+function openHow() {
+  const sh = sheetFrame(), title = el('div', 'title', here.title); title.id = 'sheettitle';
+  sh.append(el('div', 'section-title', 'How to read'), title, el('p', null, here.todo));
+  for (const m of MARKS[here.id] || []) {
+    const r = el('div', 'markrow'), cv = el('canvas', 'mark'); cv.setAttribute('aria-hidden', 'true');
+    r.append(cv, el('span', null, m.text)); sh.append(r); drawMark(cv, m);
+  }
+  const p = el('p', null, legendText); p.id = 'legend';
+  if (legendText) sh.append(el('div', 'section-title', 'The exact rules'), p);
+  write({ ...address(), open: 'how' });
+}
 
 /* ---------------- the subject you follow (M18): chips on the cover, a button in the caption, its sheets ---------------- */
 const subjectShell = { api, go, sheetFrame: cls => sheetFrame(cls), closeSheet: () => closeSheet(), run: () => address().run,
   address: open => write({ ...address(), open }),
   choose: id => { write({ ...address(), subject: id }); subjects.button($('capsub'), id, subjectShell);
-    if (view && view.legend) $('legend').textContent = 'How to read the island: ' + view.legend(); if ($('subjects').childNodes.length) subjects.chips($('subjects'), subjectShell, id); } };
+    if (view && view.legend) setLegend(view.legend()); if ($('subjects').childNodes.length) subjects.chips($('subjects'), subjectShell, id); } };
 
 /* ---------------- sheets ---------------- */
 function closeSheet(keep = false) {
-  $('sheet').classList.remove('open'); $('wrap').classList.remove('has-sheet');
+  $('sheet').classList.remove('open'); $('wrap').classList.remove('has-sheet', 'has-wide');
   if (view) view.selected = null;
   if (view && view.closed) view.closed();                    // e.g. The years stops following someone
   if (!keep) write({ ...address(), open: '' });
@@ -101,7 +125,7 @@ function sheetFrame(cls) {
   const sh = $('sheet'); sh.className = 'sheetbox ' + (cls || ''); sh.replaceChildren();
   const x = el('button', 'mini x', 'Close'); x.onclick = () => closeSheet(); sh.append(x);
   void sh.offsetWidth;                                       // start the slide from where it is
-  sh.classList.add('open'); $('wrap').classList.add('has-sheet');
+  sh.classList.add('open'); $('wrap').classList.add('has-sheet'); $('wrap').classList.toggle('has-wide', sh.classList.contains('wide'));
   return sh;
 }
 function openObject(id, o = objects[id]) {
@@ -326,7 +350,7 @@ function openSeeds() {
   const box = el('div'); sh.append(box);
   const draw = () => box.isConnected ? (seedsTable(box, ctx.run, cmp.world), true) : false;
   followers.add(draw); seedsTable(box, ctx.run, cmp.world);
-  sh.append(el('p', 'note', '"Compare with" on the time bar adds another world beside this one.'));
+  sh.append(el('p', 'note', '"Compare" on the year bar adds another world beside this one.'));
   if (view) view.selected = 'board';
   write({ ...address(), open: 'seeds' });
 }
@@ -439,8 +463,7 @@ function openBench() {
   render(); benchRender = render;
   followers.add(() => { if (mine !== benchToken || !room.classList.contains('open')) return false; render(); });
   room.append(el('p', 'note', 'A pinned board keeps its run; its peg stands at the year above, which is the year of every chapter. "Compare with" and "Show the seeds" apply to every board that can show them.'));
-  room.style.setProperty('--zx', '50%'); room.style.setProperty('--zy', '50%');
-  closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in');
+  showRoom(null);
 }
 
 /* P4: "Draw a new chart": show [y] against [x] for [group] in [years], compared with the shared world */
@@ -520,7 +543,7 @@ function chapterShell() {
     closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
     roomEl: () => room, walkIn: (at, keep) => walkIn(at, keep), stage: () => st, wrap: $('wrap'),
     setYear: y => setYear(y), address: (open) => write({ ...address(), open: open || '' }),
-    legend: text => { $('legend').textContent = text ? 'How to read the island: ' + text : ''; },
+    legend: setLegend,
     refreshBar: () => { if (curYear != null) setYear(curYear); },
     question: q => { const ch = chapters.find(c => c.id === address().chapter); $('capq2').textContent = q || (ch ? ch.question : ''); },
     setLens: (lens, gene) => write({ ...address(), lens: lens === 'village' ? '' : lens, gene: lens === 'genes' ? gene : '' }),
@@ -534,7 +557,13 @@ function chapterShell() {
     useRun: run => use(run), reload: () => route(),
     jobs: text => { $('jobs').classList.toggle('hide', !text); $('jobsay').textContent = text || ''; } };
 }
-let roomToken = 0;
+let roomToken = 0, roomFrames = 0;
+/* the room opens from where its object stands: `at` = fractions of the 320 x 200 frame, or null = its middle */
+function showRoom(at) {
+  const room = $('room'), px = (v, n, o, off) => at ? `${st.at[o] + v * n * st.at.k - off}px` : '50%';
+  room.style.setProperty('--zx', px(at && at.x, st.W, 'x', room.offsetLeft)); room.style.setProperty('--zy', px(at && at.y, st.H, 'y', room.offsetTop));
+  stopPlay(); closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in'); roomFrames = 0;
+}
 function openRoom(o) {
   const room = $('room'), mine = ++roomToken; room.replaceChildren(); room.className = 'inside room';
   if (o.opens && o.opens.depth === 'room' && view && view.room) {       // a chapter draws its own rooms
@@ -548,42 +577,68 @@ function openRoom(o) {
     for (const tb of o.sheet.tables || []) room.append(el('div', 'section-title', tb.title), table(tb));
   }
   const at = view && view.where ? view.where(o.id) : null;
-  room.style.setProperty('--zx', at ? at.x * 100 + '%' : '50%'); room.style.setProperty('--zy', at ? at.y * 100 + '%' : '50%');
-  closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in');
+  showRoom(at);
   write({ ...address(), open: 'room:' + o.id });
 }
 /* a room a chapter fills itself (The people: the family river, two fates): open it, zoomed from `at` */
 function walkIn(at, keep) {
   const room = $('room'); ++roomToken; room.replaceChildren(); room.className = 'inside room';
-  room.style.setProperty('--zx', at ? at.x * 100 + '%' : '50%'); room.style.setProperty('--zy', at ? at.y * 100 + '%' : '50%');
-  closeSheet(true); room.classList.add('open'); $('wrap').classList.add('in'); room.scrollTop = 0;
+  showRoom(at); room.scrollTop = 0;
   if (keep) write({ ...address(), open: keep });
   return room;
 }
 function closeRoom() { $('room').classList.remove('open'); $('wrap').classList.remove('in'); write({ ...address(), open: '' }); }
 
-/* ---------------- the time bar (The years): one shared year, Play only when pressed ---------------- */
-const trange = $('trange');
+/* ---------------- the year bar: one shared year, a hill to walk it on, Play only when pressed ---------------- */
+const trange = $('trange'), HILL = 'lifesim.hill';
 let curYear = null, playing = false, playAcc = 0;
-toy.rider(trange);
+/* the four numbers of a year: their place in a timeline row, their series (for the seeds and the other world), their colour */
+const NUMS = [
+  { key: 'pop', label: 'People alive', series: 'pop', color: t => t.leafLight, say: v => Math.round(v).toLocaleString('en').replace(/,/g, ' ') },
+  { key: 'happiness', label: 'Happiness', series: 'mean:H_mean', color: t => t.happy[3], say: v => v.toFixed(2) },
+  { key: 'gini', label: 'Gini of wealth', series: 'gini_wealth', color: t => t.money, say: v => v.toFixed(2) },
+  { key: 'food', label: 'Food price', series: 'p_food', color: t => t.food, say: v => v.toFixed(2) }];
+let shown = NUMS.find(n => n.key === localStorage.getItem(HILL)) || NUMS[0], hillData = null, hillAsk = 0;
+toy.hill(trange, () => hillData);
+$('tnums').append(...NUMS.map(n => {
+  const b = el('button'); b.append(el('small', null, n.label), el('b')); b.dataset.key = n.key;
+  b.onclick = () => { shown = n; localStorage.setItem(HILL, n.key); drawHill(); };
+  return b;
+}));
+/* the hill of the chosen number; "Compare with" and "Show the seeds" add their lines on the same scale */
+async function drawHill() {
+  const mine = ++hillAsk, rows = view && view.timeline;
+  for (const b of $('tnums').children) { const on = b.dataset.key === shown.key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  $('tcmpsay').textContent = '';
+  if (!rows) { hillData = null; return; }
+  hillData = { y: rows.map(r => r[shown.key]), color: shown.color(toy.tokens()), lines: [] };
+  if (!cmp.world && !cmp.seeds) return;
+  try {
+    const run = scene.context.run, d = await seriesData(shown.series, run, 'none', cmpQuery()); if (mine !== hillAsk) return;
+    const on = x => { const at = new Map(d.x.map((y, i) => [y, x.y[i]])); return rows.map(r => at.get(r.year) ?? null); };
+    hillData = { ...hillData, lines: d.series.filter(x => x.role === 'seed' || x.role === 'other').map(x => ({ y: on(x), dash: x.role === 'other' })) };
+    $('tcmpsay').textContent = [seriesSay(d), cmp.world ? shapes.compareSay(d.diff) : ''].filter(Boolean).join(' ');
+  } catch (e) { if (mine === hillAsk) $('tcmpsay').textContent = missing(e); }
+}
+followers.add(() => { cmpButton(); drawHill(); });
+const cmpButton = () => $('tcmpbtn').classList.toggle('on', !!(cmp.world || cmp.seeds));
+$('tcmpbtn').onclick = () => $('tcmpbtn').setAttribute('aria-expanded', !$('tcmprow').classList.toggle('hide'));
 function stopPlay() { playing = false; $('tplay').textContent = '▶ Play'; }
 function showBar() {
   const on = !!(view && view.timeline);
   $('timebar').classList.toggle('hide', !on); stopPlay();
-  $('timebar').classList.toggle('slim', !!(view && view.slim));               // The people: a slim strip with its chips
-  const years_ = on && !view.slim && address().chapter === 'years';             // The years: Compare with, Show the seeds (B8)
-  $('tcmprow').classList.toggle('hide', !years_);
-  if (years_) { cmp.options = scene.compare || []; compareControls($('tcompare'), $('tseeds')); }
-  if (!on) return;
+  if (!on) { drawHill(); return; }
+  cmp.options = scene.compare || []; compareControls($('tcompare'), $('tseeds')); cmpButton();
   const ys = view.timeline.map(r => r.year);
   trange.min = ys[0]; trange.max = ys[ys.length - 1];
-  setYear(scene.context.year ?? ys[ys.length - 1]);
+  setYear(scene.context.year ?? ys[ys.length - 1]); drawHill();
 }
 function setYear(y) {
   if (!view || !view.setYear) return;
   view.setYear(Math.max(+trange.min, Math.min(+trange.max, Math.round(y))));
-  const r = view.row(); curYear = r.year; trange.value = r.year;
-  $('tyear').textContent = `Year ${r.year}`; $('tsay').textContent = r.say;
+  const r = view.row(), row = view.timeline.find(x => x.year === r.year) || {}; curYear = r.year; trange.value = r.year;
+  $('tyear').textContent = `Year ${r.year}`; $('tsay').textContent = $('tsay').title = r.say;
+  for (const b of $('tnums').children) { const n = NUMS.find(x => x.key === b.dataset.key), v = row[n.key]; b.lastChild.textContent = v == null ? '–' : n.say(v); }
   scene.context.year = r.year; ctxLine(scene.context);
   store.set({ year: r.year }); write({ ...address(), year: String(r.year) });
 }
@@ -594,18 +649,52 @@ $('tplay').onclick = () => {
 };
 trange.oninput = () => { stopPlay(); setYear(+trange.value); };
 
+/* ---------------- where the island sits: the largest place left free by what floats on the stage ----------------
+ * A chapter may set view.box = {x, y, w, h}, the part of the 320 x 200 frame that must stay visible (then the title
+ * card stays above it); without it the island is round (ISLE) and its empty corners may pass beside the cards. */
+const ISLE = { x: 12, y: 18, w: 300, h: 178, cx: 162, cy: 106, rx: 147, ry: 86 };
+const lerpAt = (a, b, f) => ({ x: toy.lerp(a.x, b.x, f), y: toy.lerp(a.y, b.y, f), k: toy.lerp(a.k, b.k, f) });
+function place() {
+  const W = $('stage').clientWidth, H = $('stage').clientHeight, small = innerWidth < 900, open = $('sheet').classList.contains('open');
+  const box = (view && view.box) || ISLE, round = box === ISLE, dock = $('dock'), mid = $('mid'), tl = $('topleft'), co = $('corner');
+  const card = { x: tl.offsetLeft + tl.offsetWidth + 8, y: tl.offsetTop + tl.offsetHeight + 8 };
+  const L = small ? 8 : tl.offsetLeft;
+  let R = W - 12, T = small || !round ? card.y : 50, B = H - 14;
+  if (mid.offsetHeight) B = dock.offsetTop + mid.offsetTop - 6; else if (small || !round) B = dock.offsetTop - 6;
+  if (open) { if (small) B = Math.min(B, $('sheet').offsetTop - 6); else R = $('sheet').offsetLeft - 10; }
+  const fit = () => { const k = Math.max(0.3, Math.min((R - L) / box.w, (B - T) / box.h));
+    return { k, x: (L + R) / 2 - (box.x + box.w / 2) * k, y: (T + B) / 2 - (box.y + box.h / 2) * k }; };
+  const covers = (f, x, y) => Math.hypot((x - f.x - ISLE.cx * f.k) / (ISLE.rx * f.k), (y - f.y - ISLE.cy * f.k) / (ISLE.ry * f.k)) < 1;
+  let f = fit();
+  if (round && !small) {
+    while (T < card.y && covers(f, card.x, card.y)) { T += 6; f = fit(); }                       // the title card never covers the island
+    if (co.offsetHeight) { const x = dock.offsetLeft + co.offsetLeft - 8, y = dock.offsetTop + co.offsetTop - 8;
+      while (B > y && covers(f, x, y)) { B -= 6; f = fit(); } }
+  }
+  return f;
+}
+let spot = null, spotSize = '';
+
+$('tbar').addEventListener('wheel', e => { if (!e.deltaX) { $('tbar').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+
 /* ---------------- the stage: one loop, the chapter draws ---------------- */
 const tipEl = $('tip');
+const inRoom = () => $('room').classList.contains('open');
 const st = toy.stage($('stage'), {
+  frame(s, dt) {
+    const want = place(), size = `${innerWidth}x${innerHeight}`;
+    spot = !spot || size !== spotSize || s.reduced ? want : lerpAt(spot, want, Math.min(1, dt * 7)); spotSize = size;
+    return spot;
+  },
+  still: () => inRoom() && ++roomFrames > 40,                         // nothing moves under an open room
   onFrame(s, dt) {
-    if (!view) { toy.sea(s.ctx, s.W, s.H, s.t); return; }
+    if (!view) { toy.sea(s.ctx, s.W, s.H, s.t, s.view); return; }
     if (playing && view.timeline) {                                  // about ten years a second
       playAcc += dt * 10;
       if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n); if (curYear >= +trange.max) stopPlay(); }
     }
-    view.sheetOpen = $('sheet').classList.contains('open') && innerWidth > 999 ? ($('sheet').offsetWidth || 380) / $('stage').clientWidth : 0;
     view.frame(s, dt);
-    const h = $('room').classList.contains('open') ? null : view.hover(s);
+    const h = inRoom() ? null : view.hover(s);
     $('stage').style.cursor = h ? 'pointer' : '';
     toy.tip(tipEl, s.mouse, h ? `<b>${h.label}</b><br>${h.tip}` : null);
   },
@@ -631,7 +720,7 @@ async function route() {
   try { sc = await api(`scene/${ch.id}?run=${encodeURIComponent(a.run)}&year=${encodeURIComponent(a.year)}${lensq}`); }
   catch (e) {
     if (mine !== token) return;
-    view = null; showBar(); caption(ch, null); $('legend').textContent = '';
+    view = null; objects = {}; showBar(); caption(ch, null); setLegend(''); $('all').classList.add('hide');
     const run = a.run || (catalog && defaultRun);
     message('Nothing to show yet', e.message, e.status === 409 && run ? { label: 'Compute it now', run: () => compute(run) } : null);
     return;
@@ -640,19 +729,22 @@ async function route() {
   scene = sc; objects = Object.fromEntries(sc.objects.map(o => [o.id, o]));
   $('subjects').classList.toggle('hide', ch.id !== 'cover'); $('subjects').replaceChildren();
   if (ch.id === 'cover') subjects.chips($('subjects'), subjectShell, a.subject);
+  if (view && view.leave) view.leave();                                      // the chapter you leave lets go of the keys
   view = null;
   view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t, ...chapterShell() });
   caption(ch, sc.context);
   curYear = sc.context.year; showBar();
   const legend = view.legend ? view.legend() : sc.legend;
   if (view.question && view.question()) $('capq2').textContent = view.question();
-  $('legend').textContent = legend ? 'How to read the island: ' + legend : '';
+  setLegend(legend);
+  $('all').classList.toggle('hide', !listObject());
+  $('corner').classList.toggle('hide', !!view.bench);
   if (sc.context.run) store.set({ run: sc.context.run });
-  worldChip(sc.context);
   closeSheet(true);
   if (view.bench) openBench();
   else if (a.open.startsWith('room:') && objects[a.open.slice(5)]) openRoom(objects[a.open.slice(5)]);
   else if (a.open === 'worlds') pickWorld();
+  else if (a.open === 'how') openHow();
   else if (a.open === 'subjects') subjects.all(subjectShell);
   else if (a.open.startsWith('subject:')) subjects.sheet(a.open.slice(8), subjectShell);
   else if (a.open === 'seeds' && view.timeline) openSeeds();
@@ -664,7 +756,6 @@ addEventListener('hashchange', route);
 
 /* ---------------- the world chip and the run picker sheet ---------------- */
 let defaultRun = null;
-function worldChip(ctx) { $('world').textContent = ctx && ctx.run ? `${ctx.world} · seed ${ctx.seed} ▾` : 'choose a world ▾'; }
 const num = (v, like = v) => v == null ? '–' : Math.abs(like) >= 100 ? Math.round(v).toLocaleString('en').replace(/,/g, ' ') : v.toFixed(3);
 const NAMES = { pop_mean: 'people', gini_wealth: 'Gini of wealth', mean_H: 'happiness', lambda2: 'λ₂ (memory of origin)' };
 const mb = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`;

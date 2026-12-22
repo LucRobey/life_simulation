@@ -6,6 +6,7 @@
 <title>Dev harness: the family roots</title>
 <link rel="stylesheet" href="../theme/tokens.css">
 <link rel="stylesheet" href="../theme/base.css">
+<link rel="stylesheet" href="old-layout.css">
 </head>
 <body>
 <!-- A dev harness for chapters/roots.js (M8), served by the app (python -m app): ?run=<id>&pid=<id>.
@@ -38,7 +39,6 @@ const village = (s) => { const c = s.ctx, top = toy.island(c, 160, 106, 140, { s
 const st = toy.stage($('stage'), {
   onFrame(s, dt) {
     if (!roots) { toy.sea(s.ctx, s.W, s.H, s.t); s.ctx.save(); s.ctx.translate(0, toy.bob(s.t, 0, 0.4)); village(s); s.ctx.restore(); toy.tip($('tip'), null); return; }
-    roots.sheetOpen = $('sheet').classList.contains('open') && innerWidth > 999 ? 380 / $('stage').clientWidth : 0;
     if (roots.frame(s, dt) === false) { roots = null; return; }
     const h = roots.hover(s); $('stage').style.cursor = h ? 'pointer' : '';
     toy.tip($('tip'), s.mouse, h ? `<b>${h.label}</b><br>${h.tip}` : null);

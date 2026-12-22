@@ -4,6 +4,7 @@
 `static/design/liveworld/` on 2026-12-22. This file says exactly what will be built. The story, the six
 chapters, the rooms and every panel stay as they are in `LAYOUT.md`. When a step is built, its rules move
 into `LAYOUT.md` §3 and `DESIGN.md` §5, §6, §8.
+**Built:** step 1 (2026-12-22): §1 is now `LAYOUT.md` §3 and `DESIGN.md` §8.
 
 ## 1. Layout
 1. **The island fills the window.** Nothing is written under it and the page never scrolls.

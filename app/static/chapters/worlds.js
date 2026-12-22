@@ -45,20 +45,17 @@ export function make(scene, shell) {
   let sc = scene, isl = layout(sc), byId = {}, hover = null, hits = [], wanted = null;      // wanted: the world the atlas asks the launch form for
   const index = () => { byId = Object.fromEntries(sc.objects.map(o => [o.id, o])); };
   index();
-  const view = { selected: null, sheetOpen: 0, shift: 0, tiltX: 0, tiltY: 0, hits: [] };
+  const view = { selected: null, box: { x: 0, y: 0, w: 320, h: 200 }, tiltX: 0, tiltY: 0, hits: [] };
   live = view;
 
   /* ---------------------------------------------------------------- drawing */
   view.frame = (s, dt) => {
     const c = s.ctx, t = toy.tokens(), m = s.mouse;
-    const sel = view.selected && hits.find(h => h.id === view.selected);
-    const want = view.sheetOpen ? Math.min(0, Math.max(-150, 320 * (1 - view.sheetOpen) - 34 - (sel ? sel.x : 230))) : 0;
-    view.shift = toy.lerp(view.shift, want, 0.12);
     view.tiltX = toy.lerp(view.tiltX, m && !s.reduced ? (m.x - 160) / 160 * 3 : 0, 0.06);     // G: the sea tilts with the hand
     view.tiltY = toy.lerp(view.tiltY, m && !s.reduced ? (m.y - 100) / 100 * 2 : 0, 0.06);
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(view.shift + view.tiltX, view.tiltY);
-    const mm = m ? { x: m.x - view.shift - view.tiltX, y: m.y - view.tiltY } : null;
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save(); c.translate(view.tiltX, view.tiltY);
+    const mm = m ? { x: m.x - view.tiltX, y: m.y - view.tiltY } : null;
     const H = [], items = [], ring = (id, x, y, rx) => {
       if (view.selected === id) toy.ring(c, x, y, rx, { selected: true }); else if (hover && hover.id === id) toy.ring(c, x, y, rx); };
     let fishers = sc.idle_builders, fam = 0;
@@ -143,7 +140,7 @@ export function make(scene, shell) {
   view.hover = s => {
     hover = null;
     const m = s.mouse; if (!m) return null;
-    const mm = { x: m.x - view.shift - view.tiltX, y: m.y - view.tiltY };
+    const mm = { x: m.x - view.tiltX, y: m.y - view.tiltY };
     let best = Infinity;
     for (const h of hits) {                                 // houses, signs and shore objects before islets
       const ry = h.ry || h.r, d = Math.hypot((mm.x - h.x) / h.r, (mm.y - h.y) / ry);
@@ -152,7 +149,7 @@ export function make(scene, shell) {
     }
     return hover ? byId[hover.id] || null : null;
   };
-  view.where = id => { const h = hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
+  view.where = id => { const h = hits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : null; };
   view.sheetPart = (sh, o) => part(sh, o);
   view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh, w => { wanted = w; sh.back(); sh.openObj(byId.plot); });   // the telescope is the only room here
 

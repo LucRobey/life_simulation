@@ -181,7 +181,7 @@ the mouse leaves, things settle back within 300 ms. Reactions never change data.
 |---|---|---|---|
 | A | **Lift** | the hovered object rises 3–5 px, its shadow widens and fades, a dashed cream ring appears | an islet in A new world |
 | B | **Wake** | the pegs on the hovered object hop (`toy.hop`, staggered phases) | villagers of a hovered island |
-| C | **Scrub** | the horizontal mouse position is time; pegs move along their paths | the years of the time bar |
+| C | **Scrub** | the horizontal mouse position is time; pegs move along their paths | the years of the year bar |
 | D | **Bloodline** (relate) | pointing at one thing highlights everything related to it; the rest fades to 35 % but never disappears | ancestors and descendants of a life |
 | E | **Pin** | a click freezes D or selects A; a click on empty space releases it | pinning a person |
 | F | **Attention** | pegs near the cursor drift toward it (radius ≈ 130 logical px) | a crowd following God's hand |
@@ -201,20 +201,23 @@ the mouse leaves, things settle back within 300 ms. Reactions never change data.
 The layout is decided in [`LAYOUT.md`](LAYOUT.md) (D-018); this section only fixes its measures.
 The older "top bar of pills + stage + 340 px panel" layout is replaced.
 
-- **Branch menu** on the left (210 px, sticky): chapter signs hanging from a branch
-  (`--wood-light` on a `--wood` lip, active = coral), the climber peg on the active sign, then
-  the workbench sign, the search box, the current-world chip and the job indicator.
-- **Stage** on the right: one canvas, aspect 16:10, radius 30, lip + drop. It is the page.
-- **On the stage:** the caption card (top-left, max 300 px), the time bar (bottom-left; a slim
-  strip in The people), the **sheet** (right, 380 px, radius 26, slides in), and the **room**
-  (covers the stage after a zoom).
-- **Under the stage:** the "next chapter" row: one sentence and one pill.
-- Max width 1400 px, page padding 22 px. Spacing scale (`--sp-*`): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48.
-- **Canvas coordinates:** draw in **logical units 320 × 200** (the stage is 16:10).
-  `toy.stage` scales to the real size × devicePixelRatio, so drawing code never deals with
+- **The window** (`.win`, D-023): one screen, never scrolled; the sea fills it. `--menu` 216 px, `--side` 404 px
+  (a sheet; 504 for a wide one).
+- **Branch menu** on the left: chapter signs hanging from a branch (`--wood-light` on a `--wood` lip, active =
+  coral), the climber peg on the active sign, then the workbench sign, the search box and the job indicator.
+- **Floating on the sea:** the title card (top left, 300 px) with the lens chips, the subject and the world (top
+  right), the year bar (bottom centre, at most 560 px) and the ways on (bottom right, 260 px).
+- **The island** takes the largest place left free (`place()` in `app.js`): round, it may pass beside a card's corner,
+  never under it. It glides there in about half a second; with reduced motion it jumps.
+- **Sheet** (right, 380 px, radius 26, slides in) and **room** (everything but the menu, after a zoom). A room's
+  wooden floor is 14 px, so no line cuts its text. The stage stands still under a room.
+- **Under 900 px:** the signs are a row at the top, a sheet rises from the bottom (60 % of the height).
+- Spacing scale (`--sp-*`): 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48.
+- **Canvas coordinates:** draw in **logical units 320 × 200**. In the window `opts.frame` says where that frame
+  sits; `s.view` is what the canvas shows (`toy.sea` fills it). `toy.stage` scales to the real size × devicePixelRatio, so drawing code never deals with
   pixels. Text on canvas uses `toy.label` (Fredoka).
 - **A chart is always on a board** with one peg standing on the curve.
-- Every mapping on the stage has a **legend sentence** (law 4) in the caption, the sheet or the
+- Every mapping on the stage has a **legend sentence** (law 4) in "How to read", the sheet or the
   room, for example "houses follow the wealth shares, deeper roots are older".
 - Invented or placeholder data is labelled "invented".
 
@@ -224,13 +227,14 @@ The older "top bar of pills + stage + 340 px panel" layout is replaced.
 `.mini` (small button; `.danger` for delete), `.chip` (filter tag), `.eq` (equation box),
 `.readout` (live sentence, sky wash), `.tip` (cursor tooltip), `input[type=range]` (wooden
 knob), `.legend` (color ramp + words), `.section-title`.
-The components of the decided layout (milestone M1): `.shell` (menu + stage), `.branchmenu` with
-`.signs` and `.sign` (`.on`, `.bench`), `.find`/`.results` (search), `.jobs`, `.stagewrap`,
-`.cap2` (caption, `.small`), `.timecard` (`.slim`) with `.barrow`, `.sheetbox` (`.open`, `.wide`,
+The components of the layout: `.win` (the window), `.branchmenu` with
+`.signs` and `.sign` (`.on`, `.bench`), `.find`/`.results` (search), `.jobs`, `.topleft` with
+`.titlecard`, `.topright`, `.dock` with `.mid` and `.corner` (`.nextpill`), `.yearbar` with `canvas.hill`, `.nums` and
+`.barrow`, `.markrow` with `canvas.mark`, `.sheetbox` (`.open`, `.wide`,
 topic edge `.topic-money` … `.topic-genes`), `.inside` (room, `.room`) with `.inhead` and
 `.roomgrid`, `.doors`/`.door`, `.bb` (blackboard, `.term`), `.verdict` (`.ok`, `.no`), `.chips`,
-`canvas.signpegs` + `.knobs`, `.nextrow`, `.hide`. Characters that live on them are drawn by
-`toy.js` (`branch`, `climber`, `rider`, `carrier`, `blackboardTeacher`).
+`canvas.signpegs` + `.knobs`, `.hide`. Characters that live on them are drawn by
+`toy.js` (`branch`, `climber`, `rider`, `hill`, `carrier`, `blackboardTeacher`).
 Added in M2: `table.plain` (a room's table of numbers, `td.n` right-aligned figures) and
 `button.row` (a list row that opens what it names).
 Added in M7: `button.hyp` (a row of the hypothesis board: number, prediction, verdict, z; `.on`
@@ -257,7 +261,7 @@ style things locally.**
 3. Idle motion exists and stops with reduced motion.
 4. At least one God's-hand pattern from A–E, and it settles back on leave.
 4b. The page follows `LAYOUT.md`: the island is the page, every object has an inside, a plain
-   list reaches everything, and the caption says which world, seed and year is shown.
-5. The caption, sheet or room has a legend sentence for every visual mapping, and invented data is labelled.
-6. It works at 1000 px and at 1400 px wide; the menu and the sheet stack on narrow screens.
+   list reaches everything, and the top right says which world, seed and year is shown.
+5. "How to read", the sheet or the room has a legend sentence for every visual mapping, and invented data is labelled.
+6. It works at 1000 px and at 1400 px wide, and at 390 px (a row of signs, a sheet from the bottom); the page never scrolls.
 7. A screenshot of the page sits next to the style guide and looks like the same toy.

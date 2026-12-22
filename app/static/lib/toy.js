@@ -71,22 +71,29 @@ export function spring(v = 0, stiffness = 170, damping = 14) {
  * transform changes for a moment), and is measured again whenever an animation or transition of
  * an ancestor ends (a room zooming in). s.remeasure() forces it.
  * One requestAnimationFrame loop, paused when off-screen or the tab is hidden.
+ * opts.frame(s, dt) -> {x, y, k} puts the W x H frame somewhere in a larger canvas: its corner at
+ * (x, y) CSS px, k CSS px per logical unit (the full window, M19). s.view = {x0, y0, x1, y1}: what the
+ * canvas shows, in logical units (the frame itself without opts.frame). opts.still() = true keeps the
+ * last picture (a room is open over the stage).
  */
 export function stage(canvas, opts = {}) {
   const W = opts.w || 320, H = opts.h || 200, ctx = canvas.getContext('2d');
   const s = { ctx, W, H, mouse: null, t: 0, f: 0, scale: 1, visible: true,
+    at: { x: 0, y: 0, k: 1 }, view: { x0: 0, y0: 0, x1: W, y1: H }, fresh: false,
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
   const resize = () => { const d = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;                                   // hidden: keep the last size
     const cw = Math.round(w * d), ch = Math.round(h * d);
-    if (cw !== canvas.width || ch !== canvas.height) { canvas.width = cw; canvas.height = ch; }
-    s.scale = canvas.width / W; };
+    if (cw !== canvas.width || ch !== canvas.height) { canvas.width = cw; canvas.height = ch; s.fresh = true; }
+    s.scale = canvas.width / W; s.at.k = w / W; };
   s.remeasure = resize;
   new ResizeObserver(resize).observe(canvas); resize();
   const after = e => { if (e.target.contains && e.target.contains(canvas)) resize(); };
   document.addEventListener('animationend', after); document.addEventListener('transitionend', after);
-  canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect();
-    s.mouse = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, cx: e.clientX, cy: e.clientY }; });
+  /* px, py = the pointer in the canvas's CSS px; the logical point is computed again when the frame moves under it */
+  const aim = m => { m.x = (m.px - s.at.x) / s.at.k; m.y = (m.py - s.at.y) / s.at.k; };
+  canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(), zoom = canvas.clientWidth / r.width;
+    s.mouse = { px: (e.clientX - r.left) * zoom, py: (e.clientY - r.top) * zoom, cx: e.clientX, cy: e.clientY }; aim(s.mouse); });
   canvas.addEventListener('pointerleave', () => { s.mouse = null; });
   canvas.addEventListener('click', () => opts.onClick && opts.onClick(s));
   new IntersectionObserver(es => { s.visible = es[0].isIntersecting; }).observe(canvas);
@@ -95,9 +102,17 @@ export function stage(canvas, opts = {}) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!s.visible || document.hidden) return;
+    if (opts.still && !s.fresh && opts.still()) return;
     if (!s.reduced) s.t += dt;
-    s.f++;
-    ctx.setTransform(s.scale, 0, 0, s.scale, 0, 0);
+    s.f++; s.fresh = false;
+    let ox = 0, oy = 0;
+    if (opts.frame && canvas.clientWidth) {
+      const d = canvas.width / canvas.clientWidth, a = s.at = opts.frame(s, dt);
+      s.scale = a.k * d; ox = a.x * d; oy = a.y * d;
+      s.view = { x0: -a.x / a.k, y0: -a.y / a.k, x1: (canvas.clientWidth - a.x) / a.k, y1: (canvas.clientHeight - a.y) / a.k };
+      if (s.mouse) aim(s.mouse);
+    }
+    ctx.setTransform(s.scale, 0, 0, s.scale, ox, oy);
     opts.onFrame && opts.onFrame(s, dt);
   };
   requestAnimationFrame(loop);
@@ -300,12 +315,13 @@ export function heart(ctx, x, y, k = 1, color) {
 }
 
 /** The sea background with drifting wave marks (idle motion). */
-export function sea(ctx, W, H, time = 0) {
-  const t = tokens(), g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, t.seaTop); g.addColorStop(1, t.seaBottom); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+export function sea(ctx, W, H, time = 0, view = null) {
+  const v = view || { x0: 0, y0: 0, x1: W, y1: H }, w = v.x1 - v.x0, h = v.y1 - v.y0;
+  const t = tokens(), g = ctx.createLinearGradient(0, v.y0, 0, v.y1);
+  g.addColorStop(0, t.seaTop); g.addColorStop(1, t.seaBottom); ctx.fillStyle = g; ctx.fillRect(v.x0, v.y0, w, h);
   ctx.strokeStyle = alpha(t.highlightRgb, 0.55); ctx.lineWidth = 0.5; ctx.lineCap = 'round';
-  for (let j = 0; j < Math.ceil(H / 14); j++) for (let i = 0; i < Math.ceil(W / 36); i++) {
-    const x = ((i * 38 + j * 17 + time * 3) % (W + 20)) - 10, y = 8 + j * 14 + Math.sin(i + j) * 3;
+  for (let j = 0; j < Math.ceil(h / 14); j++) for (let i = 0; i < Math.ceil(w / 36); i++) {
+    const x = v.x0 + ((i * 38 + j * 17 + time * 3) % (w + 20)) - 10, y = v.y0 + 8 + j * 14 + Math.sin(i + j) * 3;
     ctx.beginPath(); ctx.arc(x, y, 3, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
   }
 }
@@ -723,6 +739,44 @@ export function rider(input, fam = 0) {
     const f = (input.value - input.min) / ((input.max - input.min) || 1);
     move = Math.max(0, move - dt * 2.5); if (+input.value !== last) { last = +input.value; move = 1; }
     peg(s.ctx, 3.5 + f * 93, 8.6, { fam, k: 0.95, lift: move && !s.reduced ? hop(s.t, 0, 1.2) * move : 0 });
+  } });
+  return cv;
+}
+
+/**
+ * The hill of the year bar (M19): the curve of one number over the whole run, and a peg hiking on it above
+ * its slider. hill(input, data) puts a canvas before the range input; data() -> {y: [one value per step of
+ * the slider, null = none], color, lines: [{y, dash}]} or null. The hill is solid up to the year shown and pale
+ * after it. A new y (another number) melts into the next hill; lines are other worlds and seeds, on the
+ * same scale. PAD px on each side = half the slider's knob, so the peg stands over it.
+ */
+export function hill(input, data, fam = 0) {
+  const cv = document.createElement('canvas'), PAD = 12, TOP = 38, K = 3.2;
+  cv.className = 'hill'; cv.setAttribute('aria-hidden', 'true'); input.before(cv);
+  let cur = null, at = null, move = 0;
+  stage(cv, { w: 1, h: 1, frame: () => ({ x: 0, y: 0, k: 1 }), onFrame(s, dt) {      // logical unit = 1 CSS px
+    const c = s.ctx, t = tokens(), w = s.view.x1, h = s.view.y1, d = data(); c.clearRect(0, 0, w, h);
+    if (!d || !d.y.length) return;
+    const seen = [d.y, ...(d.lines || []).map(l => l.y)].flat().filter(v => v != null);
+    const lo = Math.min(...seen), span = Math.max(...seen) - lo || 1, unit = v => v == null ? null : (v - lo) / span;
+    const goal = d.y.map(unit), n = goal.length - 1, ease = s.reduced ? 1 : Math.min(1, dt * 7);
+    if (!cur || cur.length !== goal.length) cur = goal.slice();
+    cur = goal.map((g, i) => g == null || cur[i] == null ? g : lerp(cur[i], g, ease));
+    const to = +input.value - +input.min, was = at;
+    at = at == null || s.reduced ? to : lerp(at, to, Math.min(1, dt * 12)); at = Math.max(0, Math.min(n, at));
+    move = was != null && Math.abs(at - was) > 0.02 ? 1 : Math.max(0, move - dt * 2.5);
+    const X = i => PAD + i / (n || 1) * (w - 2 * PAD), Yv = v => h - 4 - v * (h - TOP);
+    const Y = i => { const a = Math.floor(i), b = Math.min(n, a + 1), va = cur[a] ?? 0; return Yv(lerp(va, cur[b] ?? va, i - a)); };
+    const area = end => { c.beginPath(); c.moveTo(X(0), h); for (let i = 0; i <= Math.floor(end); i++) c.lineTo(X(i), Y(i));
+      c.lineTo(X(end), Y(end)); c.lineTo(X(end), h); c.fill(); };
+    c.fillStyle = d.color; c.globalAlpha = 0.3; area(n); c.globalAlpha = 1; area(at);
+    c.lineJoin = 'round';
+    for (const l of d.lines || []) {
+      c.strokeStyle = t.inkSoft; c.lineWidth = l.dash ? 2 : 1; c.globalAlpha = l.dash ? 0.9 : 0.45; c.setLineDash(l.dash ? [6, 4] : []);
+      c.beginPath(); let pen = false; l.y.forEach((v, i) => { if (v == null) { pen = false; return; } pen ? c.lineTo(X(i), Yv(unit(v))) : c.moveTo(X(i), Yv(unit(v))); pen = true; }); c.stroke();
+    }
+    c.setLineDash([]); c.globalAlpha = 1;
+    c.save(); c.translate(X(at), Y(at) + 1); c.scale(K, K); peg(c, 0, 0, { fam, k: 1, lift: move && !s.reduced ? hop(s.t, 0, 1) * move : 0 }); c.restore();
   } });
   return cv;
 }

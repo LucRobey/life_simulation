@@ -49,15 +49,14 @@ export function make(scene) {
     if (far(p, [...houses, ...avoid, ...trees], 12)) trees.push({ ...p, ph: hash('ph' + i) * 6, shake: 0 });
   }
 
-  const view = { selected: null, sheetOpen: 0, shift: 0, hits: [], hot: null };
+  const view = { selected: null, hits: [], hot: null };
   let hover = null;
 
   view.frame = (s, dt) => {
     const c = s.ctx, t = toy.tokens(), m = s.mouse;
-    view.shift = toy.lerp(view.shift, -view.sheetOpen * 320 * 0.45, 0.12);
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(view.shift, 0);
-    const mm = m ? { x: m.x - view.shift, y: m.y } : null;
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save();
+    const mm = m ? { x: m.x, y: m.y } : null;
     const bob = toy.bob(s.t, 0, 0.5), at = (x, y, k, fn) => { c.save(); c.translate(x, y + bob); c.scale(k, k); fn(); c.restore(); };
     toy.island(c, CX, CY + bob, IR, { side: 10 });
     toy.ellipse(c, GRAVES.x, GRAVES.y - 2 + bob, 22, 10, t.sand);
@@ -96,7 +95,7 @@ export function make(scene) {
   };
 
   view.hover = s => {
-    const mm = s.mouse ? { x: s.mouse.x - view.shift, y: s.mouse.y } : null; hover = null;
+    const mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null; hover = null;
     if (!mm) return null;
     let best = Infinity;
     for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, (mm.y - h.y) * 1.3); if (d < h.r && d < best) { best = d; hover = h; } }
@@ -104,6 +103,6 @@ export function make(scene) {
   };
   view.click = () => { view.held = hover && hover.peg ? hover.peg : null; };
   /** Where an object stands, as fractions of the stage (rooms zoom in from there). */
-  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
+  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : null; };
   return view;
 }

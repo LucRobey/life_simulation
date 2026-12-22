@@ -7,15 +7,14 @@ const CX = 165, CY = 112, IR = 96, K = 4.2;
 
 export function make(scene) {
   const site = scene.objects.find(o => o.kind === 'site');
-  const view = { selected: null, sheetOpen: 0, shift: 0 };
+  const view = { selected: null };
   let hover = false, mm = null;
   const over = p => !!(p && Math.hypot(p.x - (CX + 6), (p.y - (CY - 10)) * 1.2) < 24);
   view.frame = s => {
     const c = s.ctx;
-    view.shift = toy.lerp(view.shift, -view.sheetOpen * 320 * 0.45, 0.12);
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(view.shift, 0);
-    mm = s.mouse ? { x: s.mouse.x - view.shift, y: s.mouse.y } : null;
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save();
+    mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null;
     const bob = toy.bob(s.t, 0, 0.5);
     toy.island(c, CX, CY + bob, IR, { side: 9 });
     hover = over(mm);
@@ -29,7 +28,7 @@ export function make(scene) {
     toy.fisher(c, CX + 76, CY + 34 + bob, s.t, { fam: 3, k: 1.6 });
     c.restore();
   };
-  view.hover = s => (over(s.mouse && { x: s.mouse.x - view.shift, y: s.mouse.y }) ? site : null);
-  view.where = () => ({ x: (CX + 6 + view.shift) / 320, y: (CY - 10) / 200 });
+  view.hover = s => (over(s.mouse && { x: s.mouse.x, y: s.mouse.y }) ? site : null);
+  view.where = () => ({ x: (CX + 6) / 320, y: (CY - 10) / 200 });
   return view;
 }

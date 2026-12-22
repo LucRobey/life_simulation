@@ -63,10 +63,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 /* ===================== the decided layout (LAYOUT.md §3, D-018) ===================== */
 .hide{display:none!important}
 
-/* page skeleton: the branch menu on the left, the stage on the right; menu above under 1000px */
-.shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--sp-5);align-items:start}
-@media (max-width:999px){.shell{grid-template-columns:1fr}}
-
 /* the branch menu: chapter signs hanging from a branch (toy.branch draws the branch) */
 .branchmenu{position:sticky;top:var(--sp-3)}
 .branchmenu canvas.branch{display:block;width:100%;aspect-ratio:100/42;margin-bottom:-8px}
@@ -88,7 +84,6 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .sign.bench.on{background:var(--coral)}
 .sign.bench::before,.sign.bench::after{top:-32px;height:32px}
 canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;pointer-events:none;z-index:2;transition:top 0s cubic-bezier(.45,.05,.35,1)}
-@media (max-width:999px){.branchmenu{position:static}.signs{flex-direction:row;flex-wrap:wrap;animation:none}.sign::before,.sign::after,canvas.climber,.branchmenu .trunk,.branchmenu canvas.branch{display:none}}
 
 /* search box and its results; the job indicator (toy.carrier draws the peg) */
 .findwrap{position:relative;width:100%}
@@ -99,45 +94,12 @@ canvas.climber{position:absolute;right:6px;top:-42px;width:32px;height:49px;poin
 .jobs{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--ink-soft);border:0;background:none}
 .jobs canvas{width:44px;height:26px}
 
-/* the stage and what floats on it (clip, not hidden: focus must never scroll the stage towards the closed sheet) */
-.stagewrap{position:relative;border-radius:var(--r-stage);overflow:clip;box-shadow:var(--lip-lg),var(--drop);background:var(--sea-top)}
-.stagewrap .stage{border-radius:0;box-shadow:none}
-.stagewrap.in{min-height:min(680px,calc(100vh - 30px))}
-
-/* caption: chapter, title, world · seed · year, question, what to do; .small after the first visit */
-.cap2{position:absolute;left:var(--sp-4);top:var(--sp-4);max-width:300px;background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:10px 14px;pointer-events:none}
-.cap2 small{font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
-.cap2 h2{font-size:var(--fs-xl);font-weight:600;line-height:1.1}
-.cap2 p{font-size:var(--fs-sm);color:var(--ink-soft);margin-top:2px}
-.cap2 p.ctxline{color:var(--sea-deep);font-weight:600}
-.cap2 p.do{color:var(--ink);margin-top:6px}
-.cap2 button{pointer-events:auto;float:right;margin-left:8px}
-/* the subject you follow from chapter to chapter (or "Choose a subject"): its dot has the topic colour */
-.cap2 button.subject{float:none;display:block;margin:6px 0;border:0;border-radius:var(--r-pill);background:var(--card-2);box-shadow:0 2px 0 var(--lip);padding:3px 11px;font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
-.cap2 button.subject i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--edge,var(--lip))}
-.cap2.small p:not(.ctxline){display:none}
-.cap2.small h2{font-size:var(--fs-md)}
-.stagewrap.has-sheet .cap2 p:not(.ctxline){display:none}
-
-/* time bar: a normal slider with its rider and a live sentence; .slim = the strip of The people */
-.timecard{position:absolute;left:var(--sp-4);bottom:var(--sp-4);width:min(52%,500px);background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:4px 14px 12px}
-.timecard .say{font-size:var(--fs-sm);color:var(--ink-soft);margin-bottom:2px}
-.timecard .say b{color:var(--ink);font-size:var(--fs-md);font-variant-numeric:tabular-nums}
+/* a row of small controls (Compare with, Draw a new chart) */
 .barrow{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-top:10px;font-size:var(--fs-xs);color:var(--ink-soft)}
 .barrow select{font:inherit;color:var(--ink);border:0;border-radius:var(--r-row);background:var(--card-2);box-shadow:inset 0 2px 0 var(--lip);padding:3px 6px}
 .barrow input[type=search]{font:inherit;color:var(--ink);border:0;border-radius:var(--r-row);background:var(--card-2);box-shadow:inset 0 2px 0 var(--lip);padding:3px 8px}
 .barrow input[type=checkbox]{accent-color:var(--sky);vertical-align:-2px}
-.timecard.slim{display:grid;grid-template-columns:auto minmax(120px,240px);column-gap:var(--sp-4);row-gap:0;align-items:center;justify-content:start;width:auto;right:var(--sp-4);padding:4px 14px 8px}
-.timecard.slim .say{margin:0;white-space:nowrap;grid-row:1/3}
-.timecard.slim .rider{grid-column:2;grid-row:1}
-.timecard.slim input[type=range]{grid-column:2;grid-row:2}
-.timecard.slim .barrow{margin-top:6px;grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
-.timecard.slim .barrow>*{flex:none}
-.stagewrap.has-sheet .timecard.slim{right:404px}
-.stagewrap.has-sheet .timecard:not(.slim){width:min(52%,500px,calc(100% - 428px))}
-.stagewrap.has-sheet:has(.sheetbox.wide) .timecard:not(.slim){width:min(52%,500px,calc(100% - 528px))}
 canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
-@media (max-width:999px){.timecard,.timecard.slim{position:static;width:auto;grid-template-columns:1fr;border-radius:0}}
 
 /* sheet: slides in from the right; its edge has the topic colour (set --edge, or a .topic-* class) */
 .sheetbox{position:absolute;top:var(--sp-3);right:var(--sp-3);bottom:var(--sp-3);width:380px;overflow:auto;background:var(--card);border-radius:var(--r-panel);border-left:6px solid var(--edge,var(--card));box-shadow:var(--lip-lg),var(--drop);padding:var(--sp-4);transform:translateX(115%);transition:transform var(--t-change) var(--ease-wood)}
@@ -147,7 +109,6 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .sheetbox .card{margin-bottom:var(--sp-2)}
 .sheetbox p{color:var(--ink-soft);font-size:14px;margin:6px 0}
 .sheetbox p.claim{color:var(--ink);font-size:var(--fs-md);font-weight:500;line-height:1.3}
-@media (max-width:999px){.sheetbox,.sheetbox.wide{position:static;width:auto;transform:none;display:none;border-radius:0}.sheetbox.open{display:block}}
 .topic-money{--edge:var(--money)}.topic-body{--edge:var(--food)}.topic-mind{--edge:var(--happy-4)}
 .topic-family{--edge:var(--love)}.topic-learning{--edge:var(--school)}.topic-genes{--edge:var(--gene)}
 
@@ -155,12 +116,112 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .inside{position:absolute;inset:0;z-index:3;overflow:auto;padding:var(--sp-4) var(--sp-5);background:var(--paper);opacity:0;pointer-events:none;transform-origin:var(--zx,50%) var(--zy,50%);transition:opacity var(--t-hover) ease-out}
 .inside.open{opacity:1;pointer-events:auto;animation:zoomin var(--t-change) ease-out}
 @keyframes zoomin{from{transform:scale(.3);opacity:0}}
-.inside.room{background:linear-gradient(180deg,var(--wall) 0,var(--wall) 82%,var(--wood-light) 82%)}
+.inside.room{background:linear-gradient(180deg,var(--wall) 0,var(--wall) calc(100% - 14px),var(--wood-light) calc(100% - 14px))}
 .inside p{font-size:14px;color:var(--ink-soft);margin:6px 0}
 .inhead{display:flex;align-items:center;gap:var(--sp-4);margin-bottom:var(--sp-3)}
 .inhead small{display:block;font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
 .roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5);align-items:start}
 @media (max-width:1199px){.roomgrid{grid-template-columns:1fr}}
+
+/* ===================== the window (LIVING_ISLAND.md §1, D-023) =====================
+   .win fills the window and never scrolls: the stage behind, and on it the branch menu (left), the title
+   card with its chips (top left), the subject and the world (top right), the dock (bottom: the year bar in
+   the middle, the ways on at the right), a sheet (right) or a room (everything but the menu).
+   Classes on .win: .has-sheet (+ .has-wide), .in (a room is open). */
+.win{--menu:216px;--side:404px;position:relative;height:100vh;height:100dvh;overflow:clip;background:var(--sea-top)}
+.win.has-wide{--side:504px}
+.win .stage{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;box-shadow:none;cursor:default}
+.win .branchmenu{position:absolute;left:0;top:var(--sp-2);bottom:0;width:var(--menu);overflow:auto;scrollbar-width:none;padding-right:var(--sp-2);z-index:2;pointer-events:none}
+.win .branchmenu button,.win .branchmenu input{pointer-events:auto}
+/* a sign's status line shows on the current sign only */
+.win .sign:not(.on) i{display:none}
+.win .signs{gap:10px}
+.win .foot{margin-top:var(--sp-4);margin-bottom:var(--sp-4)}
+
+/* the title card (chapter, title, question), then the chapter's own chips (the lenses) */
+.topleft{position:absolute;left:calc(var(--menu) + var(--sp-2));top:var(--sp-3);width:300px;z-index:2;pointer-events:none}
+.topleft>*{pointer-events:auto}
+.titlecard{background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:10px 14px}
+.titlecard small{display:block;font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+.titlecard h2{font-size:var(--fs-lg);font-weight:600;line-height:1.15}
+.titlecard p{font-size:var(--fs-sm);color:var(--ink-soft);margin-top:2px}
+.win .topleft .chip,.win .mid .chip{background:var(--card);box-shadow:0 2px 0 var(--lip)}
+.win .topleft .chip.on,.win .mid .chip.on{background:var(--coral);box-shadow:0 2px 0 var(--coral-lip)}
+
+/* top right: the subject you follow, then the world, the seed and the year */
+.topright{position:absolute;right:var(--sp-3);top:var(--sp-3);z-index:3;display:flex;gap:var(--sp-2);align-items:center}
+button.subject{border:0;background:var(--card);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--fs-sm);font-weight:600;box-shadow:var(--lip-sm)}
+/* its dot has the topic colour */
+button.subject i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--edge,var(--lip))}
+.topright b{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* the dock: the year bar in the middle of the free width, the ways on at the right */
+.dock{position:absolute;left:calc(var(--menu) + var(--sp-2));right:var(--sp-3);bottom:var(--sp-3);z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px) minmax(216px,1fr);gap:var(--sp-3);align-items:end;pointer-events:none}
+.dock .mid{grid-column:2}
+.dock .mid>*,.dock .corner>*{pointer-events:auto}
+.mid .chips{justify-content:center;align-items:center}
+.mid .chips b{width:100%;text-align:center;font-weight:600}
+/* one row that slides: the wheel moves it (app.js) */
+.mid .showme{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--wood) transparent;margin:0 0 var(--sp-2);padding-bottom:6px}
+.mid .showme>*{flex:none}
+.corner{grid-column:3;justify-self:end;display:flex;flex-wrap:wrap;gap:var(--sp-2);justify-content:flex-end;max-width:260px}
+.corner .mini{font-size:var(--fs-sm);padding:5px 12px}
+/* the way to the next chapter: why, then where */
+.nextpill{border:0;background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:8px 14px;text-align:right;line-height:1.25;transition:transform var(--t-hover) var(--ease-wood)}
+.nextpill:hover{transform:translateY(-2px)}
+.nextpill small{display:block;font-size:var(--fs-xs);color:var(--ink-soft)}
+.nextpill b{font-weight:600;color:var(--coral-lip)}
+.win.has-sheet .dock{right:var(--side)}
+@media (max-width:1399px){.win.has-sheet .dock{grid-template-columns:minmax(0,1fr)}.win.has-sheet .dock .mid{grid-column:1;width:100%;max-width:560px;justify-self:center}.win.has-sheet .corner{display:none}}
+
+/* the year bar: Play and the year, the hill (toy.hill) on its slider, the four numbers that change the hill */
+.yearbar{background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:6px 14px 10px}
+.yearbar .say{display:flex;align-items:baseline;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--ink-soft);white-space:nowrap}
+.yearbar .say b{color:var(--ink);font-size:var(--fs-md);font-weight:600;font-variant-numeric:tabular-nums}
+.yearbar .say span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+canvas.hill{display:block;width:100%;height:74px;pointer-events:none}
+.yearbar input[type=range]{display:block}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.nums button{border:0;background:var(--card-2);border-radius:var(--r-row);padding:4px 8px;text-align:left;line-height:1.2;min-width:0}
+.nums button small{display:block;font-size:var(--fs-xs);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nums button b{font-weight:600;font-variant-numeric:tabular-nums}
+.nums button.on{background:var(--sky-wash);box-shadow:inset 0 0 0 2px var(--sky)}
+.win.in .topleft .chips,.win.in .topright,.win.in .dock{visibility:hidden}
+
+/* how to read: each mark drawn, one sentence */
+.markrow{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--sp-3);align-items:center;background:var(--card-2);border-radius:var(--r-row);padding:4px 10px 4px 4px;margin-bottom:6px;font-size:14px}
+canvas.mark{display:block;width:72px;height:48px}
+
+/* a sheet starts under the top right; a room covers everything but the menu */
+.win .sheetbox{top:58px;z-index:4}
+.win .inside{inset:var(--sp-3);left:calc(var(--menu) + var(--sp-2));z-index:5;border-radius:var(--r-panel);box-shadow:var(--lip-lg),var(--drop)}
+
+/* small windows: the signs are a row at the top, a sheet rises from the bottom */
+@media (max-width:899px){
+  .win{--menu:0px;--side:var(--sp-3)}
+  .win.has-wide{--side:var(--sp-3)}
+  .win .branchmenu{right:0;width:auto;bottom:auto;top:0;padding:var(--sp-2);display:flex;gap:var(--sp-2);align-items:center;overflow-x:auto;pointer-events:auto}
+  .win .branchmenu .foot{margin:0;order:2;flex:none;width:200px}
+  .win .signs{flex-direction:row;margin:0;gap:6px;animation:none;flex:none}
+  .win .signs small,.win .signs .sign i,.win .signs .sign::before,.win .signs .sign::after,.win canvas.climber,.win .branchmenu .trunk,.win .branchmenu canvas.branch{display:none}
+  .win .sign.bench{margin:0}
+  .win .results{position:fixed;left:var(--sp-2);right:var(--sp-2);top:54px}
+  .topleft{left:var(--sp-2);right:var(--sp-2);top:96px;width:auto}
+  .topleft .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+  .topleft .chips>*{flex:none}
+  .topright{top:56px;right:var(--sp-2);left:var(--sp-2);justify-content:space-between}
+  .topright button{font-size:var(--fs-xs);padding:6px 10px;white-space:nowrap}
+  .topright .chip-world{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .dock,.win.has-sheet .dock{left:var(--sp-2);right:var(--sp-2);bottom:var(--sp-2);grid-template-columns:minmax(0,1fr)}
+  .dock .mid,.win.has-sheet .dock .mid{grid-column:1;max-width:none}
+  .corner{grid-column:1;justify-self:stretch;max-width:none;justify-content:space-between;align-items:center}
+  .corner .nextpill small{display:none}
+  .nums{grid-template-columns:1fr 1fr}
+  canvas.hill{height:60px}
+  .win .sheetbox,.win .sheetbox.wide{top:auto;left:0;right:0;bottom:0;width:auto;height:60%;border-left:0;border-top:6px solid var(--edge,var(--card));border-radius:var(--r-panel) var(--r-panel) 0 0;transform:translateY(110%)}
+  .win .sheetbox.open{transform:none}
+  .win .inside{inset:54px 0 0;border-radius:0}
+}
 
 /* doors of a room: "Fed by" and "Feeds" lead to the neighbouring rooms */
 .doors{display:flex;align-items:flex-end;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4);font-size:var(--fs-sm);color:var(--ink-soft)}
@@ -218,10 +279,6 @@ canvas.rider{display:block;width:100%;aspect-ratio:100/9;pointer-events:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:var(--sp-2) 0}
 .chips .chip,.barrow .chip{cursor:pointer}
 .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--edge,var(--lip))}
-
-/* under the stage: one sentence that leads to the next chapter, one pill */
-.nextrow{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-4);background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-md);padding:var(--sp-3) var(--sp-4)}
-.nextrow p{flex:1;color:var(--ink-soft)}
 
 /* parameters of a room: pegs carrying signs (toy.signCarrier) above normal sliders */
 /* a board of data drawn by shapes.js (160 x 100 logical units) */

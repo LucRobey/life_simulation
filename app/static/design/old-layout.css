@@ -1,0 +1,50 @@
+/* The page skeleton before the living island (LAYOUT.md 3 until 2026-12-22, D-018), kept only so that the approved
+   mockup and the earlier explorations still open as the owner saw them. The app uses .win in theme/base.css. */
+/* page skeleton: the branch menu on the left, the stage on the right; menu above under 1000px */
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--sp-5);align-items:start}
+@media (max-width:999px){.shell{grid-template-columns:1fr}}
+
+@media (max-width:999px){.branchmenu{position:static}.signs{flex-direction:row;flex-wrap:wrap;animation:none}.sign::before,.sign::after,canvas.climber,.branchmenu .trunk,.branchmenu canvas.branch{display:none}}
+
+/* the stage and what floats on it (clip, not hidden: focus must never scroll the stage towards the closed sheet) */
+.stagewrap{position:relative;border-radius:var(--r-stage);overflow:clip;box-shadow:var(--lip-lg),var(--drop);background:var(--sea-top)}
+.stagewrap .stage{border-radius:0;box-shadow:none}
+.stagewrap.in{min-height:min(680px,calc(100vh - 30px))}
+
+/* caption: chapter, title, world · seed · year, question, what to do; .small after the first visit */
+.cap2{position:absolute;left:var(--sp-4);top:var(--sp-4);max-width:300px;background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:10px 14px;pointer-events:none}
+.cap2 small{font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+.cap2 h2{font-size:var(--fs-xl);font-weight:600;line-height:1.1}
+.cap2 p{font-size:var(--fs-sm);color:var(--ink-soft);margin-top:2px}
+.cap2 p.ctxline{color:var(--sea-deep);font-weight:600}
+.cap2 p.do{color:var(--ink);margin-top:6px}
+.cap2 button{pointer-events:auto;float:right;margin-left:8px}
+/* the subject you follow from chapter to chapter (or "Choose a subject"): its dot has the topic colour */
+.cap2 button.subject{float:none;display:block;margin:6px 0;border:0;border-radius:var(--r-pill);background:var(--card-2);box-shadow:0 2px 0 var(--lip);padding:3px 11px;font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
+.cap2 button.subject i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--edge,var(--lip))}
+.cap2.small p:not(.ctxline){display:none}
+.cap2.small h2{font-size:var(--fs-md)}
+.stagewrap.has-sheet .cap2 p:not(.ctxline){display:none}
+
+/* time bar: a normal slider with its rider and a live sentence; .slim = the strip of The people */
+.timecard{position:absolute;left:var(--sp-4);bottom:var(--sp-4);width:min(52%,500px);background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:4px 14px 12px}
+.timecard .say{font-size:var(--fs-sm);color:var(--ink-soft);margin-bottom:2px}
+.timecard .say b{color:var(--ink);font-size:var(--fs-md);font-variant-numeric:tabular-nums}
+
+.timecard.slim{display:grid;grid-template-columns:auto minmax(120px,240px);column-gap:var(--sp-4);row-gap:0;align-items:center;justify-content:start;width:auto;right:var(--sp-4);padding:4px 14px 8px}
+.timecard.slim .say{margin:0;white-space:nowrap;grid-row:1/3}
+.timecard.slim .rider{grid-column:2;grid-row:1}
+.timecard.slim input[type=range]{grid-column:2;grid-row:2}
+.timecard.slim .barrow{margin-top:6px;grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.timecard.slim .barrow>*{flex:none}
+.stagewrap.has-sheet .timecard.slim{right:404px}
+.stagewrap.has-sheet .timecard:not(.slim){width:min(52%,500px,calc(100% - 428px))}
+.stagewrap.has-sheet:has(.sheetbox.wide) .timecard:not(.slim){width:min(52%,500px,calc(100% - 528px))}
+
+@media (max-width:999px){.timecard,.timecard.slim{position:static;width:auto;grid-template-columns:1fr;border-radius:0}}
+
+@media (max-width:999px){.sheetbox,.sheetbox.wide{position:static;width:auto;transform:none;display:none;border-radius:0}.sheetbox.open{display:block}}
+
+/* under the stage: one sentence that leads to the next chapter, one pill */
+.nextrow{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-4);background:var(--card);border-radius:var(--r-panel);box-shadow:var(--lip-md);padding:var(--sp-3) var(--sp-4)}
+.nextrow p{flex:1;color:var(--ink-soft)}
