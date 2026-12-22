@@ -752,7 +752,7 @@ size are decided in §12.
 each family opens as a river, and every person's strand agrees with their yearly rows (test on
 `analysis/fake_run.py` output: ranks, birth and death years).
 
-**A household's year (Z5): spec, waiting for the owner (2026-12-22).** The math is MODEL.md A9.1.
+**A household's year (Z5), approved by the owner on 2026-12-22.** The math is MODEL.md A9.1.
 
 - **Log.** Seven new columns in `yearly.parquet`, the same for every member of a household, like
   `hh_income_year`: `hh_start_year` (m₀), `hh_inherited_year` (X), `hh_brought_year` (B),

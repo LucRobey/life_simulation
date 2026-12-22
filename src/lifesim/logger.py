@@ -109,6 +109,13 @@ class Logger:
             "hh_income_year": hh.acc_income[hid],
             "hh_food_year": hh.acc_food[hid],
             "hh_comfort_year": hh.acc_comfort[hid],
+            "hh_start_year": hh.m_start[hid],            # these seven: a household's year (MODEL A9.1)
+            "hh_inherited_year": hh.acc_inherited[hid],
+            "hh_brought_year": hh.acc_brought[hid],
+            "hh_food_minors_year": hh.acc_food_minors[hid],
+            "hh_tuition_year": hh.acc_tuition[hid],
+            "hh_given_year": hh.acc_given[hid],
+            "hh_minors": np.bincount(hid, weights=w.age(ids) < w.cfg.life.adult_age, minlength=hh.n)[hid].astype(np.int64),
             "lambda_mean": hh.acc_lam[hid] / hdays,
             "care_mean": p.acc_care[ids] / days,
             "n_children": Hh.living_children(st)[ids],
@@ -123,8 +130,10 @@ class Logger:
             self.yearly.setdefault(k, []).append(np.asarray(v))
         for name in ("acc_e", "acc_H", "acc_h", "acc_w", "acc_days", "acc_workdays", "acc_care"):
             getattr(p, name)[: p.n] = 0.0
-        for name in ("acc_income", "acc_food", "acc_comfort", "acc_lam", "acc_days"):
+        for name in ("acc_income", "acc_food", "acc_comfort", "acc_lam", "acc_days", "acc_inherited",
+                     "acc_brought", "acc_food_minors", "acc_tuition", "acc_given"):
             getattr(hh, name)[: hh.n] = 0.0
+        hh.m_start[: hh.n] = hh.m[: hh.n]          # the next year starts with what is left
 
     # ---- write
     def write(self, out: Path, cfg, meta: dict):

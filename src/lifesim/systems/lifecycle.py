@@ -3,7 +3,7 @@
 Gift (A13, altruism.enabled): the leaver receives alpha_bar(parents' household) x (money / n) and
 x (possessions K / n).
 
-READS: p.birth_day, p.hh, p.genome, hh.m, hh.K    WRITES: p.hh, p.S, hh.m, hh.K (gift), new households, events
+READS: p.birth_day, p.hh, p.genome, hh.m, hh.K    WRITES: p.hh, p.S, hh.m, hh.K (gift), hh.acc_given, hh.acc_brought, new households, events
 """
 import numpy as np
 
@@ -36,8 +36,10 @@ def run(w):
                     a_bar = genetics.altruism(p.genome[adults]).mean()
                     gifts[i], goods[i] = leaving_gift(a_bar, w.st.hh.m[old_hid], w.st.hh.K[old_hid], mem.size)
                     w.st.hh.m[old_hid] -= gifts[i]
+                    w.st.hh.acc_given[old_hid] += gifts[i]
                     w.st.hh.K[old_hid] -= goods[i]
         w.st.hh.m[new] += gifts
+        w.st.hh.acc_brought[new] += gifts
         w.st.hh.K[new] += goods
         p.hh[leavers] = new
         p.S[leavers] = cfg.skill.S0 + cfg.education.s_E * p.edu[leavers]   # head start (A14)
@@ -48,6 +50,7 @@ def run(w):
                 w.event("gift", person, -1, float(g), f"goods={k:.1f}")
             if H.members(w.st, old_hid).size == 0:   # left an otherwise empty household
                 w.st.hh.m[hid] += w.st.hh.m[old_hid]
+                w.st.hh.acc_brought[hid] += w.st.hh.m[old_hid]
                 w.st.hh.m[old_hid] = 0.0
                 H.dissolve(w.st, old_hid)
     for person in ids[days_old == cfg.life.R * 365]:

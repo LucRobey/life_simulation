@@ -648,7 +648,7 @@ money ≥ 0, h ∈ [0, h_max], F, S, traits ∈ [0,1], couples symmetric, every 
 household, every living household non-empty, dead people in no household, children's parents
 exist, inheritance distributes 100% of an estate.
 
-### A9.1 A household's year (app panel Z5) — spec, waiting for the owner
+### A9.1 A household's year (app panel Z5)
 The ledger above adds up the whole world. The same count, for one household over one year, says where
 its money went. No rule changes: these are sums of flows that already exist, so the same seed gives
 the same history. For a household alive at the end of the year:
@@ -680,7 +680,7 @@ before that day is not in its year. A household dissolved during the year has no
 Goods (K) stay outside the count, as in A9: only money is balanced.
 
 **Check:** |m₀ + Y + X + B − F − C − T − G − m₁| ≤ 1e-7 · max(1, m₀ + Y + X + B) for every living
-household at each yearly snapshot. A broken balance is a bug, like the ledger's.
+household at each yearly snapshot (`invariants.check_household_year`). A broken balance is a bug, like the ledger's.
 
 **Seen in a prototype** (60 years, N0 = 500, seed 42; so not predictions): the largest error after
 year 0 is about 1e-11 coins; every existing column is identical bit for bit; `yearly.parquet` grows by 8 %.
