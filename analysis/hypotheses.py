@@ -1,5 +1,6 @@
 """Every prediction becomes a test: effect e, its standard error se, z = e / se and a verdict
-(MODEL.md C5.6, app milestone M7). Called by digest.write (digest v5; v7 adds ANALYSIS 6, v8 the second part of ANALYSIS 1).
+(MODEL.md C5.6, app milestone M7). Called by digest.write (digest v5; v7 adds ANALYSIS 6, v8 the second part of
+ANALYSIS 1, v9 ANALYSIS 2).
 
     digest/hypotheses.parquet   one row per test or part of a test:
         id ("C5.4a"), test ("C5.4"), source ("MODEL C5", "A11 love", "ANALYSIS"), number ("4"),
@@ -57,8 +58,7 @@ PREDICTIONS = [
     ("A11.6", "A11 love", "6", "Early generations: fertility drops, then recovers as β_age evolves.", "family",
      "a test of a shape over time (a dip then a recovery), not written yet"),
     ("AN.1", "ANALYSIS", "1", "The poor work harder (effort falls with wealth), because money is worth more to them.", "learning", ""),
-    ("AN.2", "ANALYSIS", "2", "Head starts fade when skill does not compound, and persist when it does.", "learning",
-     "two worlds, with and without skill compounding (experiments, M11's Atlas)"),
+    ("AN.2", "ANALYSIS", "2", "Head starts fade when skill does not compound, and persist when it does.", "learning", ""),
     ("AN.3", "ANALYSIS", "3", "Scarcity trap: hungry teenagers choose work over school even when school pays more.",
      "learning", "a test of the school choices of hungry teenagers, not written yet"),
     ("AN.4", "ANALYSIS", "4", "Poverty trap: with expensive school and no loans, dynasty wealth splits into two "
@@ -376,7 +376,65 @@ def rich_but_unhappy(people: dict | None, min_n: int) -> tuple[dict, dict]:
             result(-h["b"][j], h["se"][j], n, b=float(h["b"][j]), traits=len(traits)))
 
 
+def skill_left(S, start, since, traits: dict, fam) -> dict:
+    """ANALYSIS 2: OLS S = c + rho · start + a · since + Σ b_T · T + noise -> {left: rho, se (the residuals of one family
+    added before squaring), n}. Columns that do not vary are left out; start must vary."""
+    from catchup import family_se
+    S, start = np.asarray(S, float), np.asarray(start, float)
+    held = [np.asarray(v, float) for v in (since, *traits.values())]
+    X = np.column_stack([np.ones(len(S)), start] + [(v - v.mean()) / v.std() for v in held if v.std() > 1e-12])
+    inv = np.linalg.pinv(X.T @ X)
+    b = inv @ X.T @ S
+    return {"left": float(b[1]), "se": family_se((X @ inv)[:, 1] * (S - X @ b), fam), "n": len(S)}
+
+
+def head_start_fades(alpha: float, left: dict, years: int, min_n: int) -> dict:
+    """ANALYSIS 2. left = {years since leaving: skill_left}. Is half of the head start left after `years`? Without
+    compounding the prediction is no (e = ½ − rho), with it yes (e = rho − ½)."""
+    r = left.get(years)
+    if r is None or r["n"] < min_n:
+        return untestable(0 if r is None else r["n"], f"too few people seen {years} years after leaving home")
+    return result((0.5 - r["left"]) if alpha == 0 else (r["left"] - 0.5), r["se"], r["n"], left5=r["left"], years=int(years),
+                  alpha=float(alpha), curve=[[int(t), v["left"], v["se"], v["n"]] for t, v in sorted(left.items())])
+
+
 # ---------------------------------------------------------------- reading the run
+def read_head_starts(run: Run, settings: dict) -> dict:
+    """ANALYSIS 2 on one run: everyone who left home after the burn-in, by whole years since leaving."""
+    from catchup import years_since
+    from summary import burn_years
+    h, sm, min_n = settings["hypotheses"], settings["summary"], int(settings["digest"]["min_cohort"])
+    y, gone, cfg = run.yearly, run.ev("leave_home"), run.config
+    traits = [t for t in "IDAWPCG" if t in y]
+    if not gone or not len(gone["person"]) or not traits or not has(y, "skill", "edu", "mother"):
+        return untestable(0, "this run logged no one leaving home, or no skill, diploma or trait")
+    after = gone["year"] >= burn_years(float(run.meta.get("years") or y["year"].max() + 1), sm)
+    order = np.argsort(gone["person"][after])
+    who, day = gone["person"][after][order], gone["day"][after][order]
+    if not len(who):
+        return untestable(0, "nobody left home after the burn-in")
+    j = np.minimum(np.searchsorted(who, y["id"]), len(who) - 1)
+    rows = np.flatnonzero((who[j] == y["id"]) & (np.asarray(y["age"], float) < float(sm["retire_age"])))
+    j = j[rows]
+    tau = years_since(y["year"][rows], day[j])
+    start = float(cfg["skill"]["S0"]) + float(cfg["education"]["s_E"]) * np.asarray(y["edu"], float)[rows]
+    left = {}
+    for t in sorted({int(h["head_start_years"]), *map(int, h["head_start_shown"])}):
+        k = np.flatnonzero(tau == t)
+        if len(k) < min_n:
+            continue
+        if start[k].std() < 1e-12:
+            if t == int(h["head_start_years"]):
+                return untestable(len(k), "no diploma sets one head start apart from another")
+            continue
+        r = rows[k]
+        mother = np.asarray(y["mother"])[r]
+        since = 365.0 * (np.asarray(y["year"])[r] + 1) - day[j[k]]
+        left[t] = skill_left(np.asarray(y["skill"], float)[r], start[k], since, {q: y[q][r] for q in traits},
+                             np.where(mother >= 0, mother, -1 - np.asarray(y["id"])[r]))
+    return head_start_fades(float(cfg["skill"].get("alpha", 0.0)), left, int(h["head_start_years"]), min_n)
+
+
 def year_key(year, ids) -> np.ndarray:
     return np.asarray(year, np.int64) * (1 << 32) + np.asarray(ids, np.int64)
 
@@ -508,7 +566,8 @@ def tests(run: Run, settings: dict, rows: list[dict], genes: dict, mob: dict | N
     else:
         out["AN.5b"] = untestable(0, "this run logged no wealth or happiness")
     out["AN.6a"], out["AN.6b"] = rich_but_unhappy(people, min_n)
-    for tid in ("AN.2", "AN.3", "AN.4", "AN.7", "AN.9"):
+    out["AN.2"] = read_head_starts(run, settings)
+    for tid in ("AN.3", "AN.4", "AN.7", "AN.9"):
         out[tid] = untestable(0, "its test is not written yet")
     return out
 
@@ -575,6 +634,13 @@ def words(rid: str, r: dict, settings: dict) -> str:
                 f"({r['share_free'] * 100:.0f} % of the working years): at the same age, their effort is {f(r['e'], 3)} higher "
                 f"in the half of those years when the household needed money most (se {g(r['se'], 3)}), {z}. Over all their "
                 f"years, care included: {f(r['d_all'], 3)}.")
+    if rid == "AN.2":
+        later = ", ".join(f"{100 * c[1]:.0f} % after {c[0]}".replace("-", "−") for c in r["curve"] if c[0] > r["years"])
+        rule = "does not compound" if r["alpha"] == 0 else "compounds"
+        asks = "fading means that less than half is left" if r["alpha"] == 0 else "persisting means that more than half is left"
+        return (f"Skill {rule} here (α = {r['alpha']:g}), so {asks}. {r['n']} people {r['years']} years after leaving home, "
+                f"the traits held together: {100 * r['left5']:.0f} % (se {100 * r['se']:.0f} %) of the skill lead of a diploma "
+                f"is left, {z}." + (f" Later: {later} years." if later else "")).replace(": -", ": −")
     if rid == "AN.5a":
         return (f"{r['n']} households: food share of income = a + b × ln(income per member), b = {f(r['b'], 3)} "
                 f"(se {g(r['se'], 3)}), {z} for −b; mean food share {g(r['share_mean'] * 100, 0)} %.")

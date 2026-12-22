@@ -162,4 +162,6 @@ and their definitions are in `docs/APP.md` §4.2. Readers must tolerate new keys
   unhappy), computed from `people.parquet` with the regression of `analysis/character.py`; 27 rows.
 - Digest v8 (MODEL.md C5.6, "ANALYSIS 1"): the row AN.1 becomes AN.1a (the same numbers) and AN.1b (effort on
   the need for money within one life); 28 rows.
+- Digest v9 (MODEL.md C5.6, "ANALYSIS 2"): the row AN.2 is tested. It reads the `leave_home` events and the yearly
+  table, with the family errors of `analysis/catchup.py`; still 28 rows.
 - `meta.json`: digest_version, groups, columns, quantiles.

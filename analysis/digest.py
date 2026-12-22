@@ -25,6 +25,7 @@ about 0.5 s and 160 MB, and each panel would redo the same group-bys). First par
       effect e, se, z = e / se, verdict; written by analysis/hypotheses.py, whose doc lists the columns.
       digest v7: the rows AN.6a and AN.6b (rich but unhappy), read from people.parquet.
       digest v8: the row AN.1 becomes AN.1a (unchanged) and AN.1b (effort on need within one life).
+      digest v9: the row AN.2 is tested (what is left of a diploma's skill lead).
   digest/insights.json              {detectors: {name: version}, cards: [...]}: the findings, one card
       each, written by the detectors of analysis/detectors/ (format in detectors/cards.py, APP.md 8.5).
   digest/lenses.parquet, lenses_members.parquet, lenses_homes.parquet, lenses_people.parquet
@@ -58,7 +59,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from load import Run, gini, within_group_rank  # noqa: E402
 from settings import app_settings  # noqa: E402
 
-DIGEST_VERSION = 8
+DIGEST_VERSION = 9
 NOT_SERIES = {"year", "id", "hh", "partner", "mother", "father", "age_exact"}
 
 

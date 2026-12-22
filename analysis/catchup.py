@@ -27,7 +27,7 @@ PARTS = ("skill", "diploma", "effort", "rest")
 
 
 # ---------------------------------------------------------------- how often
-def _family_se(infl, fam) -> float:
+def family_se(infl, fam) -> float:
     """√ Σ_f (Σ_{i in f} infl_i)²: the errors of one family are added before squaring."""
     _, inv = np.unique(np.asarray(fam), return_inverse=True)
     return float(np.sqrt((np.bincount(inv, weights=infl) ** 2).sum()))
@@ -45,7 +45,7 @@ def chance(x, y, fam_x, fam_y) -> dict:
     u, v = _share_below(x, y), 1.0 - _share_below(y, x)      # v: the share of x that beats each y
     C = float(u.mean())
     infl = np.r_[(u - C) / len(x), (v - C) / len(y)]
-    return {"C": C, "se": _family_se(infl, np.r_[np.asarray(fam_x), np.asarray(fam_y)]), "nx": len(x), "ny": len(y)}
+    return {"C": C, "se": family_se(infl, np.r_[np.asarray(fam_x), np.asarray(fam_y)]), "nx": len(x), "ny": len(y)}
 
 
 def first_even(ages, C):
@@ -61,7 +61,7 @@ def head_start(R, origin, traits: dict, fam) -> dict:
     inv = np.linalg.inv(X.T @ X)
     b = inv @ X.T @ R
     infl = (X @ inv) * (R - X @ b)[:, None]
-    se = np.array([_family_se(infl[:, j], fam) for j in range(X.shape[1])])
+    se = np.array([family_se(infl[:, j], fam) for j in range(X.shape[1])])
     return {"h": float(b[1]), "se": float(se[1]), "b": b[2:], "t": b[2:] / se[2:], "n": len(R)}
 
 
@@ -69,7 +69,7 @@ def slope(y, x, fam) -> dict:
     """OLS slope of y on x, its se by family."""
     x, y = np.asarray(x, float) - np.mean(x), np.asarray(y, float) - np.mean(y)
     b = float(x @ y / (x @ x))
-    return {"b": b, "se": _family_se(x * (y - b * x) / (x @ x), fam)}
+    return {"b": b, "se": family_se(x * (y - b * x) / (x @ x), fam)}
 
 
 # ---------------------------------------------------------------- leaving home
