@@ -1362,6 +1362,26 @@ and pairs of twin worlds answer in one sentence. The maths is in `docs/ANALYSIS.
   exactly 0 for every pair; no route gives a number while a pair is missing; the trial's table comes out of the room; the three steps
   walked at 1400 and 1000 px with no page error.
 
+### 9.14 The pattern search — M21
+**Spec (owner, 2026-12-22, [D-025](../Work%20History/decisions/D-025-pattern-search.md)):** "What emerged around food?" shows the links between
+two facts of people's lives that hold in every world and that no rule contains. The maths is in `docs/ANALYSIS.md` ("The pattern search").
+- **Where:** a room of The findings (`#/findings?subject=food&open=patterns:food`), opened from a lesson's last step, the subject's sheet and the notice board.
+- **Guess first:** three pairs of facts; for each: rise together, move apart, no link. The cards come after the three answers, or "Skip".
+- **Cards:** one sentence, r in each world, the label (emerged, tug of war, against the rule), what explains it. The chart (`shapes.fifthsBoard`):
+  the mean place (0 to 100, among people born in the same decade) of one fact for the five equal groups of the other, one line per world.
+- **The switch:** "Compare only people alike in <fact>" redraws the lines with that fact's part removed.
+- **"Test it"** opens the experiment room on the subject of the later fact.
+- **Order:** by |r|. A link explained by a fact q goes under the card of a link with q, when there is one. The links written in the rules are in a closed list below. When nothing
+  emerged around a subject, the room says so. The room gives the weakest link these worlds could confirm.
+- **Subjects:** each fact belongs to one or more subjects (`patterns.facts` in `config/app.yaml`); a card shows if one of its two facts does.
+- **Which worlds:** the current world's settings and version, at least three seeds of at least 100 years. With fewer, the room says what is missing and offers the launch form with the seeds filled in.
+- **Speed:** each world's facts are measured once, when its digest is made, into `digest/lives.parquet` (one row per life). The room reads only these files.
+  Worlds without one are measured in the background when the room first opens, with a progress bar.
+- **Routes:** `GET /api/patterns?run=&subject=` (`{"state": "ready" | "measuring" | "few", ...}`, the guesses, the cards); `GET /api/patterns/board?run=&x=&y=&q=` (the lines).
+- **Done when:** each formula by hand on small made-up worlds; every arrow agrees with its rule's inputs and outputs in the registry, and every rule is listed; the trial's 31
+  links come out of the room; idle links pass 5 % near 5 % of the time and none is confirmed; the room answers in under half a second on measured
+  worlds; walked at 1400 and 1000 px with no page error.
+
 ---
 
 ## 10. Build order
@@ -1400,6 +1420,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M18 | Subjects and lessons | nine subjects across the chapters, the lesson room and the food lesson (MODEL C9, §9.12); then the other eight lessons | `spec`, `code` |
 | M19 | The living island | the full window, streets and lived years, a camera, named huts and flags, night (`app/LIVING_ISLAND.md`, five steps, D-023) | `spec`, `code` |
 | M20 | The experiment room | one question, one number, pairs of twin worlds, one sentence (ANALYSIS "The experiment room", §9.13, D-024) | `spec`, `code` |
+| M21 | The pattern search | every pair of life facts, confirmed in three worlds, the rules set aside, what explains each link (ANALYSIS "The pattern search", §9.14, D-025) | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.
