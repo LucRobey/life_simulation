@@ -83,15 +83,8 @@ def stamp(path) -> tuple:
     return tuple(sorted(out))
 
 
-def folder_bytes(path: Path) -> int:
-    total = 0
-    for dirpath, _, files in os.walk(path):
-        for f in files:
-            try:
-                total += os.path.getsize(os.path.join(dirpath, f))
-            except OSError:
-                pass
-    return total
+def folder_bytes(path) -> int:
+    return sum(size for _, size, _ in stamp(path))
 
 
 def _read_json(p: Path):
