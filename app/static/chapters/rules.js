@@ -1,6 +1,6 @@
 /* The rules (LAYOUT.md §4.1, APP.md §8.5, M3): an empty meadow with one hut per rule, grouped by
- * topic under its name; paths in the grass for what feeds what (from the systems' READS/WRITES).
- * A hut without a curve yet stands under scaffolding. Inside a hut: the schoolroom.
+ * topic, its name on a tag, its roof in the topic's colour. Paths show for the hut you point at only: in its colour what
+ * it feeds, white what feeds it (from the systems' READS/WRITES). A hut without a curve yet stands under scaffolding. Inside a hut: the schoolroom.
  * God's hand: pointing at a hut lights its own paths and fades the rest (B); a hovered hut rises;
  * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders.
  * The ripple (T5, MODEL.md C7): after a parameter moved in a schoolroom, the meadow runs a bead
@@ -12,11 +12,17 @@ import * as shapes from '../lib/shapes.js';
 import { tubeRoom } from './tube.js';
 import { leversRoom } from './levers.js';
 import { lessonRoom } from './lesson.js';
+import { stand } from './village.js';
+import { ISLAND } from '../lib/streets.js';
 
-const CX = 160, CY = 104, IR = 140, RX = 106, RY = 52, HUT_K = 2.2;
-const BOARD = { x: CX - 2, y: CY + 6 };
-const TUBE = { x: CX + 100, y: CY + 34 };                // the test tube, at the meadow's edge (T6)
-const LEVERS = { x: CX - 100, y: CY + 34 };              // the lever rack, at the other edge (T9)
+const { x: CX, y: CY } = ISLAND, HUT_K = 2;
+/* where each topic's huts stand, from the middle of the island, and one hut from the middle of its group */
+const GROUPS = { money: [-56, -28], body: [62, -28], mind: [110, 17], family: [50, 42], learning: [-46, 42], genes: [-112, 8] };
+const STAND = { 1: [[0, 0]], 2: [[-15, -4], [13, 6]], 3: [[-23, -6], [19, -6], [-2, 13]], 4: [[-21, -12], [21, -12], [-21, 12], [21, 12]] };
+const HALL = 17, NAME_PX = 13;                            // how high a hut reaches; its name's size on the screen, the same at any zoom
+const BOARD = { x: CX, y: CY + 6 };
+const TUBE = { x: CX + 102, y: CY + 49 };                // the test tube, at the meadow's edge (T6)
+const LEVERS = { x: CX - 102, y: CY + 49 };              // the lever rack, at the other edge (T9)
 const STEP = 0.9;                                         // T5: seconds for a bead to run one path
 
 /* T5: the last ripple, kept by the chapter: a schoolroom sets it, the meadow plays it when it shows.
@@ -26,37 +32,31 @@ let lastRipple = null;
 export function make(scene, shell) {
   const obj = id => scene.objects.find(o => o.id === id);
   const topics = scene.objects.filter(o => o.kind === 'sign').map(o => o.topic);
-  /* each topic gets a spot on a ring around the island's middle; its huts stand in pairs */
   const huts = [], groups = {};
-  topics.forEach((topic, ti) => {
-    const a = -1.25 + ti * (2 * Math.PI / topics.length) * 0.88, c = { x: CX + Math.cos(a) * RX * 0.68, y: CY + Math.sin(a) * RY * 0.82 };
-    const mine = scene.objects.filter(o => o.kind === 'hut' && o.topic === topic);
-    groups[topic] = { ...c, id: `sign-${topic}`, top: c.y - 5 - 14 };
-    mine.forEach((o, j) => huts.push({ id: o.id, o, topic, x: c.x + (mine.length > 1 ? (j % 2) * 19 - 9 : 0) + (j > 1 ? 5 : 0), y: c.y + Math.floor(j / 2) * 13 - 5, lift: 0 }));
-  });
-  const at = Object.fromEntries(huts.map(h => [h.id, h]));
-  /* one path per pair of huts, whichever way it runs */
-  const pairs = new Map();
-  for (const e of scene.edges || []) {
-    const key = [e.from, e.to].sort().join('|');
-    if (!pairs.has(key) && at[e.from] && at[e.to]) pairs.set(key, { a: at[e.from], b: at[e.to] });
+  for (const topic of topics) {
+    const mine = scene.objects.filter(o => o.kind === 'hut' && o.topic === topic), [gx, gy] = GROUPS[topic] || [0, 0], stand = STAND[Math.min(4, mine.length)] || [];
+    mine.forEach((o, j) => { const [dx, dy] = stand[j % 4]; huts.push({ id: o.id, o, topic, x: CX + gx + dx, y: CY + gy + dy + Math.floor(j / 4) * 24, lift: 0 }); });
+    groups[topic] = { id: `sign-${topic}`, x: CX + gx, y: CY + gy + Math.min(...stand.map(p => p[1])) - HALL - 2 };
   }
-  const view = { selected: null, hits: [] };
+  const at = Object.fromEntries(huts.map(h => [h.id, h]));
+  const view = { selected: null, hits: [], world: 'huts' };
   let hover = null;
 
   view.frame = s => {
-    const c = s.ctx, t = toy.tokens();
+    const c = s.ctx, t = toy.tokens(), size = Math.max(3, Math.min(5.5, NAME_PX / s.at.k));
+    const up = s.rise || (() => 1), name = (text, x, y) => toy.nameTag(c, text, x, y, size);
     toy.sea(c, s.W, s.H, s.t, s.view);
     c.save();
-    const bob = toy.bob(s.t, 0, 0.5);
-    toy.island(c, CX, CY + bob, IR, { side: 10 });
+    toy.land(c, CX, CY, ISLAND.rx, ISLAND.ry, { t: s.t });
     const hv = hover && at[hover.id] ? hover.id : view.selected && at[view.selected] ? view.selected : null;
     const followed = shell && shell.subject && shell.subject(), mine = !hv && followed ? new Set(followed.rules) : null;   // M18
-    const linked = mine || new Set(hv ? [hv] : []);
-    for (const { a, b } of pairs.values()) {
-      const on = hv && (a.id === hv || b.id === hv);
-      if (on) { linked.add(a.id); linked.add(b.id); }
-      toy.path(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, { on, dim: (hv && !on) || (mine && !mine.has(a.id) && !mine.has(b.id)), w: 0.9, alpha: 0.35 });
+    const linked = mine || new Set(hv ? [hv] : []), MID = { to: { x: CX, y: CY } };
+    /* only the paths of the hut you point at: white for what feeds it, then in its topic's colour what it feeds; beads run from cause to effect */
+    if (hv && up(CX, CY) === 1) for (const out of [false, true]) for (const e of scene.edges || []) {
+      const a = at[e.from], b = at[e.to]; if (!a || !b || (out ? e.from : e.to) !== hv) continue;
+      linked.add(a.id); linked.add(b.id);
+      toy.path(c, a.x, a.y, b.x, b.y, { on: true, w: 1, color: out ? toy.topicColor(at[hv].topic) : null, ...MID });
+      for (let i = 0; i < 3; i++) toy.pathBead(c, a.x, a.y, b.x, b.y, ((s.reduced ? 0 : s.t * 0.3) + (i + 0.5) / 3) % 1, { k: 1.1, ...MID });
     }
     const rp = lastRipple, dist = rp ? Object.fromEntries(rp.order.map(r => [r.id, r.dist])) : {};
     let since = 0;
@@ -65,49 +65,52 @@ export function make(scene, shell) {
       since = s.t - rp.t0;
       const far = Math.max(1, ...rp.edges.map(e => dist[e.to])), cycle = far * STEP + 0.6;
       const k = Math.floor(since / cycle), local = since - k * cycle;
+      if (!hv && (s.reduced || k < 2)) for (const e of rp.edges) if (at[e.from] && at[e.to]) toy.path(c, at[e.from].x, at[e.from].y, at[e.to].x, at[e.to].y, { w: 0.9, ...MID });
       if (!s.reduced && k < 2) for (const e of rp.edges) {
         const a = at[e.from], b = at[e.to], f = (local - dist[e.from] * STEP) / STEP;
-        if (a && b && f > 0 && f < 1) toy.pathBead(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, f, { a: Math.sin(Math.PI * f) * 0.6 + 0.4 });
+        if (a && b && f > 0 && f < 1) toy.pathBead(c, a.x, a.y, b.x, b.y, f, { k: 1.4, a: Math.sin(Math.PI * f) * 0.6 + 0.4, ...MID });
       }
     }
     const hits = [];
-    for (const topic of topics) {
+    for (const topic of topics) {                          // the topic over its huts: click it for its list of rules
       const g = groups[topic], hot = hover && hover.id === g.id;
-      toy.label(c, obj(g.id).label.toUpperCase(), g.x, g.top + bob, { size: 4.2, weight: 600, color: hot ? t.ink : t.leaf, align: 'center' });
-      hits.push({ id: g.id, x: g.x, y: g.top - 1.5, r: 9 });
+      c.save(); c.globalAlpha = up(g.x, g.y); toy.label(c, obj(g.id).label.toUpperCase(), g.x, g.y, { size: size * 1.05, weight: 600, color: hot ? t.ink : t.earthDark, align: 'center' }); c.restore();
+      hits.push({ id: g.id, x: g.x, y: g.y - 1.5, r: 9 });
     }
     hits.push({ id: 'board', x: BOARD.x, y: BOARD.y - 10, r: 9 });
-    if (view.selected === 'board' || (hover && hover.id === 'board')) toy.ring(c, BOARD.x, BOARD.y + bob, 9, { selected: view.selected === 'board' });
-    toy.noticeBoard(c, BOARD.x, BOARD.y + bob, 1.3, 5);
+    if (view.selected === 'board' || (hover && hover.id === 'board')) toy.ring(c, BOARD.x, BOARD.y, 9, { selected: view.selected === 'board' });
+    stand(c, BOARD.x, BOARD.y, up(BOARD.x, BOARD.y), 1, () => toy.noticeBoard(c, 0, 0, 1.3, 5));
     if (obj('testtube')) {                                 // the test tube: a house under a glass bell
       const hot = hover && hover.id === 'testtube';
       view.tubeLift = toy.lerp(view.tubeLift || 0, hot && !s.reduced ? 1.2 : 0, 0.2);
-      if (view.selected === 'testtube' || hot) toy.ring(c, TUBE.x, TUBE.y + bob, 9, { selected: view.selected === 'testtube' });
-      toy.tubeHouse(c, TUBE.x, TUBE.y + bob, { k: 1.25, lift: view.tubeLift });
+      if (view.selected === 'testtube' || hot) toy.ring(c, TUBE.x, TUBE.y, 9, { selected: view.selected === 'testtube' });
+      stand(c, TUBE.x, TUBE.y, up(TUBE.x, TUBE.y), 1, () => toy.tubeHouse(c, 0, 0, { k: 1.25, lift: view.tubeLift }));
+      if (up(TUBE.x, TUBE.y) > 0.85) name('Test tube', TUBE.x, TUBE.y + 3 + size);
       hits.push({ id: 'testtube', x: TUBE.x, y: TUBE.y - 6, r: 8 });
     }
     if (obj('levers')) {                                   // the lever rack: which knobs matter (T9)
       const hot = hover && hover.id === 'levers';
       view.leverLift = toy.lerp(view.leverLift || 0, hot && !s.reduced ? 1.2 : 0, 0.2);
-      if (view.selected === 'levers' || hot) toy.ring(c, LEVERS.x, LEVERS.y + bob, 9, { selected: view.selected === 'levers' });
-      toy.leverRack(c, LEVERS.x, LEVERS.y + bob, { k: 1.1, t: s.reduced ? null : s.t, lift: view.leverLift });
+      if (view.selected === 'levers' || hot) toy.ring(c, LEVERS.x, LEVERS.y, 9, { selected: view.selected === 'levers' });
+      stand(c, LEVERS.x, LEVERS.y, up(LEVERS.x, LEVERS.y), 1, () => toy.leverRack(c, 0, 0, { k: 1.1, t: s.reduced ? null : s.t, lift: view.leverLift }));
+      if (up(LEVERS.x, LEVERS.y) > 0.85) name('Levers', LEVERS.x, LEVERS.y + 3 + size);
       hits.push({ id: 'levers', x: LEVERS.x, y: LEVERS.y - 6, r: 8 });
     }
     for (const h of [...huts].sort((p, q) => p.y - q.y)) {
-      const isHot = hover && hover.id === h.id;
-      h.lift = toy.lerp(h.lift, isHot && !s.reduced ? 1.5 : 0, 0.2);
-      c.globalAlpha = (hv || mine) && !linked.has(h.id) ? 0.45 : 1;
-      if (view.selected === h.id) toy.ring(c, h.x + 1, h.y + bob, 9, { selected: true });
-      else if (isHot) toy.ring(c, h.x + 1, h.y + bob, 9);
-      toy.hut(c, h.x - 4.5, h.y + bob, toy.topicColor(h.topic), { k: HUT_K, built: h.o.built, lift: h.lift });
-      c.globalAlpha = 1;
-      hits.push({ id: h.id, x: h.x + 1, y: h.y - 5, r: 7.5 });
+      const isHot = h.id === hv, g = up(h.x, h.y);
+      h.lift = toy.lerp(h.lift, isHot && !s.reduced ? 2 : 0, 0.2);
+      c.save(); c.globalAlpha = (hv || mine) && !linked.has(h.id) ? 0.4 : 1;
+      if (isHot) toy.ring(c, h.x + 0.5, h.y - 1, 10, { selected: view.selected === h.id });
+      stand(c, h.x, h.y - h.lift, g, 1, () => toy.hut(c, 0, 0, toy.topicColor(h.topic), { k: HUT_K, built: h.o.built }));
+      if (g > 0.85) name(h.o.short || h.o.label, h.x, h.y + 2 + size);
+      c.restore();
+      hits.push({ id: h.id, x: h.x, y: h.y - 4, r: 10 });
     }
     if (rp) for (const r of rp.order) {                    // the plates, once the bead has arrived
       const h = at[r.id];
       if (!h || !r.sign) continue;
       const a = s.reduced ? 1 : Math.max(0, Math.min(1, (since - r.dist * STEP) / 0.4));
-      if (a > 0) toy.rippleSign(c, h.x - 9, h.y + bob - 7, r.sign, { k: 1.5, a, lift: s.reduced ? 0 : toy.bob(s.t, h.x, 0.3) });
+      if (a > 0) toy.rippleSign(c, h.x - 9, h.y - 8, r.sign, { k: 1.5, a, lift: s.reduced ? 0 : toy.bob(s.t, h.x, 0.3) });
     }
     c.restore();
     view.hits = hits;

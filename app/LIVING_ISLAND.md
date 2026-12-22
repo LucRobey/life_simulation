@@ -6,7 +6,8 @@ chapters, the rooms and every panel stay as they are in `LAYOUT.md`. When a step
 into `LAYOUT.md` §3 and `DESIGN.md` §5, §6, §8.
 **Built:** step 1 (2026-12-22): §1 is now `LAYOUT.md` §3 and `DESIGN.md` §8. Step 2 (2026-12-22): §2.1 to 2.3, 2.5 and §3.1, 3.2, 3.4 are now `LAYOUT.md`
 §3.6 and `DESIGN.md` §2.4, §5, §6. Step 3 (2026-12-22): the camera (§3.5) is now `LAYOUT.md` §3.5b; "Live it"
-plays in The people too. The change of chapter (§3.3) comes with step 4.
+plays in The people too. Step 4 (2026-12-22): §2.4, §2.5 and the change of chapter (§3.3)
+are now `LAYOUT.md` §3.5c and §4; A new world from above comes with step 5.
 
 ## 1. Layout
 1. **The island fills the window.** Nothing is written under it and the page never scrolls.

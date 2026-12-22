@@ -92,7 +92,7 @@ export function make(scene, shell = {}) {
   const name = id => String((scene.names || {})[id] || 'Someone').split(' ')[0];
   const C = crowd.make({ scene, shell, land, lens, people, name }), { isl, homes, folk } = C;      // the homes and the people, and how they move
 
-  const view = { selected: null, hits: [], timeline: rows, live: !!scene.events };
+  const view = { selected: null, hits: [], timeline: rows, live: !!scene.events, world: 'village' };
   let hover = null, pinned = null, trail = [], storyBox = null, story = null;
 
   /* ---------------- who is where this year ---------------- */

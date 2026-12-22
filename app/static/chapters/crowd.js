@@ -205,6 +205,7 @@ export function make({ scene, shell = {}, land, lens, people, name }) {
    *  {ring: false | 'hover' | 'select', dim, up (how high it is lifted), hop, over(x, y) drawn above a person's head,
    *  hit: what the hand finds there, or null}. */
   C.draw = (c, s, items, hits, { home, person }) => {
+    const rise = s.rise || (() => 1);
     const ring = (o, x, y, r) => { if (o.ring) toy.ring(c, x, y, r, { selected: o.ring === 'select' }); };
     for (const e of homes.values()) {
       if (e.x == null || e.g < 0.03) continue;
@@ -212,14 +213,14 @@ export function make({ scene, shell = {}, land, lens, people, name }) {
       items.push({ y: e.y, d() {
         ring(o, e.x, e.y, 6 * e.k);
         c.save(); if (o.dim) c.globalAlpha = DIM;
-        village.stand(c, e.x, e.y - e.lift, back(e.g), e.k, () => toy.home(c, 0, 0, e.was ?? h[1], { smoke: !!h[2] && !e.gone, t: s.t + h[0] * 0.37, light: C.light }), e.sq);
+        village.stand(c, e.x, e.y - e.lift, back(e.g) * rise(e.x, e.y), e.k, () => toy.home(c, 0, 0, e.was ?? h[1], { smoke: !!h[2] && !e.gone, t: s.t + h[0] * 0.37, light: C.light }), e.sq);
         c.restore();
       } });
       if (!e.gone && !isPerson() && o.hit) hits.push({ id: 'home:' + e.id, home: e.id, x: e.x, y: e.y - 3.5 * e.k, r: 5 * e.k, ...o.hit });
     }
     for (const p of folk.values()) {
       if (p.x == null || p.g < 0.03) continue;
-      const soul = p.leaving === 'soul' && !(p.hold > 0) ? p.t / FADE_S : 0, k = (p.k || HOME * village.PEG_K) * back(p.g), o = person(p);
+      const soul = p.leaving === 'soul' && !(p.hold > 0) ? p.t / FADE_S : 0, k = (p.k || HOME * village.PEG_K) * back(p.g) * rise(p.x, p.y), o = person(p); if (k < 0.05) continue;
       p.lift = s.reduced ? o.up || 0 : toy.lerp(p.lift, o.up || 0, 0.2);
       items.push({ y: p.y + 0.01, d() {
         const x = p.x + (soul ? Math.sin(p.t * 3) * 1.4 : 0), y = p.y - soul * 24, m = p.m, q = people[p.id], age = C.row.year - q[1], H = m[1] / 100, ph = (p.id * 0.618) % 1 * 6.28;

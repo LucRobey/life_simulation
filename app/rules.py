@@ -35,6 +35,10 @@ COLUMNS = ["year", "id", "sex", "age", "partner", "money_pc", "K_pc", "aspiratio
            "hh_income_year"]
 
 # The mechanisms a run may have or not (an absent key = the run predates the mechanism): moved from
+# the name on a hut's tag, where the full title is too long to stand on the island
+SHORT = {"spending": "Spending", "security": "Security", "mobility": "Mobility", "hunger": "Hunger", "fatigue": "Fatigue",
+         "comfort": "Comfort", "love": "Love market", "children": "Children", "gifts": "Gifts", "genes": "Genome"}
+
 # the report's model page (section 1) to the meadow's notice board. (label, key, value before the key existed, on?)
 MECHANISMS = [
     ("Food price that rises with the population (A10)", "malthus.eta", 0.0, lambda v: float(v) > 0),
@@ -96,7 +100,7 @@ def meadow(run=None, world=None, year=None, run_dir=None, levers=None) -> dict:
         feeds = [e for e in edges if e["from"] == n.id]
         built = bool(n.curves or n.board)
         objects.append({
-            "id": n.id, "kind": "hut", "topic": n.topic, "built": built, "label": n.title,
+            "id": n.id, "kind": "hut", "topic": n.topic, "built": built, "label": n.title, "short": SHORT.get(n.id, n.title),
             "tip": f"{n.title} · {N.TOPIC_TITLES[n.topic]}" + ("" if built else " · under scaffolding"),
             "sheet": {"topic": n.topic, "title": n.title, "claim": n.line, "tex": n.equation,
                       "rows": [["Fed by", plural(len(fed), "rule")], ["Feeds", plural(len(feeds), "rule")],
@@ -147,8 +151,8 @@ def meadow(run=None, world=None, year=None, run_dir=None, levers=None) -> dict:
         "opens": {"depth": "sheet"}})
     return {"context": context(run, world, year),
             "status": f"{len(N.NOTIONS)} rules · {n_built} curves",
-            "legend": ("One hut per rule, grouped by topic under its sign post; a path runs from A to B when "
-                       "something A changes is read by B. A hut under scaffolding has no curve yet. The little house "
+            "legend": ("One hut per rule, its roof in the colour of its topic. Point at a hut: a coloured path runs to each rule that "
+                       "reads something this one changes, a white path comes from each rule whose changes it reads. A hut under scaffolding has no curve yet. The little house "
                        "under a glass bell at the edge is the test tube: one household alone under the real rules."
                        + (" The rack of levers is which knobs matter." if levers else "")),
             "objects": objects, "edges": [{"from": e["from"], "to": e["to"], "via": via_words(e["via"])} for e in edges],

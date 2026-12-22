@@ -32,6 +32,7 @@ def test_the_meadow_has_a_hut_per_rule_and_the_registry_paths(app):
     huts = [o for o in sc["objects"] if o["kind"] == "hut"]
     assert [h["id"] for h in huts] == [n.id for n in N.NOTIONS]
     assert sum(h["built"] for h in huts) == 17                    # every hut built (M6)
+    assert all(len(h["short"]) <= 13 for h in huts) and len({h["short"] for h in huts}) == 17       # the name on its tag (M19)
     assert {o["id"] for o in sc["objects"] if o["kind"] == "sign"} == {f"sign-{t}" for t in N.TOPICS}
     assert {(e["from"], e["to"]) for e in sc["edges"]} == {(e["from"], e["to"]) for e in N.edges()}
     for o in sc["objects"]:

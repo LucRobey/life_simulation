@@ -28,14 +28,15 @@ export function make(scene, shell = {}) {
   const topic = o => (o.sheet && o.sheet.topic) || '';
   const flags = scene.objects.filter(o => o.kind === 'flag').sort((a, b) => topic(a) < topic(b) ? -1 : topic(a) > topic(b) ? 1 : 0).map((o, i, all) => {
     const a = i / all.length * Math.PI * 2 - 1.9, r = i % 2 ? 80 : 50; return { o, i, lift: 0, x: ISLAND.x + Math.cos(a) * r, y: ISLAND.y + 6 + Math.sin(a) * r * 0.53 }; });
-  const view = { selected: null, hits: [], timeline: scene.timeline, live: base.live, setYear: (y, live) => base.setYear(y, live), row: () => base.row() };
-  let hover = null, flagHits = [];
+  const view = { selected: null, hits: [], timeline: scene.timeline, live: base.live, world: 'village', setYear: (y, live) => base.setYear(y, live), row: () => base.row() };
+  let hover = null, flagHits = [], age = 0;                   // age: seconds since the chapter opened, the flags are planted one by one
 
   view.frame = (s, dt) => {
     base.selected = flags.some(f => f.o.id === view.selected) ? null : view.selected;
     base.frame(s, dt);
     const c = s.ctx, t = toy.tokens();
-    toy.grass(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry, toy.alpha(t.highlightRgb, 0.4));        // the village pales: the flags come first
+    age = s.reduced ? 99 : s.rise ? 0 : age + dt;
+    toy.grass(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry, toy.alpha(t.highlightRgb, 0.4 * Math.min(1, age / 0.6)));        // the village pales: the flags come first
     c.save();
     const hits = [], items = [];
     for (const f of flags) {
@@ -46,7 +47,8 @@ export function make(scene, shell = {}) {
       const [col, mark] = VERDICT[f.o.verdict] || VERDICT['not testable yet'];
       items.push({ y, d() {
         if (view.selected === f.o.id) toy.ring(c, x + 0.4, y, 2.5 * FLAG_K, { selected: true });
-        toy.flag(c, x, y, t[col], { k: FLAG_K, t: s.t, phase: f.i * 1.7, mark, lift: f.lift, word: on ? f.o.verdict : null });
+        const g = Math.max(0, Math.min(1, (age - 0.2 - f.i * 0.05) / 0.35)); if (!g) return;
+        toy.flag(c, x, y, t[col], { k: FLAG_K * g, t: s.t, phase: f.i * 1.7, mark, lift: f.lift, word: on ? f.o.verdict : null });
       } });
     }
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());

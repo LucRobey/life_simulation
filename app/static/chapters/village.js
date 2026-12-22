@@ -31,10 +31,10 @@ export function make(most) {
   const v = layout(most), C = ISLAND, k = v.k, G = v.places.graveyard;
   const grow = new Array(v.trees.length).fill(null);                         // trees come and go with the years
   /* flat on the ground: the land, the streets, the field, the pier. Returns the grass {cx, cy, rx, ry} */
-  v.ground = (c, s, { S, a = 1, light = false, pier = true }) => {
+  v.ground = (c, s, { S, a = 1, roads = s.roads ?? 1, light = false, pier = true }) => {
     if (a < 0.03) return null;
     const g = toy.land(c, C.x, C.y, C.rx * a, C.ry * a, { t: s.t, fall: S.fall, snow: S.snow, light });
-    c.save(); c.globalAlpha = a ** 3; c.translate(C.x, C.y); c.scale(a, a); c.translate(-C.x, -C.y);      // everything on it shrinks with it
+    c.save(); c.globalAlpha = a ** 3 * roads; c.translate(C.x, C.y); c.scale(a, a); c.translate(-C.x, -C.y);      // everything on it shrinks with it
     if (a > 0.5) {
       toy.streets(c, C.x, C.y, v.streets, v.radials, { k, to: pier ? [v.pier.x, v.pier.y - 1] : null });
       toy.field(c, v.field.x, v.field.y, { t: s.t, k, grow: S.grow, ripe: S.ripe });
@@ -48,20 +48,21 @@ export function make(most) {
      over (its ring, its hit); without it the places are only drawn. o.signs = false: no picture signs */
   v.items = (c, s, items, { row, S, a = 1, place, signs = true }) => {
     if (a < 0.03) return;
+    const rise = s.rise || (() => 1);                                       // a change of chapter: 0 = in the ground, 1 = standing
     const X = x => C.x + (x - C.x) * a, Y = y => C.y + (y - C.y) * a;
     const one = place || ((id, x, y, r, draw) => items.push({ y, d: () => draw(0) }));
-    const up = (id, r, draw) => { const p = v.places[id]; one(id, X(p.x), Y(p.y), r * k, lift => stand(c, X(p.x), Y(p.y) - lift, a, k, draw)); };
+    const up = (id, r, draw) => { const p = v.places[id]; one(id, X(p.x), Y(p.y), r * k, lift => stand(c, X(p.x), Y(p.y) - lift, a * rise(p.x, p.y), k, draw)); };
     for (const id of HOUSES) up(id, 9, () => toy.place(c, id, 0, 0, toy.topicColor(SIGN[id]), 1, { sign: signs }));
     up('square', 7, () => toy.well(c, 0, 0, 1.15));
     up('board', 7, () => toy.noticeBoard(c, 0, 0, 0.95, 5));
     if (row.papers != null) up('stand', 7, () => toy.newsStand(c, 0, 0, 0.9, row.papers));
     for (let i = 0; i < Math.min(row.graves, GRAVES_MAX); i++) {              // more than that: the count is in the graveyard's sheet
       const x = X(G.x + (-12 + (i % 6) * 4.8 + (Math.floor(i / 6) % 2) * 2) * k), y = Y(G.y + (-5 + Math.floor(i / 6) * 3.6) * k);
-      items.push({ y, d: () => stand(c, x, y, a, k, () => toy.grave(c, 0, 0, 0.95)) });
+      items.push({ y, d: () => stand(c, x, y, a * rise(x, y), k, () => toy.grave(c, 0, 0, 0.95)) });
     }
     v.trees.forEach((t, i) => {
       const want = i < row.trees ? 1 : 0; grow[i] = grow[i] == null || s.reduced ? want : toy.lerp(grow[i], want, 0.05);
-      if (grow[i] * a > 0.03) items.push({ y: Y(t.y), d: () => stand(c, X(t.x), Y(t.y), a * grow[i], 1, () => toy.tree(c, 0, 0, t.k, toy.bob(s.t, t.ph, 0.35, 5), S)) });
+      if (grow[i] * a > 0.03) items.push({ y: Y(t.y), d: () => stand(c, X(t.x), Y(t.y), a * grow[i] * rise(t.x, t.y), 1, () => toy.tree(c, 0, 0, t.k, toy.bob(s.t, t.ph, 0.35, 5), S)) });
     });
   };
   return v;
