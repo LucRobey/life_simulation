@@ -1307,7 +1307,7 @@ Two results, from A14.
 **Derivation (school.price):** how poor can parents be and still lean towards school?
 1. A diploma adds a little to every day's wage. — `b = \kappa_E\, w_0\, \bar e`
 2. The child earns it from the end of school to retirement, far years counting less. — `b\, A(\bar\gamma,\ R - a_E)`
-3. Parents feel it through their altruism, a coin of the child being worth the usual λ̄. — `\text{gain} = \bar\alpha\, \bar\lambda\, b\, A(\bar\gamma,\ R - a_E)`
+3. Parents feel it through their altruism, at the usual worth of a coin. — `\text{gain} = \bar\alpha\, \bar\lambda\, b\, A(\bar\gamma,\ R - a_E)`
 4. They pay the school every day, with their own coins. — `\text{price} = \lambda\, c_E\, A(\bar\gamma,\ T_E)`
 5. They lean towards school while the gain is above the price. — `\bar\alpha\, \bar\lambda\, b\, A(\bar\gamma, R - a_E) > \lambda\, c_E\, A(\bar\gamma, T_E)`
 6. So a coin may be worth at most this many times the usual. — `\left(\frac{\lambda}{\bar\lambda}\right)^* = \frac{\bar\alpha\, b\, A(\bar\gamma, R - a_E)}{c_E\, A(\bar\gamma, T_E)}`
@@ -1341,8 +1341,8 @@ mean, over the same children, of σ(ΔU / s_e) with their own parents' altruism 
 sentence below also compares the share who had finished by 18 with q³ (school.finish).
 Expected departures: λ moves from day to day while parents decide on one day, so a yearly mean
 smears the curve; homes above r = 4 are few.
-**Seen before this was written** (same worlds): 52–58 % enrol for r between 0.5 and 2, about 45 %
-between 3 and 6, about 35 % above 6. Finished: 0–3 % for I below 0.2 and 91–93 % for I in 0.5–0.7,
+**Seen before this was written** (same worlds): about 57 % enrol for r below 3, 51 % between 3 and
+6, 36 % above 6 (the formula: from 60 % down to 54, 50 and 44 %). Finished: 0–3 % for I below 0.2 and 91–93 % for I in 0.5–0.7,
 within 0.08 of q³ in every bin and usually below it (some families can no longer pay).
 
 ### C9.5 Love: how long until two people say yes?
@@ -1415,13 +1415,13 @@ the second 2.7 against 2.2, the third 1.3 against 1.9, so N* = 2; at λ = 0.02 N
 
 **Checked in the world** (children.stop). For each couple and year after the burn-in (woman 20 to 41 at
 the end of the year), P = 365 · P_birth from that year's state (A12), and the births of the next
-year. After a birth the couple waits G days (D-021), so the expected births a year are
-P / (1 + P · G/365) once there is a child. The board draws births per couple and year by number of
+year. After a birth the couple waits G days (D-021), so the expected births of the year are
+P / (1 + P · G/365) once there is a child, and 1 − e^{−P} before (nobody is waiting yet, and a second
+birth rarely fits in the same year). The board draws births per couple and year by number of
 children already there, over the mean of that prediction for the same couples.
-Expected departures: the state moves within the year; a first birth has no wait before it (P alone
-would be the ceiling).
+Expected departure: the state (money, care, food price) moves within the year.
 **Seen before this was written** (same worlds): 0.36–0.37 births a year without children (predicted
-0.34), 0.13–0.16 with one (0.14–0.16), 0.03 with two (0.03), 0.02 with three (0.01–0.02).
+0.36), 0.13–0.16 with one (0.14–0.16), 0.03 with two (0.03), 0.02 with three (0.01–0.02).
 
 ### C9.7 Happiness: why doesn't more always feel better?
 Two results, from A3–A4 (aspiration, happiness).

@@ -52,7 +52,7 @@ Routes (milestone M0):
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/screen                  T9: each knob at half and double, its effect on the headline numbers (app/panels/screen.py, M17)
   GET  /api/subjects                the nine subjects (app/subjects.py, M18); /<id>?run= what the app holds about one
-  GET  /api/lessons/<id>?run=&year=   a subject's maths lesson (app/lessons.py, MODEL.md C9, M18)
+  GET  /api/lessons/<id>?run=&year=   a subject's maths lesson (app/lessons/, MODEL.md C9, M18)
   GET  /api/lessons/<id>/try/<k>?run=&guess=&<slider>=   question k's board and answer, only for a guess
   GET  /api/lessons/<id>/check?run=   the lesson's result against the runs of the run's world
   GET  /api/params                  the launch form from config/default.yaml, defaults, estimate inputs, dirty (M9)

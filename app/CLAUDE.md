@@ -85,8 +85,8 @@ app/
   theory.py                theory against the runs: the registry's predictions (T7, MODEL.md C6, M12)
   typical.py tube.py       the run's typical person and household; the test tube's routes (T6, MODEL.md C8, M12;
                            the page is chapters/tube.js, a room of the meadow)
-  subjects.py lessons.py   the nine subjects (config/subjects.yaml) and their maths lessons (MODEL.md C9, M18);
-                           a new lesson = its derivations in C9 + one entry of LESSONS, the page needs no change
+  subjects.py lessons/     the nine subjects (config/subjects.yaml) and their maths lessons (MODEL.md C9, M18);
+                           a lesson = its derivations in C9 + one module of lessons/ (shared pieces in kit.py), the page needs no change
   ripple.py                the ripple: one pass along the arrows for the typical person (T5, MODEL.md C7, M12)
   panels/                  one module per chapter's panels (years.py: series B1 B2, M4; lenses.py: B10, M7b;
                            findings.py: scene, P1 gene fate and gradients, P3 winners, Z2 breeding bench, M5;

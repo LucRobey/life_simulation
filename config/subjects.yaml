@@ -2,7 +2,7 @@
 # Each rule of the notion registry (app/notions.py) belongs to exactly one subject.
 # topic: the subject's colour (app/DESIGN.md 2.4b). series: what The years holds about it, first the
 # numbers that matter most; the logged columns of its rules are added after them.
-# A subject has a lesson when app/lessons.py holds one.
+# A subject has a lesson when app/lessons/ holds one.
 
 subjects:
   - id: food
