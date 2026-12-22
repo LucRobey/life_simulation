@@ -237,8 +237,8 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   - The layout (faces and bundles) is computed by the server; a founder can have 3,600
     descendants, so the children on the edge are always the person's own, never a founder's.
 - **Family river (Z3)** is a room opened from the roots. **A household's year (Z5)** is the
-  inside of a house: deferred past M8 (owner, 2026-12-04); until then a house's inside shows
-  the year's income, food and comfort already in `yearly.parquet`. **Two fates (Z8):** two people in hand at once. **Breeding bench (Z2):**
+  inside of a house: click one to walk in (built 2026-12-22, APP.md §9.3). In a run made before, it shows
+  the year's income, food and comfort only. **Two fates (Z8):** two people in hand at once. **Breeding bench (Z2):**
   from the roots, pair two people.
 
 ### 5 · The findings

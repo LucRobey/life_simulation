@@ -118,6 +118,7 @@ def who(b: Base, pid: int) -> dict:
 # ---------------------------------------------------------------- the scene (the island)
 def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
     """The people (APP.md 9.3 "Scene people"): the sample of every year with the Village's slots."""
+    from . import household as HO
     from . import lenses as LN
     if not LN.has_lenses(run_dir):
         raise LookupError(f"The run '{run['id']}' has a digest from an older version of the app: compute it again.")
@@ -151,7 +152,7 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
     legend = (LN.village_legend(settings) + " A peg's colour is its happiness; a ring on the island = a person the "
               "chosen chip lights; the rest fade. Pick someone up: three bubbles over the head are their needs that year "
               "(food = hunger, work = effort, comfort = what their possessions leave wanting against their aspiration), "
-              "the fuller the stronger.")
+              "the fuller the stronger. Click a house to walk in: where its money went that year.")
     board = {"id": "board", "kind": "board", "label": "The notice board",
              "tip": "Everyone on the island this year and every casting card, as a plain list",
              "sheet": {"topic": "family", "title": "The notice board",
@@ -159,7 +160,8 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                                 f"households, the homes of The years), and the {len(chips)} casting cards of this run."},
              "opens": {"depth": "sheet"}}
     return {"context": context(run, world, y), "status": timeline[yi]["say"], "legend": legend,
-            "objects": [board], "timeline": timeline, "homes": homes, "lens": block, "sample": sample,
+            "objects": [board], "timeline": timeline, "homes": homes, "saved": HO.saved(run_dir, years, homes),
+            "lens": block, "sample": sample,
             "people": people, "casting": chips, "sample_every": every,
             "lists": [{"title": "Casting", "topic": "family",
                        "items": [{"label": c["chip"], "value": c["how"], "open": "cast:" + c["id"]} for c in chips]}]}

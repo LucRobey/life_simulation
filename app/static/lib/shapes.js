@@ -960,10 +960,10 @@ function budgetColor(id) {
  * below. data() = {title, came: [{id, label, value}], went: [...], closed}. The bars are equally long when `closed` (the
  * year balances, MODEL.md A9.1); else (a run that logged only part of it) the missing end of the lower bar is dashed.
  * A thin slice is drawn as thin as it is: every part has its swatch, name and coins under its bar. A pointed part
- * gives its share. Canvas: canvas.board.money (240 x 100).
+ * gives its share. Canvas: canvas.board.money (240 x 90).
  */
 export function moneyBoard(canvas, data, o = {}) {
-  const W = 240, H = 100, x0 = 12, x1 = 228, bh = 13, rows = [['came', 'What came in', 16], ['went', 'Where it went', 55]];
+  const W = 240, H = 90, x0 = 12, x1 = 228, bh = 13, rows = [['came', 'What came in', 16], ['went', 'Where it went', 55]];
   const coins = v => v > 0 && v < 10 ? v.toFixed(1) : fmt(Math.round(v || 0)).replace(/\.0+$/, '');
   return toy.stage(canvas, { w: W, h: H, onFrame(s) {
     const d = data(), c = s.ctx, t = toy.tokens();
