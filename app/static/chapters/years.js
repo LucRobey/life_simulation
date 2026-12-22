@@ -119,8 +119,7 @@ export function make(scene, shell = {}) {
   const { spots, spotsFor } = villageSpots(most);
   const treeSpots = villageTrees();
 
-  const view = { selected: null, sheetOpen: 0, hits: [], timeline: rows };
-  const tf = { k: 1, x: 0, y: 0 };                      // the world shrinks left while a sheet is open
+  const view = { selected: null, hits: [], timeline: rows };
   const isl = [0, 1, 2].map(() => ({ cx: 160, r: 30, tcx: 160, tr: 30 }));
   const ents = new Map();
   let hover = null, pinned = null, trail = [], storyBox = null, story = null;
@@ -169,7 +168,7 @@ export function make(scene, shell = {}) {
     if (i == null) i = rows.reduce((b, x, j) => Math.abs(x.year - y) < Math.abs(rows[b].year - y) ? j : b, 0);
     if (i !== yi || !ents.size) { const was = row.year; yi = i; row = rows[i]; onYear(false); gazette.crossed(was, row.year); }
   };
-  view.row = () => ({ year: row.year, say: lens.id === 'village' ? `${row.say} · ${homesOf(yi).length} followed households` : lens.years[yi].say });
+  view.row = () => ({ year: row.year, say: lens.id === 'village' ? `${homesOf(yi).length} followed homes` : lens.years[yi].say });
 
   /* ---------------- the lens chips (above the stage) ---------------- */
   const lensEl = document.getElementById('lenses'), geneEl = document.getElementById('genes');
@@ -315,12 +314,9 @@ export function make(scene, shell = {}) {
 
   view.frame = (s, dt) => {
     const c = s.ctx, t = toy.tokens();
-    const k = Math.max(0.5, Math.min(1, 0.97 - view.sheetOpen));            // the world shrinks left, beside the sheet
-    const vf = s.reduced ? 1 : Math.min(1, dt * 5), want = view.sheetOpen ? [k, 2, (1 - k) * 100] : [1, 0, 0];
-    tf.k += (want[0] - tf.k) * vf; tf.x += (want[1] - tf.x) * vf; tf.y += (want[2] - tf.y) * vf;
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(tf.x, tf.y); c.scale(tf.k, tf.k);
-    const mm = s.mouse ? { x: (s.mouse.x - tf.x) / tf.k, y: (s.mouse.y - tf.y) / tf.k } : null;
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save();
+    const mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null;
     const hits = [], items = [], places = new Map();
     if (lens.id === 'village') village(c, s, mm, hits, items, places); else islets(c, s, places);
     step(s, dt, places);
@@ -552,7 +548,7 @@ export function make(scene, shell = {}) {
 
   /* ---------------- the hand ---------------- */
   view.hover = s => {
-    const mm = s.mouse ? { x: (s.mouse.x - tf.x) / tf.k, y: (s.mouse.y - tf.y) / tf.k } : null; hover = null;
+    const mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null; hover = null;
     if (!mm) return null;
     let best = Infinity;
     for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, (mm.y - h.y) * (h.follow ? 1 : 1.3)); if (d < h.r && d < best) { best = d; hover = h; } }
@@ -575,7 +571,7 @@ export function make(scene, shell = {}) {
       ['Expected stay, last years pooled', st == null ? 'nobody left' : `${st} years`]]) { const s = el('div', 'stat'); s.append(el('small', null, a), el('b', null, b)); box.append(s); }
     sh.append(box);
   };
-  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x * tf.k + tf.x) / 320, y: (h.y * tf.k + tf.y) / 200 } : null; };
+  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : null; };
   /* the richest house's second board (B5, `also: ["B5"]` in the scene): the mobility of the shown year's era */
   const adopt = () => { const room = shell.walkIn(view.where('nursery'), 'newborns'); newbornRoom(room, { ...shell, year: row.year }); };
   view.openAddress = open => { if (open !== 'newborns') return false; adopt(); return true; };   // G2: a kept address

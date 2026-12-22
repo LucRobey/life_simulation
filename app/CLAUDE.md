@@ -63,8 +63,9 @@ app/
     fonts/                 Fredoka (variable font, SIL OFL 1.1: OFL.txt); falls back to Nunito/Segoe UI
     vendor/katex/          KaTeX 0.16.11 (MIT), typesets equations: put the LaTeX in data-tex,
                            plain text inside as fallback (see the style guide). Never edit vendor/.
-    index.html + app.js    the shell (M2): branch menu, stage, caption, sheets, rooms, address
-    subjects.js            the nine subjects: chips on the cover, the caption's button, their sheets (M18)
+    index.html + app.js    the shell (M2): the window, where the island sits, menu, title card, year bar, sheets, rooms, address
+    subjects.js            the nine subjects: chips on the cover, the button at the top right, their sheets (M18)
+    marks.js               "How to read": the marks of each chapter, drawn, one sentence each (M19)
     lib/sea.js             where the islets and their signs stand on the sea of worlds (pure, tested in node)
     lib/shapes.js          the only drawing code for data (curve board with stacks and log axes, series
                            board, matrix board, the findings' boards: M3, M4, M5, M6)

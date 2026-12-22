@@ -10,45 +10,45 @@
 <script src="vendor/katex/katex.min.js"></script>
 </head>
 <body>
-<!-- The shell (docs/APP.md 10, M2; app/LAYOUT.md 3): the branch menu, the stage with its caption,
-     sheets and rooms, and the next-chapter row. Each chapter draws its island from
-     /api/scene/<chapter> with a module of static/chapters/. -->
-<div class="app">
-  <div class="shell">
-    <aside class="branchmenu">
-      <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
-      <nav class="signs" id="signs" aria-label="Chapters"></nav>
-      <div class="foot">
-        <div class="findwrap"><input class="find" id="find" placeholder="Find a chapter, a run or a person" aria-label="Find a chapter, a run or a person"><div class="results hide" id="results"></div></div>
-        <button class="chip-world" id="world" title="Choose the world">reading the runs…</button>
-        <button class="jobs hide" id="jobs"><canvas id="jobpeg"></canvas><span id="jobsay"></span></button>
-      </div>
-    </aside>
-    <main>
+<!-- The shell (app/LIVING_ISLAND.md 1, docs/APP.md 10): one window that never scrolls. The stage fills it; on
+     it the branch menu, the title card, the subject and the world, the dock (year bar, ways on), a sheet or a
+     room. Each chapter draws its island from /api/scene/<chapter> with a module of static/chapters/. -->
+<div class="win" id="wrap">
+  <div class="stage"><canvas id="stage"></canvas></div>
+  <aside class="branchmenu" id="menu">
+    <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
+    <nav class="signs" id="signs" aria-label="Chapters"></nav>
+    <div class="foot">
+      <div class="findwrap"><input class="find" id="find" placeholder="Find a chapter, a run or a person" aria-label="Find a chapter, a run or a person"><div class="results hide" id="results"></div></div>
+      <button class="jobs hide" id="jobs"><canvas id="jobpeg"></canvas><span id="jobsay"></span></button>
+    </div>
+  </aside>
+  <header class="topleft" id="topleft">
+    <div class="titlecard" id="cap"><small id="capnum"></small><h2 id="captitle"></h2><p id="capq2"></p></div>
+    <div class="chips hide" id="lenses" role="tablist" aria-label="Lens"></div>
+    <div class="chips hide" id="genes" aria-label="Gene"></div>
+  </header>
+  <div class="topright"><button class="subject hide" id="capsub"></button>
+    <button class="chip-world" id="world" title="Choose the world">reading the runs…</button></div>
+  <div class="dock" id="dock">
+    <div class="mid" id="mid">
       <div class="chips hide" id="subjects" aria-label="Subjects"></div>
-      <div class="chips hide" id="lenses" role="tablist" aria-label="Lens"></div>
-      <div class="chips hide" id="genes" aria-label="Gene"></div>
-      <div class="stagewrap" id="wrap">
-        <div class="stage"><canvas id="stage"></canvas></div>
-        <div class="cap2" id="cap">
-          <button class="mini" id="capq" title="Show the question again">?</button>
-          <small id="capnum"></small><h2 id="captitle"></h2>
-          <p class="ctxline" id="capctx"></p><button class="subject hide" id="capsub"></button><p id="capq2"></p><p class="do" id="capdo"></p>
-        </div>
-        <div class="timecard hide" id="timebar">
-          <div class="say"><button class="mini" id="tplay">▶ Play</button> <b id="tyear"></b> · <span id="tsay"></span></div>
-          <input type="range" id="trange" min="0" max="0" value="0" aria-label="Year">
-          <div class="barrow hide" id="tbar" aria-label="Show me"></div>
-          <div class="barrow hide" id="tcmprow"><label>Compare with <select id="tcompare"><option value="">no other world</option></select></label>
-            <label><input type="checkbox" id="tseeds"> Show the seeds</label></div>
-        </div>
-        <div class="sheetbox" id="sheet" role="dialog" aria-labelledby="sheettitle"></div>
-        <div class="inside room" id="room"></div>
+      <div class="barrow showme hide" id="tbar" aria-label="Show me"></div>
+      <div class="yearbar hide" id="timebar">
+        <div class="say"><button class="mini" id="tplay">▶ Play</button><b id="tyear"></b><span id="tsay"></span><button class="mini" id="tcmpbtn" aria-expanded="false" aria-controls="tcmprow">Compare</button></div>
+        <input type="range" id="trange" min="0" max="0" value="0" aria-label="Year">
+        <div class="nums" id="tnums" role="group" aria-label="The number the hill shows"></div>
+        <div class="barrow hide" id="tcmprow"><label>Compare with <select id="tcompare"><option value="">no other world</option></select></label>
+          <label><input type="checkbox" id="tseeds"> Show the seeds</label><span id="tcmpsay"></span></div>
       </div>
-      <p class="hint" id="legend"></p>
-      <div class="nextrow"><p id="bridge"></p><button class="pill" id="next"></button></div>
-    </main>
+    </div>
+    <div class="corner" id="corner">
+      <button class="mini" id="how">How to read</button><button class="mini" id="all">Everything here</button>
+      <button class="nextpill" id="next"><small id="bridge"></small><b id="nextname"></b></button>
+    </div>
   </div>
+  <div class="sheetbox" id="sheet" role="dialog" aria-labelledby="sheettitle"></div>
+  <div class="inside room" id="room"></div>
 </div>
 <div class="tip" id="tip"></div>
 <script type="module" src="app.js"></script>

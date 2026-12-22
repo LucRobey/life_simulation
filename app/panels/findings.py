@@ -12,7 +12,7 @@ import re
 import numpy as np
 
 from .. import notions as N
-from ..scenes import context, marks, n_, pick_year, plural, village, x_
+from ..scenes import context, headline, marks, n_, pick_year, plural, villages, x_
 
 # Where each finding lives on the island (LAYOUT.md 4.5; owner, M5): gene -> place.
 PLACE_OF_GENE = {"d_child": "nursery", "altruism": "nursery", "I": "school", "D": "market", "G": "market",
@@ -195,11 +195,11 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
     """The findings (LAYOUT.md 4.5): the village of the shared year, a flag per supported or refuted
     finding at its place, the places (each lists its flags), the notice board (every finding with chips
     by verdict and topic, P5, and the rooms) and the rooms (P6 hypothesis board, P1, P3, Z2)."""
-    from ..scenes import digest_years
     need_v4(run_dir, run["id"])
     cards = _digest().read_insights(run_dir)
-    y = pick_year(digest_years(run_dir), year)
-    v = village(run_dir, y, settings)
+    vs = villages(run_dir, settings)
+    years = [v["year"] for v in vs]
+    y = pick_year(np.array(years), year)
     flag = float(settings["digest"]["z_flag"])
     objects, at = [], {p: [] for p in PLACES}
     for c in cards:
@@ -248,21 +248,19 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                                        f"{plural(n_flags, 'flag')} on the island, for the supported and refuted ones.",
                               "rooms": rooms, "findings": findings, "chips": chips(cards)},
                     "opens": {"depth": "sheet"}})
-    mk = marks(v, settings)
-    s = settings["scene"]
-    from . import lenses as LN
-    legend = (f"The village of year {y}, the shared year. " + LN.village_legend(settings) + " A flag stands where each supported or "
+    from . import lenses as LN                      # the village is The years' Village lens (M7b), every year (M19)
+    legend = ("The village of the shared year; the findings are about the whole run. " + LN.village_legend(settings)
+              + " A flag stands where each supported or "
               f"refuted finding lives; its colour, the mark on its cloth and its word give the verdict: green with a tick "
               f"\"supported\", red with a cross \"refuted\". Undecided findings (grey dot, |z| below {flag:g}) and those not "
               f"testable yet (grey dot) have no flag: the notice board lists every finding and opens the rooms, the "
               f"hypothesis board first.")
-    from . import lenses as LN                      # the village is The years' Village lens of year y (M7b)
-    homes = LN.homes(run_dir, settings).get(y, [])
-    who = {m[0] for h in homes for m in h[3]}
-    people = {i: v for i, v in LN.people(run_dir).items() if i in who}
+    timeline = [{"year": v["year"], "pop": v["pop"], **marks(v, settings), **h, "say": f"{n_(v['pop'])} alive"}
+                for v, h in zip(vs, headline(run_dir, vs))]
+    hm = LN.homes(run_dir, settings)
     return {"context": context(run, world, y), "status": status(cards), "legend": legend, "objects": objects,
-            "village": {"year": y, "pop": v["pop"], **mk, "say": f"{n_(v['pop'])} alive in year {y}"},
-            "lens": LN.block(run_dir, settings, "village", None, [y]), "homes": [homes], "people": people,
+            "timeline": timeline, "lens": LN.block(run_dir, settings, "village", None, years),
+            "homes": [hm.get(yr, []) for yr in years], "people": LN.people(run_dir),
             "lenses": [], "sample_every": int(settings["lenses"]["sample_every"]),
             "lists": [{"title": "Findings", "topic": "genes", "items": findings},
                       {"title": "Rooms", "topic": "genes", "items": rooms}]}

@@ -62,7 +62,7 @@
     <h2>Components <small>base.css · DESIGN.md §9</small></h2>
     <div class="comps">
       <div class="panel"><div class="section-title">Panel · hint</div><p>A <code>.panel</code> is a big floating card (radius 26, big lip and drop).</p><p class="hint">A <code>.hint</code> is a small line under a stage or a control.</p>
-        <p class="note">Legacy: <code>.main</code> is the older stage + 340 px panel layout, kept for the archived pages; new pages use <code>.shell</code>.</p></div>
+        <p class="note">Legacy: <code>.main</code> is the older stage + 340 px panel layout, kept for the archived pages; new pages use <code>.win</code>.</p></div>
       <div class="card">
         <div class="section-title">Pills · switch · chips</div>
         <div><button class="pill on">Library</button> <button class="pill">The Saga</button></div>
@@ -249,8 +249,9 @@
 
   <section>
     <h2>The page <small>base.css · LAYOUT.md §3</small></h2>
-    <p class="why">Every chapter is this skeleton. Click the signs (the climber climbs to the one you choose; "The people" makes the time bar slim), click the island to open a sheet, and walk into the room. Standard controls stay standard: a sign is a button, the time bar a slider.</p>
-    <div class="shell" id="skel">
+    <p class="why">Every chapter is this window: it never scrolls, the island takes the place that is left. Click the signs (the climber climbs to the one you choose), the four numbers under the hill, "Compare", "How to read", the island for a sheet, and walk into the room. Standard controls stay standard: a sign is a button, the year is a slider. Here it is 760 px high; under 900 px of window width the signs become a row at the top and the sheet rises from the bottom.</p>
+    <div class="win" id="skwrap" style="height:760px">
+      <div class="stage"><canvas id="skstage"></canvas></div>
       <aside class="branchmenu">
         <canvas class="branch" id="skbranch"></canvas><div class="trunk"></div>
         <div class="signs" id="sksigns">
@@ -265,37 +266,44 @@
         </div>
         <div class="foot">
           <div class="findwrap"><input class="find" id="skfind" placeholder="Find a rule, a person, a place"><div class="results hide" id="skresults"></div></div>
-          <span class="chip-world">default · seed 42 ▾</span>
         </div>
       </aside>
-      <main>
-        <div class="stagewrap" id="skwrap">
-          <div class="stage"><canvas id="skstage"></canvas></div>
-          <div class="cap2" id="skcap"><button class="mini" id="skq">?</button><small id="sknum">Cover</small><h2 id="sktitle">The story so far</h2><p class="ctxline">World default · seed 42 · year <span id="skyear">180</span></p><button class="subject topic-body"><i></i>Food ▾</button><p>Where were you?</p><p class="do">Click the island to open a sheet.</p></div>
-          <div class="timecard" id="sktime"><div class="say">Year <b id="sksay">180</b> · 1 980 people</div><input type="range" id="skrange" min="0" max="300" value="180"><div class="barrow" id="skbar"><label>Compare with <select><option>nothing</option><option>τ = 0.3</option></select></label><label><input type="checkbox"> show the seeds</label></div></div>
-          <div class="sheetbox topic-money" id="sksheet"><button class="mini x" id="skclose">Close</button>
-            <div class="section-title">Money · a sheet</div><div class="title">The richest house</div>
-            <p class="claim">The top tenth holds a quarter of all wealth.</p>
-            <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict">not testable yet</span></p>
-            <div class="chips"><button class="chip on">Everyone</button><button class="chip">Rich and poor</button></div>
-            <div class="chips"><span class="chip topic-money"><i></i>Money</span><span class="chip topic-body"><i></i>Body</span><span class="chip topic-mind"><i></i>Mind</span><span class="chip topic-family"><i></i>Family</span><span class="chip topic-learning"><i></i>Learning</span><span class="chip topic-genes"><i></i>Genes</span></div>
-            <p><button class="pill" id="skwalk">Walk in</button> <button class="mini">Pin to my workbench</button></p>
-          </div>
-          <div class="inside room" id="skroom">
-            <div class="inhead"><button class="pill" id="skback">← Back to the island</button><div><small>A rule's room</small><div class="title">Mortality</div></div></div>
-            <div class="doors"><span>Fed by</span><button class="door">Hunger<br><small>A3</small></button><span class="sp"></span><span>Feeds</span><button class="door">Births<br><small>A12</small></button></div>
-            <div class="roomgrid"><div><div class="bb" id="skbb"></div><div class="readout">Point at a term on the blackboard.</div></div>
-              <div><p>A room fills the stage after a zoom from the object you clicked. It scrolls when it is taller than the stage.</p><p class="note">Invented equation layout; the real rooms are generated from the notion registry (M3).</p></div></div>
-            <div class="section-title">A plain table (invented numbers)</div>
-            <table class="plain"><tr><th>Fifth</th><th>People</th><th>Share of wealth</th></tr>
-              <tr><td>Poorest fifth</td><td class="n">322</td><td class="n">5.5 %</td></tr><tr><td>Richest fifth</td><td class="n">321</td><td class="n">43.4 %</td></tr></table>
-            <button class="row"><span>A list row is a button<br><small>it opens what it names</small></span></button>
-          </div>
+      <header class="topleft"><div class="titlecard"><small id="sknum"></small><h2 id="sktitle"></h2><p>Where were you?</p></div>
+        <div class="chips"><button class="chip on">Village</button><button class="chip">Money</button></div></header>
+      <div class="topright"><button class="subject topic-body"><i></i>Food ▾</button><button class="chip-world">default · seed 42 · <b>year <span id="skyear">180</span></b> ▾</button></div>
+      <div class="dock">
+        <div class="mid">
+          <div class="barrow showme"><span>Show me</span><button class="chip">The climb</button><button class="chip">The oldest</button></div>
+          <div class="yearbar"><div class="say"><button class="mini">▶ Play</button><b>Year <span id="sksay">180</span></b><span>46 followed homes (invented)</span><button class="mini" id="skcmp">Compare</button></div>
+            <input type="range" id="skrange" min="0" max="300" value="180" aria-label="Year">
+            <div class="nums" id="sknums"><button class="on"><small>People alive</small><b></b></button><button><small>Happiness</small><b></b></button><button><small>Gini of wealth</small><b></b></button><button><small>Food price</small><b></b></button></div>
+            <div class="barrow hide" id="skbar"><label>Compare with <select><option>nothing</option><option>τ = 0.3</option></select></label><label><input type="checkbox" id="skseeds"> Show the seeds</label></div></div>
         </div>
-        <div class="nextrow"><p>Start where every world starts: with its rules.</p><button class="pill" id="sknext">Chapter 1 · The rules →</button></div>
-      </main>
+        <div class="corner"><button class="mini" id="skhow">How to read</button><button class="mini">Everything here</button>
+          <button class="nextpill" id="sknext"><small>Start where every world starts, with its rules.</small><b></b></button></div>
+      </div>
+      <div class="sheetbox topic-money" id="sksheet"><button class="mini x" id="skclose">Close</button>
+        <div class="section-title">Money · a sheet</div><div class="title">The richest house</div>
+        <p class="claim">The top tenth holds a quarter of all wealth.</p>
+        <p><span class="verdict ok">supported</span> <span class="verdict no">refuted</span> <span class="verdict">not testable yet</span></p>
+        <div class="chips"><button class="chip on">Everyone</button><button class="chip">Rich and poor</button></div>
+        <div class="chips"><span class="chip topic-money"><i></i>Money</span><span class="chip topic-body"><i></i>Body</span><span class="chip topic-mind"><i></i>Mind</span><span class="chip topic-family"><i></i>Family</span><span class="chip topic-learning"><i></i>Learning</span><span class="chip topic-genes"><i></i>Genes</span></div>
+        <p><button class="pill" id="skwalk">Walk in</button> <button class="mini">Pin to my workbench</button></p>
+      </div>
+      <div class="inside room" id="skroom">
+        <div class="inhead"><button class="pill" id="skback">← Back to the island</button><div><small>A rule's room</small><div class="title">Mortality</div></div></div>
+        <div class="doors"><span>Fed by</span><button class="door">Hunger<br><small>A3</small></button><span class="sp"></span><span>Feeds</span><button class="door">Births<br><small>A12</small></button></div>
+        <div class="roomgrid"><div><div class="bb" id="skbb"></div><div class="readout">Point at a term on the blackboard.</div></div>
+          <div><p>A room covers everything but the menu, after a zoom from the object you clicked. It scrolls when it is taller than the window.</p><p class="note">Invented equation layout; the real rooms are generated from the notion registry (M3).</p></div></div>
+        <div class="section-title">A plain table (invented numbers)</div>
+        <table class="plain"><tr><th>Fifth</th><th>People</th><th>Share of wealth</th></tr>
+          <tr><td>Poorest fifth</td><td class="n">322</td><td class="n">5.5 %</td></tr><tr><td>Richest fifth</td><td class="n">321</td><td class="n">43.4 %</td></tr></table>
+        <button class="row"><span>A list row is a button<br><small>it opens what it names</small></span></button>
+      </div>
     </div>
-    <p class="note">Components: <code>.shell</code> <code>.branchmenu</code> <code>.signs</code> <code>.sign</code> <code>.on</code> <code>.bench</code> <code>canvas.climber</code> <code>.findwrap</code> <code>.find</code> <code>.results</code> <code>.stagewrap</code> <code>.in</code> (a stage holding a room, at least the window's height) <code>.cap2</code> <code>.small</code> <code>.timecard</code> <code>.slim</code> <code>canvas.rider</code> <code>.barrow</code> <code>.sheetbox</code> <code>.open</code> <code>.wide</code> (480 px, for big boards) <code>.topic-*</code> <code>.inside</code> <code>.room</code> <code>.inhead</code> <code>.roomgrid</code> <code>table.plain</code> (<code>td.n</code> for figures) <code>button.row</code> <code>.doors</code> <code>.door</code> <code>.bb</code> <code>canvas.teacher</code> <code>.verdict</code> <code>.chips</code> <code>.nextrow</code> <code>.hide</code>. Drawn by <code>toy.branch</code> and <code>toy.climber</code>.</p>
+    <p class="why">A row of "How to read": the mark drawn once (<code>static/marks.js</code>), then one sentence.</p>
+    <div class="markrow" style="max-width:380px"><canvas class="mark" id="skmark"></canvas><span></span></div>
+    <p class="note">Components: <code>.win</code> <code>.has-sheet</code> <code>.has-wide</code> <code>.in</code> (a room is open) <code>.branchmenu</code> <code>.signs</code> <code>.sign</code> <code>.on</code> <code>.bench</code> <code>canvas.climber</code> <code>.findwrap</code> <code>.find</code> <code>.results</code> <code>.topleft</code> <code>.titlecard</code> <code>.topright</code> <code>button.subject</code> <code>.dock</code> <code>.mid</code> <code>.showme</code> <code>.corner</code> <code>.nextpill</code> <code>.yearbar</code> <code>canvas.hill</code> <code>.nums</code> <code>.markrow</code> <code>canvas.mark</code> <code>canvas.rider</code> <code>.barrow</code> <code>.sheetbox</code> <code>.open</code> <code>.wide</code> (480 px, for big boards) <code>.topic-*</code> <code>.inside</code> <code>.room</code> <code>.inhead</code> <code>.roomgrid</code> <code>table.plain</code> (<code>td.n</code> for figures) <code>button.row</code> <code>.doors</code> <code>.door</code> <code>.bb</code> <code>canvas.teacher</code> <code>.verdict</code> <code>.chips</code> <code>.hide</code>. Drawn by <code>toy.branch</code>, <code>toy.climber</code> and <code>toy.hill</code>. The skeleton before it (<code>.shell</code>, <code>.stagewrap</code>, <code>.cap2</code>, <code>.timecard</code>) lives in <code>design/old-layout.css</code> for the archived pages only.</p>
   </section>
 
   <section>
@@ -486,6 +494,7 @@ InvariantError: money is not conserved (day 43 912)</pre>
 
 <script type="module">
 import * as toy from '../lib/toy.js';
+import { MARKS, drawMark } from '../marks.js';
 import * as shapes from '../lib/shapes.js';
 // Equations: KaTeX (app/static/vendor/katex) typesets every element with data-tex;
 // the plain text inside stays as the fallback.
@@ -611,20 +620,24 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   const $ = id => document.getElementById(id);
   const CH = [['Cover', 'The story so far'], ['Chapter 1', 'The rules'], ['Chapter 2', 'A new world'], ['Chapter 3', 'The years'],
     ['Chapter 4', 'The people'], ['Chapter 5', 'The findings'], ['Chapter 6', 'The next bet'], ['Outside the story', 'My workbench']];
-  const seen = new Set();
   toy.branch($('skbranch')); toy.climber($('sksigns'));
   const go = i => {
     document.querySelectorAll('#sksigns .sign').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
     $('sknum').textContent = CH[i][0]; $('sktitle').textContent = CH[i][1];
-    $('skcap').classList.toggle('small', seen.has(i)); seen.add(i);
-    $('sktime').classList.toggle('slim', i === 4); $('skbar').classList.toggle('hide', i !== 3);
-    const n = (i + 1) % 7; $('sknext').textContent = `${CH[n][0]} · ${CH[n][1]} →`;
+    const n = (i + 1) % 7; $('sknext').lastChild.textContent = `${CH[n][0]} · ${CH[n][1]} →`;
   };
   document.querySelectorAll('#sksigns .sign').forEach(b => b.onclick = () => go(+b.dataset.i));
   $('sknext').onclick = () => go((+document.querySelector('#sksigns .sign.on').dataset.i + 1) % 7);
-  $('skq').onclick = () => $('skcap').classList.toggle('small');
   go(0);
-  $('skrange').oninput = e => { $('sksay').textContent = $('skyear').textContent = e.target.value; };
+  /* invented curves for the four numbers, and one invented seed */
+  const HILLS = [['leafLight', y => 600 + 700 * (1 - Math.exp(-y / 90)) + 25 * Math.sin(y / 9)], [null, y => 0.72 + 0.04 * Math.sin(y / 23)],
+    ['money', y => 0.36 + 0.05 * Math.sin(y / 31)], ['food', y => 0.9 + 0.5 * y / 300]].map(([k, f]) => ({ k, y: Array.from({ length: 301 }, (_, y) => f(y)) }));
+  let hk = 0; const numbers = () => [...$('sknums').children].forEach((b, i) => { b.classList.toggle('on', i === hk); const v = HILLS[i].y[+$('skrange').value]; b.lastChild.textContent = i ? v.toFixed(2) : Math.round(v); });
+  [...$('sknums').children].forEach((b, i) => { b.onclick = () => { hk = i; numbers(); }; });
+  toy.hill($('skrange'), () => { const h = HILLS[hk], t = toy.tokens(); return { y: h.y, color: h.k ? t[h.k] : t.happy[3], lines: $('skseeds').checked ? [{ y: h.y.map((v, i) => v * (1 + 0.03 * Math.sin(i / 14))) }] : [] }; });
+  $('skcmp').onclick = () => $('skbar').classList.toggle('hide');
+  $('skrange').oninput = e => { $('sksay').textContent = $('skyear').textContent = e.target.value; numbers(); }; numbers();
+  { const m = MARKS.years[0]; drawMark($('skmark'), m); $('skmark').nextElementSibling.textContent = m.text; }
   const open = () => { $('sksheet').classList.add('open'); $('skwrap').classList.add('has-sheet'); };
   const close = () => { $('sksheet').classList.remove('open'); $('skwrap').classList.remove('has-sheet'); };
   $('skclose').onclick = close;
@@ -636,8 +649,12 @@ toy.stage(document.getElementById('cast'), { w: 320, h: 120, onFrame(s) {
   $('skfind').oninput = e => { const q = e.target.value.trim().toLowerCase(), r = $('skresults');
     r.innerHTML = items.filter(x => q && x.toLowerCase().includes(q)).map(x => `<button class="row">${x.split(' · ')[0]} <small>${x.split(' · ')[1]}</small></button>`).join('');
     r.classList.toggle('hide', !r.innerHTML); };
-  toy.stage($('skstage'), { onClick() { open(); }, onFrame(s) {
-    const c = s.ctx; toy.sea(c, 320, 200, s.t);
+  /* the full window: opts.frame says where the 320 x 200 frame sits; the sea fills s.view */
+  const cv = $('skstage'), spot = () => { const L = 224, R = cv.clientWidth - ($('sksheet').classList.contains('open') ? 404 : 12), k = Math.max(0.4, Math.min((R - L) / 220, 2.6));
+    return { k, x: (L + R) / 2 - 170 * k, y: 330 - 108 * k }; };
+  let at = null; $('skhow').onclick = () => $('skmark').scrollIntoView({ block: 'center' });
+  toy.stage(cv, { frame(s, dt) { const w = spot(); at = at ? { x: toy.lerp(at.x, w.x, Math.min(1, dt * 7)), y: w.y, k: toy.lerp(at.k, w.k, Math.min(1, dt * 7)) } : w; return at; }, onClick() { open(); }, onFrame(s) {
+    const c = s.ctx; toy.sea(c, 320, 200, s.t, s.view);
     const top = toy.island(c, 170, 104 + toy.bob(s.t), 96, { side: 9, ring: s.mouse && toy.inEllipse(s.mouse, 170, 104, 96, 53) ? 'hover' : null });
     toy.house(c, top.cx - 30, top.cy - 6, 2); toy.house(c, top.cx + 4, top.cy - 14, 1); toy.house(c, top.cx + 30, top.cy + 4, 0);
     toy.tree(c, top.cx - 50, top.cy + 8, 1.1, toy.bob(s.t, 1, 0.3, 3)); toy.tree(c, top.cx + 54, top.cy - 6, 1, toy.bob(s.t, 2, 0.3, 3));

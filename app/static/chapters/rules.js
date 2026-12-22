@@ -41,14 +41,13 @@ export function make(scene, shell) {
     const key = [e.from, e.to].sort().join('|');
     if (!pairs.has(key) && at[e.from] && at[e.to]) pairs.set(key, { a: at[e.from], b: at[e.to] });
   }
-  const view = { selected: null, sheetOpen: 0, shift: 0, hits: [] };
+  const view = { selected: null, hits: [] };
   let hover = null;
 
   view.frame = s => {
     const c = s.ctx, t = toy.tokens();
-    view.shift = toy.lerp(view.shift, -view.sheetOpen * 320 * 0.45, 0.12);
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(view.shift, 0);
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save();
     const bob = toy.bob(s.t, 0, 0.5);
     toy.island(c, CX, CY + bob, IR, { side: 10 });
     const hv = hover && at[hover.id] ? hover.id : view.selected && at[view.selected] ? view.selected : null;
@@ -115,13 +114,13 @@ export function make(scene, shell) {
   };
 
   view.hover = s => {
-    const mm = s.mouse ? { x: s.mouse.x - view.shift, y: s.mouse.y } : null; hover = null;
+    const mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null; hover = null;
     if (!mm) return null;
     let best = Infinity;
     for (const h of view.hits) { const d = Math.hypot(mm.x - h.x, (mm.y - h.y) * 1.3); if (d < h.r && d < best) { best = d; hover = h; } }
     return hover ? obj(hover.id) : null;
   };
-  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
+  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : null; };
   view.room = room;
   view.legend = () => { const f = shell && shell.subject && shell.subject(); return scene.legend + (f ? ` You follow ${f.title}: its huts are bright, the others faded.` : ''); };
   /* open=lesson:<subject>[:<step>]: the lesson's room (M18) */

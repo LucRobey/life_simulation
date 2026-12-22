@@ -1,6 +1,6 @@
 /* The findings (LAYOUT.md §4.5, APP.md §8.3 P1 P3 Z2, M5): what emerged, and is it real?
- * The island is the village of the shared year (drawn by years.js from the scene's one `village`
- * row, no time bar); a flag stands where each finding lives (the place comes from the server).
+ * The island is the village of the shared year (drawn by years.js from the same timeline, walked by the
+ * year bar, M19); the findings are about the whole run, so the flags stay. A flag stands where each finding lives (the place comes from the server).
  * A flag says its verdict three times: colour, a mark on the cloth, and its word when pointed at.
  * Only supported and refuted findings get a flag (M7); every finding has a sheet, an evidence card.
  * The notice board lists every finding with chips by verdict and by topic (P5) and walks into the
@@ -24,18 +24,17 @@ const q = v => encodeURIComponent(v ?? '');
 
 export function make(scene) {
   byId = Object.fromEntries(scene.objects.map(o => [o.id, o]));
-  const base = years.make({ ...scene, timeline: [scene.village] });
+  const base = years.make(scene);
   const count = {};
   const flags = scene.objects.filter(o => o.kind === 'flag').map((o, i) => ({ o, i, n: (count[o.place] = (count[o.place] ?? -1) + 1), lift: 0 }));
-  const view = { selected: null, sheetOpen: 0, shift: 0, hits: [] };
+  const view = { selected: null, hits: [], timeline: scene.timeline, setYear: y => base.setYear(y), row: () => base.row() };
   let hover = null, flagHits = [];
 
   view.frame = (s, dt) => {
-    base.selected = flags.some(f => f.o.id === view.selected) ? null : view.selected; base.sheetOpen = view.sheetOpen;
+    base.selected = flags.some(f => f.o.id === view.selected) ? null : view.selected;
     base.frame(s, dt);
-    view.shift = base.shift;
     const c = s.ctx, t = toy.tokens(), bob = toy.bob(s.t, 0, 0.5), at = Object.fromEntries(base.hits.map(h => [h.id, h]));
-    c.save(); c.translate(base.shift, 0);
+    c.save();
     const hits = [], items = [];
     for (const f of flags) {
       const h = at[f.o.place] || at.board; if (!h) continue;
@@ -56,11 +55,11 @@ export function make(scene) {
 
   view.hover = s => {
     const place = base.hover(s);
-    const mm = s.mouse ? { x: s.mouse.x - base.shift, y: s.mouse.y } : null; hover = null;
+    const mm = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null; hover = null;
     if (mm) { let best = Infinity; for (const h of flagHits) { const d = Math.hypot(mm.x - h.x, mm.y - h.y); if (d < h.r && d < best) { best = d; hover = h; } } }
     return hover ? hover.f.o : place;
   };
-  view.where = id => { const h = flagHits.find(x => x.id === id); return h ? { x: (h.x + base.shift) / 320, y: h.y / 200 } : base.where(id); };
+  view.where = id => { const h = flagHits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : base.where(id); };
   view.sheetPart = (sh, o, shell) => o.id === 'board' ? noticeBoard(sh, o, shell) : evidence(sh, o, shell);
   view.room = room;
   return view;

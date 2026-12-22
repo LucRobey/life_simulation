@@ -123,6 +123,23 @@ def villages(run_dir, settings: dict) -> list[dict]:
     return out
 
 
+def headline(run_dir, vs: list[dict]) -> list[dict]:
+    """The four numbers of the year bar for each village of vs: people alive (pop, already there),
+    mean happiness, Gini of wealth and food price; None where the digest has no value."""
+    import digest
+    t = digest.read_totals(run_dir)
+    at = {int(y): i for i, y in enumerate(t["year"])}
+
+    def num(x):
+        return float(x) if np.isfinite(x) else None
+    out = []
+    for v in vs:
+        i = at.get(v["year"])
+        out.append({"happiness": num(v["H"]), "gini": num(t["gini_wealth"][i]) if i is not None else None,
+                    "food": num(t["p_food"][i]) if i is not None else None})
+    return out
+
+
 def marks(v: dict, settings: dict) -> dict:
     """What the island draws for a village: houses and pegs per fifth, graves, trees."""
     s = settings["scene"]
@@ -280,16 +297,12 @@ def years_scene(run_dir, run: dict, world: dict | None, settings: dict, year=Non
     if digest.version(run_dir) < 3 or not LN.has_lenses(run_dir):
         raise LookupError(f"The run '{run['id']}' has a digest from an older version of the app: compute it again.")
     vs = villages(run_dir, settings)
-    t = digest.read_totals(run_dir)
-    at = {int(y): i for i, y in enumerate(t["year"])}
     timeline = []
-    for v in vs:
-        i = at.get(v["year"])
-        price = t["p_food"][i] if i is not None else float("nan")
-        gini = t["gini_wealth"][i] if i is not None else float("nan")
-        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings),
-                         "say": f"{n_(v['pop'])} alive · food {x_(price)} coins a day · "
-                                f"Gini of wealth {x_(gini)} · happiness {x_(v['H'])}"})
+    for v, h in zip(vs, headline(run_dir, vs)):
+        price, gini = (x_(float("nan") if h[k] is None else h[k]) for k in ("food", "gini"))
+        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings), **h,
+                         "say": f"{n_(v['pop'])} alive · food {price} coins a day · "
+                                f"Gini of wealth {gini} · happiness {x_(v['H'])}"})
     y = pick_year(np.array([r["year"] for r in timeline]), year)
     objects = []
     for pid, label, sids, text in P.PLACES:

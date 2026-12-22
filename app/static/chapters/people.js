@@ -2,7 +2,7 @@
  * The island is The years' village in the shared year, its homes on the same spots (years.js
  * villageSpots), each member of a followed household a peg drawn by its state (colour = H, slump,
  * bread bubble, pale when hungry). The server says who is who, the casting and every number.
- * - Show me (Z7): casting chips in the slim time strip light their people and fade the rest; each
+ * - Show me (Z7): casting chips above the year bar light their people and fade the rest; each
  *   chip's sheet says how it was chosen and its numbers.
  * - Pick someone up (Z4): the peg lifts, three need bubbles appear (food, work, comfort), the family
  *   stays bright and its homes get a ring; the sheet tells the life and shows its board.
@@ -33,11 +33,12 @@ export function make(scene, shell = {}) {
   const { spots, spotsFor } = villageSpots(most);
   const trees = villageTrees();
   let yi = byYear.get(scene.context.year) ?? rows.length - 1, row = rows[yi];
-  const view = { selected: null, sheetOpen: 0, hits: [], timeline: rows, slim: true };
-  const tf = { k: 1, x: 0, y: 0 };
+  const view = { selected: null, hits: [], timeline: rows };
   let hover = null, held = null, second = false, cast = null, lifted = null, up = 0, houseRoom = null;
   const lifts = new Map();                                // person id -> current lift (spring-ish)
   const lives = new Map();                                // person id -> promise of /person/<id>
+
+  Object.defineProperty(view, 'box', { get: () => lifted ? { x: 0, y: 0, w: 320, h: 200 } : null });      // the roots need the whole frame
 
   /* ---------------- who stands where this year ---------------- */
   const homes = () => scene.homes[yi] || [];
@@ -64,7 +65,7 @@ export function make(scene, shell = {}) {
   view.row = () => ({ year: row.year, say: row.say + (cast ? ` · ${castCount()} lit by "${cast.chip}"` : '') });
   view.legend = () => scene.legend;
 
-  /* ---------------- the Show me chips (casting) in the slim strip ---------------- */
+  /* ---------------- the Show me chips (casting) above the year bar ---------------- */
   const bar = document.getElementById('tbar');
   function chipRow() {
     if (!bar) return;
@@ -168,16 +169,13 @@ export function make(scene, shell = {}) {
     view.s = s;
     const c = s.ctx;
     /* roots.js draws the whole stage while the island is lifted: sea, earth, roots, our island lifted */
-    if (lifted && lifted.frame) { lifted.sheetOpen = view.sheetOpen || 0; view.hits = []; if (lifted.frame(s, dt) === false) putDown(); return; }
-    const k = Math.max(0.5, Math.min(1, 0.97 - view.sheetOpen)), vf = s.reduced ? 1 : Math.min(1, dt * 5);
-    const want = view.sheetOpen ? [k, 2, (1 - k) * 100] : [1, 0, 0];
-    tf.k += (want[0] - tf.k) * vf; tf.x += (want[1] - tf.x) * vf; tf.y += (want[2] - tf.y) * vf;
+    if (lifted && lifted.frame) { view.hits = []; if (lifted.frame(s, dt) === false) putDown(); return; }
     up += ((lifted ? 1 : 0) - up) * (s.reduced ? 1 : Math.min(1, dt * 3));
-    toy.sea(c, s.W, s.H, s.t);
+    toy.sea(c, s.W, s.H, s.t, s.view);
     c.save();
     /* J: the island rises and shrinks to the top of the stage while the roots grow under it */
     const lk = 1 - 0.5 * up, ly = -62 * up;
-    c.translate(tf.x + CX * (1 - lk), tf.y + ly + 30 * (1 - lk)); c.scale(tf.k * lk, tf.k * lk);
+    c.translate(CX * (1 - lk), ly + 30 * (1 - lk)); c.scale(lk, lk);
     const hits = [], items = [];
     drawIsland(c, s, hits, items);
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());
@@ -186,7 +184,7 @@ export function make(scene, shell = {}) {
   };
 
   /* ---------------- the hand ---------------- */
-  const toLocal = s => s.mouse ? { x: (s.mouse.x - tf.x) / tf.k, y: (s.mouse.y - tf.y) / tf.k } : null;
+  const toLocal = s => s.mouse ? { x: s.mouse.x, y: s.mouse.y } : null;
   view.hover = s => {
     if (lifted) { hover = null; return lifted.hover ? lifted.hover(s) : null; }
     const mm = toLocal(s); hover = null;
@@ -214,7 +212,7 @@ export function make(scene, shell = {}) {
   };
   view.where = id => {
     const h = view.hits.find(x => x.id === id || (held && x.person === held.id && id === 'held'));
-    return h ? { x: (h.x * tf.k + tf.x) / 320, y: (h.y * tf.k + tf.y) / 200 } : null;
+    return h ? { x: h.x / 320, y: h.y / 200 } : null;
   };
   view.closed = () => { held = null; second = false; view.selected = null; };
 
@@ -454,6 +452,7 @@ export function make(scene, shell = {}) {
   }
   /* roots.js listens to its own keys (← → ↑ S, Esc closes and calls onClose once the island is down) */
   function putDown() { lifted = null; }
+  view.leave = () => { if (lifted && lifted.leave) lifted.leave(); };
 
   /* ---------------- the notice board: everything here, as a plain list ---------------- */
   view.sheetPart = (sh, o) => {

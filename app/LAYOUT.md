@@ -61,67 +61,71 @@ be opened directly from its sign.
    carrying logs while something loads or is built. Never replace a control by an object.
 5. **Every chapter has a plain list.** A notice board (or its equivalent) lists everything the
    chapter holds, so no data depends on finding the right object. Objects are shortcuts.
-6. **You always know where you are.** The caption shows the world, the seed and the year. The
+6. **You always know where you are.** The top right shows the world, the seed and the year. The
    year is **one shared "now"**: set in The years, used by The people, the findings and every
    pinned chart.
 7. **Any board can be pinned.** "Pin to my workbench" sends a copy to the workbench, the one
    place that is deliberately a grid of charts.
 
 ## 3. The skeleton (every page)
+The living island (D-023, M19): one window, never scrolled. The island takes the place left free by what floats
+on it, and moves there when a sheet opens; nothing written ever covers it.
 
 ```
-┌ branch ───────────┐ ┌──────────────────────── stage (16:10) ─────────────────────────┐
-│ 🌳═══════════      │ │ ┌ caption ─────────┐                         ┌ sheet (380) ──┐ │
-│  ┆  Cover          │ │ │ CHAPTER 3 OF 6   │        the island       │ title         │ │
-│  ┆  1 The rules    │ │ │ The years        │                         │ sentence      │ │
-│  ┆  2 A new world  │ │ │ default·s42·y180 │                         │ board + pin   │ │
-│  ┆ ●3 The years    │ │ └──────────────────┘                         │ switches      │ │
-│  ┆  4 The people   │ │ ┌ time bar ─────────────────┐                └───────────────┘ │
-│  ┆  5 The findings │ │ │ Year 180 ──●── compare ▾  │                                  │
-│  ┆  6 The next bet │ │ └───────────────────────────┘                                  │
-│                    │ └────────────────────────────────────────────────────────────────┘
-│  My workbench      │ ┌ next ──────────────────────────────────────────────────────────┐
-│  [search] [world▾] │ │ Inequality settled after year 120. Who lived through it?  [4 →]│
-│  jobs              │ └────────────────────────────────────────────────────────────────┘
-└────────────────────┘
+┌ branch ──────────┬ title card ────────┬──────────────── [Food ▾] [default · seed 42 · year 180 ▾] ┐
+│ 🌳═══════════     │ CHAPTER 3 OF 6     │                                        ┌ sheet (380) ────┐ │
+│  ┆  Cover         │ The years          │                                        │ title           │ │
+│  ┆  1 The rules   │ What did they do?  │                                        │ sentence        │ │
+│  ┆  2 A new world └────────────────────┘             the island                 │ board + pin     │ │
+│  ┆ ●3 The years    (Village) (Money) …                                          │ switches        │ │
+│  ┆  4 The people                                                                └─────────────────┘ │
+│  ┆  5 The findings          ┌ year bar ───────────────────────┐                                     │
+│  ┆  6 The next bet          │ ▶ Year 180   ▁▂▃▅▆●▆▇   Compare │      [How to read] [Everything here] │
+│  My workbench               │ people · happiness · Gini · food │    Who lived inside it? Chapter 4 →  │
+│  [search]  jobs             └─────────────────────────────────┘                                     │
+└───────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 3.1 The branch menu (left, 210 px, sticky)
+### 3.1 The branch menu (left, over the sea)
 - A tree trunk and a branch; **the chapters are wooden signs hanging from it** on two ropes,
   each sign hanging from the one above, swaying very slightly. Each sign is a real `<button>`:
-  small line ("Chapter 3"), name, one status line for the current world ("300 years").
+  small line ("Chapter 3"), name; the current sign adds one status line for the current world ("300 years").
 - Active sign = coral. **The climber**, a peg, sits on the active sign and climbs along the
   rope to the next one when you change page.
 - Below a gap: the **My workbench** sign (card colour, with the number of pinned charts).
-- Under the signs, plain controls: the **search box** ("Find a rule, a person, a place"), the
-  **current-world chip**, the **job indicator** (a peg carrying a log, only while runs compute).
-- Under 1000 px the menu goes above the stage.
+- Under the signs, plain controls: the **search box** ("Find a chapter, a run or a person") and the
+  **job indicator** (a peg carrying a log, only while runs compute).
+- Under 900 px the signs are one row at the top, the title card under them, and a sheet rises from the bottom.
 
-### 3.2 The caption (top-left of the stage)
-Chapter number, title, **the context line** (world · seed · year), the question, one line of
-"what to do here". After the first visit of a chapter it shrinks to title + context line; a
-"?" button opens it again. When a sheet is open only title + context line show.
+### 3.2 The title card (top left), and where you are (top right)
+Chapter number, title, the question; The years adds its lens chips under the card. Top right: the subject you
+follow (§3.5), then **the world, the seed and the year**, always shown; a click opens the list of worlds.
 
-### 3.3 The time bar (bottom-left of the stage)
-A normal slider over the run's years with its rider and a live sentence. In The years it
-plays when you press **Play** (never by itself: motion must not pull the eye while you read;
-owner, M4) and also carries **Compare with** (another world, drawn dashed on
-every board) and **show the seeds** (faint lines). In The people it is a slim strip along the
-bottom with the **Show me** chips, so it does not hide the island. Seasons follow the year.
-Hidden while the island is lifted.
+### 3.3 The year bar (bottom centre): The years, The people, The findings
+A normal slider over the run's years, and above it **the hill**: the curve of one number over the whole run, solid
+up to the shown year, with a peg hiking on it. Four numbers under it (people alive, happiness, Gini of wealth, food
+price) give the year's values; a click changes the hill. It plays when you press **Play** (never by itself: motion
+must not pull the eye while you read; owner, M4). **Compare** opens **Compare with** (another world, dashed) and
+**Show the seeds** (faint lines): they draw on the hill and on every board. The people has its **Show me** chips in a
+row above the bar.
+
+### 3.3b The ways on (bottom right)
+**How to read**: what to do here, each mark drawn with one sentence (`static/marks.js`), which movements are only
+decoration, then the exact rules with their numbers (the server's words). **Everything here**: the chapter's plain
+list (rule 5). Then the way to the next chapter: why, and where.
 
 ### 3.4 Sheets, rooms, boards
-- **Sheet:** 380 px card on the right. Title, one sentence, one board, switches (for example
+- **Sheet:** 380 px card on the right, under the top right. Title, one sentence, one board, switches (for example
   "Everyone / Rich and poor"), "Pin to my workbench", Close. A click on the sea closes it.
-- **Room:** fills the stage after a zoom from the clicked object. Header: "← Back to the
+- **Room:** covers everything but the menu, after a zoom from the clicked object; nothing moves under it. Header: "← Back to the
   island", small label, title. Rooms scroll if they are taller than the stage.
 - **Board:** every chart is drawn on a wooden board with **one peg standing on the curve**
   (at the shared year, or at the mouse). A second world is a dashed line; seeds are faint lines.
 
 ### 3.5 A subject: a way across the chapters (D-022)
 Food, Money, Work, School, Love, Children, Happiness, Ageing and death, Genes: nine subjects, each an opening question and a few of
-the 17 rules. A subject is **not a chapter and has no sign on the branch**. It is chosen from the caption, stays while you move between
-chapters, and its name in the caption opens its sheet: the lesson, then what each chapter holds about it, then "All subjects". On the
+the 17 rules. A subject is **not a chapter and has no sign on the branch**. It is chosen at the top right or on the cover, stays while you move between
+chapters, and its name at the top right opens its sheet: the lesson, then what each chapter holds about it, then "All subjects". On the
 meadow its huts stay bright and the others fade. Its **lesson** is a room of The rules: one step at a time, never a long page
 (APP.md §9.12).
 
@@ -174,7 +178,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   above the stage: **Village** · Money · Happiness · Hunger · Genes (then one chip per trait) ·
   Education · Age · Family · Wage. The rules of each lens are in `docs/ANALYSIS.md` (Lenses).
   - **Village** is the island below, with its places, and its homes are **real households**
-    (one in `sample_every`, said in the caption), each drawn by its state: the home's condition
+    (one in `sample_every`, said in "How to read"), each drawn by its state: the home's condition
     is its wealth against the median (ruin, shack, house, nice house, manor), chimney smoke = it
     ate; a peg's colour is its happiness, it slumps when unhappy, a bread bubble when short of
     food, pale and pulsing when hungry (`DESIGN.md` §5).
@@ -191,14 +195,14 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   - Each islet's sign opens the islet's sheet: its share, arrivals and departures, the share that
     stays one more year P_kk and the expected stay 1 / (1 − P_kk) (whole run, and the last
     `lenses.stay_window` years at the shown year).
-    The time bar, Play and the year are shared by every lens.
+    The year bar, Play and the year are shared by every lens.
   - **Follow someone:** click a peg (or a home: its eldest) and they get a ring and a flag; a
     dotted trail follows them across islets and years, a grave ends it. Their **story sheet**
     lists their life up to the shown year (households, crossings in this lens, living children,
     first hunger, death; written by the server) and opens their life (Z4) once M8 exists.
 - **The village is the data (B1, B6):** houses appear with the population and their sizes
   follow the wealth shares; graves fill the graveyard; pegs take the happiness of their fifth;
-  trees follow mean happiness; the time bar's sentence gives the headline numbers of that year.
+  trees follow mean happiness; the year bar gives the headline numbers of that year.
   *In the reserve (owner, M4: decoration, no milestone yet):* paths that wear into the grass,
   graves that bloom when the line lives on, trees that turn with the seasons.
 - **Places are shortcuts to series (B2):** the bakery (food price), the richest house
@@ -209,14 +213,14 @@ summary. Later: clicking anything jumps to the chapter that explains it.
 - **The notice board** by the square lists **every** series by topic (**B2**), with the
   distribution strips (**B3**) and the splits by class, age and sex (**B4**, generation is its own board in the customs room; the
   "Rich and poor" switch is the first of them).
-- **Compare** on the time bar = **B8, B9** on every board.
+- **Compare** on the year bar = **B8, B9** on every board.
 - **The Gazette (B7):** a newspaper at the square; each decade's front page as the bar passes.
 
 ### 4 · The people
 - The island shows **a sample of the people alive in the chosen year**: the members of the
   homes of The years' lenses (households whose id is a multiple of `lenses.sample_every`,
   about 130 people of 1,300 in fstable_s42), so a person can be followed across both chapters.
-  The caption says it: "1 in 10 households". A peg shows its year with the lenses' states
+  The year bar says it: "1 in 10 households". A peg shows its year with the lenses' states
   (colour = H, slump when unhappy, bread bubble or pale when hungry, `DESIGN.md` §5).
 - **Show me chips = casting (Z7):** the richest, the biggest fall, the longest line, the
   hungry… each lights the matching people and fades the rest. **Search = Z9.**

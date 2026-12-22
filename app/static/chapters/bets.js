@@ -21,14 +21,13 @@ export function make(scene, shell) {
   const MIRROR = { x: CX + 78, y: CY - 4, lift: 0 };
   const trees = [0.3, 1.0, 2.2, 2.8, 5.6].map((a, i) => ({ x: CX + 92 * Math.cos(a), y: CY - 40 * Math.sin(a), ph: hash('bet' + i) * 6 }));
   const path = [[BOARD.x + 8, BOARD.y + 4], ...spots.map(p => [p.x, p.y + 2]), [CX + 88, CY + 14]];
-  const view = { selected: null, sheetOpen: 0, shift: 0, hits: [] };
+  const view = { selected: null, hits: [] };
   let hover = null;
 
   view.frame = s => {
     const c = s.ctx, t = toy.tokens();
-    view.shift = toy.lerp(view.shift, -view.sheetOpen * 320 * 0.45, 0.12);
-    toy.sea(c, s.W, s.H, s.t);
-    c.save(); c.translate(view.shift, 0);
+    toy.sea(c, s.W, s.H, s.t, s.view);
+    c.save();
     const bob = toy.bob(s.t, 0, 0.5), hits = [], items = [];
     toy.island(c, CX, CY + bob, IR, { side: 10 });
     toy.trail(c, path.map(([x, y]) => [x, y + bob]));
@@ -61,11 +60,11 @@ export function make(scene, shell) {
   view.hover = s => {
     hover = null;
     if (!s.mouse) return null;
-    const x = s.mouse.x - view.shift;
+    const x = s.mouse.x;
     for (const h of view.hits) if (Math.hypot(x - h.x, s.mouse.y - h.y) < h.r) hover = h.id;
     return hover ? obj(hover) : null;
   };
-  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
+  view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: h.x / 320, y: h.y / 200 } : null; };
   view.sheetPart = (sh, o) => {
     const tb = o.sheet.table;
     if (!tb) return;

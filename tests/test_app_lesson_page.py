@@ -74,4 +74,7 @@ def test_a_subject_without_a_lesson_says_so(base, page):
     page.click("#sheet .row:has-text('Love')")
     page.locator("#sheet").get_by_text("not written yet").wait_for()
     page.locator("#sheet").get_by_text("The love market").wait_for()
+    page.click("#sheet .x")
+    page.click("#how")                                                    # "How to read": the marks, then the exact rules
     assert "You follow Love" in page.inner_text("#legend")
+    assert page.locator("#sheet .markrow").count() > 3
