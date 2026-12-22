@@ -895,6 +895,40 @@ half of the sentence. Worker-years: adult_age ≤ age < retire_age with a wage t
 - **The verdict** follows the rule for two parts: where a is refuted the test is refuted. The poor do
   not work harder in this world, although need makes each person work harder.
 
+**ANALYSIS 2: head starts fade when skill does not compound, and persist when it does.** The head start is the skill a
+diploma gives on the first day of work, S_start = S₀ + s_E E (A14).
+- **What the rule says.** With constant effort e, a small gap between two skills shrinks, close to the long-run skill,
+  at the yearly rate
+    α = 0:  L e + δ_S (1 − e),        α = 1:  L e − δ_S (1 − e)   (when L e > δ_S (1 − e)).
+  With L = δ_S = 0.3 and e = 0.8 half of a gap is gone in 2.3 years, against 3.9 years. With α = 1 the gap first grows,
+  because more skill learns faster while S is far below its long-run value S* = 1 − δ_S (1 − e) / (L e). That value does
+  not depend on the start. So a head start never lasts forever for 0 ≤ α ≤ 1, and "persist" can only mean "for long".
+- **What is left.** Everyone who left home after the burn-in, read τ whole years after leaving (`leave_home` event):
+    S_i(τ) = c + ρ(τ) · S_start,i + a · x_i + Σ_T b_T · T̃_i + noise,
+  with x the exact time since leaving and the seven traits standardised. ρ(τ) is the share of the head start that is
+  left. Its se adds the residuals of one family (one mother) before squaring.
+- **The test.** ANALYSIS.md says "within a few years": τ = `hypotheses.head_start_years` = 5, and the question is
+  whether half is left. One run has one α, so it tests the half of the sentence that speaks of its own world:
+    α = 0:  e = ½ − ρ(5)  (it fades),        α > 0:  e = ρ(5) − ½  (it persists),        se = se of ρ(5).
+  It is one row, not two parts: a part that a run can never test would leave every run undecided.
+  A run with no diplomas, no `leave_home` event, no trait logged, or fewer than `min_cohort` such people: *not testable
+  yet*.
+- **The horizon decides the verdict for α > 0**, so the card also gives ρ at the years `hypotheses.head_start_shown`.
+- **What the prototype had shown** (2026-12-22, every one of the 258 runs on disk, before this was written, so none of it
+  is a prediction):
+
+  | α | runs | mean ρ(5) | mean ρ(20) | verdict at 5 years |
+  |---|---|---|---|---|
+  | 0 | 212 | 0.04 | −0.08 | 212 supported |
+  | 0.25 | 6 | 0.19 | −0.08 | 6 refuted |
+  | 0.5 | 22 | 0.50 | 0.06 | 20 undecided, 2 refuted |
+  | 0.75 | 6 | 0.91 | 0.12 | 6 supported |
+  | 1 | 12 | 1.20 | 0.55 | 12 supported |
+
+- **Limits.** Diplomas are not drawn at random: the parents' money and the pupil's intelligence decide them. The traits
+  held fixed remove the second, not the first. Effort is not held fixed, so ρ includes what a diploma does to effort.
+  The head start in wealth of a rich home is another question (F-011).
+
 **ANALYSIS 5: Engel's law and a concave money–happiness curve.**
 - a. *Engel.* One point per household: f = Σ food / Σ income over its years, x = ln(mean income
   per member) (households with a positive income). OLS f = a + b x: e = −b.
@@ -928,7 +962,7 @@ Fewer than `min_cohort` people, or a run with no ambition gene: *not testable ye
   **Result** (same day, 531 people): a *supported*, b = +0.206, z = +5.4; b *undecided*, b = −0.113,
   z = +2.9. The whole test is *undecided* on that run: the prediction missed by 0.1 of z on part b.
 
-**The other hypotheses of ANALYSIS.md** (2, 3, 4, 7, 9; 8 is gone with sectors, D-002) are
+**The other hypotheses of ANALYSIS.md** (3, 4, 7, 9; 8 is gone with sectors, D-002) are
 listed on the board as *not testable yet*, each with what it waits for (an experiment between
 worlds, or a test not written yet), so the board shows every prediction ever made.
 

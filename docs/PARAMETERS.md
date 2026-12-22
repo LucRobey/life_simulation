@@ -175,6 +175,7 @@ These never enter the model: they only change how the app reads, summarises and 
 | mobility | child_age, adult_ages | 10, 35–45 | parents' wealth rank when the child is 10; the child's rank = mean over ages 35–45 |
 | hypotheses | couple_ages | 25–60 | MODEL C5.6 b: the ages at which a person's years in a couple and single are compared |
 | hypotheses | need_min_years | 2 | MODEL C5.6, ANALYSIS 1 b: worker-years a person needs in each half of their years (the needier half and the other) |
+| hypotheses | head_start_years, head_start_shown | 5, [1, 3, 5, 10, 20, 30] | MODEL C5.6, ANALYSIS 2: the years after leaving home at which half of a diploma's skill lead must be gone (α = 0) or left (α > 0); the years the card shows |
 | lenses | sample_every | 10 | the homes of The years' lenses are the households whose id is a multiple of 10, followed for life |
 | lenses | money, happiness, hunger, family | ½–2, 0.6–0.75, 0–0.1, 1–3 | the two lines that cut each lens into three islets (ANALYSIS.md "Lenses"); genes and wage use the founders' thirds, education its levels, age `summary.adult_age` and `retire_age` |
 | lenses | home_conditions | ¼, ½, 2, 3 | a home of the sample is a ruin below ¼ of the year's median wealth per member, a shack below ½, a house, a nice house from 2×, a manor from 3× (DESIGN.md §5) |
