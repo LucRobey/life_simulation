@@ -563,6 +563,63 @@ were added to find out why, and F-010 reports them as such.
 - **Traits over the worker-years**: the regression of "Which characters" with D, A and G only (the traits the
   worker-years carry), for a person's mean happiness and mean care load over their worker-years.
 
+## Catching up (research question 4, F-011)
+Can a poor, intelligent, hard-working child catch up with a rich, coasting one? How often, and how fast?
+`python analysis/catchup.py` prints every number. It reads the logs of runs on disk and runs no world. The runs are the
+default world's (`catchup.runs`, α = 0) and the same world with skill compounding (`catchup.runs_compounding`, α = 1).
+
+**Who.** Every child whose yearly row at age `catchup.origin_age` = 12 falls after the burn-in. Wealth is money plus
+possessions per member of the household, and R is its percentile rank among the living in the same year. The origin
+o ∈ (0, 1) is the percentile rank of R(12) among the children of the run. Two groups:
+- **poor and able**: o below `catchup.tail` = 0.2, intelligence I and discipline D above the children's medians;
+- **rich and coasting**: o above 1 − 0.2, discipline below the median. Discipline is fixed at birth. The effort itself
+  answers the need for money, so it would mix the cause and the result.
+
+**How often.** For all n_x · n_y pairs of a poor able person x and a rich coasting one y alive at whole age a,
+
+  C(a) = P(R_x > R_y) + ½ P(R_x = R_y).
+
+- **Its se.** Let u_x be the share of the rich coasting that x beats (ties count ½), and v_y the share of the poor able
+  that beat y. Both have mean C. Then se² = Σ_f ( Σ_{x ∈ f} (u_x − C) / n_x + Σ_{y ∈ f} (v_y − C) / n_y )², where f is
+  a family, the children of one mother. Siblings share a home, so their errors are added before squaring.
+- **How fast.** The first whole age with C(a) ≥ ½.
+
+**What a rich home is worth at equal character.** At each whole age a, over all the children:
+
+  R_i(a) = c + h(a) · o_i + Σ_T b_T · T̃_i + noise,
+
+with the seven standardised traits. h(a) is the head start: the rank a child of the richest home has above one of the
+poorest home, at the same character. Its se adds the residuals of one family before squaring. The placebos are warmth
+and contentment, read by no rule: their b / se must look like draws of N(0, 1).
+
+**Why it fades: leaving home.** A leaver receives ᾱ · (M + K) / n, the parents' mean altruism times one member's share
+(A13). Goods wear out at δ_K = 0.002 a day, so exp(−365 δ_K) = 48 % of a gift of goods is left after one year. Three
+readings:
+- h among the children aged 19 to 21 who have left home, and among those of the same ages who have not. A student
+  stays home until the studies end (A14), so age and leaving come apart;
+- h by whole years τ since the person's own `leave_home` event. τ = −1 is the last yearly row before leaving and τ = 0
+  the first one after it. The same people are followed over all the τ;
+- the gift g_i = money + goods of the `gift` event, with its OLS slope on origin.
+
+**Where the wage lead comes from.** A6 gives w = w₀ · B · X with B = 1 + κ_S S + κ_E E and X = ½ + ½ e. Between the two
+groups at age `catchup.wage_age` = 30, the gap of mean ln w is the gap of ln X (effort) plus the gap of ln B. ln B
+is shared between skill and diploma by the mean of the two orders in which they can be changed (Shapley), with each
+group's mean S and mean E. S and e are yearly values, so a remainder is left. The script prints it.
+
+**Already seen (prototype of 2026-12-22, burn-in of 50 years; these are not predictions).** C is 0.05 at 16, 0.34 at 18,
+0.52 at 19, 0.59 at 22, 0.55 at 30, 0.52 at 40 and 0.60 at 50. h is +0.56 at 16, +0.20 at 18, +0.06 at 19 and +0.03 at
+30. The poor able earn more in 77 % of the pairs at 30. With α = 1, h is +0.056 at 25 against +0.030 with α = 0. The
+children of the poorest fifth out-earn those of the richest fifth in 35 % of the pairs.
+
+**Predictions (written 2026-12-22, before the script existed).**
+1. Leaving home is the cause, not the age: at 19 to 21, h > 0.4 among those still at home and h < 0.2 among those who
+   have left.
+2. Followed on each person's own date, h loses more than half of its value between τ = −1 and τ = 0.
+3. The gift grows with origin (slope above 0, z > 3). What it brings is gone fast: h(τ = 3) is less than half of
+   h(τ = 0).
+4. In the wage lead of the poor able at 30, skill and effort count for them and the diploma counts against them.
+5. Skill counts for more than effort in that lead.
+
 ## Experiments (one knob at a time)
 | Knob | Values to compare | Watch |
 |---|---|---|

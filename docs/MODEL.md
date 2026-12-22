@@ -338,6 +338,8 @@ the analytic prediction to compare with (median ≈ 75 years for the default val
   The child has h = 0, F = 0, inherits traits (A2) and joins the household.
 - **Leaving home.** On their 18th birthday a person leaves with no money and starts their own
   household (K = 0, a = 0) and starts working with skill S₀.
+  Two later rules change this: a student leaves when the studies end (A14), and the parents give money and
+  goods in proportion to their altruism (A13, on by default).
 - **Death and inheritance.** If the household still has another adult, everything stays with
   it (the partner inherits). If the dead person was the last adult, the estate (the
   household's money) goes to an inheritance tax τ redistributed equally to all households, and
