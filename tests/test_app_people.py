@@ -2,6 +2,7 @@
 the sample stands where it stands in The years, a life matches its yearly rows, every strand of
 the river agrees with its person's yearly rows, casting, two fates and search."""
 import json
+import threading
 
 import numpy as np
 import pytest
@@ -11,7 +12,7 @@ import digest
 import fake_run
 import names as N
 from app.panels import people as PP
-from app.server import ApiError, App
+from app.server import ApiError, App, serve
 from load import Run
 from settings import app_settings
 
@@ -45,10 +46,11 @@ def test_the_scene_is_the_sample_of_the_year_on_the_years_spots(app):
     assert d["lens"]["at"] == y["lens"]["at"] and d["homes"] == y["homes"]       # same homes, same slots
     assert all([r[k] for r in d["timeline"]] == [r[k] for r in y["timeline"]] for k in ("pop", "happiness", "gini", "food"))   # M19
     assert d["compare"] == y["compare"] and d["seeds"] == y["seeds"]
+    assert d["events"] == y["events"] and any(e["born"] or e["died"] for e in d["events"])       # "Live it" plays the same life in both
     yi = [r["year"] for r in d["timeline"]].index(40)
     ids = sorted(m[0] for h in d["homes"][yi] for m in h[3])
     assert sorted(p["id"] for p in d["people"]) == ids
-    assert d["status"].startswith(f"{len(ids)} people of ") and d["status"].endswith("1 in 10 households")
+    assert d["status"].startswith(f"{len(ids)} people of ") and "1 in 10 households" in d["status"]
     p = d["people"][0]
     assert set(p) == {"id", "name", "sex", "age", "hh", "family", "H", "hunger", "cast"}
     assert all(i % 10 == 0 for i in {h[0] for h in d["homes"][yi]})
@@ -123,3 +125,53 @@ def test_the_bubbles_use_the_models_comfort_function(app):
     z = np.zeros(len(rows))
     want = 1 - satisfactions(b.cfg(), z, z, y["K_pc"][rows], y["aspiration"][rows], z)[2]
     assert np.allclose(PP.needs(b, rows)["comfort"], want, atol=1e-3)
+
+
+def test_the_camera_goes_to_the_person_in_hand_and_comes_back(app):
+    sync_api = pytest.importorskip("playwright.sync_api")
+    httpd = serve(app, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    with sync_api.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except Exception as e:  # noqa: BLE001
+            pytest.skip(f"chromium is not installed for playwright: {e}")
+        page = b.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        opened = "document.querySelector('#sheet').classList.contains('open')"
+        page.goto(f"{base}/#/people?run=fake_s7&year=40")
+        page.wait_for_selector("#tbar .chip")
+        pid = page.evaluate("fetch('api/scene/people?run=fake_s7&year=40').then(r => r.json()).then(d => d.people[0].id)")
+
+        def picture():
+            page.wait_for_timeout(500)
+            return page.evaluate("document.querySelector('#stage').toDataURL()")
+        whole = picture()
+        assert not page.is_visible("#whole")
+        # the wheel goes closer, a drag moves and is not a click, the button brings the island back
+        page.mouse.move(700, 400)
+        page.mouse.wheel(0, -700)
+        page.wait_for_selector("#whole")
+        close = picture()
+        page.mouse.down()
+        page.mouse.move(560, 330, steps=6)
+        page.mouse.up()
+        page.mouse.move(5, 895)
+        moved = picture()
+        assert len({whole, close, moved}) == 3 and not page.evaluate(opened)
+        assert not page.evaluate("document.querySelector('#room').classList.contains('open')")
+        page.click("#whole")
+        page.wait_for_selector("#whole", state="hidden")
+        # someone in hand: the camera is on them, Esc puts them down
+        page.goto(f"{base}/#/people?run=fake_s7&year=40&open=person:{pid}")
+        page.wait_for_function(opened)
+        page.wait_for_selector("#sheet .stats")
+        held = picture()
+        page.keyboard.press("Escape")
+        page.wait_for_function("!" + opened)
+        assert picture() != held and errors == []
+        b.close()
+    httpd.shutdown()
+    httpd.server_close()

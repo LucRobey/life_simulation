@@ -130,16 +130,18 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
     hm = LN.homes(run_dir, settings)
     homes = [hm.get(yr, []) for yr in years]
     block = LN.block(run_dir, settings, "village", None, years)
-    timeline = []
-    for v, hs, head in zip(vs, homes, headline(run_dir, vs)):
-        k = sum(len(h[3]) for h in hs)
-        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings), **head, "n": k,
-                         "say": f"{n_(k)} people of {n_(v['pop'])} · 1 in {every} households"})
     lp = LN.tables(run_dir)["lenses_people"]
     sample = {}
     for j, i in enumerate(lp["id"].tolist()):
         sample[int(i)] = [int(lp["sex"][j]), int(lp["birth"][j]), int(lp["last"][j]), b.name(i),
                           int(b.kin.line[i]) if i < b.kin.n else int(i), b.cast_of.get(int(i), [])]
+    timeline = []
+    events = LN.events(homes, sample, years)               # "Live it": the same events as in The years
+    for v, hs, ev, head in zip(vs, homes, events, headline(run_dir, vs)):
+        k = sum(len(h[3]) for h in hs)
+        did = ev["say"].partition(": ")[2]
+        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings), **head, "n": k,
+                         "say": f"{n_(k)} people of {n_(v['pop'])} · 1 in {every} households" + (f" · {did}" if did else "")})
     yi = years.index(y)
     people = []
     for h in homes[yi]:
@@ -161,7 +163,7 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
              "opens": {"depth": "sheet"}}
     return {"context": context(run, world, y), "status": timeline[yi]["say"], "legend": legend,
             "objects": [board], "timeline": timeline, "homes": homes, "saved": HO.saved(run_dir, years, homes),
-            "lens": block, "sample": sample,
+            "lens": block, "sample": sample, "events": events,
             "people": people, "casting": chips, "sample_every": every,
             "lists": [{"title": "Casting", "topic": "family",
                        "items": [{"label": c["chip"], "value": c["how"], "open": "cast:" + c["id"]} for c in chips]}]}

@@ -68,6 +68,8 @@ look:                     # how the island shows people and time, in every chapt
   live_seconds: 4         # "Live it": seconds per year, with its seasons and its events
   fast_years: 9           # "Fast": years per second, no event drawn
   words_max: 14           # words floating over the island at once in a lived year
+  zoom_person: 2.4        # the camera on the person you follow: times the size of the whole island
+  zoom_max: 4.5           # the closest the wheel can bring you
 lenses:                   # digest/lenses.parquet and the lenses of The years (ANALYSIS.md "Lenses")
   sample_every: 10        # the homes shown are the households whose id is a multiple of this
   money: [0.5, 2.0]       # wealth per member against the year's median: poorest below, richest from

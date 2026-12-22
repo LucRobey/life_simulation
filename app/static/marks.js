@@ -42,6 +42,8 @@ export const MARKS = {
     { draw(c) { toy.ring(c, X, Y, 5, { selected: true }); toy.peg(c, X, Y, { fam: 1, k: 1.7 }); }, text: 'A ring marks the people you asked for with "Show me"; the others fade.' },
     { draw(c) { toy.peg(c, X, 23, { fam: 1, k: 1.3 }); toy.bubbles(c, X, 11, [['body', 0.8], ['money', 0.5], ['mind', 0.2]].map(([t, value]) => ({ value, color: toy.topicColor(t) })), {}); },
       text: 'Pick someone up: three bubbles show what they need that year (food, work, comfort). Fuller means stronger.' },
+    { draw: c => toy.thread(c, 5, 21, 32, 6, 0, 0.3), text: 'The dotted thread ties the person in your hand to their sheet. The camera stays with them, also while the years pass.' },
+    { draw(c) { toy.heart(c, X, 6, 1.4); toy.peg(c, X, Y, { fam: 1, child: true, k: 1.8 }); }, text: '"Live it" plays the births, deaths and moves of these homes. Other walks are decoration.' },
     GRAVES, BOARD, IDLE],
   findings: [{ z: 1, draw: c => toy.flag(c, 14, 22, toy.tokens().work, { k: 1.9, t: 0, mark: 'ok' }), text: 'A green flag with a tick: the runs support this finding.' },
     { z: 1, draw: c => toy.flag(c, 14, 22, toy.tokens().danger, { k: 1.9, t: 0, mark: 'no' }), text: 'A red flag with a cross: the runs refute it. Undecided findings have no flag, they are on the notice board.' },

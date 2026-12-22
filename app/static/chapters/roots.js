@@ -19,14 +19,14 @@
  * island bobs, the hair roots sway. Keys: ← father, → mother, ↑ first child, S spouse, Esc puts it down. */
 import * as toy from '../lib/toy.js';
 
-const CX = 160, TOP = 44, BOT = 194, FY = 84, KY = 67, HT = 96, HB = 52;     // earth block and the person in hand
+const CX = 160, TOP = 44, BOT = 194, FY = 84, KY = 67;     // earth block and the person in hand
 const WIDTH = [2.8, 2.4, 1.8, 1.3, 0.8], RAD = [4.2, 3, 2.6, 2.1];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const first = name => String(name).split(' ')[0];
 const yr = v => v == null ? '?' : String(Math.round(v));
 const pct = v => (v * 100).toFixed(v < 0.1 ? 1 : 0) + ' %';
-const half = y => HT + (HB - HT) * clamp((y - TOP) / (BOT - TOP));
+const half = y => toy.earthHalf(y, TOP, BOT);
 
 /** "mother's father" from a slot (g, s): s read as g bits, first step = most significant bit. */
 export function relation(g, s) {
@@ -214,7 +214,7 @@ export async function openRoots(stage, ctx) {
       c.strokeStyle = toy.famColor(k.colour); c.lineWidth = 1.2; c.lineCap = 'round';
       c.beginPath(); c.moveTo(CX, 80); c.quadraticCurveTo(kx, 78, kx, KY); c.stroke();
       toy.peg(c, kx, KY, { fam: k.colour, sex: k.sex === 'f' ? 1 : 0, old: k.death != null, k: 1.7, lift: l });
-      toy.label(c, first(k.name) + (k.kids ? ` +${k.kids}` : ''), kx, KY - 13 - l, { size: 3.8, weight: 600, color: t.ink, align: 'center' });
+      toy.nameTag(c, first(k.name) + (k.kids ? ` +${k.kids}` : ''), kx, KY - 12 - l);
       hits.push({ kind: 'child', id: k.id, x: kx, y: KY - 5, r: 7, label: k.name,
         tip: `child, born in year ${yr(k.birth)}${k.kids ? ` · ${k.kids} ${k.kids > 1 ? 'children' : 'child'}` : ''}<br>click to take in hand` });
     });
