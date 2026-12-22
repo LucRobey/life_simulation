@@ -58,11 +58,11 @@ def series_ids(meta_columns: list[str]) -> list[str]:
 
 
 def title_of(sid: str) -> tuple[str, str, str]:
-    """(title, topic, unit) of a series id."""
+    """(title, topic, unit) of a series id ("mean:<column>" is the column's mean, the year bar's hill)."""
     if sid in HEADLINES:
         h = HEADLINES[sid]
         return h[0], h[1], h[2]
-    col = sid.removeprefix("col:")
+    col = sid.removeprefix("col:").removeprefix("mean:")
     title, unit, _ = N.COLUMNS[col]
     return title, N.column_topic(col), unit
 
@@ -118,14 +118,14 @@ def series(run_dir, sid: str, split="none", age_cuts=(18, 40, 65)) -> dict:
         out = [{"label": lab, "y": N.clean(t[c]), "role": "main" if i == 0 else "also"} for i, (lab, c) in enumerate(cols)]
         return {"id": sid, "title": title, "topic": topic, "unit": unit, "x": t["year"].astype(int).tolist(),
                 "xlabel": "year", "ylabel": unit, "series": out, "band": None, "split": False, "note": note}
-    col = sid.removeprefix("col:")
+    col = sid.removeprefix("col:").removeprefix("mean:")
     if col not in N.COLUMNS:
         raise KeyError(sid)
     title, topic, unit = title_of(sid)
     q = _quantiles(run_dir, columns=[col])
     if not len(q["year"]):
         raise LookupError(f"This run did not log {title.lower()}.")
-    mean_only = col in MEAN_ONLY
+    mean_only = col in MEAN_ONLY or sid.startswith("mean:")
 
     def line(group, field):
         m = q["group"] == group

@@ -99,3 +99,15 @@ def test_the_report_no_longer_draws_what_the_years_show():
     """M4 moved the report's time series to The years; M10 retired the report and the sea (APP.md 9.9)."""
     for gone in ("report.py", "sea.py", "family_tree.py", "pages", "sea"):
         assert not (ROOT / "analysis" / gone).exists(), gone
+
+
+def test_the_year_bar_draws_the_same_number_as_its_hill(app):
+    """M19: the four numbers of the year bar are the main lines of the series its hill asks for
+    (people alive too on a real run; the tiny run's daily count is a constant)."""
+    of = {"happiness": "mean:H_mean", "gini": "gini_wealth", "food": "p_food"}
+    rows = get(app, "/api/scene/years")["timeline"]
+    for key, sid in of.items():
+        d = get(app, f"/api/series/{sid}?seeds=1")
+        main = dict(zip(d["x"], next(s for s in d["series"] if s["role"] == "main")["y"]))
+        for r in rows:
+            assert r[key] == (None if main[r["year"]] is None else pytest.approx(main[r["year"]], rel=1e-6)), (key, r["year"])

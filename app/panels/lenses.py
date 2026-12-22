@@ -152,7 +152,7 @@ def village_legend(settings: dict) -> str:
     return (f"Each home is a real household (one in {L['sample_every']}, followed for its whole life): its look is its "
             f"wealth per member against that year's median (a ruin under {q[0]:g} ×, a shack under {q[1]:g} ×, a house, "
             f"a nice house from {q[2]:g} ×, a manor from {q[3]:g} ×); smoke = everyone ate enough all year. Each peg is a "
-            f"member: colour = happiness H (red low, green high), a slumped peg is unhappy (H under {hlo:g}), a bread "
+            f"member: colour = happiness H (blue low, coral high), a slumped peg is unhappy (H under {hlo:g}), a bread "
             f"bubble = short of food, pale and pulsing = hungry (mean hunger {hun:g} and more).")
 
 

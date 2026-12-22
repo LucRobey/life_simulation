@@ -1032,8 +1032,13 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
   mean_a, mean_b, say} | {too_few: "2 seeds", n_a, n_b, say}`.
   `GET /api/seeds?run=&compare=` → the seeds table `{world, seeds: [..], rows: [{key, label,
   values: [per seed], mean, sd}], other?: {..}, d: {key: d | null}}`.
-- **Where:** the time bar of The years: a "Compare with" select and a "Show the seeds"
-  checkbox (standard controls, LAYOUT §3.3); every board in a sheet and every pinned board
+- **The year bar's hill (M19):** the scenes `years`, `people` and `findings` all carry `seeds`,
+  `compare` and a `timeline` with one row per year; each row holds the bar's four numbers as
+  numbers: `pop`, `happiness` (mean H of everyone alive), `gini` (wealth), `food` (coins a day).
+  The other lines of the hill come from the series `pop`, `mean:H_mean`, `gini_wealth` and
+  `p_food`; `mean:<column>` is a logged column's mean (`col:<column>` shows its median).
+- **Where:** the year bar of The years, The people and The findings: "Compare" opens a "Compare with"
+  select and a "Show the seeds" checkbox (standard controls, LAYOUT §3.3); every board in a sheet and every pinned board
   follows them. The seeds table: a row "The seeds of this world" on The years' notice board,
   and "All its numbers" in A new world's world sheet.
 - **Done when:** with "Show the seeds" on fstable_s42's Gini board shows the line of seed 7
@@ -1353,6 +1358,7 @@ config, 300 years). Launching runs stays on the command line until M9.
 | M16 | The Atlas, two knobs | the map of two knobs in the same room, the twist (§9.5, built 2026-12-11) | `spec`, `code` |
 | M17 | Which knobs matter | T9: the screen at half and double (ANALYSIS), its runs, the lever rack and its room (§9.11) | `spec`, `analysis`, `code` |
 | M18 | Subjects and lessons | nine subjects across the chapters, the lesson room and the food lesson (MODEL C9, §9.12); then the other eight lessons | `spec`, `code` |
+| M19 | The living island | the full window, streets and lived years, a camera, named huts and flags, night (`app/LIVING_ISLAND.md`, five steps, D-023) | `spec`, `code` |
 
 Rules for every milestone:
 - Nothing from `static/design/reference/` or `static/design/archive/` is imported by the app.

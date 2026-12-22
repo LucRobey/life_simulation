@@ -226,18 +226,13 @@ class App:
                 out = scenes.years_scene(run_dir, run, world, self.settings, year, lens, gene)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
-            from .panels import seeds as SD                     # B8 (M10): the time bar's seeds and compare
-            cat = self.catalog()
-            w = SD.world_of(cat, run["id"])
-            out["seeds"] = SD.seed_runs(cat, w, self.runs_dir) if w else []
-            out["compare"] = [c for c in SD.compare_list(cat, w, self.runs_dir) if not cat["worlds"][c["id"]].get("sealed")]
-            return out
+            return self.with_worlds(out, run)
         if chapter["id"] == "findings" and chapter.get("built"):
             from .panels import findings
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             try:
-                return findings.scene(run_dir, run, world, self.settings, year)
+                return self.with_worlds(findings.scene(run_dir, run, world, self.settings, year), run)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
         if chapter["id"] == "people":
@@ -245,7 +240,7 @@ class App:
             if not has:
                 raise ApiError(409, f"The run '{run['id']}' has no digest yet: compute it from the world chip.")
             try:
-                return people.scene(run_dir, run, world, self.settings, year)
+                return self.with_worlds(people.scene(run_dir, run, world, self.settings, year), run)
             except LookupError as e:
                 raise ApiError(409, str(e)) from None
         if chapter["id"] == "workbench":
@@ -261,6 +256,15 @@ class App:
             return scenes.cover(run_dir, run, world, self.settings, year)
         y = scenes.pick_year(scenes.digest_years(run_dir), year) if has else None
         return scenes.building(chapter, chapters, run, world, y)
+
+    def with_worlds(self, scene: dict, run: dict) -> dict:
+        """What the year bar can add to its hill (B8): the seeds of the run's world, the worlds to compare with."""
+        from .panels import seeds as SD
+        cat = self.catalog()
+        w = SD.world_of(cat, run["id"])
+        scene["seeds"] = SD.seed_runs(cat, w, self.runs_dir) if w else []
+        scene["compare"] = [c for c in SD.compare_list(cat, w, self.runs_dir) if not cat["worlds"][c["id"]].get("sealed")]
+        return scene
 
     def bets_scene(self, run=None, world=None, year=None) -> dict:
         from .panels import bets, twins

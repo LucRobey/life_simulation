@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..scenes import context, marks, n_, pick_year, villages
+from ..scenes import context, headline, marks, n_, pick_year, villages
 
 YEARLY = ["year", "id", "sex", "age", "hh", "n_hh", "partner", "mother", "father", "money_pc", "K_pc", "aspiration",
           "skill", "effort_mean", "H_mean", "hunger_mean", "wage_mean", "edu", "n_children",
@@ -131,9 +131,9 @@ def scene(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
     homes = [hm.get(yr, []) for yr in years]
     block = LN.block(run_dir, settings, "village", None, years)
     timeline = []
-    for v, hs in zip(vs, homes):
+    for v, hs, head in zip(vs, homes, headline(run_dir, vs)):
         k = sum(len(h[3]) for h in hs)
-        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings), "n": k,
+        timeline.append({"year": v["year"], "pop": v["pop"], **marks(v, settings), **head, "n": k,
                          "say": f"{n_(k)} people of {n_(v['pop'])} · 1 in {every} households"})
     lp = LN.tables(run_dir)["lenses_people"]
     sample = {}

@@ -75,9 +75,10 @@ def test_supported_and_refuted_findings_have_a_flag_at_their_place_and_every_fin
     for o in gene_flags:
         assert o["place"] == F.PLACE_OF_GENE[o["sheet"]["evidence"]["board"]["gene"]]
     assert all(o["place"] == "graveyard" for o in flags if o["id"] == "winners:c5_5")   # a flag only when decided
-    assert sc["context"]["year"] == 60 and sc["village"]["year"] == 60 and "timeline" not in sc
+    assert sc["context"]["year"] == 60 and len(sc["homes"]) == len(sc["timeline"])      # M19: every year, for the year bar
+    row = next(r for r in sc["timeline"] if r["year"] == 60)
     v = scenes.village(app.runs_dir / "fam_s3", 60, app.settings)
-    assert sc["village"]["houses"] == json.loads(json.dumps(scenes.marks(v, app.settings)["houses"]))
+    assert row["houses"] == json.loads(json.dumps(scenes.marks(v, app.settings)["houses"]))
 
 
 def test_a_prediction_lives_at_its_genes_place_or_its_topics():

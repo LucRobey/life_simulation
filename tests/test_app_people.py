@@ -43,6 +43,8 @@ def test_the_scene_is_the_sample_of_the_year_on_the_years_spots(app):
     y = get(app, "/api/scene/years?run=fake_s7&year=40")
     assert d["context"]["year"] == 40
     assert d["lens"]["at"] == y["lens"]["at"] and d["homes"] == y["homes"]       # same homes, same slots
+    assert all([r[k] for r in d["timeline"]] == [r[k] for r in y["timeline"]] for k in ("pop", "happiness", "gini", "food"))   # M19
+    assert d["compare"] == y["compare"] and d["seeds"] == y["seeds"]
     yi = [r["year"] for r in d["timeline"]].index(40)
     ids = sorted(m[0] for h in d["homes"][yi] for m in h[3])
     assert sorted(p["id"] for p in d["people"]) == ids
