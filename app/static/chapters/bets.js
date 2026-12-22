@@ -73,6 +73,13 @@ export function make(scene, shell) {
     sh.append(table(tb.columns, tb.rows));
   };
   view.room = (roomEl, o, sh) => o.kind === 'mirror' ? twinsRoom(roomEl, sh) : betRoom(roomEl, o.question, sh);
+  /* open=twins:<set>: the mirror's room on one twin world (from the experiment room, M20) */
+  view.openAddress = open => {
+    if (!(open || '').startsWith('twins:')) return false;
+    const room = shell.walkIn(null, open);
+    twinsRoom(room, shell, open.slice(6)).catch(e => room.append(el('p', 'claim', e.message)));
+    return true;
+  };
   return view;
 }
 

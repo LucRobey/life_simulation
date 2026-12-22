@@ -1346,7 +1346,7 @@ and pairs of twin worlds answer in one sentence. The maths is in `docs/ANALYSIS.
 - **1. Ask:** the subject's ready question, or another numeric knob of its rules with "Half" and "Double"; the one number to
   watch; a slider for the guess (a change, in % for a count). A noisy number carries a warning. "The form with every parameter" opens the launch form.
 - **2. Run:** the worlds to make and those reused, the time, the disk; nothing starts before "Run". Then how many pairs are finished,
-  and nothing else. When a world failed or the queue stopped, "Make the missing worlds".
+  and nothing else. When a world failed or a restart stopped the queue, "Make the missing worlds".
 - **3. Read:** the sentence; the board (`shapes.pairBoard`): one dot per pair, the mean with I, the band ±m, the guess as a flag;
   what the guess was worth; the other numbers worth testing next; "Add pairs", "Enter this world", "Two lives compared" (Twin Worlds).
 - **Worlds:** seeds 1 to S, `sim.luck: personal`; ordinary runs made by the queue. A finished, not failed run of the same

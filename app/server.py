@@ -48,6 +48,10 @@ Routes (milestone M0):
   GET  /api/bets?question=<id>      G1: a question of the Betting Book: its worlds' x, the outcomes, your bets (M13)
   POST /api/bets {question, outcome, guess, why}   POST /api/bets/reveal {id}   both answer like the GET
   GET  /api/twins?set=&seed=&founder=   G3: one founder's two lives in twin worlds, and what the twins say (M14)
+  GET  /api/experiments?subject=    what can be asked about a subject, and what was (app/panels/experiment.py, APP.md 9.13, M20)
+  GET  /api/experiments/<id>        its finished pairs; its answer once every pair is there
+  POST /api/experiments/preview {knob, value, pairs}   POST /api/experiments {subject, knob, value, outcome, guess, pairs}
+  POST /api/experiments/<id>/pairs {pairs}   POST /api/experiments/<id>/missing
   GET  /api/atlas?experiment=&outcome=   B9: one number along an experiment's knob, or over its two (app/panels/atlas.py, M15, M16)
                                     a sealed world's numbers leave no route, its runs answer 423 (APP.md 9.6)
   GET  /api/screen                  T9: each knob at half and double, its effect on the headline numbers (app/panels/screen.py, M17)
@@ -105,8 +109,10 @@ class App:
         self.chapters_file = scenes.CHAPTERS_FILE
         self._catalog, self._raw, self._built = None, None, 0.0
         self._bets_lock = threading.Lock()
-        from .panels import bets
+        from .panels import bets, experiment
         self.bets_file = Path(bets_file) if bets_file else bets.default_file(self.runs_dir)
+        self._book_lock = threading.Lock()
+        self.experiments_file = experiment.default_file(self.runs_dir)
         self._lock = threading.Lock()
         self._jobs = None
 
@@ -282,6 +288,56 @@ class App:
             raise ApiError(400, "A seed and a founder are whole numbers.") from None
         except LookupError as e:
             raise ApiError(409, str(e)) from None
+
+    def experiments(self, method: str, parts: list[str], query: dict, body: bytes | None) -> dict:
+        """The experiment room (M20, APP.md 9.13)."""
+        from .panels import experiment as X
+        try:
+            data = json.loads(body.decode("utf-8")) if body else {}
+            if not isinstance(data, dict):
+                raise ValueError("The request body is a JSON object.")
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ApiError(400, "The request body is not JSON.") from None
+        with self._book_lock:
+            cat, book = self.catalog(fresh=True), X.read(self.experiments_file)
+            try:
+                if method == "GET" and not parts:
+                    return X.ask(query.get("subject") or "", cat, self.job_list(), book, self.settings)
+                if method == "POST" and parts == ["preview"]:
+                    return X.cost(cat, self.job_list(), X.draft(data, self.settings), self.settings)
+                if method == "POST" and not parts:
+                    x = X.create(data, book, cat, self.settings)
+                    book.append(x)
+                else:
+                    x = X.find(book, parts[0])
+                if method == "POST" and parts[1:] == ["pairs"]:
+                    if X.latest(x) is None:
+                        raise X.Waiting("Read the answer of the pairs already asked first.")
+                    x["pairs"] = X.pairs_of(data.get("pairs"), self.settings, x["pairs"])
+                if method == "POST":
+                    if x["version"] != cat["version"]:
+                        raise X.Waiting(f"This experiment is about model {x['version']}; the model is now {cat['version']}.")
+                    X.write(self.experiments_file, book)                 # written down before its first world starts
+                    for request in X.bodies(cat, self.job_list(), x):
+                        self.jobs.submit(request)
+                    if self.jobs.paused and X.progress(cat, self.job_list(), x)["busy"]:
+                        self.jobs.resume()                               # its worlds wait in a queue stopped by a restart
+                if X.latest(x) is None:
+                    r = X.look(cat, x, self.settings)
+                    if r:
+                        x["looks"].append(r)
+                        X.write(self.experiments_file, book)
+                out = X.room(x, cat, self.job_list(), self.settings)
+                out["progress"]["stopped"] = bool(out["progress"]["busy"] and self.jobs.paused)
+                return out
+            except X.Waiting as e:
+                raise ApiError(409, str(e)) from None
+            except StopIteration:
+                raise ApiError(404, "There is no such subject, number or experiment.") from None
+            except KeyError as e:
+                raise ApiError(400, f"The question is not complete: {e.args[0]} is missing.") from None
+            except ValueError as e:
+                raise ApiError(400, str(e)) from None
 
     def atlas(self, query: dict) -> dict:
         """B9 (M15, M16, APP.md 9.5): one number of summary.json along one knob, or over two."""
@@ -812,6 +868,11 @@ class App:
             return self.json(self.lesson(parts[1:], query))
         if parts == ["twins"] and method == "GET":
             return self.json(self.twins(query))
+        if parts[:1] == ["experiments"] and (method, len(parts), parts[2:]) in (
+                ("GET", 1, []), ("GET", 2, []), ("POST", 1, []), ("POST", 2, []), ("POST", 3, ["pairs"]), ("POST", 3, ["missing"])):
+            if method == "POST" and len(parts) == 2 and parts[1] != "preview":
+                raise ApiError(404, "Unknown address.")
+            return self.json(self.experiments(method, parts[1:], query, body))
         if parts == ["screen"] and method == "GET":
             return self.json(self.screen())
         if parts == ["atlas"] and method == "GET":

@@ -1,5 +1,5 @@
 /* The nine subjects (M18, docs/APP.md 9.12, LAYOUT.md 3.5): a way across the chapters. The chips on the
- * cover, the button in the caption, the sheet of all subjects and the sheet of one: its lesson, its
+ * cover, the button in the caption, the sheet of all subjects and the sheet of one: its lesson, an experiment, its
  * rules, its series, this world's findings. The subject lives in the address (subject=food).
  * shell = {api, go(chapter, extra), sheetFrame(cls), run(), choose(id), address(open)}. */
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -62,6 +62,7 @@ export async function sheet(id, shell) {
   shell.address(`subject:${id}`);
   if (s.lesson) { const p = el('p'), b = el('button', 'pill on', 'Open the lesson'); b.onclick = () => shell.go('rules', { subject: id, open: `lesson:${id}` }); p.append(b); body.append(p); }
   else body.append(el('p', 'claim', 'Its lesson is not written yet. Here is what the app already holds about it.'));
+  const x = el('p'), xb = el('button', 'pill', 'Run an experiment'); xb.onclick = () => shell.go('worlds', { subject: id, open: `experiment:${id}` }); x.append(xb); body.append(x);
   let d;
   try { d = await shell.api(`subjects/${id}?run=${encodeURIComponent(shell.run() || '')}`); }
   catch (e) { body.append(el('p', 'note', e.message)); return; }

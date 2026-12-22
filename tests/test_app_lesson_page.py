@@ -61,6 +61,8 @@ def test_the_food_lesson_from_the_cover_to_a_new_world(base, page):
     assert "lesson:food:5" in page.evaluate("decodeURIComponent(location.hash)")
     assert page.evaluate("document.querySelector('#wrap').scrollLeft") == 0
     room.get_by_role("button", name="Change this rule").click()
+    room.get_by_text("The one number to watch").wait_for()
+    room.get_by_role("button", name="The form with every parameter").click()
     changed = page.locator("#sheet .field.changed input")
     changed.wait_for()
     assert float(changed.input_value()) == 2000
@@ -97,7 +99,7 @@ def test_every_other_lesson_can_be_walked(base, page, title):
     room.get_by_role("button", name="Check it in the world →").click()
     page.wait_for_function("!document.querySelector('#room').innerText.includes('Reading the runs')")
     room.get_by_role("button", name="Change this rule").click()
-    page.locator("#sheet .field.changed input").wait_for()
+    room.get_by_text("The one number to watch").wait_for()
     assert errors == []
 
 

@@ -78,6 +78,7 @@ app/
                            bets.js (The next bet: the easels, the Betting Book's rooms, G1, M13), twins.js (the mirror's room, G3, M14),
                            levers.js (Which knobs matter: the lever rack's room on the meadow, T9, M17),
                            lesson.js (a subject's lesson in five steps, a room of the meadow, M18),
+                           experiment.js (the experiment room: ask, run, read; a room of A new world, M20),
                            building.js (not built yet)
   server.py catalog.py scenes.py   standard-library server, run catalog, scenes (docs/APP.md §3, §8.6)
   launch.py jobs.py trash.py       the launch form, the queue of runs, deleting runs (M9, docs/APP.md §6, §7)
@@ -93,7 +94,7 @@ app/
                            P5 findings list and P6 hypothesis board, M7; worlds.py: the sea of worlds, M9; atlas.py: the Atlas, B9, M15, M16;
                            household.py: a household's year, the inside of a house, Z5;
                            newborns.py: Adopt a newborn, G2, M13; bets.py: the Betting Book, the sealed worlds, G1, M13; twins.py: twin worlds, G3, M14;
-                           screen.py: which knobs matter, T9, M17)
+                           screen.py: which knobs matter, T9, M17; experiment.py: the experiment room, M20)
 ```
 
 ## Starting the build

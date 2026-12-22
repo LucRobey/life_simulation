@@ -184,50 +184,67 @@ lesson:                   # the lessons (MODEL.md C9, APP.md 9.12)
     n_max: 3000           # the largest population on the board of the family's food bill
     bins: [0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.35, 1.5, 1.75, 2]   # the check: edges of rho
     min_homes: 20         # the check: a bin with fewer home-years is left empty
-    change: {key: malthus.N_ref, times: 2}   # "Change this rule": what the launch form opens with
   money:
     days: 60              # days of food saved on the board of a coin's worth
     m_max: 200            # coins of the day on the board of the food share
     bins: [0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5, 3, 4]       # the check: edges of rho
     min_homes: 20
-    change: {key: needs.N_sec, times: 2}
   work:
     age: 35               # the worker of question 2
     ages: [30, 65]        # the check: workers from this age to before this one (and before R)
     bins: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]     # edges of S*
     min_people: 20
-    change: {key: skill.delta_S, times: 0.5}
   school:
     ratio_max: 10         # the board of the parents' choice: a coin worth up to this many times the usual
     lam_bar: 0.07         # the usual value of a coin on that board (only the ratio matters)
     bins: [0, 0.5, 1, 1.5, 2, 3, 4, 6, 10]                        # the check: edges of lambda / lambda_bar
     min_people: 20
     low_I: 0.3            # the check's sentence: children below this intelligence
-    change: {key: education.c1, times: 2}
   love:
     years: 5              # years followed after leaving home, on the board and in the check
     step: 0.25            # one point every this many years
     min_people: 20
-    change: {key: love.p_search, times: 2}
   children:
     n_max: 6              # children already there, on the board
     ages: [28, 30]        # the mother and father of question 2
     skill: 0.6            # their skill
     kids: 4               # the check: couples with up to this many children
     min_couples: 100
-    change: {key: family.w_f0, times: 0.5}
   happiness:
     days: 400             # days drawn after the change
     kappa: [400, 800]     # possessions per member before and after it
     bins: [0, 50, 100, 200, 400, 800, 1600, 3200]                 # the check: edges of possessions per member
     min_homes: 20
-    change: {key: needs.lambda0, times: 0.2}
   ageing:
     age: 30               # the person of question 1
     band: 5               # the check: years per age class of the life table
     min_years: 100        # person-years a class needs
-    change: {key: mortality.a_G, times: 0.5}
   genes:
     generations: 20       # generations on the board of drift
     kids: 8               # children on the board of the lost gene
-    change: {key: genetics.mu, times: 5}
+experiment:               # the experiment room (ANALYSIS.md "The experiment room", APP.md 9.13)
+  pairs: 5                # pairs of twin worlds; pair s = seed s
+  pairs_max: 40
+  years: 100
+  n0: 1000
+  beyond: 3               # I = mean +- this many errors: 0 outside I = more than luck
+  tell: 4                 # S*: the pairs at which m is this many errors
+  outcomes:               # summary keys; m = smallest change worth noticing (share: of the base's mean); reach = the guess slider
+    - {key: pop_mean, say: the number of people alive, m: 0.05, share: true, reach: 1, step: 0.05, digits: 0}
+    - {key: births_per_year, say: births a year, m: 0.05, share: true, reach: 1, step: 0.05, digits: 1}
+    - {key: mean_H, say: mean happiness, m: 0.01, reach: 0.1, step: 0.005, digits: 3}
+    - {key: gini_wealth, say: the Gini of wealth, m: 0.01, reach: 0.1, step: 0.005, digits: 3}
+    - {key: mean_effort, say: mean effort at work, m: 0.02, reach: 0.2, step: 0.01, digits: 3}
+    - {key: edu_share, say: the share of adults with a diploma, m: 0.02, reach: 0.4, step: 0.01, digits: 3}
+    - {key: rank_corr_parent_child, say: the parent-child rank correlation, m: 0.05, reach: 0.4, step: 0.01, digits: 3,
+       warn: "Five pairs can almost never tell for this number: in the trial its error was as large as the number itself. Take many more pairs, or another number."}
+  questions:              # one per subject; more = knobs offered besides those of the subject's rules
+    food: {ask: "What if the land fed twice as many people?", knob: malthus.N_ref, value: 2000, outcome: pop_mean, more: []}
+    money: {ask: "What if 70 % of each inheritance were shared by all?", knob: family.tau, value: 0.7, outcome: gini_wealth, more: [economy.Phi]}
+    work: {ask: "What if unused skill were lost half as fast?", knob: skill.delta_S, value: 0.15, outcome: mean_effort, more: []}
+    school: {ask: "What if secondary school were free?", knob: education.c1, value: 0, outcome: edu_share, more: []}
+    love: {ask: "What if people looked for love half as often?", knob: love.p_search, value: 0.5, outcome: births_per_year, more: [love.n_meet, genetics.theta0]}
+    children: {ask: "What if a child took half the care?", knob: care.c0, value: 0.15, outcome: births_per_year, more: [family.k_f, family.birth_gap, genetics.g0_delta]}
+    happiness: {ask: "What if people got used to things twice as fast?", knob: needs.lambda0, value: 0.01, outcome: mean_H, more: [weights.w_c0]}
+    ageing: {ask: "What if the risk of dying grew more slowly with age?", knob: mortality.b_G, value: 0.08, outcome: pop_mean, more: [life.R]}
+    genes: {ask: "What if the founders were more generous?", knob: genetics.g0_alpha, value: 1, outcome: edu_share, more: [genetics.g0_delta, genetics.sigma_founder]}

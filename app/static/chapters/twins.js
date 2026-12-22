@@ -6,7 +6,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const signed = v => v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${shapes.number(Math.abs(v))}`;
 
-export async function twinsRoom(roomEl, shell) {
+export async function twinsRoom(roomEl, shell, set = null) {
   roomEl.classList.add('topic-family');
   const head = el('div', 'inhead'), back = el('button', 'pill', '← Back to the island'), tt = el('div'), title = el('div', 'title', 'Twin worlds');
   back.onclick = shell.back;
@@ -70,5 +70,5 @@ export async function twinsRoom(roomEl, shell) {
       el('p', 'note', `The difference between the two worlds of a pair, then its mean and spread over ${tw.n} seeds. A smaller spread with twins means fewer seeds are needed; `
         + `with ${tw.n} seeds the spreads themselves are rough. A baby's twin has the same mother and the same dice, and may have another father.`));
   }
-  await load({});
+  await load({ set });
 }
