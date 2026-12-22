@@ -727,6 +727,23 @@ function turning(s, dt) {                                    // sets s.rise(x, y
   if (!out) ghost = null;
   return out;
 }
+/* night: only where the chapter asks for it (view.night, the cover); it falls and lifts in about a second */
+let dark = 0, lights = null;
+function nightfall(s, dt) {
+  const n = !ghost && view.night; if (n) lights = n;
+  dark = s.reduced ? +!!n : Math.max(0, Math.min(1, dark + (n ? 0.9 : -1.6) * dt));
+  if (dark > 0 && lights) toy.night(s.ctx, s.view, dark * dark * (3 - 2 * dark), lights, s.t);
+}
+/* A new world is seen from above (§3.3): the camera starts where your island filled the window and moves up until it is one
+ * of many, and back down when you leave. view.mine() = where your own island is in the sea of worlds. */
+let mineWas = null;
+function above(next) {
+  const m = next.mine && next.mine(); if (st.reduced || !spot || !shotNow) { mineWas = m; return; }
+  const isl = p => ({ x: spot.x + p.x * spot.k, y: spot.y + p.y * spot.k, r: p.r * spot.k });
+  const from = m ? !mineWas && isl({ x: ISLE.cx, y: ISLE.cy, r: ISLE.rx }) : mineWas && isl(mineWas), to = m || { x: ISLE.cx, y: ISLE.cy, r: ISLE.rx };
+  if (from) { const k = from.r / to.r; spot = { k, x: from.x - to.x * k, y: from.y - to.y * k }; }
+  mineWas = m;
+}
 /* a dotted thread ties what is selected on the island to its sheet */
 function thread(s) {
   const sh = $('sheet'); if (!sh.classList.contains('open') || innerWidth < 900 || !view || inRoom()) return;
@@ -751,12 +768,13 @@ const st = toy.stage($('stage'), {
   still: () => inRoom() && ++roomFrames > 40,                         // nothing moves under an open room
   onFrame(s, dt) {
     if (!view) { toy.sea(s.ctx, s.W, s.H, s.t, s.view); return; }
-    if (turning(s, dt)) { ghost.frame(s, dt); return; }
+    if (turning(s, dt)) { ghost.frame(s, dt); nightfall(s, dt); return; }
     if (playing && view.timeline) {
       playAcc += dt * (lived() ? 1 / look.live_seconds : look.fast_years);
       if (playAcc >= 1) { const n = Math.floor(playAcc); playAcc -= n; setYear(curYear + n, lived()); if (curYear >= +trange.max) stopPlay(); }
     }
     view.frame(s, dt);
+    nightfall(s, dt);
     thread(s);
     const h = inRoom() || s.dragging || s.rise ? null : view.hover(s);
     $('stage').style.cursor = s.dragging ? 'grabbing' : h ? 'pointer' : shotNow.z > 1.001 ? 'grab' : '';
@@ -797,7 +815,7 @@ async function route() {
   if (view && view.leave) view.leave();                                      // the chapter you leave lets go of the keys
   const old = view; view = null; wide(); cam.id = null;
   view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t, ...chapterShell() });
-  change(old, view);
+  change(old, view); above(view); $('wrap').classList.toggle('night', !!view.night);
   caption(ch, sc.context);
   curYear = sc.context.year; showBar();
   const legend = view.legend ? view.legend() : sc.legend;

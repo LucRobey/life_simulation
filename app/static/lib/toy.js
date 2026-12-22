@@ -7,7 +7,7 @@ const NAMES = ['paper', 'paper-2', 'card', 'card-2', 'lip', 'ink', 'ink-soft', '
   'sea-top', 'sea-bottom', 'sea', 'sea-deep', 'foam', 'grass', 'grass-2', 'grass-3', 'sand',
   'earth', 'earth-dark', 'leaf', 'leaf-light', 'trunk', 'wood-light', 'wood', 'wood-dark',
   'leaf-autumn', 'wall', 'wall-shade', 'roof', 'roof-shade', 'stone', 'stone-shade', 'hair-old',
-  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'smoke', 'window-lit', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font', 'ramp-light', 'ramp-dark'];
+  'money', 'food', 'love', 'school', 'work', 'gene', 'sun', 'smoke', 'window-lit', 'sky-night', 'firefly', 'shadow-rgb', 'sea-shadow-rgb', 'highlight-rgb', 'font', 'ramp-light', 'ramp-dark'];
 let T = null;
 
 /** All design tokens as a plain object: tokens().coral, tokens().fam[0..7], tokens().happy[0..4]. */
@@ -356,12 +356,9 @@ export function sea(ctx, W, H, time = 0, view = null) {
  * Returns {cx, cy, rx, ry}: the grass top, to place houses, trees and pegs on it.
  */
 export function island(ctx, cx, cy, r, o = {}) {
-  const t = tokens(), lift = o.lift || 0, side = o.side ?? 6, ry = r * 0.55, y = cy - lift;
-  ellipse(ctx, cx + 2, cy + side + 5, r * 1.02, ry * 1.02, alpha(t.seaShadowRgb, 0.16 + lift * 0.015));
-  ctx.fillStyle = t.earth; ctx.fillRect(cx - r, y, 2 * r, side); ellipse(ctx, cx, y + side, r, ry, t.earth);
-  ctx.fillStyle = t.sand; ctx.fillRect(cx - r, y, 2 * r, side * 0.55); ellipse(ctx, cx, y + side * 0.55, r, ry, t.sand);
-  ellipse(ctx, cx, y, r, ry, t.sand); ellipse(ctx, cx, y - 0.4, r * 0.86, ry * 0.84, t.grass);
-  ellipse(ctx, cx - r * 0.2, y - ry * 0.25, r * 0.4, ry * 0.3, alpha(t.highlightRgb, 0.18));
+  const t = tokens(), lift = o.lift || 0, ry = r * 0.55, y = cy - lift;
+  if (lift) ellipse(ctx, cx + 1, cy + r * 0.12, r, ry, alpha(t.seaShadowRgb, 0.1 + lift * 0.015));
+  land(ctx, cx, y, r, ry, { light: true, seed: o.seed });
   if (o.ring) {
     ctx.strokeStyle = o.ring === 'select' ? t.card : t.wallShade; ctx.lineWidth = 0.9;
     ctx.setLineDash(o.ring === 'select' ? [] : [2, 1.5]); ctx.beginPath(); ctx.ellipse(cx, y, r + 2.5, ry + 2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
@@ -497,6 +494,28 @@ export function wordTag(ctx, x, y, text, f, kind) {
 export function nameTag(ctx, text, x, y, size = 3.6) {
   const t = tokens(); ctx.font = `600 ${size}px ${t.font}`; const w = ctx.measureText(text).width + 3.4;
   card(ctx, x - w / 2, y - size, w, size + 1.7, { r: 1.5, lipH: 0.5 }); label(ctx, text, x, y, { size, weight: 600, color: t.ink, align: 'center' });
+}
+
+/**
+ * Night over the island (the cover only): everything darkens, then the lights are drawn on top. a = 0..1, how dark; v = the
+ * visible part of the frame (s.view); l = {windows: [{x, y, k}] (homes, at scale k, whose window is lit), lamps: [{x, y}]};
+ * time = for the flicker and the fireflies (decoration).
+ */
+export function night(ctx, v, a, l, time = 0) {
+  if (a < 0.01) return;
+  const t = tokens(), lit = rgbOf(t.windowLit).join(',');
+  const glow = (x, y, r, f) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, alpha(lit, f)); g.addColorStop(1, alpha(lit, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.74 * a; ctx.fillStyle = mix(t.skyNight, t.seaDeep, 0.22);
+  ctx.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a;
+  l.windows.forEach((w, i) => { const x = w.x + 1.5 * w.k, y = w.y - 2.4 * w.k; glow(x, y + 1.4 * w.k, 7 * w.k, 0.4 + 0.04 * Math.sin(time * 2 + i)); ctx.fillStyle = t.windowLit; ctx.fillRect(x - 0.5 * w.k, y - 0.6 * w.k, 1.1 * w.k, 1.2 * w.k); });
+  for (const p of l.lamps || []) { ctx.fillStyle = t.woodDark; ctx.fillRect(p.x - 0.3, p.y - 8, 0.6, 8); ellipse(ctx, p.x, p.y - 8.4, 1.1, 1.3, t.firefly); glow(p.x, p.y - 4, 17, 0.42); }
+  for (let i = 0; i < 26; i++) {
+    const r = n => { const q = Math.sin((i + 1) * n) * 43758.5453; return q - Math.floor(q) - 0.5; };
+    const x = 162 + r(12.9898) * 250 + Math.sin(time * 0.4 + i) * 7, y = 100 + r(78.233) * 120 + Math.cos(time * 0.5 + i * 2) * 4;
+    ctx.globalAlpha = a * Math.max(0, Math.sin(time * 1.3 + i * 1.7)); ellipse(ctx, x, y, 0.55, 0.55, t.firefly);
+  }
+  ctx.restore();
 }
 
 /** Snow falling over the land g (land()'s return): a = 0..1, how much; t = time. */

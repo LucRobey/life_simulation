@@ -5,10 +5,12 @@
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import { hash } from './cover.js';
+import { stand } from './village.js';
+import { ISLAND } from '../lib/streets.js';
 import { twinsRoom } from './twins.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const CX = 165, CY = 110, IR = 120, BOARD = { x: CX - 84, y: CY + 12 };
+const { x: CX, y: CY } = ISLAND, BOARD = { x: CX - 96, y: CY + 14 };
 const last = key => key.split('.').pop();
 
 export function make(scene, shell) {
@@ -16,43 +18,42 @@ export function make(scene, shell) {
   shell.setScene(scene);                                                // the chapter's sign follows the bets
   const easels = scene.objects.filter(o => o.kind === 'easel'), n = easels.length;
   /* along the trail, left to right */
-  const spots = easels.map((o, i) => { const u = n === 1 ? 0.5 : i / (n - 1); return { o, x: CX - 44 + 104 * u, y: CY + 12 - 22 * Math.sin(u * Math.PI) + (n === 1 ? 14 : 0), lift: 0 }; });
+  const spots = easels.map((o, i) => { const u = n === 1 ? 0.5 : i / (n - 1); return { o, x: CX - 52 + 112 * u, y: CY + 20 - 22 * Math.sin(u * Math.PI) + (n === 1 ? 14 : 0), lift: 0 }; });
   const K = n <= 3 ? 2.4 : 1.7;
-  const MIRROR = { x: CX + 78, y: CY - 4, lift: 0 };
-  const trees = [0.3, 1.0, 2.2, 2.8, 5.6].map((a, i) => ({ x: CX + 92 * Math.cos(a), y: CY - 40 * Math.sin(a), ph: hash('bet' + i) * 6 }));
+  const MIRROR = { x: CX + 98, y: CY + 2, lift: 0 };
+  const trees = [0.3, 1.0, 2.2, 2.8, 5.6].map((a, i) => ({ x: CX + 118 * Math.cos(a), y: CY - 58 * Math.sin(a), ph: hash('bet' + i) * 6 }));
   const path = [[BOARD.x + 8, BOARD.y + 4], ...spots.map(p => [p.x, p.y + 2]), [CX + 88, CY + 14]];
-  const view = { selected: null, hits: [] };
+  const view = { selected: null, hits: [], world: 'easels' };
   let hover = null;
 
   view.frame = s => {
     const c = s.ctx, t = toy.tokens();
     toy.sea(c, s.W, s.H, s.t, s.view);
     c.save();
-    const bob = toy.bob(s.t, 0, 0.5), hits = [], items = [];
-    toy.island(c, CX, CY + bob, IR, { side: 10 });
-    toy.trail(c, path.map(([x, y]) => [x, y + bob]));
-    const ring = (id, x, y, r) => { if (view.selected === id) toy.ring(c, x, y + bob, r, { selected: true }); else if (hover === id) toy.ring(c, x, y + bob, r); };
+    const hits = [], items = [], up = s.rise || (() => 1), size = Math.max(3.2, Math.min(5.5, 13 / s.at.k));
+    const put = (p, draw) => stand(c, p.x, p.y, up(p.x, p.y), 1, draw), name = (p, text, line) => { if (up(p.x, p.y) > 0.85) toy.nameTag(c, text, p.x, p.y + size + 3 + line * (size + 2.6), size * (line ? 0.86 : 1)); };
+    toy.land(c, CX, CY, ISLAND.rx, ISLAND.ry, { t: s.t });
+    c.save(); c.globalAlpha = s.roads ?? 1; toy.trail(c, path); c.restore();
+    const ring = (id, x, y, r) => { if (view.selected === id) toy.ring(c, x, y, r, { selected: true }); else if (hover === id) toy.ring(c, x, y, r); };
     for (const p of spots) {
       p.lift = toy.lerp(p.lift, hover === p.o.id && !s.reduced ? 2 : 0, 0.2);
       hits.push({ id: p.o.id, x: p.x, y: p.y - 9 * K, r: 11 * K });
       items.push({ y: p.y, d() { ring(p.o.id, p.x, p.y, 8 * K);
-        toy.easel(c, p.x, p.y + bob, { k: K, lift: p.lift, t: s.reduced ? 0 : s.t, flag: p.o.state === 'ready to reveal', curve: p.o.state === 'place your bet' ? null : [0.2, 0.35, 0.7, 0.9] });
-        toy.label(c, last(p.o.knob), p.x, p.y + 10 + bob, { size: 4.6, weight: 600, color: t.ink, align: 'center' });
-        toy.label(c, p.o.state, p.x, p.y + 15 + bob, { size: 3.8, color: t.inkSoft, align: 'center' }); } });
+        put(p, () => toy.easel(c, 0, 0, { k: K, lift: p.lift, t: s.reduced ? 0 : s.t, flag: p.o.state === 'ready to reveal', curve: p.o.state === 'place your bet' ? null : [0.2, 0.35, 0.7, 0.9] }));
+        name(p, last(p.o.knob), 0); name(p, p.o.state, 1); } });
     }
     hits.push({ id: 'book', x: BOARD.x, y: BOARD.y - 10, r: 11 });
-    items.push({ y: BOARD.y, d() { ring('book', BOARD.x, BOARD.y, 10); toy.noticeBoard(c, BOARD.x, BOARD.y + bob, 1.5, Math.min(6, (obj('book').sheet.table.rows || []).length)); } });
+    items.push({ y: BOARD.y, d() { ring('book', BOARD.x, BOARD.y, 10); put(BOARD, () => toy.noticeBoard(c, 0, 0, 1.5, Math.min(6, (obj('book').sheet.table.rows || []).length))); } });
     if (obj('mirror')) {
       MIRROR.lift = toy.lerp(MIRROR.lift, hover === 'mirror' && !s.reduced ? 2 : 0, 0.2);
       hits.push({ id: 'mirror', x: MIRROR.x, y: MIRROR.y - 16, r: 17 });
-      items.push({ y: MIRROR.y, d() { ring('mirror', MIRROR.x, MIRROR.y, 12); toy.mirror(c, MIRROR.x, MIRROR.y + bob, { k: 1.6, t: s.reduced ? 0 : s.t, lift: MIRROR.lift });
-        toy.label(c, 'twin worlds', MIRROR.x, MIRROR.y + 11 + bob, { size: 4.6, weight: 600, color: t.ink, align: 'center' }); } });
+      items.push({ y: MIRROR.y, d() { ring('mirror', MIRROR.x, MIRROR.y, 12); put(MIRROR, () => toy.mirror(c, 0, 0, { k: 1.6, t: s.reduced ? 0 : s.t, lift: MIRROR.lift })); name(MIRROR, 'twin worlds', 0); } });
     }
-    for (const tr of trees) items.push({ y: tr.y, d() { toy.tree(c, tr.x, tr.y + bob, 1.5, toy.bob(s.t, tr.ph, 0.3, 5)); } });
+    for (const tr of trees) items.push({ y: tr.y, d() { put(tr, () => toy.tree(c, 0, 0, 1.5, toy.bob(s.t, tr.ph, 0.3, 5))); } });
     /* a hiker walks the trail, for the pleasure of it */
     const u = s.reduced ? 0.15 : (s.t * 0.03) % 1, f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f));
     const hx = toy.lerp(path[i][0], path[i + 1][0], f - i), hy = toy.lerp(path[i][1], path[i + 1][1], f - i);
-    items.push({ y: hy, d() { toy.hiker(c, hx, hy + bob, { fam: 0, t: s.t, moving: !s.reduced }); } });
+    items.push({ y: hy, d() { toy.hiker(c, hx, hy, { fam: 0, t: s.t, moving: !s.reduced }); } });
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());
     c.restore();
     view.hits = hits;

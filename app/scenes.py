@@ -170,6 +170,20 @@ def context(run: dict | None, world: dict | None, year) -> dict:
             "seed": run.get("seed"), "year": year, "years": run.get("years")}
 
 
+def night(run_dir, settings: dict, years, y: int) -> dict | None:
+    """The followed homes of one year for the cover, each on the spot it has in The years: {homes, at, slots,
+    sample_every, lit}; lit = the homes whose people all ate enough (a lit window). None: a digest from an older app."""
+    from .panels import lenses as LN
+    if not LN.has_lenses(run_dir):
+        return None
+    years = [int(a) for a in years]
+    hm = LN.homes(run_dir, settings)
+    at, used = LN.assign([[(h[0], 0) for h in hm.get(a, [])] for a in years])
+    hs = hm.get(y, [])
+    return {"homes": hs, "at": at[years.index(y)], "slots": max((u[0] for u in used), default=6),
+            "sample_every": int(settings["lenses"]["sample_every"]), "lit": sum(h[2] for h in hs)}
+
+
 def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> dict:
     years = digest_years(run_dir)
     y = pick_year(years, year)
@@ -178,6 +192,7 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
     lo, hi = s["house_sizes"]
     pph, ppp, dpg = int(s["people_per_house"]), int(s["people_per_peg"]), int(s["deaths_per_grave"])
     mk = marks(v, settings)
+    lamp = night(run_dir, settings, years, y)
     objects = []
     for f, h in zip(v["fifths"], mk["houses"]):
         g, who = f["group"], FIFTHS[f["group"] - 1]
@@ -192,9 +207,9 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                                ["Mean wealth (money + possessions, per person)", x_(f["wealth"])],
                                ["Against everyone's mean", f"{ratio:.2f} ×"],
                                ["Share of all wealth", f"{f['share'] * 100:.1f} %"],
-                               ["Drawn as", f"{plural(count, SIZES[size])}"]],
-                      "note": f"One house per {pph} people. A fifth below {lo} × the mean wealth lives in huts, "
-                              f"above {hi} × in manors."},
+                               ["As houses", f"{plural(count, SIZES[size])}"]],
+                      "note": f"Counted as one house per {pph} people. A fifth below {lo} × the mean wealth counts as huts, "
+                              f"above {hi} × as manors."},
             "opens": {"depth": "sheet", "go": "years"}})
     for f, pg in zip(v["fifths"], mk["pegs"]):
         g, who = f["group"], FIFTHS[f["group"] - 1]
@@ -206,8 +221,8 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
             "sheet": {"topic": "mind", "title": f"The people of {who}",
                       "claim": f"In year {y}, {who} has a mean happiness of {x_(f['H'])} (everyone: {x_(v['H'])}).",
                       "rows": [["People", n_(f["n"])], ["Mean happiness H (0 to 1)", x_(f["H"])],
-                               ["Drawn as", plural(count, "peg")]],
-                      "note": f"One peg per {ppp} people, coloured by the fifth's mean happiness."},
+                               ["As pegs", plural(count, "peg")]],
+                      "note": f"Counted as one peg per {ppp} people."},
             "opens": {"depth": "sheet", "go": "people"}})
     graves = mk["graves"]
     span = f"years {v['first_year']} to {y}"
@@ -241,7 +256,7 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
                    n_(pegs[f["group"]]["count"])] for f in v["fifths"]]
     tables = [
         {"title": f"Wealth fifths in year {y}",
-         "columns": ["Fifth", "People", "Mean wealth", "× mean", "Share of wealth", "Mean happiness", "Houses", "Pegs"],
+         "columns": ["Fifth", "People", "Mean wealth", "× mean", "Share of wealth", "Mean happiness", "As houses", "As pegs"],
          "rows": fifth_rows},
         {"title": f"The village in year {y}", "columns": ["", "Value"],
          "rows": [["People alive", n_(v["pop"])], ["Mean wealth (money + possessions, per person)", x_(v["wealth"])],
@@ -254,11 +269,13 @@ def cover(run_dir, run: dict, world: dict | None, settings: dict, year=None) -> 
         "sheet": {"title": "The notice board", "claim": f"Everything the cover shows for year {y}, in one list.",
                   "list": items, "tables": tables},
         "opens": {"depth": "sheet"}})
-    legend = (f"One house per {pph} people, a hut, house or manor by its fifth's wealth; one peg per {ppp} people, "
-              f"coloured by its fifth's happiness ({happy_words(settings)}); one grave per {dpg} deaths of the last {v['span']} years; "
-              f"trees follow mean happiness.")
+    every = settings["lenses"]["sample_every"]
+    legend = (f"The homes of year {y}, 1 in {every} households, each where it stands in The years; its look is its wealth that year. "
+              f"A lit window: everyone in it ate enough that year; a dark one: someone went short. "
+              + (f"Tonight {lamp['lit']} of {len(lamp['homes'])} windows are lit. " if lamp else "")
+              + f"One grave per {dpg} deaths of the last {v['span']} years; trees follow mean happiness.")
     return {"context": context(run, world, y), "status": cover_status(v),
-            "legend": legend, "objects": objects, "lists": [{"title": "Everything here", "items": items}]}
+            "legend": legend, "objects": objects, "night": lamp, "lists": [{"title": "Everything here", "items": items}]}
 
 
 def cover_status(v: dict) -> str:

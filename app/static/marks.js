@@ -18,8 +18,10 @@ const TREES = { draw(c) { toy.tree(c, 12, Y, 1.2); toy.tree(c, 25, Y, 1); }, tex
 const BOARD = { draw: c => toy.noticeBoard(c, X, Y, 1.3, 5), text: 'The notice board lists everything the chapter holds. "Everything here" opens it too.' };
 
 export const MARKS = {
-  cover: [{ draw(c) { toy.house(c, 6, Y, 0); toy.house(c, 17, Y, 1); toy.house(c, 29, Y, 2); }, text: 'A hut, a house or a manor stands for many people of one wealth fifth: the richer the fifth, the bigger the house.' },
-    { draw: pegs, text: 'A peg stands for many people. The colour is the happiness of their wealth fifth: blue is low, coral is high.' },
+  cover: [HOMES,
+    { draw(c) { [[12, true], [27, false]].forEach(([x, lit]) => { toy.home(c, x, Y, 2, {}); c.fillStyle = lit ? toy.tokens().windowLit : toy.tokens().woodDark; c.fillRect(x + 0.9, Y - 3.4, 1.3, 1.4); }); },
+      text: 'A lit window: everyone in this home ate enough that year. A dark one: someone went short of food. Click a home to walk in.' },
+    { draw(c) { c.fillStyle = toy.tokens().woodDark; c.fillRect(X - 0.3, Y - 9, 0.6, 9); toy.ellipse(c, X, Y - 9.4, 1.4, 1.6, toy.tokens().sun); }, text: 'Street lamps and fireflies are only there for the night.' },
     GRAVES, TREES, BOARD, IDLE],
   rules: [{ draw: c => toy.hut(c, 13, Y, toy.topicColor('money'), { k: 1.2, built: true }), text: 'A hut is one rule. Its roof has the colour of its topic. Click it, then walk in for the equation.' },
     { draw(c) { toy.path(c, 5, 18, 31, 8, { on: true, w: 1.2, color: toy.topicColor('money') }); toy.pathBead(c, 5, 18, 31, 8, 0.6, { k: 1.4 }); }, text: 'Point at a hut to see its paths: in its colour, what this rule feeds; white, what feeds it. Beads run from cause to effect.' },

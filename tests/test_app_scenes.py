@@ -68,6 +68,18 @@ def test_cover_year_is_the_nearest_in_the_digest(run):
     assert scenes.cover(run, {"id": "a_s1"}, None, app_settings(), year=999)["context"]["year"] == 11
 
 
+def test_the_night_of_the_cover_is_the_village_of_the_years(run):
+    """M19: the same homes on the same slots as The years; a lit window = everyone in the home ate enough that year."""
+    s = app_settings()
+    s["lenses"] = dict(s["lenses"], sample_every=1)
+    y = scenes.years_scene(run, {"id": "a_s1"}, None, s)
+    for year in (5, 7):
+        n = scenes.cover(run, {"id": "a_s1"}, None, s, year=year)["night"]
+        i = [r["year"] for r in y["timeline"]].index(year)
+        assert n["homes"] == y["homes"][i] and n["at"] == y["lens"]["at"][i] and n["slots"] == y["slots"]
+        assert n["homes"] and n["lit"] == sum(h[2] for h in n["homes"])
+
+
 def test_totals_without_the_digest_file(run):
     a = digest.read_totals(run)
     (run / "digest" / "yearly_totals.parquet").unlink()

@@ -163,8 +163,10 @@ Panel ids (T1, B2…) refer to `docs/APP.md` §8.3. Every panel has a home here;
 means it is reached from the chapter's plain list.
 
 ### 0 · The story so far (cover)
-The village today, fully alive (trees shake, people wander). The signs' status lines are the
-summary. Later: clicking anything jumps to the chapter that explains it.
+The village of the shared year **at night**, the only night in the app. The homes are the followed households, each where it
+stands in The years. **A window is lit when everyone in the home ate enough that year**; a dark one means someone went short.
+A click on a home walks into it (The people). Lamps and fireflies are decoration. The nine subjects stand under the
+island. The wealth fifths, once drawn as houses and pegs, are in "Everything here". Day breaks when you leave.
 
 ### 1 · The rules
 - **Meadow:** nobody lives here. One hut per notion (17), grouped by topic round the notice board, its **name on a tag**
@@ -191,6 +193,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   the knobs by how far each moves the headline numbers (APP.md §9.11).
 
 ### 2 · A new world
+- **Seen from above:** the camera moves up from your island until it is one of many, and comes back down on it when you leave.
 - **The sea of worlds = R1.** One islet per world, one house per run (seed). The current world
   has a flag. Islets of one experiment line up along the parameter that changes, so the sea
   is also the **Atlas (B9)**. The telescope on the shore opens its room: the line of one number
@@ -299,6 +302,7 @@ summary. Later: clicking anything jumps to the chapter that explains it.
   their topic; the others live in the list and on the board.
 
 ### 6 · The next bet
+- **The same island**, with one easel per question along the trail, its name and state on tags; easels rise and sink like the huts.
 - **Bet on the trail (G1):** draw your curve on the board before any result is shown; at the
   reveal a peg hikes what the worlds really did, and the sign reads "ready to reveal" when the roofs are on
   (built in M13, `docs/APP.md` §9.6). Until then its worlds are sealed. Later: a saved bet pre-fills the

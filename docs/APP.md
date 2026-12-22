@@ -1037,6 +1037,8 @@ waves, the world tab's text). Numbers measured on the four 300-year reference ru
   poorer: households; say: the same in words}, each year against the year before (`panels/lenses.py`). `/api/chapters`
   carries `look` (`config/app.yaml`): the range of the happiness colours and the two paces of Play.
 - **"Live it" in The people (M19):** the scene `people` carries the same `events` as `years`, and its year in words ends with them.
+- **The cover's night (M19):** the scene `cover` carries `night` = {homes of the year (as in `years`), at (their slots), slots, sample_every,
+  lit (homes whose people all ate enough)}, or null when the digest has no lenses.
 - **The year bar's hill (M19):** the scenes `years`, `people` and `findings` all carry `seeds`,
   `compare` and a `timeline` with one row per year; each row holds the bar's four numbers as
   numbers: `pop`, `happiness` (mean H of everyone alive), `gini` (wealth), `food` (coins a day).
