@@ -117,7 +117,7 @@ def test_a_lesson_holds_its_steps_and_not_the_answers(app):
     assert len(d["tries"]) == len(d["derivations"]) == 2
     assert all(s["tex"] and s["words"] and s["say"] for part in d["build"] for s in part["steps"])
     assert "answer" not in json.dumps(d["tries"])
-    assert d["change"]["key"] == "malthus.N_ref" and d["change"]["value"] == 2 * DEFAULT_CFG["malthus"]["N_ref"]
+    assert d["experiment"] == "What if the land fed twice as many people?"
 
 
 def test_the_answer_needs_a_guess(app):
@@ -210,8 +210,7 @@ def test_every_lesson_holds_its_steps_and_answers_only_a_guess(app, subject):
                 a = get(app, f"/api/lessons/{subject}/try/{k}?run=a_s1&guess={q['guess']['value']}&{s['key']}={v}")
                 assert a["say"] and a["board"]["x"], (subject, k, s["key"], v)
     refused(app, f"/api/lessons/{subject}/check?run=a_s1", 409)               # this small run lacks what each check needs, and says so
-    key = d["change"]["key"]
-    assert d["change"]["value"] == pytest.approx(N.config_value(N.cfg_with(), key) * app.settings["lesson"][subject]["change"]["times"])
+    assert d["experiment"].endswith("?")
 
 
 def ask(app, subject, k, **values):

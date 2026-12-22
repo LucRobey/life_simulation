@@ -5,7 +5,7 @@
  * (toy.runHouse); a builder carries logs to each house being built; builders with nothing to do
  * fish from the shores (the scene's idle_builders). The current world has the coral flag. On the
  * shore: the notice board (every world, run and job, scratch and older ones too) and the trash crate.
- * The empty plot opens the launch form; the telescope (when there is an experiment) the atlas (atlas.js).
+ * The empty plot opens the launch form, which also leads to the experiment room (experiment.js, M20); the telescope (when there is an experiment) the atlas (atlas.js).
  * Sheets: a world (headline numbers, its seeds, Enter this world, Move to trash), a run (who it is,
  * last lines when it failed, the chapters that open it, Cancel), the launch form (GET /api/params,
  * POST /api/jobs), the trash (GET /api/trash, restore, empty) and the delete dialog
@@ -17,6 +17,7 @@ import * as toy from '../lib/toy.js';
 import * as sea from '../lib/sea.js';
 import { hash } from './cover.js';
 import { atlasRoom } from './atlas.js';
+import { experimentRoom } from './experiment.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const q = v => encodeURIComponent(v ?? '');
@@ -154,8 +155,14 @@ export function make(scene, shell) {
   view.sheetPart = (sh, o) => part(sh, o);
   view.room = (roomEl, o, sh) => atlasRoom(roomEl, sh, w => { wanted = w; sh.back(); sh.openObj(byId.plot); });   // the telescope is the only room here
 
-  /* open=plant:<key>=<value>: the launch form with one parameter changed (a lesson's "Change this rule", M18) */
+  /* open=plant:<key>=<value>: the launch form with one parameter changed (the experiment room's "The form with every parameter", M20) */
   view.openAddress = open => {
+    const x = /^experiment:([a-z]+|X-\d+)$/.exec(open || '');          // the experiment room (M20): a subject, or an experiment already asked
+    if (x) {
+      const room = shell.walkIn(null, open);
+      experimentRoom(room, { ...shell, refresh }, x[1]).catch(e => { const back = el('button', 'pill', '← Back to the sea'); back.onclick = shell.back; room.replaceChildren(back, el('p', 'claim', e.message)); });
+      return true;
+    }
     const m = /^plant:([\w.]+)=(-?[\d.eE+-]+)$/.exec(open || '');
     if (!m || !isFinite(+m[2])) return false;
     wanted = { set: { [m[1]]: +m[2] }, show: true }; shell.openObj(byId.plot); return true;
@@ -237,7 +244,14 @@ export function make(scene, shell) {
     sh.append(acts);
   }
 
+  /** The way into the experiment room (M20), about the subject being followed, or food. */
+  function askButton(text) {
+    const p = el('p'), b = el('button', 'pill', text), subject = shell.subject && shell.subject();
+    b.onclick = () => shell.go('worlds', { open: `experiment:${subject ? subject.id : 'food'}` });
+    p.append(b); return p;
+  }
   function boardSheet(sh, o) {
+    sh.append(askButton('Ask one question'));
     for (const g of o.sheet.worlds_board || []) {
       sh.append(el('div', 'section-title', g.title));
       for (const it of g.items) {
@@ -333,6 +347,7 @@ export function make(scene, shell) {
     const defYears = byKey['sim.years'] ? byKey['sim.years'].def : null, defN0 = byKey['sim.n0'] ? byKey['sim.n0'].def : null;
     const st = { years: W.years ?? P.years ?? plot.years ?? 300, n0: W.n0 ?? P.n0 ?? defN0 ?? 1000, seeds: (P.seeds || plot.seeds || [42, 7, 11]).join(', '),
       label: '', set: {}, sweeps: [] };
+    box.append(askButton('Ask one question instead'), el('p', 'note', 'An experiment changes one rule, runs pairs of twin worlds and answers in one sentence.'));
     const form = el('div', 'form');
     const field = (label, help, input, wide) => { const f = el('label', 'field' + (wide ? ' wide' : '')); f.append(el('span', null, label), input); if (help) f.append(el('small', null, help)); return f; };
     const num = (v, step) => { const i = el('input'); i.type = 'number'; i.value = v; i.step = step || 'any'; return i; };

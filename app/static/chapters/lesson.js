@@ -129,10 +129,10 @@ export async function lessonRoom(room, shell, id, step = 1) {
     checked = checked || shell.api(`lessons/${id}/check?run=${run}`);
     checked.then(c => { board = c.board; say.textContent = c.say; note.textContent = c.note; }).catch(e => { checked = null; wait = 'nothing to draw'; say.textContent = e.message; });
     const p = el('p'), change = el('button', 'pill on', 'Change this rule'), found = el('button', 'pill', `Findings about ${d.title.toLowerCase()}`);
-    change.onclick = () => shell.go('worlds', { open: `plant:${d.change.key}=${d.change.value}` });
+    change.onclick = () => shell.go('worlds', { subject: id, open: `experiment:${id}` });
     found.onclick = () => { shell.back(); shell.openSubject(id); };
     p.append(change, ' ', found);
-    r.append(el('div', 'section-title', 'What next?'), p, el('p', 'note', `"Change this rule" opens the form of a new world with ${d.change.say}. Nothing is built until you press Build.`));
+    r.append(el('div', 'section-title', 'What next?'), p, el('p', 'note', `"Change this rule" opens an experiment: ${d.experiment} Nothing starts until you press Run.`));
   }
 
   show(step);

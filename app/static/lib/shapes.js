@@ -949,6 +949,39 @@ export function leverBoard(canvas, data, o = {}) {
   } });
 }
 
+/**
+ * The pairs of an experiment (M20, ANALYSIS.md "The experiment room"): data() = {title, d: [one change per pair], mean, lo, hi,
+ * m, guess, digits}. Left to right = the change, 0 in the middle line; one dot per pair, one row each; below them the
+ * mean with its range I (coloured when 0 is outside); the stone band is -m to m, too small to notice; a coral flag is the
+ * guess. o.topic = the number's topic. Canvas: canvas.board (160 x 100).
+ */
+export function pairBoard(canvas, data, o = {}) {
+  const W = 160, H = 100, x0 = 14, x1 = 146, yt = 24, yb = 82;
+  return toy.stage(canvas, { w: W, h: H, onFrame(s) {
+    const d = data(), c = s.ctx, t = toy.tokens();
+    c.clearRect(0, 0, W, H);
+    toy.board(c, 2, 1, W - 4, H - 5, { title: d ? d.title : '' });
+    if (!d) return;
+    const all = [0, d.m, -d.m, d.guess, d.lo, d.hi, ...d.d], a = Math.min(...all), b = Math.max(...all), pad = (b - a || 1) * 0.06;
+    const X = v => x0 + (v - a + pad) / ((b - a + 2 * pad) || 1) * (x1 - x0), n = d.d.length, ym = yb - 7, dy = (ym - 6 - yt) / n;
+    const say = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (d.digits === 0 ? fmt(Math.round(Math.abs(v))).replace(/\.0+$/, '') : Math.abs(v).toFixed(d.digits));
+    const col = d.lo > 0 || d.hi < 0 ? toy.topicColor(o.topic || 'money') : t.stoneShade;
+    c.save(); c.globalAlpha = 0.35; c.fillStyle = t.stone; c.fillRect(X(-d.m), yt - 4, X(d.m) - X(-d.m), yb - yt + 4); c.restore();
+    c.strokeStyle = t.wallShade; c.lineWidth = 0.5; c.beginPath(); c.moveTo(X(0), yt - 4); c.lineTo(X(0), yb); c.moveTo(x0, yb); c.lineTo(x1, yb); c.stroke();
+    toy.label(c, '0', X(0), yb + 5, { size: 4, color: t.inkMuted, align: 'center' });
+    for (const [v, align] of [[a, 'left'], [b, 'right']]) if (Math.abs(X(v) - X(0)) > 16) toy.label(c, say(v), align === 'left' ? x0 : x1, yb + 5, { size: 4, color: t.inkMuted, align });
+    toy.label(c, 'grey: too small to notice · bar: what the runs still allow', (x0 + x1) / 2, yb + 10.5, { size: 3.8, color: t.inkSoft, align: 'center' });
+    d.d.forEach((v, i) => toy.ellipse(c, X(v), yt + (i + 0.5) * dy, Math.min(1.5, dy * 0.45), Math.min(1.5, dy * 0.45), t.inkMuted));
+    c.strokeStyle = col; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(X(d.lo), ym); c.lineTo(X(d.hi), ym); c.stroke(); c.lineCap = 'butt';
+    toy.ellipse(c, X(d.mean), ym, 2.2, 2.2, col);
+    toy.flag(c, X(d.guess), yb, t.coral, { k: 1.2, t: s.reduced ? undefined : s.t });
+    const m = s.mouse; if (!m || m.y < yt - 6 || m.y > yb + 2) return;
+    const marks = [...d.d.map((v, i) => [X(v), yt + (i + 0.5) * dy, `pair ${i + 1}: ${say(v)}`]), [X(d.mean), ym, `mean ${say(d.mean)}, from ${say(d.lo)} to ${say(d.hi)}`], [X(d.guess), yb - 8, `your guess: ${say(d.guess)}`]];
+    let best = null, far = 14; for (const k of marks) { const g = Math.hypot(k[0] - m.x, k[1] - m.y); if (g < far) { far = g; best = k; } }
+    if (best) tag(c, best[2], best[0], best[1] - 1, W);
+  } });
+}
+
 /* the parts of a household's year (MODEL.md A9.1), one colour each, the same on both boards below */
 function budgetColor(id) {
   const t = toy.tokens();

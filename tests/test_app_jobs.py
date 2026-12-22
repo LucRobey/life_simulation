@@ -141,7 +141,7 @@ def test_real_job_ends_done_with_summary_and_digest(tmp_path):
     took = time.time() - t0
     [snap] = q.snapshot()
     assert snap["state"] == "done", snap["lines"]
-    assert set(snap) == {"id", "run_id", "world", "label", "seed", "state", "progress", "years", "n0", "lines", "created"}
+    assert set(snap) == {"id", "run_id", "world", "label", "seed", "state", "progress", "years", "n0", "set", "lines", "created"}
     assert snap["progress"] == 1.0 and any("done in" in line for line in snap["lines"])
     run = runs / "default_n0100_y2_s3"
     assert (run / "summary.json").exists() and (run / "digest" / "meta.json").exists()

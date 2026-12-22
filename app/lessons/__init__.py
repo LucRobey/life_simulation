@@ -15,7 +15,7 @@ from .children import CHILDREN
 from .food import FOOD
 from .genes import GENES
 from .happiness import HAPPINESS
-from .kit import derivation, num
+from .kit import derivation
 from .love import LOVE
 from .money import MONEY
 from .school import SCHOOL
@@ -48,8 +48,6 @@ def look(les, cfg, run_dir, year) -> dict:
 def lesson(subject: dict, run_dir, settings: dict, year=None) -> dict:
     from ..rules import base_config
     les, cfg = LESSONS[subject["id"]], base_config(run_dir)
-    change = settings["lesson"][les.settings]["change"]
-    key, value = change["key"], N.config_value(cfg, change["key"]) * change["times"]
     return {
         "id": subject["id"], "title": subject["title"], "question": subject["question"], "topic": subject["topic"],
         "look": look(les, cfg, run_dir, year),
@@ -57,7 +55,7 @@ def lesson(subject: dict, run_dir, settings: dict, year=None) -> dict:
         "tries": [{"ask": q.ask(cfg) if callable(q.ask) else q.ask, "guess": q.guess, "sliders": sliders(cfg, q)} for q in les.tries],
         "derivations": [derivation(k) for k in les.derivations],
         "source": "docs/MODEL.md, C9",
-        "change": {"key": key, "value": value, "say": f"{key}: {num(N.config_value(cfg, key))} → {num(value)}"}}
+        "experiment": settings["experiment"]["questions"][subject["id"]]["ask"]}
 
 
 def answer(subject: dict, k: int, run_dir, settings: dict, query: dict) -> dict:

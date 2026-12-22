@@ -210,6 +210,13 @@
   </section>
 
   <section>
+    <h2>The experiment room <small>shapes.js · APP.md §9.13</small></h2>
+    <p class="why">One rule changed in pairs of twin worlds. Each small dot is one pair's change; the large dot is their mean and its bar holds every change the runs still allow. It is coloured when 0 is outside the bar, stone when luck could explain it. The grey band is too small to notice, the coral flag is your guess.</p>
+    <div class="card"><canvas class="board" id="pairb"></canvas>
+      <p class="note">shapes.pairBoard(canvas, data, {topic}). A progress element (.room progress) shows how many worlds are finished. Invented values.</p></div>
+  </section>
+
+  <section>
     <h2>The money of a house <small>shapes.js · APP.md §9.3 · MODEL.md A9.1</small></h2>
     <p class="why">The inside of a house: one year of its money as two bars on one scale, what came in and where it went. They are equally long because the year must balance. Below, the same lower bar for every year of the house, as shares: click or drag to change the year.</p>
     <div class="card"><canvas class="board money" id="moneyb"></canvas>
@@ -1088,6 +1095,7 @@ shapes.guessBoard($('gbreal'), () => ({ ...gb, locked: true, real: { mean: [0.4,
   const yrs = Array.from({ length: 40 }, (_, i) => i), kid = i => i > 5 && i < 26 ? 0.25 * Math.sin((i - 5) / 21 * Math.PI) : 0;
   shapes.budgetStrip($('stripb'), () => ({ years: yrs, parts: [{ id: 'food_minors', label: "children's food", share: yrs.map(kid) }, { id: 'food_adults', label: "adults' food", share: yrs.map(() => 0.25) },
     { id: 'comfort', label: 'comfort', share: yrs.map(i => 0.7 - kid(i)) }, { id: 'left', label: 'left', share: yrs.map(() => 0.05) }] }), { year: () => stripYear, onPick: y => { stripYear = y; } });
+  shapes.pairBoard($('pairb'), () => ({ title: 'Change of the number of people alive (invented)', d: [410, 470, 455, 440, 490], mean: 453, lo: 412, hi: 494, m: 51, guess: 300, digits: 0 }), { topic: 'family' });
   shapes.leverBoard($('leverb'), () => lb, { topic: 'family', onPick: i => { lb.selected = i; } });
   shapes.mapBoard($('mapb'), () => mp, { topic: 'money', onPick: i => { mp.selected = i; } });
   shapes.atlasBoard($('atlasb'), () => at, { topic: 'money', onPick: i => { at.selected = i; } });

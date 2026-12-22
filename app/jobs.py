@@ -209,7 +209,7 @@ class Queue:
     def _public(self, j: dict) -> dict:
         return {"id": j["id"], "run_id": j["run_id"], "world": j["world"], "label": j["label"],
                 "seed": j["seed"], "state": j["state"], "progress": j["progress"], "years": j["years"],
-                "n0": j["n0"], "lines": list(self.lines.get(j["id"], [])), "created": j["created"]}
+                "n0": j["n0"], "set": j["set"], "lines": list(self.lines.get(j["id"], [])), "created": j["created"]}
 
     def _pump(self):
         """Start queued jobs while fewer than max_workers subprocesses run."""
