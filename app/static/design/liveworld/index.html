@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Sim: the living island (mockup)</title>
+<meta name="claude:search" content="A playable design mockup of the Life Sim app: a wooden toy island fills the window, with chapters on a branch menu, a village of real simulated households, a year slider and sheets that open from objects. Switch between today's app and the proposal.">
+<link rel="stylesheet" href="../../theme/tokens.css">
+<link rel="stylesheet" href="../../theme/base.css">
+<link rel="stylesheet" href="liveworld.css">
+</head>
+<body>
+<canvas id="world" aria-label="The island. Every object on it is also in the list under Everything here."></canvas>
+
+<aside class="branchmenu" id="menu">
+  <canvas class="branch" id="branch"></canvas><div class="trunk"></div>
+  <nav class="signs" id="signs" aria-label="Chapters"></nav>
+</aside>
+
+<header id="head">
+  <div class="name"><small id="num"></small><h1 id="title"></h1><p id="question"></p></div>
+  <div class="ctx">
+    <button class="pill" id="subject" aria-expanded="false">All subjects ▾</button>
+    <span class="pill still" id="where"></span>
+  </div>
+</header>
+<div class="switch" id="lens" role="group" aria-label="Lens"></div>
+
+<section id="bar" aria-label="The years">
+  <div class="top">
+    <button class="pill on" id="play">▶ Play</button>
+    <div class="switch" id="speed"><button class="on" data-v="slow">Live it</button><button data-v="fast">Fast</button></div>
+    <b id="year"></b><span id="news" aria-live="off"></span>
+  </div>
+  <canvas id="hills"></canvas>
+  <input type="range" id="range" aria-label="Year">
+  <div class="stats2" id="nums" role="group" aria-label="What the hill shows"></div>
+</section>
+
+<section id="subjects" class="hide" aria-label="Choose a subject"></section>
+<div id="corner"><button class="pill" id="readb" aria-expanded="false">How to read</button><button class="pill" id="listb" aria-expanded="false">Everything here</button></div>
+<div class="pop hide" id="pop"></div>
+<button class="pill" id="next"></button>
+<aside class="sheetbox" id="sheet" role="dialog" aria-labelledby="sheettitle"></aside>
+
+<img id="today" class="hide" alt="The app as it is today, on the same run">
+<div id="demo"><div class="switch"><button id="b-today">Today</button><button id="b-new" class="on">Proposed</button></div><button class="pill" id="why" aria-expanded="false">What changed here</button></div>
+<div class="tip hide" id="tip"></div>
+<script type="module" src="liveworld.js"></script>
+</body>
+</html>
