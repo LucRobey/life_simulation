@@ -5,11 +5,13 @@
  * the teacher walks under the term you point at; sign-carrying pegs hop with their sliders.
  * The ripple (T5, MODEL.md C7): after a parameter moved in a schoolroom, the meadow runs a bead
  * along each followed arrow, one distance after the other, twice, and the reached huts carry ↑ / ↓.
+ * The subject you follow (M18) keeps its huts bright and fades the rest; its lesson is a room (lesson.js).
  * The lever rack (T9, M17) at the meadow's left edge opens Which knobs matter (levers.js). */
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import { tubeRoom } from './tube.js';
 import { leversRoom } from './levers.js';
+import { lessonRoom } from './lesson.js';
 
 const CX = 160, CY = 104, IR = 140, RX = 106, RY = 52, HUT_K = 2.2;
 const BOARD = { x: CX - 2, y: CY + 6 };
@@ -21,7 +23,7 @@ const STEP = 0.9;                                         // T5: seconds for a b
  * {order: [{id, dist, sign}], edges: [{from, to}], t0 (meadow time it started, null = not yet)} */
 let lastRipple = null;
 
-export function make(scene) {
+export function make(scene, shell) {
   const obj = id => scene.objects.find(o => o.id === id);
   const topics = scene.objects.filter(o => o.kind === 'sign').map(o => o.topic);
   /* each topic gets a spot on a ring around the island's middle; its huts stand in pairs */
@@ -50,11 +52,12 @@ export function make(scene) {
     const bob = toy.bob(s.t, 0, 0.5);
     toy.island(c, CX, CY + bob, IR, { side: 10 });
     const hv = hover && at[hover.id] ? hover.id : view.selected && at[view.selected] ? view.selected : null;
-    const linked = new Set(hv ? [hv] : []);
+    const followed = shell && shell.subject && shell.subject(), mine = !hv && followed ? new Set(followed.rules) : null;   // M18
+    const linked = mine || new Set(hv ? [hv] : []);
     for (const { a, b } of pairs.values()) {
       const on = hv && (a.id === hv || b.id === hv);
       if (on) { linked.add(a.id); linked.add(b.id); }
-      toy.path(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, { on, dim: hv && !on, w: 0.9, alpha: 0.35 });
+      toy.path(c, a.x, a.y + bob + 1, b.x, b.y + bob + 1, { on, dim: (hv && !on) || (mine && !mine.has(a.id) && !mine.has(b.id)), w: 0.9, alpha: 0.35 });
     }
     const rp = lastRipple, dist = rp ? Object.fromEntries(rp.order.map(r => [r.id, r.dist])) : {};
     let since = 0;
@@ -94,7 +97,7 @@ export function make(scene) {
     for (const h of [...huts].sort((p, q) => p.y - q.y)) {
       const isHot = hover && hover.id === h.id;
       h.lift = toy.lerp(h.lift, isHot && !s.reduced ? 1.5 : 0, 0.2);
-      c.globalAlpha = hv && !linked.has(h.id) ? 0.45 : 1;
+      c.globalAlpha = (hv || mine) && !linked.has(h.id) ? 0.45 : 1;
       if (view.selected === h.id) toy.ring(c, h.x + 1, h.y + bob, 9, { selected: true });
       else if (isHot) toy.ring(c, h.x + 1, h.y + bob, 9);
       toy.hut(c, h.x - 4.5, h.y + bob, toy.topicColor(h.topic), { k: HUT_K, built: h.o.built, lift: h.lift });
@@ -120,6 +123,15 @@ export function make(scene) {
   };
   view.where = id => { const h = view.hits.find(x => x.id === id); return h ? { x: (h.x + view.shift) / 320, y: h.y / 200 } : null; };
   view.room = room;
+  view.legend = () => { const f = shell && shell.subject && shell.subject(); return scene.legend + (f ? ` You follow ${f.title}: its huts are bright, the others faded.` : ''); };
+  /* open=lesson:<subject>[:<step>]: the lesson's room (M18) */
+  view.openAddress = open => {
+    const m = /^lesson:([a-z]+)(?::(\d))?$/.exec(open || '');
+    if (!m) return false;
+    const el_ = shell.walkIn(null, open);
+    lessonRoom(el_, shell, m[1], +(m[2] || 1)).catch(e => { const back = el('button', 'pill', '← Back to the meadow'); back.onclick = shell.back; el_.replaceChildren(back, el('p', 'claim', e.message)); });
+    return true;
+  };
   return view;
 }
 

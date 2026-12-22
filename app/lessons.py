@@ -46,7 +46,7 @@ def num(v: float, digits: int = 2) -> str:
 
 def with_guess(guess: float, answer: float, hi: float, unit: str = "") -> list[dict]:
     """The two upright lines of a revealed board; one label when they would write over each other."""
-    if abs(guess - answer) < 0.2 * hi:
+    if abs(guess - answer) < 0.35 * hi:
         first, last = sorted((guess, answer))
         return [{"x": first, "label": ""}, {"x": last, "label": f"you {num(guess)}, the model {num(answer)}"}]
     return [{"x": guess, "label": f"your guess: {num(guess)}{unit}"}, {"x": answer, "label": f"the model: {num(answer)}{unit}"}]
@@ -112,7 +112,7 @@ def food_build(cfg) -> list[dict]:
     eta, nref, p0 = float(cfg.malthus.eta), float(cfg.malthus.N_ref), float(cfg.prices.p_food)
     new = lambda tex: t("new", tex)                                                                  # noqa: E731
     left = r"h_{\text{tonight}} = "
-    crowd = (f"Here η = {num(eta)}: twice the people, {num(2 ** eta)} times the price." if eta > 0 else
+    crowd = (f"Here η = {num(eta)}: twice the people, {"twice" if eta == 1 else num(2 ** eta) + " times"} the price." if eta > 0 else
              "Here η = 0: the price never moves.")
     return [
         {"title": "What a missing meal leaves behind", "rule": "hunger", "steps": [
@@ -148,8 +148,8 @@ def try_starve(cfg, settings, v, guess) -> dict:
     say = (f"Eating {num(100 * phi)} % of the need, the danger line is reached on day {d}." if d else
            "Someone who eats enough never gets there: every evening brings hunger back to zero.")
     return {"answer": d, "say": say,
-            "board": board(days, [("hunger after eating", np.minimum(h, 1.5 * hs))], "days since the last full plate", "hunger",
-                           xint=True, ymax=1.5 * hs, lines=lines)}
+            "board": board(days, [("hunger after eating", h)], "days since the last full plate", "hunger",
+                           xint=True, lines=lines)}
 
 
 def try_land(cfg, settings, v, guess) -> dict:
@@ -250,7 +250,7 @@ def food_check(cfg, runs, settings, burn: float) -> dict:
             "months of a home just above it. Whiskers go from the lowest seed to the highest."
             + (f" {len(missing)} seed{'s' if len(missing) > 1 else ''} could not be read: {missing[0][1]}" if missing else ""))
     point = {"label": "hungry homes", "role": "main", "y": N.clean(share), "lo": N.clean(lo), "hi": N.clean(hi)}
-    out = board((edges[:-1] + edges[1:]) / 2, [], "days of food the home's income buys, per member and day", "share of homes with someone hungry",
+    out = board((edges[:-1] + edges[1:]) / 2, [], "days of food per member", "share of homes with someone hungry",
                 ymax=1.0, lines=[{"x": 1.0, "label": "exactly one day of food"}])
     return {"board": out | {"series": [point]}, "say": say, "note": note, "n": total.tolist()}
 

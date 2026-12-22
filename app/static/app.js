@@ -1,5 +1,5 @@
 /* The shell (app/LAYOUT.md 3, docs/APP.md 10 M2).
- * State lives in the address: #/<chapter>?run=<id>&year=<y>&open=<object>&lens=<l>&gene=<g>, so any view can be
+ * State lives in the address: #/<chapter>?run=<id>&year=<y>&open=<object>&lens=<l>&gene=<g>&subject=<s>, so any view can be
  * bookmarked; the current run and year are also kept in localStorage.
  * A chapter module (static/chapters/*.js) gets its scene and draws the island:
  *   make(scene, shell) -> {frame(s), click(s), hover(s) -> object or null}
@@ -16,6 +16,7 @@ import * as people from './chapters/people.js';
 import * as worlds from './chapters/worlds.js';
 import * as bets from './chapters/bets.js';
 import * as shapes from './lib/shapes.js';
+import * as subjects from './subjects.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -32,11 +33,11 @@ function address() {
   const [path, q] = location.hash.replace(/^#\/?/, '').split('?');
   const p = new URLSearchParams(q || '');
   return { chapter: path || 'cover', run: p.get('run') || store.get().run || '', year: p.get('year') || String(store.get().year ?? ''), open: p.get('open') || '',
-    lens: p.get('lens') || '', gene: p.get('gene') || '' };
+    lens: p.get('lens') || '', gene: p.get('gene') || '', subject: p.get('subject') || '' };
 }
 function write(a, push = false) {
   const p = new URLSearchParams();
-  for (const k of ['run', 'year', 'open', 'lens', 'gene']) if (a[k]) p.set(k, a[k]);
+  for (const k of ['run', 'year', 'open', 'lens', 'gene', 'subject']) if (a[k]) p.set(k, a[k]);
   const h = `#/${a.chapter}${p.toString() ? '?' + p : ''}`;
   if (h === location.hash) return;
   if (push) location.hash = h; else history.replaceState(null, '', h);
@@ -69,6 +70,7 @@ function caption(ch, ctx) {
   $('capnum').textContent = ch.bench ? ch.sign : i === 0 ? 'Cover' : `Chapter ${i} of 6`;
   $('captitle').textContent = ch.title;
   ctxLine(ctx);
+  subjects.button($('capsub'), address().subject, subjectShell);
   $('capq2').textContent = ch.question; $('capdo').textContent = ch.todo;
   $('cap').classList.toggle('small', seen.has(ch.id));
   seen.add(ch.id); localStorage.setItem(SEEN, JSON.stringify([...seen]));
@@ -80,6 +82,12 @@ function caption(ch, ctx) {
 }
 function ctxLine(ctx) { $('capctx').textContent = ctx && ctx.run ? `World ${ctx.world} · seed ${ctx.seed} · year ${ctx.year ?? '–'}` : 'No run chosen'; }
 $('capq').onclick = () => $('cap').classList.toggle('small');
+
+/* ---------------- the subject you follow (M18): chips on the cover, a button in the caption, its sheets ---------------- */
+const subjectShell = { api, go, sheetFrame: cls => sheetFrame(cls), closeSheet: () => closeSheet(), run: () => address().run,
+  address: open => write({ ...address(), open }),
+  choose: id => { write({ ...address(), subject: id }); subjects.button($('capsub'), id, subjectShell);
+    if (view && view.legend) $('legend').textContent = 'How to read the island: ' + view.legend(); if ($('subjects').childNodes.length) subjects.chips($('subjects'), subjectShell, id); } };
 
 /* ---------------- sheets ---------------- */
 function closeSheet(keep = false) {
@@ -508,6 +516,7 @@ function chapterShell() {
   return { api, run: ctx.run, year: ctx.year, yearNow: () => curYear, playing: () => playing, back: closeRoom, go: (chapter, extra) => go(chapter, extra),
     /* M10: compare and seeds, the seeds table, a missing route said plainly */
     cmp: () => cmp, follow: f => followers.add(f), seedsTable: (box, run, compare) => seedsTable(box, run, compare), missing,
+    subject: () => subjects.find(address().subject), openSubject: id => subjects.sheet(id, subjectShell),
     closeSheet: () => closeSheet(), openObj: o => openObject(o.id, o),
     roomEl: () => room, walkIn: (at, keep) => walkIn(at, keep), stage: () => st, wrap: $('wrap'),
     setYear: y => setYear(y), address: (open) => write({ ...address(), open: open || '' }),
@@ -629,6 +638,8 @@ async function route() {
   }
   if (mine !== token) return;
   scene = sc; objects = Object.fromEntries(sc.objects.map(o => [o.id, o]));
+  $('subjects').classList.toggle('hide', ch.id !== 'cover'); $('subjects').replaceChildren();
+  if (ch.id === 'cover') subjects.chips($('subjects'), subjectShell, a.subject);
   view = null;
   view = (ch.built && MODULES[ch.id] ? MODULES[ch.id] : building).make(sc, { t0: st.t, ...chapterShell() });
   caption(ch, sc.context);
@@ -642,6 +653,8 @@ async function route() {
   if (view.bench) openBench();
   else if (a.open.startsWith('room:') && objects[a.open.slice(5)]) openRoom(objects[a.open.slice(5)]);
   else if (a.open === 'worlds') pickWorld();
+  else if (a.open === 'subjects') subjects.all(subjectShell);
+  else if (a.open.startsWith('subject:')) subjects.sheet(a.open.slice(8), subjectShell);
   else if (a.open === 'seeds' && view.timeline) openSeeds();
   else if (a.open.startsWith('series:') && view.timeline) openSeries(a.open.slice(7));
   else if (view.openAddress && view.openAddress(a.open)) { /* the chapter opened it (The people: person:, river:, fates:) */ }
@@ -743,11 +756,13 @@ async function refreshSigns(run) {
 }
 async function start() {
   toy.branch($('branch'));
+  const known = subjects.load(api);                          // the subjects come before the first chapter is shown
   let d;
   try { d = await api(`chapters?run=${encodeURIComponent(address().run)}`); }
   catch (e) {   // a run kept in localStorage may have been deleted: start again from the default
     store.set({ run: '' }); d = await api('chapters');
   }
+  await known;
   chapters = d.chapters; defaultRun = d.run;
   signs(); benchSign();
   if (!location.hash) write({ chapter: 'cover', run: address().run || d.run, year: '', open: '' });

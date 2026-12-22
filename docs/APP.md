@@ -1310,7 +1310,7 @@ subject and gets an interactive maths lesson about it. The food lesson is built 
      The answer leaves the server only with a guess.
   4. **Work it out:** the derivation, one line per press ("Next line").
   5. **Check it in the world:** the result drawn over what the runs of this world did, one sentence of numbers, then what to do next:
-     "Change this rule" opens the launch form with one parameter changed (nothing is built until Build is pressed), and the findings.
+     "Change this rule" opens the launch form with one parameter changed (nothing is built until Build is pressed), and "Findings about food" the subject's sheet. (The pattern search comes later.)
 - **The maths:** MODEL.md C9 only. The derivation's lines are read from there; curves and answers call the model's functions.
 - **Routes:** `GET /api/subjects`, `GET /api/subjects/<id>?run=`, `GET /api/lessons/<id>?run=&year=`,
   `GET /api/lessons/<id>/try/<k>?run=&guess=&<slider>=`, `GET /api/lessons/<id>/check?run=`.
