@@ -160,9 +160,12 @@ happier for 300 years without spreading.
   supported in the 51 runs on disk that have a complete cohort, which are 45 distinct histories in 17 worlds: z from
   4.8 to 12.6 for wealth and from 5.7 to 11.1 for happiness. The 207 hundred-year runs have too few people. The card
   says that envy and warmth are not tested.
-- **AN.1 measures the wrong thing.** "The poor work harder" is refuted on the board (z about −11), where poor means a
-  low wealth rank. The rule says a high λ, and by λ it holds: effort goes from 0.77 to 0.83 and the work beyond the
-  free effort from 0.64 to 0.79. The board's test could read λ.
+- **AN.1 has its second half.** Done on 2026-12-22 (MODEL C5.6, "ANALYSIS 1", digest v8). "The poor work harder"
+  stays refuted by wealth rank (z about −11): between people the rich work more, because discipline raises effort
+  and wealth together. The cause of the sentence is now part b: at the same age, in years with no child to care for,
+  a person gives +0.09 more effort in the half of their years when the household needs money most (z = +71). Part b
+  is supported in all 258 runs on disk. Over all the years, care included, it is +0.04 in the default world and
+  negative in 8 runs of worlds with heavy care or short lives.
 - **How much work is for money, against j₀ and w_F.** An Atlas line on each knob would show where the 91 % falls, and
   whether a world exists where most people work for pleasure.
 - **Not looked at:** happiness in retirement on its own, and the same questions in a world with skill compounding (α > 0).

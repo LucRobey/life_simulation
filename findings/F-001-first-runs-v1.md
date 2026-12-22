@@ -30,6 +30,9 @@ python analysis/compare.py runs/phi1.6 runs/phi2.0 runs/phi2.5 --burn 30
 ![compare](img/F-001-compare-phi.png)
 
 ## 1. The poor work harder — confirmed (predicted from the math)
+*Note of 2026-12-22: this holds for the v1 model. In v1.8 the richer work more between people, while need still
+makes each person work more: see the AN.1 card of the hypothesis board and F-010.*
+
 **Prediction (MODEL.md A6, written before running):** effort's money term is λ · ∂w/∂e, so a
 higher shadow price λ (poorer household) should mean more effort.
 **Observed:** within a run, effort rises from ≈ 0.58 to ≈ 0.84 as λ rises; the poorest wealth
