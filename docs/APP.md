@@ -1309,6 +1309,7 @@ The math is in `docs/ANALYSIS.md` ("Which knobs matter"); the app only draws it.
 ### 9.12 Subjects and lessons — M18
 **Spec (owner, 2026-12-22, [D-022](../Work%20History/decisions/D-022-subjects-and-lessons.md)):** a newcomer chooses a
 subject and gets an interactive maths lesson about it. The food lesson is built first; the owner tries it before the other eight.
+The owner approved its level and pace on 2026-12-22: the other eight are written the same way.
 - **Nine subjects** (`config/subjects.yaml`): a title, an opening question, a topic colour and its rules. Each of the 17 rules is in
   exactly one subject (tested). A subject is **a way across the six chapters, not a seventh** (LAYOUT.md §3.5).
 - **Choosing:** "Choose a subject" on the caption, in every chapter. Its sheet lists the nine; one with a lesson opens it, the others open
@@ -1323,11 +1324,17 @@ subject and gets an interactive maths lesson about it. The food lesson is built 
   4. **Work it out:** the derivation, one line per press ("Next line").
   5. **Check it in the world:** the result drawn over what the runs of this world did, one sentence of numbers, then what to do next:
      "Change this rule" opens the launch form with one parameter changed (nothing is built until Build is pressed), and "Findings about food" the subject's sheet. (The pattern search comes later.)
+- **What each lesson works out, and checks:** Food: days until starvation, the largest crowd (C9.1). Money: a coin's falling worth, the food
+  share of a budget; checked on homes' budgets (C9.2). Work: where skill settles, the best effort; checked on workers' skill (C9.3).
+  School: how poor parents can be, the chance to finish; checked on enrolment at 15 (C9.4). Love: an evening's chance, the mean wait;
+  checked on the time to a first couple (C9.5). Children: 18 discounted years, when to stop; checked on births by family size (C9.6).
+  Happiness: days to get used to a gain, one empty need; checked on comfort by possessions (C9.7). Ageing and death: doubling of the
+  risk, median life; checked with a life table (C9.8). Genes: a gene lost by luck, drift; checked on the two idle genes (C9.9).
 - **The maths:** MODEL.md C9 only. The derivation's lines are read from there; curves and answers call the model's functions.
 - **Routes:** `GET /api/subjects`, `GET /api/subjects/<id>?run=`, `GET /api/lessons/<id>?run=&year=`,
   `GET /api/lessons/<id>/try/<k>?run=&guess=&<slider>=`, `GET /api/lessons/<id>/check?run=`.
-- **Done when:** the subjects partition the rules; both food results equal the model's functions day by day and coin by coin; the check
-  is right on homes made by hand; the lesson can be walked from the cover to its last step at 1400 and 1000 px with no page error.
+- **Done when:** the subjects partition the rules; each lesson's two results equal the model's own functions; its check
+  is right on a small world made by hand; every lesson can be walked from the cover to its last step at 1400 and 1000 px with no page error.
 
 ---
 

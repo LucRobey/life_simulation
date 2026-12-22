@@ -49,7 +49,7 @@ export async function lessonRoom(room, shell, id, step = 1) {
     ready(true);
     const [l, r] = grid(), cv = el('canvas', 'board');
     l.append(el('div', 'section-title', 'What happens'), el('p', 'claim', d.look.claim), el('p', 'readout', d.look.say));
-    r.append(cv); shapes.curveBoard(cv, () => d.look.board, { topic: d.topic });
+    r.append(cv); shapes.curveBoard(cv, () => d.look.board, { topic: d.topic, waiting: 'nothing to draw yet' });
   }
 
   /* 2. the rule, one term at a time; the new term is underlined and the teacher walks to it when pointed at */
@@ -77,8 +77,8 @@ export async function lessonRoom(room, shell, id, step = 1) {
     const q = d.tries[seen.q], mine = seen.tries[seen.q]; ready(mine.open);
     bar(chooser(d.tries.map((_, i) => `Question ${i + 1}`), seen.q, i => { seen.q = i; redraw(); }));
     const [l, r] = grid(), cv = el('canvas', 'board'), say = el('p', 'readout hide'), g = el('input'), val = el('b'), lab = el('label', null, 'Your guess: ');
-    const unit = v => `${Math.round(v).toLocaleString('en')} ${q.guess.unit}`;
-    g.type = 'range'; g.min = q.guess.lo; g.max = q.guess.hi; g.step = 1; g.value = mine.guess; val.textContent = unit(mine.guess); lab.append(val, g);
+    const by = q.guess.step || 1, unit = v => `${(by < 1 ? +v.toFixed(2) : Math.round(v)).toLocaleString('en')} ${q.guess.unit}`;
+    g.type = 'range'; g.min = q.guess.lo; g.max = q.guess.hi; g.step = by; g.value = mine.guess; val.textContent = unit(mine.guess); lab.append(val, g);
     const knobs = el('div', 'knobs'), tell = el('button', 'pill on', 'Show me'), after = el('div', mine.open ? null : 'hide');
     knobs.append(lab); const p = el('p'); p.append(tell);
     l.append(el('p', 'claim', q.ask), knobs, p, say, after); r.append(cv);
