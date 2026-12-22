@@ -11,41 +11,42 @@
 import * as toy from '../lib/toy.js';
 import * as shapes from '../lib/shapes.js';
 import * as years from './years.js';
+import { ISLAND } from '../lib/streets.js';
 
 const VERDICT = { supported: ['work', 'ok'], refuted: ['danger', 'no'], undecided: ['stoneShade', 'wait'], 'not testable yet': ['stoneShade', 'wait'] };
 const CLS = { supported: 'ok', refuted: 'no', undecided: 'wait', 'not testable yet': 'wait' };
 const pill = (verdict, word) => el('span', 'verdict ' + (CLS[verdict] || 'wait'), word || verdict);
 let byId = {};                       // the scene's objects, for the evidence cards opened inside a room
 const FLAG_K = 2.6;                  // taller than the roofs, as in the mockup
-/* where the flags of one place stand around it (logical units from the place's foot), first ones first */
-const SPOTS = [[9, 2], [-10, 3], [14, -5], [-14, -4], [4, 8], [-5, 9], [18, 4], [-18, 5]];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const q = v => encodeURIComponent(v ?? '');
 
-export function make(scene) {
+export function make(scene, shell = {}) {
   byId = Object.fromEntries(scene.objects.map(o => [o.id, o]));
-  const base = years.make(scene);
-  const count = {};
-  const flags = scene.objects.filter(o => o.kind === 'flag').map((o, i) => ({ o, i, n: (count[o.place] = (count[o.place] ?? -1) + 1), lift: 0 }));
-  const view = { selected: null, hits: [], timeline: scene.timeline, setYear: y => base.setYear(y), row: () => base.row() };
+  const base = years.make(scene, { playing: shell.playing, phase: shell.phase, look: shell.look });
+  /* the flags stand round the square on two rings, topic by topic, so none hides another */
+  const topic = o => (o.sheet && o.sheet.topic) || '';
+  const flags = scene.objects.filter(o => o.kind === 'flag').sort((a, b) => topic(a) < topic(b) ? -1 : topic(a) > topic(b) ? 1 : 0).map((o, i, all) => {
+    const a = i / all.length * Math.PI * 2 - 1.9, r = i % 2 ? 80 : 50; return { o, i, lift: 0, x: ISLAND.x + Math.cos(a) * r, y: ISLAND.y + 6 + Math.sin(a) * r * 0.53 }; });
+  const view = { selected: null, hits: [], timeline: scene.timeline, live: base.live, setYear: (y, live) => base.setYear(y, live), row: () => base.row() };
   let hover = null, flagHits = [];
 
   view.frame = (s, dt) => {
     base.selected = flags.some(f => f.o.id === view.selected) ? null : view.selected;
     base.frame(s, dt);
-    const c = s.ctx, t = toy.tokens(), bob = toy.bob(s.t, 0, 0.5), at = Object.fromEntries(base.hits.map(h => [h.id, h]));
+    const c = s.ctx, t = toy.tokens();
+    toy.grass(c, ISLAND.x, ISLAND.y, ISLAND.rx, ISLAND.ry, toy.alpha(t.highlightRgb, 0.4));        // the village pales: the flags come first
     c.save();
     const hits = [], items = [];
     for (const f of flags) {
-      const h = at[f.o.place] || at.board; if (!h) continue;
-      const [dx, dy] = SPOTS[f.n % SPOTS.length], x = h.x + dx, y = h.y + 6 + dy;
+      const { x, y } = f;
       const on = (hover && hover.f === f) || view.selected === f.o.id;
       f.lift = toy.lerp(f.lift, on && !s.reduced ? 2 : 0, 0.2);
       hits.push({ f, id: f.o.id, x: x + 2 * FLAG_K, y: y - 8 * FLAG_K, r: 4 * FLAG_K });
       const [col, mark] = VERDICT[f.o.verdict] || VERDICT['not testable yet'];
       items.push({ y, d() {
-        if (view.selected === f.o.id) toy.ring(c, x + 0.4, y + bob, 2.5 * FLAG_K, { selected: true });
-        toy.flag(c, x, y + bob, t[col], { k: FLAG_K, t: s.t, phase: f.i * 1.7, mark, lift: f.lift, word: on ? f.o.verdict : null });
+        if (view.selected === f.o.id) toy.ring(c, x + 0.4, y, 2.5 * FLAG_K, { selected: true });
+        toy.flag(c, x, y, t[col], { k: FLAG_K, t: s.t, phase: f.i * 1.7, mark, lift: f.lift, word: on ? f.o.verdict : null });
       } });
     }
     items.sort((a, b) => a.y - b.y).forEach(it => it.d());

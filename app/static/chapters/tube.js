@@ -113,7 +113,7 @@ export async function tubeRoom(roomEl, o, shell) {
   const status = el('p', 'claim'), story = el('p', 'note');
   right.append(status);
   const boards = el('div', 'roomgrid'); right.append(boards);
-  right.append(story, el('p', 'note', 'How to read the house: each peg is a member, coloured by happiness H (blue unhappy → coral happy) '
+  right.append(story, el('p', 'note', `How to read the house: each peg is a member, coloured by happiness H (blue under ${toy.happyCuts()[0]}, coral from ${toy.happyCuts()[3]}) `
     + 'and leaning when unhappy; a bread bubble means hunger after eating above 0.1 (pale and pulsing: starving); a moon bubble means '
     + 'fatigue above 0.8; a peg in the yard with a log worked that day. Bread on the table = food bought per member that day. '
     + 'A grave in the yard is someone who died. The boards: one line per member, from light (first) to dark (last); money is the household\'s.'));

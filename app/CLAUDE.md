@@ -67,10 +67,11 @@ app/
     subjects.js            the nine subjects: chips on the cover, the button at the top right, their sheets (M18)
     marks.js               "How to read": the marks of each chapter, drawn, one sentence each (M19)
     lib/sea.js             where the islets and their signs stand on the sea of worlds (pure, tested in node)
+    lib/streets.js         where the village stands: streets, homes' places, public places, walks (pure, tested in node)
     lib/shapes.js          the only drawing code for data (curve board with stacks and log axes, series
                            board, matrix board, the findings' boards: M3, M4, M5, M6)
     chapters/              one module per chapter island: cover.js, rules.js (meadow + schoolroom + mobility room),
-                           years.js (village + time bar + lenses: islets, bridges, follow), findings.js (flags,
+                           village.js (the land and its places, shared by The years, The people and The findings), years.js (homes, people, events of a lived year, lenses: islets, bridges, follow), findings.js (flags,
                            evidence cards, the findings list with chips, rooms Hypothesis board, Gene fate, Winners,
                            Breeding bench), worlds.js (the sea of worlds, the launch form, the trash: M9), atlas.js (the telescope's room: a line or a map, B9, M15, M16), workbench.js,
                            newborns.js (Adopt a newborn: the nursery's room in The years, G2, M13),
