@@ -9,6 +9,7 @@ mathematical rules, and are then analyzed.
 - Parameters: [docs/PARAMETERS.md](docs/PARAMETERS.md), values in [config/default.yaml](config/default.yaml)
 - Code layout and log format: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - The app to explore runs (milestones M0 to M17 and every planned panel built): [docs/APP.md](docs/APP.md)
+- The Keeper, a game on the same engine, an app of its own: [keeper/README.md](keeper/README.md)
 - What we did and decided: [Work History/](Work%20History/README.md)
 - What we found: [findings/](findings/)
 

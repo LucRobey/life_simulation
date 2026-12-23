@@ -28,6 +28,7 @@
 | [D-023](D-023-living-island.md) | 2026-12-22 | The living island: the island fills the window, a village with streets, lived years, chapters that change on the same island | Accepted |
 | [D-024](D-024-experiment-room.md) | 2026-12-22 | The experiment room: one number chosen before the runs, pairs of twin worlds, four possible answers | Accepted |
 | [D-025](D-025-pattern-search.md) | 2026-12-22 | The pattern search: every pair of life facts, luck measured between worlds, confirmed in three, four labels | Accepted |
+| [D-026](D-026-keeper-separate-app.md) | 2026-12-23 | The Keeper becomes a small app of its own (`keeper/`), not a room of the main app | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

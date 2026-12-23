@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The boy and the hill</title>
+<link rel="stylesheet" href="../kit/theme/tokens.css">
+<link rel="stylesheet" href="../kit/theme/base.css">
+<style>
+body{display:grid;place-items:center;align-content:center;gap:var(--sp-4);padding:var(--sp-4);min-height:100dvh;background:linear-gradient(180deg,var(--sea-top),var(--sea-bottom)) fixed}
+h1{font-size:clamp(34px,5vw,56px);line-height:1;font-weight:600;color:var(--card);text-shadow:0 4px 0 var(--sea-deep);text-align:center}
+.screen{width:min(1180px,100%,calc((100dvh - 150px) * 16 / 9));background:var(--wood);border-radius:var(--r-panel);box-shadow:0 7px 0 var(--wood-dark),var(--drop);padding:12px}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--r-row);background:var(--sky-night)}
+p{color:var(--ink);text-align:center}
+</style>
+</head>
+<body>
+<h1>The boy and the hill</h1>
+<div class="screen"><video id="film" src="film.mp4" poster="still.jpg" controls playsinline preload="metadata"></video></div>
+<p id="say">One real life from the simulation. Four minutes, with sound.</p>
+<script type="module">
+/* some hosts cannot send a film piece by piece, which some browsers need to play or to jump: then it is brought whole */
+const v = document.getElementById('film'), say = document.getElementById('say'), words = say.textContent;
+let whole = false;
+async function bring() {
+  if (whole) return; whole = true;
+  try {
+    const r = await fetch('film.mp4', { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const all = +r.headers.get('Content-Length') || 0, parts = [], from = r.body.getReader(); let got = 0;
+    for (let p; !(p = await from.read()).done;) { parts.push(p.value); got += p.value.length; if (v.error) say.textContent = `The film is coming: ${(got / 1e6).toFixed(0)}${all ? ' of ' + (all / 1e6).toFixed(0) : ''} MB`; }
+    const at = v.currentTime, on = !v.paused; v.src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); v.currentTime = at; if (on) v.play(); say.textContent = words;
+  } catch (e) { console.error(e); if (v.error) say.textContent = 'The film is not in this copy.'; }
+}
+v.addEventListener('error', bring);
+const look = () => { if (!v.seekable.length || v.seekable.end(0) < 1) bring(); };
+if (v.error) bring(); else if (v.readyState) look(); else v.addEventListener('loadedmetadata', look);
+</script>
+</body>
+</html>
