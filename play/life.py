@@ -14,8 +14,9 @@ from .engine import config, world
 from lifesim import genetics
 from lifesim import households as Hh
 from lifesim.logger import Logger
+from lifesim.luck import PersonalLuck
 from lifesim.state import GI, T
-from lifesim.systems import births, education, labor, needs, pairing, spending, work
+from lifesim.systems import births, care, education, labor, needs, pairing, spending, work
 from lifesim.systems.happiness import satisfactions
 from lifesim.systems.weights import family_satisfaction, need_weights
 
@@ -36,7 +37,7 @@ E_GRID = np.linspace(0.0, 1.0, 11)
 PURSE = {"save": 0.25, "model": 1.0, "enjoy": 4.0}   # comfort weight x f, security weight / f
 CONDITIONS = (0.25, 0.5, 2.0, 3.0)                   # a home by its wealth, as in the app (config/app.yaml)
 INF = float("inf")
-# (island, person): everybody of 14 to 17 on these islands whose twin dies of old age between 62 and 92: long lives, happy or not.
+# (island, person): everybody of 14 to 17 on these islands whose twin dies between 62 and 92: long lives, happy or not.
 DECK = ((1, 52), (1, 54), (2, 30), (2, 47), (3, 1), (3, 34), (3, 65), (4, 29), (4, 39), (4, 46),
         (5, 11), (5, 42), (5, 47), (5, 57), (5, 69), (6, 17), (6, 66), (7, 3), (7, 20), (7, 33),
         (7, 35), (7, 65), (8, 10), (8, 13), (8, 54), (9, 34), (9, 39), (10, 1), (10, 20), (10, 50),
@@ -46,6 +47,22 @@ DECK = ((1, 52), (1, 54), (2, 30), (2, 47), (3, 1), (3, 34), (3, 65), (4, 29), (
         (28, 22), (28, 44), (28, 66), (29, 9), (29, 28), (29, 42), (29, 53), (30, 0), (30, 28), (30, 58),
         (31, 13), (31, 40), (31, 48), (32, 19), (33, 8), (33, 10), (33, 26), (33, 42), (33, 56), (34, 2),
         (34, 55), (34, 67))
+
+
+KIN_NEVER_MEET = True        # the game's own rule, for everyone in both worlds. False: the plain engine
+ROWS = 256                   # rows the tables start with (the engine starts at 4096 and doubles): copies are cheaper, nothing else
+
+
+class KinLuck(PersonalLuck):
+    """The engine's personal dice, but close kin (parent, child, brother or sister, half ones too) never meet at the
+    love market (A11). The order in which i meets the others does not change: a die belongs to a pair."""
+
+    def meet(self, i, pool, k):
+        p = self.w.st.p
+        mo, fa = p.mother, p.father
+        kin = (pool == mo[i]) | (pool == fa[i]) | (mo[pool] == i) | (fa[pool] == i)
+        kin |= ((mo[pool] == mo[i]) & (mo[i] >= 0)) | ((fa[pool] == fa[i]) & (fa[i] >= 0))
+        return super().meet(i, pool[~kin], k)
 
 
 class QuietLog(Logger):
@@ -86,6 +103,7 @@ class Hand:
         self.love = None            # True: ask me, False: nobody
         self.school = None          # 'ask': ask me
         self.answers = {}           # question id -> answer, for the day being computed
+        self.refused = {}           # person -> day of your last no: they do not ask again for a year
         self.probe = False
         self.seen = {}              # what the model would have done (for "Why?")
 
@@ -186,6 +204,9 @@ class Hand:
                 return -1 if got is None else int(np.flatnonzero(cands == got)[0])
             r = int(np.flatnonzero(cands == me)[0])
             yes = back.copy()
+            if w.day - self.refused.get(int(i), -YEAR) < YEAR:
+                yes[r] = -INF
+                return choose((out, yes), i, cands, *args)
             yes[r] = INF                             # would i choose the player, if the player agreed?
             if choose((out, yes), i, cands, *args) != r:
                 yes[r] = -INF
@@ -259,8 +280,9 @@ class Life:
             old = w.day - p.birth_day[kids]
             if own or np.isin(old, (cfg.education.age1 * YEAR, cfg.education.age2 * YEAR)).any():
                 return True
-        if h.love and not p.home[me]:
+        if h.love and not p.home[me] and p.partner[me] < 0:
             ids = w.st.alive_ids()
+            ids = ids[(p.partner[ids] < 0) & ((p.sex[ids] != p.sex[me]) | (ids == me))]
             return bool((w.luck.chance("search", ids) < cfg.love.p_search / YEAR).any())
         return False
 
@@ -293,6 +315,13 @@ class Life:
 def found(seed):
     w = world(config(N0), seed)
     w.log = QuietLog()
+    if KIN_NEVER_MEET:
+        w.luck.__class__ = KinLuck
+    for t in (w.st.p, w.st.hh):
+        if t.n <= ROWS < t.cap:
+            for name in t._fields:
+                setattr(t, name, getattr(t, name)[:ROWS].copy())
+            t.cap = ROWS
     return w
 
 
@@ -401,6 +430,36 @@ def working(w, me):
     return bool(p.alive[me] and w.cfg.life.adult_age <= a < w.cfg.life.R and p.school[me] == 0)
 
 
+@contextmanager
+def tomorrow(w):
+    """The care load (A12) as the engine will share it tomorrow morning: a baby born today, or a home joined today,
+    already counts in what is shown. The world is left as it was."""
+    p, was, alive = w.st.p, w.st.p.care.copy(), w.alive
+    w.alive = w.st.alive_ids()
+    try:
+        care.run(w)
+        yield
+    finally:
+        p.care[:], w.alive = was, alive
+
+
+def table_of(w, me):
+    """What the home of `me` eats and earns today, in coins (one meal a day each: A3; fees: A14)."""
+    p, hh, cfg = w.st.p, w.st.hh, w.cfg
+    hid = int(p.hh[me])
+    mem = Hh.members(w.st, hid)
+    ed = cfg.education
+    fees = cfg.prices.p_food * float((p.school[mem] == 1).sum() * ed.c1 + (p.school[mem] == 2).sum() * ed.c2)
+    need, money, earns = mem.size * w.p_food + fees, float(hh.m[hid]), income(w, mem)
+    return {"need": need, "fees": fees, "earns": earns, "money": money, "lasts": money / need, "hunger": float(p.h[mem].max()),
+            "left": runway(money, need - earns, need)}
+
+
+def runway(money, gap, need):
+    """Days until the coins are gone when the home eats more than it earns; None when it does not."""
+    return None if gap <= 0 else money / gap
+
+
 def income(w, mem):
     """What a home earns today: wages and pensions (A6)."""
     p, cfg = w.st.p, w.cfg
@@ -415,6 +474,7 @@ def effort_board(w, me):
     S, edu, I = float(p.S[me]), int(p.edu[me]), float(p.traits[me, T["I"]])
     mem = Hh.members(w.st, int(p.hh[me]))
     others = income(w, mem) - float(p.wage[me])
+    home = table_of(w, me)
     rows = []
     for n, e in enumerate(E_GRID):
         F = float(labor.fatigue_star(cfg, k, e, p.care[me]))
@@ -422,6 +482,8 @@ def effort_board(w, me):
         for _ in range(20):
             S5 = min(1.0, max(0.0, S5 + float(labor.skill_rate(cfg, S5, e, I)) / 4))
         rows.append({"e": n, "ok": bool(F < 1.0 or n == 0), "rest": max(0.0, 1.0 - F), "pay": float(labor.wage(cfg, S, edu, e)),
+                     "left": runway(home["money"], home["need"] - others - float(labor.wage(cfg, S, edu, e)), home["need"]),
+                     "babyrest": max(0.0, 1.0 - float(labor.fatigue_star(cfg, k, e, p.care[me] + cfg.care.c0 / 2))),
                      "feeds": (others + float(labor.wage(cfg, S, edu, e))) / w.p_food,
                      "pay5": float(labor.wage(cfg, S5, edu, e)), "skill5": S5, "joy": float(cfg.effort.j0 * p.traits[me, T["G"]] * e)})
     return rows
@@ -536,8 +598,22 @@ def me_now(L):
                                           "e": int(round(float(p.e[mate]) * 10)), "wage": float(p.wage[mate]), "H": float(p.H[mate])},
            "kids": [{"id": int(k), "name": L.names.first(p, k), "sex": int(p.sex[k]), "alive": bool(p.alive[k]), "home": bool(p.hh[k] == hid),
                      "age": float(((w.day if p.alive[k] else p.death_day[k]) - p.birth_day[k]) / YEAR), "H": float(p.H[k])} for k in kids]}
-    if L.hand is not None and not p.home[me]:
-        out["board"] = {"effort": effort_board(w, me) if out["works"] else None, "purse": purse_board(w, me), "child": child_board(w, me)}
+    if not p.home[me]:
+        out["table"] = table_of(w, me)
+    return out
+
+
+def boards(L):
+    """Everything a crossroads shows, computed by the engine's own functions."""
+    w, me = L.w, L.me
+    with tomorrow(w):
+        home = table_of(w, me)
+        out = {"effort": effort_board(w, me) if working(w, me) else None, "purse": purse_board(w, me), "child": child_board(w, me),
+               "meals": home["need"] / w.p_food}
+    rows = out["effort"] or []
+    fed = [r["e"] for r in rows if r["ok"] and r["left"] is None]
+    safe = [e for e in fed if rows[e]["feeds"] >= 1.05 * out["meals"]]      # a little over: prices and the others' work move
+    out["least"] = (safe or fed or [None])[0]                               # the lowest effort that feeds everyone
     return out
 
 
@@ -604,9 +680,88 @@ def read_news(L):
 
 
 # --------------------------------------------------------------------------- the games
-GAMES = {}
+GAMES, NURSERY = {}, {}
 COUNT = [0]
 KEEP = 4                      # evenings one can go back to when a choice changes the year already computed
+
+
+class Baby:
+    """What does not depend on the player: the childhood, then the twin's life. Computed once per person, a little at a
+    time, and kept: the same dice again cost nothing."""
+
+    def __init__(self, seed, me):
+        w = found(seed)
+        if not 0 <= me < w.st.p.n:
+            raise ValueError("nobody of that number lives on this island")
+        L = self.child = Life(w, me)
+        L.names, L.story, L.exes, L.journal, L.years, L.flags, L.track = Names(seed), [], (), [], [], {}, {}
+        p = w.st.p
+        self.hello = {"name": L.names.full(p, me), "first": L.names.first(p, me), "sex": int(p.sex[me]), "words": character(p, me),
+                      "scene": scene(L), "age": L.age, "eighteen": int(w.cfg.life.adult_age)}
+        self.childhood, self.ready = [], False
+        self.twin, self.rows, self.sum, self.line = None, [], [0.0, 0.0, 0], []
+
+    def grow(self):
+        """Up to a year of childhood."""
+        L, w, n = self.child, self.child.w, 0
+        birth, grown = w.st.p.birth_day[L.me], w.cfg.life.adult_age * YEAR
+        while n < YEAR and w.day - birth < grown and L.alive:
+            w.step()
+            n += 1
+        news = read_news(L)
+        self.ready = bool(w.day - birth >= grown)
+        self.childhood.append({"ready": self.ready, "scene": scene(L), "news": news, "age": L.age, "me": me_now(L)})
+        if self.ready:
+            self.twin = L.copy()
+
+    def live(self, days):
+        """Some days of the twin: the engine alone. A row is written on each birthday, and at the end."""
+        L, sums = self.twin, self.sum
+        w, p, me = L.w, L.w.st.p, L.me
+        for _ in range(days):
+            L.step()
+            if L.alive:
+                sums[0] += float(p.H[me])
+                sums[1] += float(p.e[me])
+                sums[2] += 1
+            if L.alive and (w.day - p.birth_day[me]) % YEAR:
+                continue
+            news = [e for e in read_news(L) if e["mine"]]
+            age, n = L.age if L.alive else L.age_dead(), max(sums[2], 1)
+            if sums[2]:
+                L.years.append([round(age, 1), sums[0] / n])
+                L.flags["work"] = L.flags.get("work", []) + [round(10 * sums[1] / n, 1)] * (age < w.cfg.life.R)
+            self.rows.append({"age": age, "happy": L.happy, "H": sums[0] / n if sums[2] else None, "work": 10 * sums[1] / n, "dead": not L.alive,
+                              "mate": bool(L.alive and p.partner[me] >= 0), "kids": int(((p.mother[: p.n] == me) | (p.father[: p.n] == me)).sum()),
+                              "needs": needs_of(w, me) if L.alive else None, "news": [[e["age"], e["text"]] for e in news if e["kind"] != "retire" or e["rel"] == "you"]})
+            self.sum = sums = [0.0, 0.0, 0]
+            if not L.alive:
+                self.facts = life_facts(L)
+                return
+
+    def later(self, years):
+        """Who is left of the twin's line, that many years after its death."""
+        while len(self.line) < years:
+            self.line.append(one_more_year(self.twin))
+        return self.line[years - 1]
+
+
+def baby(seed, me):
+    key = (int(seed), int(me))
+    if key not in NURSERY:
+        while len(NURSERY) >= 5:                        # the three on the cards, and the lives just played
+            NURSERY.pop(next(iter(NURSERY)))
+        NURSERY[key] = Baby(*key)
+    NURSERY[key] = NURSERY.pop(key)                     # the last one asked for stays the longest
+    return NURSERY[key]
+
+
+def nurse(args):
+    """A little of a childhood ahead of time, while the player still reads the cards."""
+    B = baby(args["seed"], args["me"])
+    if not B.ready:
+        B.grow()
+    return {"ready": B.ready}
 
 
 def deal(args):
@@ -637,40 +792,28 @@ def deal(args):
 
 
 def new(args):
-    seed, me = int(args["seed"]), int(args["me"])
-    w = found(seed)
-    if not 0 <= me < w.st.p.n:
-        raise ValueError("nobody of that number lives on this island")
-    L = Life(w, me)
-    L.names, L.story, L.exes, L.journal, L.years, L.flags = Names(seed), [], (), [], [], {}
+    B = baby(args["seed"], args["me"])
     COUNT[0] += 1
-    gid = f"{seed}-{me}-{COUNT[0]}"
-    while len(GAMES) >= 3:                              # one player, a few lives in memory
+    gid = f"{args['seed']}-{args['me']}-{COUNT[0]}"
+    while len(GAMES) >= 2:                              # one player: this life and the last
         GAMES.pop(next(iter(GAMES)))
-    GAMES[gid] = {"child": L, "marks": {}, "twin": None}
-    p = w.st.p
-    return {"game": gid, "name": L.names.full(p, me), "first": L.names.first(p, me), "sex": int(p.sex[me]), "words": character(p, me),
-            "scene": scene(L), "age": L.age, "eighteen": int(w.cfg.life.adult_age)}
+    GAMES[gid] = {"baby": B, "marks": {}, "grown": 0}
+    return {"game": gid, **B.hello}
 
 
 def grow(args):
-    """The childhood, up to a year per call: the model decides, and it is the same for you and your twin."""
+    """The next year of the childhood: the model decides, and it is the same for you and your twin."""
     G = GAMES[args["game"]]
-    L = G["child"]
-    w, end = L.w, 0
-    grown = w.cfg.life.adult_age * YEAR
-    while end < YEAR and w.day - w.st.p.birth_day[L.me] < grown and L.alive:
-        w.step()
-        end += 1
-    news = read_news(L)
-    ready = w.day - w.st.p.birth_day[L.me] >= grown
-    if ready:
-        G["twin"] = L.copy()
-        me = L.copy()
-        me.hand = Hand(L.me)
+    B, i = G["baby"], G["grown"]
+    if i >= len(B.childhood):
+        B.grow()
+    G["grown"] += 1
+    if B.childhood[i]["ready"]:
+        me = B.child.copy()
+        me.hand = Hand(me.me)
         me.hand.love, me.hand.school, me.hand.child, me.hand.effort = True, "ask", False, None
         G["marks"] = {0: me}
-    return {"ready": bool(ready), "scene": scene(L), "news": news, "age": L.age, "me": me_now(L)}
+    return B.childhood[i]
 
 
 def take_hand(hand, want):
@@ -693,6 +836,8 @@ def go(args):
     L = G["marks"][tick].copy()
     h, w, p = L.hand, L.w, L.w.st.p
     take_hand(h, args.get("hand", {}))
+    if args.get("gift"):
+        give(L, int(args["gift"]["to"]), float(args["gift"]["coins"]))
     if args.get("crossroads"):
         note_crossroads(L)
     for key, value in (args.get("answers") or {}).items():
@@ -700,7 +845,6 @@ def go(args):
         note_answer(L, key, value)
     day0, age0 = w.day, L.age
     samples, ask, why = [], None, None
-    had = len(L.story)
     news = []
     while L.alive:
         q = L.foresee()
@@ -719,13 +863,17 @@ def go(args):
             L.flags["e"], L.flags["e_n"] = L.flags.get("e", 0.0) + float(p.e[L.me]), L.flags.get("e_n", 0) + 1
         fresh = read_news(L)
         news += fresh
-        why = reason(L, fresh) or hungry(L) or why
+        why = reason(L, fresh) or hungry(L) or lean(L) or first_child(L) or why
         if (w.day - p.birth_day[L.me]) % YEAR == 0:
             L.years.append([round(L.age), L.flags["sum"] / L.flags["n"]])
             L.flags["sum"], L.flags["n"] = 0.0, 0
+            L.track[round(L.age)] = {"happy": L.happy, "needs": needs_of(w, L.me), "e": L.hand.effort}
             why = why or yearly_reason(L)
             break
         if why and why["now"]:
+            break
+        ask = relative_in_need(L)
+        if ask:
             break
     news += read_news(L)
     if not L.alive and L.flags.get("n"):
@@ -733,7 +881,7 @@ def go(args):
         L.flags["n"] = 0
     if why and ask is None and L.alive and not p.home[L.me]:
         L.flags["last"] = L.age
-        ask = {"kind": "path", "why": why["text"], "title": why["title"]}
+        ask = {"kind": "path", "why": why["text"], "title": why["title"], "about": why.get("about"), "board": boards(L)}
     G["marks"][tick + 1] = L
     for old in [k for k in G["marks"] if k > tick + 1 or k < tick + 2 - KEEP]:
         del G["marks"][old]
@@ -757,13 +905,97 @@ def reason(L, fresh):
     return None
 
 
+def own_home(L):
+    return L.alive and not L.w.st.p.home[L.me]
+
+
 def hungry(L):
-    """Two days without a meal: stop at once, hunger that lasts kills (A7)."""
-    w, p = L.w, L.w.st.p
-    if p.h[L.me] < 0.5 or p.home[L.me] or w.day - L.flags.get("hungry", -999) < 120:
+    """Somebody of the home went two days without a meal: stop, and again after 30, 60, then 120 days if it lasts (hunger kills: A7)."""
+    since = L.w.day - L.flags.get("hungry", -9999)
+    if not own_home(L) or since < L.flags.get("hungry_wait", 30):
         return None
-    L.flags["hungry"] = w.day
-    return {"now": True, "title": "Nothing to eat", "text": "The table is empty. A few hungry days can kill: this home needs money now."}
+    home = table_of(L.w, L.me)
+    if home["hunger"] < 0.5:
+        return None
+    L.flags["hungry"], L.flags["hungry_wait"] = L.w.day, 30 if since > YEAR else min(120, 2 * L.flags.get("hungry_wait", 30))
+    return {"now": True, "about": "table", "title": "Nothing to eat", "text": "The table has been empty for two days. After a few more, each day can kill."}
+
+
+def lean(L):
+    """The coins run out: stop when under 90 days are left, and again under 15. A choice made knowing it is not asked twice."""
+    if not own_home(L):
+        return None
+    f, left = L.flags, table_of(L.w, L.me)["left"]
+    if left is None or left >= 120:
+        f["short"] = 0
+        f["safe"] = f.get("safe", 0) + 1
+        if f["safe"] >= 30:
+            f["lean"] = 0
+        return None
+    f["safe"], f["short"] = 0, f.get("short", 0) + 1
+    level = lean_level(left)
+    if level <= f.get("lean", 0) or f["short"] < 5:      # five days in a row: not one odd day of somebody's work
+        return None
+    f["lean"] = level
+    days = int(left)
+    return {"now": True, "about": "table", "title": "The coins are running out" if level == 1 else "The last coins",
+            "text": f"This home eats more than it earns. In {days} day{'s' * (days != 1)} there is nothing left, and then hunger."
+            if days else "This home eats more than it earns, and no coins are left to fill the gap."}
+
+
+def lean_level(left):
+    return 0 if left is None or left >= 90 else 1 if left >= 15 else 2
+
+
+def first_child(L):
+    """The day a child becomes possible for a couple formed earlier: she turns 20 (A12)."""
+    w, p, fc, me = L.w, L.w.st.p, L.w.cfg.family, L.me
+    mate = int(p.partner[me])
+    if mate < 0 or L.hand.child:
+        return None
+    mo, fa = (me, mate) if p.sex[me] == 0 else (mate, me)
+    if w.day - p.birth_day[mo] != fc.birth_age_min * YEAR:
+        return None
+    who = "You are" if mo == me else f"{L.names.first(p, mo)} is"
+    return {"now": True, "about": "child", "title": "A child?", "text": f"{who} {fc.birth_age_min} today: from now on a child is possible."}
+
+
+def relative_in_need(L):
+    """A close relative of another home goes hungry while yours has coins to spare: would you help? Once a year each."""
+    w, p, me, f = L.w, L.w.st.p, L.me, L.flags
+    if not own_home(L) or w.day % 5:
+        return None
+    ids = w.st.alive_ids()
+    ids = ids[(p.h[ids] >= 0.5) & (p.hh[ids] != p.hh[me]) & ~p.home[ids]]
+    home = None
+    for i in ids:
+        rel = relation(p, me, int(i))
+        asked = f.setdefault("helped", {})
+        if not rel or w.day - asked.get(int(i), -YEAR) < YEAR:
+            continue
+        home = home or table_of(w, me)
+        spare = home["money"] - 30 * home["need"]
+        theirs = table_of(w, int(i))
+        gap = max(theirs["need"] - theirs["earns"], 0.25 * theirs["need"])
+        offers = [{"days": d, "coins": round(d * gap, 1)} for d in (30, 90, 365) if d * gap <= spare]
+        if offers:
+            asked[int(i)] = w.day
+            return {"kind": "gift", "who": int(i), "name": L.names.first(p, i), "rel": rel, "n": int(Hh.members(w.st, int(p.hh[i])).size),
+                    "money": home["money"], "lasts": home["lasts"], "their": theirs["money"], "offers": offers}
+    return None
+
+
+def give(L, to, coins):
+    """A gift between two homes, booked as the engine books the one to a child who leaves (A13, A9.1): nothing is created."""
+    hh, p = L.w.st.hh, L.w.st.p
+    a, b = int(p.hh[L.me]), int(p.hh[to])
+    if not p.alive[to] or a == b or not 0 < coins <= hh.m[a]:
+        return
+    hh.m[a] -= coins
+    hh.acc_given[a] += coins
+    hh.m[b] += coins
+    hh.acc_brought[b] += coins
+    L.story.append({"age": round(L.age, 1), "text": f"You send {coins:.0f} coins to your {relation(p, L.me, to)} {L.names.first(p, to)}", "kind": "gift", "rel": "you"})
 
 
 def yearly_reason(L):
@@ -773,10 +1005,10 @@ def yearly_reason(L):
     if since < 2.5 or p.home[L.me]:
         return None
     if p.F[L.me] > 0.8:
-        return {"now": False, "title": "You are worn out", "text": "You wake up tired and go to bed more tired."}
+        return {"now": False, "about": "twin", "title": "You are worn out", "text": "You wake up tired and go to bed more tired."}
     if since >= (5 if working(L.w, L.me) else 8) and not L.w.cfg.life.R - 2.5 < L.age < L.w.cfg.life.R:
         round_ = int(round(L.age))
-        return {"now": False, "title": f"You are {round_}", "text": "Quiet years. Is this the life you want?"}
+        return {"now": False, "title": f"You are {round_}", "text": "Quiet years.", "about": "twin"}
     return None
 
 
@@ -801,6 +1033,8 @@ def note_answer(L, key, value):
     if not q or q["key"] != key:
         return
     N, p = L.names, L.w.st.p
+    if q["kind"] == "asked" and not value:
+        L.hand.refused[q["who"]] = L.w.day
     row = {"age": round(L.age, 1), "kind": q["kind"]}
     if q["kind"] in ("love", "asked"):
         ok = [c for c in q["cands"] if c["yes"] and c["a"] > c["theta"]]
@@ -816,14 +1050,18 @@ def note_answer(L, key, value):
 
 def note_crossroads(L):
     w, me = L.w, L.me
-    if not L.alive or w.st.p.home[me]:
+    if not own_home(L):
         return
     row = {"age": round(L.age, 1), "kind": "path", "purse": L.hand.purse}
-    if working(w, me):
-        terms = effort_terms(w, me)
-        U = terms["U"]
-        row.update(terms, you=L.hand.effort, model=int(np.argmax([-INF if u is None else u for u in U])), top=max(n for n, u in enumerate(U) if u is not None))
-    child = child_board(w, me)
+    with tomorrow(w):
+        if working(w, me):
+            terms = effort_terms(w, me)
+            U = terms["U"]
+            top = max(n for n, u in enumerate(U) if u is not None)
+            row.update(terms, you=L.hand.effort, model=int(np.argmax([-INF if u is None else u for u in U])), top=top)
+            if L.hand.effort is not None:               # the slider said how long the coins last: the same warning is not given twice
+                L.flags["lean"] = lean_level(effort_board(w, me)[min(L.hand.effort, top)]["left"])
+        child = child_board(w, me)
     if child:
         row.update(child=bool(L.hand.child), why=child["why"])
     if len(row) > 3:                                    # with neither work nor a child to decide, there is nothing to compare
@@ -831,64 +1069,84 @@ def note_crossroads(L):
 
 
 def twin(args):
-    """The twin's next year (or its last days): the engine alone."""
-    L = GAMES[args["game"]]["twin"]
-    w, p, tot, n = L.w, L.w.st.p, 0.0, 0
-    work_, days = 0.0, 0
-    while L.alive and n < YEAR:
-        L.step()
-        if L.alive:
-            tot += float(p.H[L.me])
-            n += 1
-            work_ += float(p.e[L.me])
-            if (w.day - p.birth_day[L.me]) % YEAR == 0:
-                break
-    read_news(L)
-    age = L.age if L.alive else L.age_dead()
-    if n:
-        L.years.append([round(age, 1), tot / n])
-        L.flags["work"] = L.flags.get("work", []) + [round(10 * work_ / n, 1)] * (age < w.cfg.life.R)
-    return {"age": age, "happy": L.happy, "H": tot / n if n else None, "work": 10 * work_ / n if n else 0, "dead": not L.alive,
-            "mate": bool(L.alive and p.partner[L.me] >= 0), "kids": int(((p.mother[: p.n] == L.me) | (p.father[: p.n] == L.me)).sum()),
-            "needs": needs_of(w, L.me) if L.alive else None}
+    """The twin's life, year by year: row i, or {"part": true} after `days` more days when it is not reached yet."""
+    B, i = GAMES[args["game"]]["baby"], int(args["i"])
+    if i >= len(B.rows) and not (B.rows and B.rows[-1]["dead"]):
+        B.live(max(1, min(YEAR, int(args.get("days", YEAR)))))
+    return B.rows[i] if i < len(B.rows) else {"part": True}
+
+
+NEED_WORDS = {"h": "food", "F": "rest", "c": "comfort", "s": "savings", "fam": "family"}
+
+
+def compare(args):
+    """You and your twin at the last birthday both have lived: who leads, and what makes the biggest difference today."""
+    G = GAMES[args["game"]]
+    L, B = G["marks"][int(args["tick"])], G["baby"]
+    rows = {round(r["age"]): r for r in B.rows if r["needs"]}
+    ages = [a for a in L.track if a in rows]
+    if not ages:
+        return {}
+    a = max(ages)
+    you, tw = L.track[a], rows[a]
+    gap = {k: float(np.log(you["needs"]["part"][k] / tw["needs"]["part"][k])) for k in NEED_WORDS}
+    gap["joy"] = float(np.log(you["needs"]["joy"] / tw["needs"]["joy"]))
+    k = max(gap, key=lambda q: abs(gap[q]))
+    p = L.w.st.p
+    kids = int(((p.mother[: p.n] == L.me) | (p.father[: p.n] == L.me)).sum())
+    return {"age": a, "you": you["happy"], "twin": tw["happy"], "need": "joy of work" if k == "joy" else NEED_WORDS[k], "better": gap[k] > 0,
+            "same": abs(gap[k]) < 0.01, "full": None if k == "joy" else [you["needs"]["s"][k], tw["needs"]["s"][k]], "key": k,
+            "kids": [kids, tw["kids"]], "work": [you["e"], tw["work"]]}
 
 
 def life_facts(L):
     p, me = L.w.st.p, L.me
     kids = np.flatnonzero((p.mother[: p.n] == me) | (p.father[: p.n] == me))
-    return {"happy": L.happy, "age": round(L.age_dead(), 1), "years": L.years, "kids": [L.names.first(p, k) for k in kids],
+    return {"happy": L.happy, "age": round(L.age if L.alive else L.age_dead(), 1), "years": L.years, "kids": [L.names.first(p, k) for k in kids],
             "mates": [L.names.first(p, m) for m in dict.fromkeys(L.exes)], "edu": int(p.edu[me]), "story": L.story,
             "cause": next((s["text"] for s in reversed(L.story) if s["rel"] == "you" and s["kind"] == "death"), "")}
 
 
 def end(args):
-    """Two lives side by side, once both are over."""
+    """Your life is over: the two lives side by side. The twin's is what is known of it so far (over = false)."""
     G = GAMES[args["game"]]
-    L, Tw = G["marks"][max(G["marks"])], G["twin"]
-    if L.alive or Tw.alive:
-        raise ValueError("both lives must be over first")
-    you, tw = life_facts(L), life_facts(Tw)
-    years = Tw.flags.get("work", [])
-    tw["work"] = sum(years) / len(years) if years else None
+    L, B = G["marks"][max(G["marks"])], G["baby"]
+    if L.alive:
+        raise ValueError("this life is not over")
+    over = bool(B.rows and B.rows[-1]["dead"])
+    you, tw = life_facts(L), B.facts if over else life_facts(B.twin)
+    years = B.twin.flags.get("work", [])
+    tw = {**tw, "work": sum(years) / len(years) if years else None}
     you["work"] = 10 * L.flags["e"] / L.flags["e_n"] if L.flags.get("e_n") else None
-    G["after"] = [L.copy(), Tw]
-    return {"you": you, "twin": tw, "journal": L.journal, "edge": you["happy"] - tw["happy"]}
+    if "after" not in G:
+        G["after"], G["years"] = L.copy(), 0
+    return {"you": you, "twin": tw, "over": over, "edge": you["happy"] - tw["happy"]}
+
+
+def one_more_year(L):
+    """A year of the island without L.me, and who is alive of the line."""
+    p = L.w.st.p
+    for _ in range(YEAR):
+        L.w.step()
+    read_news(L)
+    line = descendants(p, L.me)
+    alive = line[p.alive[line]] if line.size else line
+    return {"alive": int(alive.size), "ever": int(line.size), "names": [L.names.first(p, i) for i in alive[:12]]}
 
 
 def after(args):
-    """The island goes on: one more year of both worlds, and who is left of each line."""
+    """The island goes on: one more year of your world, and once the twin is dead too, who is left of each line."""
     G = GAMES[args["game"]]
-    out = []
-    for L in G["after"]:
-        w, p = L.w, L.w.st.p
-        for _ in range(YEAR):
-            w.step()
-        read_news(L)
-        line = descendants(p, L.me)
-        alive = line[p.alive[line]] if line.size else line
-        out.append({"alive": int(alive.size), "ever": int(line.size), "names": [L.names.first(p, i) for i in alive[:12]]})
-    L = G["after"][0]
-    return {"since": round((L.w.day - int(L.w.st.p.death_day[L.me])) / YEAR, 1), "you": out[0], "twin": out[1], "scene": scene(L)}
+    L, B = G["after"], G["baby"]
+    you = one_more_year(L)
+    G["years"] += 1
+    return {"since": G["years"], "you": you, "twin": B.later(G["years"]), "scene": scene(L)}
+
+
+def board(args):
+    """The crossroads the player asked for."""
+    L = GAMES[args["game"]]["marks"][int(args["tick"])]
+    return boards(L) if own_home(L) else {}
 
 
 def journal(args):
@@ -896,7 +1154,7 @@ def journal(args):
     return {"journal": G["marks"][min(int(args.get("tick", 10**9)), max(G["marks"]))].journal}
 
 
-CALLS = {"deal": deal, "new": new, "grow": grow, "go": go, "twin": twin, "end": end, "after": after, "journal": journal,
+CALLS = {"deal": deal, "new": new, "grow": grow, "go": go, "twin": twin, "end": end, "after": after, "journal": journal, "nurse": nurse, "board": board, "compare": compare,
          "ping": lambda args: {"ok": True}}
 
 

@@ -14,13 +14,24 @@ your children included, still follows the model. Code: `play/life.py`; page: `pl
 | **Save or enjoy** | A5: the home's money is split where one more coin is worth the same everywhere | the home's comfort weight is multiplied by f and its savings weight divided by f, f = 4 (enjoy), 1 (the model's way), ¼ (save). The split is still solved exactly, food keeps its weight, and the budget still closes |
 | **School** | A14: a child enrols at 15 and 18 with odds sigmoid(ΔU/s_e) | yes = 1, no = 0. At 18, if you finished school, you answer for yourself (in the model your parents do) |
 
+Two small rules go with these choices. Somebody you refused does not ask you again for a year. And when a close relative
+in another home goes two days without food while you hold more than 30 days of your own needs, you may **send coins**: a plain transfer
+between two homes, booked as the model books the gift to a child who leaves (A9.1, A13). Nothing is created.
+
 Nothing else is touched: the same founders, prices, luck, wages, care split and deaths. All money goes through the ledger
 and the engine's invariants are checked every year.
 
+## One rule the game adds: close kin never meet
+In the engine as it is, the pool of A11 can hold a brother, a sister or a parent. In this game, **parents, children, full and
+half siblings never meet as candidates**. It is the game's own rule, not the model's: one switch in `play/life.py`
+(`KIN_NEVER_MEET`), applied to **everyone in both worlds**, by dropping them from the pool before anybody is met. Whether the
+model itself should have this rule is a question for its owner. With the switch off, the twin is bit for bit the plain
+engine; with it on, bit for bit an engine that carries this one rule (both tested).
+
 ## Your twin
 
-The same world, the same seed, the same personal dice (A15), **with no hand on it**: bit for bit the unmodified engine
-(tested). Your childhood is shared; the two worlds part on your 18th birthday, at your first different choice.
+The same world, the same seed, the same personal dice (A15), **with no hand on it**: the engine as it is, plus the kin
+rule above (tested). Your childhood is shared; the two worlds part on your 18th birthday, at your first different choice.
 A die belongs to a person, a purpose and a day. So the day old age takes you is the same in both lives, unless hunger
 comes first: you and your twin have the same time, and only what you do with it differs.
 
@@ -43,22 +54,31 @@ always best for a life. The measured scores of simple strategies are at the end 
 - The five jars: width = ω_k (how much this need matters to you), level = s_k (how well it is met).
 - Before a choice: consequences from the engine's own functions (pay, where fatigue settles, skill in five years, care,
   tuition), never the total. After it, "Why?" shows the equation's terms with your numbers and what the model would do.
+- What coins mean: "48 coins = 24 days of food" is coins / (meals of the home + fees), at today's price.
+- The mark **feeds everyone** under the effort slider: the lowest level whose pay, added to what the others of the home earn, covers
+  105 % of its meals and fees today. Tomorrow's prices, and the others' work, move: it is a floor, not a promise.
+- Warnings. With need n and income y (coins a day), money M lasts M/(n − y) days. Life stops when this falls under 90 days, and again
+  under 15; when somebody of the home has gone two days unfed; and again 30, 60, then 120 days later if hunger lasts.
+- A newborn's care counts at once in "Rest left", and the soft mark shows the rest left with one more baby.
 - Invented: names, the places of the homes, walks, seasons, the dance at the square. All the rest is the run.
 - After your death the island goes on for 25 years; your grave has flowers while a descendant of yours is alive.
 
 ## How hard is it? Measured
-Thirteen lives from the deck, on 10 islands, each lived to the grave by simple robots. Twins: 41.6 happy
-years on average. A win is more than half a happy year above the twin.
+Thirteen lives from the deck, on 10 islands, each lived to the grave by simple robots. Twins: 41.2 happy
+years on average. A win is more than half a happy year above the twin, a draw is within half a year.
 
-| Strategy | Happy years | Against the twin | Wins / draws / losses | Died early (hunger) |
+| Strategy | Happy years | Against the twin | Wins / draws / losses | Died before their time |
 |---|---|---|---|---|
-| Sensible: work as hard as leaves half the rest, more if the table needs it; up to 3 children when they can be fed | 44.3 | +2.7 | 11 / 1 / 1 | 0 |
-| Imitate: the island's median effort, the island's mean number of children | 41.7 | +0.1 | 5 / 5 / 3 | 0 |
-| Protect your rest, two children, never look at the table | 37.3 | −4.3 | 6 / 3 / 4 | 2 |
-| Always 5, no children | 35.2 | −6.3 | 1 / 0 / 12 | 0 |
-| Random effort, purse, partner and children | 27.8 | −13.7 | 1 / 0 / 12 | 6 |
-| Always the maximum, always trying for a child | 26.2 | −15.3 | 1 / 0 / 12 | 6 |
-| Never work, always trying for a child | 17.1 | −24.5 | 1 / 1 / 11 | 9 |
+| Sensible: work as hard as leaves half the rest, more to keep 25 % above the table's needs; up to 3 children when they can be fed | 43.1 | +1.9 | 10 / 1 / 2 | 1 |
+| Imitate: the island's median effort, the island's mean number of children | 41.3 | +0.1 | 3 / 4 / 6 | 0 |
+| Only the page: the mark on the slider (at least 5), a child when 20 % would be left over | 40.9 | −0.3 | 8 / 1 / 4 | 1 |
+| Protect your rest, two children, never look at the table | 37.0 | −4.2 | 6 / 2 / 5 | 2 |
+| Always 5, no children | 35.3 | −5.9 | 2 / 0 / 11 | 0 |
+| The mark, and a child whenever it can just be fed | 35.0 | −6.2 | 5 / 1 / 7 | 4 |
+| Random effort, purse, partner and children | 27.0 | −14.2 | 1 / 0 / 12 | 7 |
+| Always the maximum, always trying for a child | 26.2 | −15.0 | 2 / 0 / 11 | 6 |
+| Never work, always trying for a child | 17.6 | −23.6 | 1 / 0 / 12 | 10 |
 
-So attention wins, usually by one to four happy years, and carelessness can cost a life. The deck holds only people whose
-twin dies between 62 and 92: nobody is dealt a life that is over before it starts.
+So attention wins, often by a few happy years, and living with no margin can cost a life: families die of the last child they
+could just feed. No strategy here wins every time. The robots do not send gifts, and answer hunger at their next review (91 days
+at the soonest) where you are asked at once. The deck holds only people whose twin dies between 62 and 92, checked again with the kin rule.

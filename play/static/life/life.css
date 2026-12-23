@@ -89,13 +89,25 @@ html,body{height:100%;overflow:hidden}
 .facts{list-style:none;display:grid;gap:4px;margin-top:8px;font-size:14px;color:var(--ink-soft)}
 .facts li{padding-left:16px;position:relative}
 .facts li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--c,var(--lip))}
-.foot{position:sticky;bottom:-20px;background:var(--card);margin:16px -22px -20px;padding:12px 22px 18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.foot{position:sticky;bottom:-20px;z-index:1;background:var(--card);margin:16px -22px -20px;padding:12px 22px 18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .cand{width:100%;border:0;text-align:left;background:var(--card-2);border-radius:var(--r-card);padding:9px 14px;margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;transition:transform var(--t-hover) var(--ease-wood)}
 .cand:hover:not(:disabled),.cand.hot{transform:translateX(-6px);box-shadow:inset 0 0 0 2px var(--coral)}
 .cand b{font-size:var(--fs-md);font-weight:600}
 .cand small{grid-column:1/-1;color:var(--ink-soft);font-size:var(--fs-sm);line-height:1.35}
 .cand em{font-style:normal;font-size:var(--fs-sm);color:var(--coral-lip);font-weight:600}
 .cand:disabled{opacity:.55;cursor:default}
+
+.bar u.soft{width:3px;background:var(--sky-night);opacity:.55}
+.gauge.bad{--c:var(--danger)}.gauge.bad .bar i{background:var(--danger)}.gauge.bad b{color:var(--danger)}
+.hint.warn{color:var(--danger);font-weight:500}
+.feeds{position:relative;width:max-content;font-size:var(--fs-xs);color:var(--ink-soft);margin-top:6px;line-height:1.2}
+.feeds.at{padding-left:8px;border-left:3px solid var(--food)}
+.feeds.at.end{transform:translateX(-100%);padding:0 8px 0 0;border-left:0;border-right:3px solid var(--food)}
+.twinsay{background:var(--sky-wash);border-radius:var(--r-row);padding:9px 13px;margin-top:10px;color:var(--ink)!important}
+.more{flex-basis:100%;text-align:center;font-size:var(--fs-xs);font-weight:600;color:var(--coral-lip);cursor:pointer;margin:-4px 0 -4px}
+.more::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 7px;border:solid var(--coral-lip);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#sheet h3{font-size:var(--fs-md);font-weight:600;margin-top:12px}
+#ending summary{cursor:pointer}
 
 /* why: the equations with your numbers */
 #sheet table{margin-top:10px}
@@ -136,7 +148,7 @@ html,body{height:100%;overflow:hidden}
   .born.ghost{height:170px}
   #me{left:8px;right:8px;top:8px;width:auto;padding:6px 14px}
   #me .who b{font-size:var(--fs-md)}#age{font-size:var(--fs-lg)}
-  #race{left:8px;right:8px;top:78px;width:auto;padding:5px 14px}
+  #race{left:8px;right:8px;top:var(--under,78px);width:auto;padding:5px 14px}
   #race canvas{height:34px}#race small{display:none}
   .asking #race{display:none}
   #said{top:158px;font-size:var(--fs-body);border-radius:var(--r-card);padding:7px 14px;width:max-content}
