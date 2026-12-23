@@ -132,6 +132,7 @@ village:                # MODEL.md A16 (D-027): a village hall that taxes, spend
   land: 0.0             # share of all wages spent on clearing land
   help: 0.0             # share of all wages given to the poorest homes
   c_land: 5000          # coins to feed one more person at the base price
+  land_slope: 1.0       # the best fields go first: the price of land grows by this for each N_ref people it already feeds
   interest: 0.05        # /yr on the hall's debt
   debt_max: 1.0         # debt at which nobody lends any more, in years of wages
   p_bad: 0.2            # probability that a year's harvest is bad

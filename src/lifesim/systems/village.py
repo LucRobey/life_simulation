@@ -18,6 +18,11 @@ def pour(m, n, B):
     return np.maximum(0.0, level - x) * n
 
 
+def land_price(cfg, cleared: float) -> float:
+    """Coins to feed one more person: the best fields were cleared first."""
+    return cfg.village.c_land * (1.0 + cfg.village.land_slope * cleared / cfg.malthus.N_ref)
+
+
 def run(w):
     if not hall.on(w.cfg):
         return
@@ -46,7 +51,7 @@ def run(w):
         h.coins -= float(gift.sum())
 
     if vc.land > 0:
-        h.land += vc.land * wages / vc.c_land
+        h.land += vc.land * wages / land_price(w.cfg, h.land)
         h.spent_land += vc.land * wages
         h.coins -= vc.land * wages
 

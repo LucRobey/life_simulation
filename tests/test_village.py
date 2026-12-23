@@ -36,7 +36,7 @@ def test_the_books_balance_to_the_coin():
     h = w.hall
     assert h.taxes > 0 and h.spent_help == pytest.approx(0.75 * h.taxes) and h.spent_land == pytest.approx(0.5 * h.taxes)
     assert h.coins == pytest.approx(h.balance()) and h.coins < 0 and h.interest > 0
-    assert h.land == pytest.approx(h.spent_land / w.cfg.village.c_land)
+    assert h.land == pytest.approx(110 * (np.sqrt(1 + 2 * h.spent_land / (5000 * 110)) - 1), rel=1e-3)      # the best fields first
     assert sum(w.log.daily["wages"]) * 0.2 == pytest.approx(h.taxes)
 
 

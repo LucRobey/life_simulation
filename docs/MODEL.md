@@ -656,13 +656,15 @@ leaves the village the two nearly cancel. When it comes back as help, λ stays l
 **Spending.** The mayor sets two shares of all wages W = Σ_i w_i: b_land and b_help. Then each day, with T the hall's coins:
   T ← T + (τ − b_land − b_help) W − (r / 365) max(0, −T).
 What is not spent stays in the hall: T > 0 is the **grain store**. What is overspent is borrowed: T < 0 is **debt**, at interest r per year.
-- **Land:** N_ref ← N_ref + b_land W / c_land. One more person fed at the base price costs c_land coins, for ever.
+- **Land:** with ℓ the people the cleared land already feeds, ℓ ← ℓ + b_land W / c(ℓ), c(ℓ) = c_land (1 + s_land ℓ / N_ref), and
+  N_ref + ℓ takes the place of N_ref in the price of food. The best fields are cleared first (Ricardo), so each person more costs more:
+  X coins in all feed ℓ = (N_ref / s_land)(√(1 + 2 s_land X / (c_land N_ref)) − 1) people, a square root in the long run.
 - **Help:** B = b_help W raises the poorest homes to one level L, like water filling a valley:
     g_h = n_h max(0, L − m_h / n_h),   Σ_h g_h = B.
   Since every home under L ends at L, no other way of sharing B lifts the poorest home higher.
 
 **Harvest.** Each year has a quality q: q = q_bad with probability p_bad, else 1. The price of A10 becomes
-  p = p₀ (N / (q N_ref))^η.
+  p = p₀ (N / (q (N_ref + ℓ)))^η.
 q is drawn from hash(seed, dice, year), so twin worlds have the same weather.
 **Grain store.** In a bad year the hall pays the difference with the price of a normal year, p_n = q^η p, for one ration
 per person, while it has coins:
@@ -683,7 +685,9 @@ has its own balance, checked with the other invariants: T = taxes − land − h
 - `r` — the interest on the debt, per year.
 - `b_land` — the share of all wages spent on clearing land.
 - `b_help` — the share of all wages given to the poorest homes.
-- `c_land` — the coins it takes to feed one more person at the base price.
+- `c_land` — the coins it takes to feed the first person more at the base price.
+- `ℓ` — the people the cleared land feeds, on top of N_ref.
+- `s_land` — how fast land gets dearer as the good fields run out.
 - `L` — the level the poorest homes are raised to.
 - `q` — the year's harvest, 1 in a normal year.
 - `D` — the debt, in years of wages, at which nobody lends any more.
