@@ -24,21 +24,32 @@ the difference always comes from the card; but on about 110 people the *size* of
 Before the ten years, one tap: will this number be **lower, about the same or higher** than if you had not played the
 card? "About the same" means a difference smaller than the number's **luck band** (`NUMBERS`), about one standard
 deviation of the same card's effect from one test island to the next. A right bet gives **10 points**, always: with
-three answers, blind guessing earns 3.3 on average, so 8 bets measure understanding and not courage.
-After the bet, the page says how often each answer came out when the card was played alone on six test islands.
+three answers, blind guessing earns 3.3 on average, so 8 bets measure understanding.
+- **Which number?** Any link of the card's chain that is not obvious (`questions`): the one asked least so far, then the
+  longest ago. A question comes back only when the card has nothing else to ask.
+- **The race.** During the ten years two pegs hike the number: you and the twin. The twin's path is as wide as the luck
+  band, so ending on it is a tie. Births, deaths and diplomas are counted from the first of the ten years.
+- **Card or luck?** After the bet the page says how often each answer came out when the card was played alone on six
+  test islands. When your island disagrees with the usual answer, it says luck (or your earlier cards) did it.
+- **The chain** is what usually happens. A link that did not happen here is told as "Usually … But not here."
 
 ## Favours (the game's own rule, not the model's)
 In the model wages and pensions come from an outside economy: some cards are free lunches. So each card has a price in
 favours, set by hand: roughly, the more it helped in the tests, the dearer. Cards that hurt (or ask people to work longer or wait) give
-favours back. You start with 5, get 2 a season, 1 more for playing nothing, and pay 2 to see three other cards.
+favours back. You start with 5, get 1 each new season, 1 more for playing nothing, and pay 2 to see three other cards.
+You can **stake 1 to 3 favours on a bet**: right, they come back doubled; wrong, they are gone. Someone who guesses blindly loses
+a third of what they stake on average; someone who understands the cards earns their next cards. With 2 a season,
+sensible play ended with favours to spare and betting well changed no star; with 1 it does (tables below).
 
 ## The mission and the score
-`score = mission points (0–100) + 10 × right bets (0–80)`
+`score = mission points (0–100) + 10 × right bets (0–80) + favours left`
 
 `mission points = 100 · clip((v − v0) / (v3 − v0), 0, 1)`
-- `v`: the mission's number on your island (at the end; hunger deaths add up over the 80 years);
+- `v`: the mission's number on your island (at the end; hunger deaths add up over the last 40 years), rounded to the decimal the page shows;
 - `v0`: what an island without a keeper reached on average in the tests, so **doing nothing is worth about nothing**;
 - `v3`: the third star, what careful play reaches on a good island.
+"No empty bowls" counts only the last 40 years; the first 40 are shown as a rehearsal. So an early disaster can be made
+good (measured below).
 A straight line, because each person fed or each point of equality should count as much as the next one. Stars are the
 three lines of `MISSIONS`. "Fill the island" counts only if happiness is 72 or more (about what an untouched island reaches): otherwise crowding alone would win.
 
@@ -70,25 +81,46 @@ Dropped, because nobody could see them (same test, with η = 1): inheritance tax
 island 1, inheritances were 4 events in 30 years), free school (adults with a diploma +0.5 points), dear school (−1.6),
 cheap comfort goods, harvest balls (more meetings), faster learning. School is played through the diploma's pay instead.
 
-## Can you win? (six islands, seeds 103 to 108, whole games)
-"Sensible" picks the affordable card that helps the mission most, never bets. Stars listed island by island.
+## Can you win? (whole games)
+"Sensible" picks the affordable card that helps the mission most. Each cell: average value; stars island by island;
+average mission points.
 
-| Mission | untouched | random play | sensible play |
-|---|---|---|---|
-| Fill the island (stars at 150, 190, 230) | 108; stars 0 0 0 0 0 0; 1 points | 122; stars 0 0 0 0 0 1; 14 points | 241; stars 2 3 2 3 2 3; 93 points |
-| No empty bowls (stars at 14, 9, 5) | 17; stars 0 0 1 0 0 1; 15 points | 27; stars 0 0 0 1 0 0; 11 points | 5; stars 3 1 3 2 3 3; 88 points |
-| A fairer island (stars at 37, 34, 31) | 40; stars 0 0 0 0 0 0; 16 points | 42; stars 3 0 0 0 0 0; 17 points | 33; stars 3 2 3 2 0 0; 70 points |
-| Glad to be here (stars at 75, 79, 83) | 73; stars 0 0 0 0 0 0; 4 points | 76; stars 1 0 1 1 2 0; 34 points | 81; stars 2 1 2 2 3 3; 76 points |
+**Six islands the star lines were drawn on (seeds 103 to 108)**
+
+| Mission | untouched | random play | sensible, no stakes | sensible, stakes 3 on the usual answer |
+|---|---|---|---|---|
+| Fill the island (150, 190, 230) | 108; stars 0 0 0 0 0 0; 1 points | 116; stars 0 1 0 0 0 0; 7 points | 213; stars 2 1 0 0 0 0; 22 points | 250; stars 2 3 1 3 3 3; 89 points |
+| No empty bowls (4, 2, 0) | 6; stars 0 1 3 1 0 0; 33 points | 10; stars 0 0 1 1 1 0; 24 points | 2; stars 2 2 2 3 1 2; 78 points | 2; stars 2 2 2 3 2 1; 78 points |
+| A fairer island (37, 34, 31) | 40; stars 0 0 0 0 0 0; 16 points | 40; stars 0 0 1 1 0 0; 18 points | 33; stars 3 2 3 2 0 1; 71 points | 33; stars 3 2 3 2 0 0; 71 points |
+| Glad to be here (75, 79, 83) | 73; stars 0 0 0 0 0 0; 5 points | 73; stars 0 0 1 0 0 0; 11 points | 77; stars 2 0 1 0 2 1; 46 points | 80; stars 1 1 2 2 2 2; 69 points |
+| **All stars** | **5 of 72** | **7 of 72** | **32 of 72** | **47 of 72** |
+
+**Four fresh islands, run once after every number was fixed (seeds 401 to 404)**
+
+| Mission | untouched | random play | sensible, no stakes | sensible, stakes 3 on the usual answer |
+|---|---|---|---|---|
+| Fill the island (150, 190, 230) | 121; stars 0 0 0 0; 4 points | 147; stars 0 1 0 0; 21 points | 228; stars 0 2 2 2; 66 points | 290; stars 3 3 3 3; 100 points |
+| No empty bowls (4, 2, 0) | 10; stars 0 0 0 0; 4 points | 28; stars 0 0 0 0; 0 points | 2; stars 1 2 3 1; 68 points | 2; stars 1 2 2 3; 75 points |
+| A fairer island (37, 34, 31) | 44; stars 0 0 0 0; 0 points | 47; stars 0 0 1 0; 8 points | 35; stars 1 2 1 0; 57 points | 35; stars 1 2 1 0; 57 points |
+| Glad to be here (75, 79, 83) | 72; stars 0 0 0 0; 0 points | 72; stars 0 0 0 0; 4 points | 79; stars 2 1 2 1; 65 points | 80; stars 2 2 1 2; 69 points |
+| **All stars** | **0 of 48** | **2 of 48** | **23 of 48** | **31 of 48** |
+
+"No empty bowls" after two harmful cards on purpose, then sensible play without stakes: stars 3 2 3 3 1 3 on the first
+six islands, 2 2 1 0 on the fresh ones. An early disaster can be made good, not always.
 
 "The children of the poor rise" was tried and left out: counting the poorer half's children who left home with a diploma,
 the share stays near 40 % whether nobody plays, someone plays at random, or someone plays well.
 
 ## Honest limits
-- The stars' lines were drawn after seeing the games of seeds 103 to 108. On three fresh islands
-  (seeds 201 to 203) sensible play earned 17 stars of 36, random play 1, no play 0. The happiness floor of "Fill the
-  island" was then lowered from 73 to 72, because one of these games missed everything by 0.2: that makes it 20.
+- "Fill the island" and "A fairer island" depend on luck and on the hand: the same sensible play earns from 0 to 3 stars.
+- The purse is tight: a player who never stakes, or loses stakes, meets hands with one affordable card.
 - Test islands are few (6), so a single ± is itself rough.
-- The chain under a result is written in advance from the model's rules; its numbers are this game's. When a step did
-  not happen the page says so.
+- The chain under a result is written in advance from the model's rules; its numbers are this game's.
 - Happiness is the model's: it averages the living, so a card that kills can raise it.
 - "Songs in the fields" raises happiness partly by definition (the model multiplies happiness by the joy of work).
+
+## Speed
+One year costs about 0.35 to 0.5 s natively, several times more in a browser alone. So only needed worlds live: the twin starts while
+you read the last result, your island as soon as you look at a card's bet, the untouched island in what time is left,
+and "let them be" needs no second island. If the engine is behind, the years take up to 3 s each instead of freezing. A reload asks the
+server for the game; if it is gone, the same choices are lived again from the seed.

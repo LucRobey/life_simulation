@@ -30,7 +30,8 @@ except ImportError:                                  # a build without analysis/
 N0, SEASONS, YEARS, HAND = 110, 8, 10, 3
 ETA = 2.0                                            # a small island: bread gets dearer faster with every mouth than in the lab (eta = 1)
 WARM = 72                                            # "Fill the island" asks for this happiness
-PURSE, INCOME, PASS, OTHERS = 5, 2, 1, 2                        # favours: at the start, each season, for playing nothing; price of three other cards (the game's own rule)
+PURSE, INCOME, PASS, OTHERS = 5, 1, 1, 2                        # favours: at the start, each season, for playing nothing; price of three other cards (the game's own rule)
+STAKE = 3                                            # a bet: up to three favours, paid back double when right
 GUESS_POINTS, MISSION_POINTS = 10, 100
 
 # key: (words, decimals, unit, flow over the season?, luck band: what counts as "about the same"; KEEPER.md)
@@ -43,12 +44,13 @@ NUMBERS = {
     "bread": ("price of a day's bread", 2, "coins", False, .03),
     "wage": ("a day's pay", 2, "coins", False, .05),
     "purse": ("days of bread saved by the middle home", 1, "days", False, 1.0),
-    "work": ("effort at work, out of 100", 0, "", False, 1.0),
+    "work": ("effort at work, out of 100", 1, "", False, 1.0),
     "happy": ("happiness, out of 100", 1, "", False, .4),
-    "top": ("share of everything owned by the richest fifth", 0, "%", False, 1.5),
+    "top": ("share of everything owned by the richest fifth", 1, "%", False, 1.5),
     "scholars": ("diplomas earned", 0, "", True, 1),
     "weds": ("weddings", 0, "", True, 1),
 }
+QUESTIONS = ("people", "births", "starved", "old", "bread", "purse", "work", "happy", "top", "scholars")      # what a bet can be about
 
 
 class Isle:
@@ -57,8 +59,8 @@ class Isle:
     def __init__(self, seed):
         self.w = world(config(N0, malthus={"eta": ETA}), seed)
         self.season = []                              # one dict per year of this season
-        self.poor_at = {}                             # child -> was the family in the poorer half when the child was 14?
-        self.poor = [0, 0]                            # children of the poorer half who left home: with a diploma, all
+        self.lived = []                               # what year() said this season: a page that comes back asks for it again
+        self.graves = []                              # everyone who died here, in order: of hunger?
 
     def twin(self):
         return copy.deepcopy(self)
@@ -67,7 +69,6 @@ class Isle:
         """Live one year; say who lives where, and what happened."""
         w = self.w
         p = w.st.p
-        before = p.n
         for _ in range(365):
             if w.st.alive_ids().size == 0:
                 break
@@ -87,6 +88,7 @@ class Isle:
                 hungry = info == "starvation"
                 count["deaths"] += 1
                 count["starved"] += hungry
+                self.graves.append(hungry)
                 news.append({"t": at, "k": "died", "id": int(who), "n": name(who), "age": int(value), "hungry": hungry})
             elif kind == "pair":
                 count["weds"] += 1
@@ -96,9 +98,6 @@ class Isle:
                 news.append({"t": at, "k": "diploma", "id": int(who), "n": name(who)})
             elif kind == "leave_home":
                 news.append({"t": at, "k": "leaves", "id": int(who), "n": name(who)})
-                if int(who) in self.poor_at and self.poor_at.pop(int(who)):
-                    self.poor[1] += 1
-                    self.poor[0] += int(p.edu[who]) > 0
         out = self.look()
         y = {k: v[-1] for k, v in log.yearly.items()} if log.yearly else None
         d = log.daily
@@ -115,10 +114,6 @@ class Isle:
                    "purse": float(np.median(y["money_pc"][homes])) / max(w.p_food, 1e-9),
                    "work": 100 * float(y["effort_mean"][worker].mean()) if worker.any() else 0.0,
                    "happy": 100 * float(y["H_mean"].mean()), "top": 100 * float(s[-fifth:].sum() / max(s.sum(), 1e-9))}
-            mid = np.median(wealth[homes])
-            teen = (y["age"] >= 14) & (y["age"] < 15)
-            for i, x in zip(y["id"][teen], wealth[teen]):
-                self.poor_at[int(i)] = bool(x < mid)
         else:
             num = {k: 0.0 for k in ("people", "old", "bread", "wage", "purse", "work", "happy", "top")}
         num.update(count)
@@ -126,7 +121,8 @@ class Isle:
         log.daily, log.yearly, log.pairs = {}, {}, {}
         for v in log.events.values():
             v.clear()
-        out.update(numbers=tidy(num), news=news, poor=list(self.poor), new=int(p.n - before))
+        out.update(numbers=tidy(num), news=news)
+        self.lived.append(out)
         return out
 
     def look(self):
@@ -261,7 +257,7 @@ CARDS = {
 # goal: value(game) and the three stars' lines; zero = what an island without a keeper reaches (measured, KEEPER.md)
 MISSIONS = {
     "full": ("Fill the island", "Have as many people as you can at the end, and keep their happiness at 72 or more.", "people", 1, (150, 190, 230), 108),
-    "fed": ("No empty bowls", "Let as few people as you can die of hunger, in all your years.", "starved", -1, (14, 9, 5), 17),
+    "fed": ("No empty bowls", "In your last 40 years, let nobody die of hunger. The first 40 are for getting ready.", "starved", -1, (4, 2, 0), 7),
     "equal": ("A fairer island", "Make the richest fifth of the people own a smaller part of everything.", "top", -1, (37, 34, 31), 40),
     "glad": ("Glad to be here", "Make the average day on the island a happy one.", "happy", 1, (75, 79, 83), 72.7),
 }
@@ -302,12 +298,11 @@ class Game:
         self.rules = dict(START)
         self.season, self.purse = 0, PURSE - INCOME
         self.points, self.right, self.played, self.hist = 0, 0, [], []
-        self.first = self.now.year()                   # the first year: the settlers find their feet
+        self.first = self.scene = self.now.year()      # the first year: the settlers find their feet
         self.start = self.now.sums()
-        self.start_hunger = 0
-        self.now.season, self.now.poor = [], [0, 0]
-        self.wild = None                               # born when the first ghost has lived its ten years
+        self.wild = None                               # goes on from the first ghost, which nobody has touched
         self.wild_years = []
+        self.over = False
         self.deal()
 
     # ---- a season
@@ -316,8 +311,11 @@ class Game:
         self.season += 1
         self.purse += INCOME
         self.card = self.guess = None
+        self.stake = 0
+        self.now.season, self.now.lived = [], []
+        self.graves = list(self.now.graves)
         self.ghost = self.now.twin()
-        self.ghost.season, self.now.season = [], []
+        self.ahead = {}                                # card -> your island with that card, already living while the player thinks
         self.sent_back = False
         self.draw(self.played[-1]["hand"] if self.played else [])
 
@@ -349,18 +347,25 @@ class Game:
         self.hand = hand
 
     def ask(self, card):
-        """The number the bet is about: one of the card's two, picked by the seed."""
-        pair = CARDS[card][6] if card else ("happy", "people")
-        return pair[int(hash64(self.seed, self.season, 5) % np.uint64(len(pair)))]
+        """The number the bet is about: of the card's numbers, the one asked least so far, then the longest ago."""
+        if not card:
+            return MISSIONS[self.mission][2]
+        asked = [p["key"] for p in self.played if p["card"]]
+        can = questions(card)
+        if hash64(self.seed, self.season, 5) % np.uint64(2):
+            can[:2] = can[1::-1]
+        return min(can, key=lambda k: (asked.count(k), max((i for i, a in enumerate(asked) if a == k), default=-1)))
 
     def table(self):
         cards = []
-        for c in self.hand:
+        for c in self.hand:                            # as dealt: a card on the table does not change them
             ladder, step, cost, title, what = CARDS[c][:5]
             cards.append({"id": c, "title": title, "what": what, "cost": cost, "can": cost <= self.purse, "ladder": ladder,
                           "set": say_setting(c, self.rules[ladder], place(self.rules, c)), "ask": self.question(c)})
-        return {"season": self.season, "of": SEASONS, "purse": self.purse, "cards": cards, "pass": PASS, "others": None if self.sent_back or self.purse < OTHERS else OTHERS, "points": self.points,
-                "year": self.now.w.day // 365, "mission": self.progress(), "ask0": self.question(None)}
+        self.tab = {"season": self.season, "of": SEASONS, "purse": self.purse, "cards": cards, "pass": PASS, "stake": STAKE,
+                    "others": None if self.sent_back or self.purse < OTHERS else OTHERS, "points": self.points, "mission": self.progress(),
+                    "wild_left": self.wild_left()}
+        return self.tab
 
     def question(self, card):
         key = self.ask(card)
@@ -368,60 +373,104 @@ class Game:
         before = self.hist[-1][key] if self.hist else None if flow else self.start[key]
         return {"key": key, "words": words, "dec": dec, "unit": unit, "flow": flow, "band": band, "before": before}
 
-    def play(self, card, guess):
+    def play(self, card, guess, stake=0):
         if self.card is not None:
             raise ValueError("this season's card is already on the table")
         if guess not in (-1, 0, 1):
             raise ValueError("a bet is -1, 0 or 1")
+        self.why = None
         if card is None:
             self.purse += PASS
+            self.now, stake = self.ghost, 0            # no card: the twin IS the island, one world is enough
         else:
             if card not in self.hand or CARDS[card][2] > self.purse:
                 raise ValueError("this card is not in your hand, or you cannot afford it")
-            self.purse -= CARDS[card][2]
+            if not 0 <= stake <= min(STAKE, self.purse - CARDS[card][2]):
+                raise ValueError("you cannot stake that many favours")
+            self.key = self.ask(card)
+            self.purse -= CARDS[card][2] + stake
             ladder = CARDS[card][0]
-            old = self.now.w.cfg.copy()
+            old, day = self.now.w.cfg.copy(), self.now
             self.rules[ladder] = place(self.rules, card)
-            apply(self.now.w.cfg, ladder, self.rules[ladder])
-            self.why = maths(self.now, old, card)
-        if card is None:
-            self.why = None
-        self.card, self.guess = card or "", int(guess)
+            apply(day.w.cfg, ladder, self.rules[ladder])
+            self.why = maths(day, old, card)
+            self.now = self.ahead.get(card, day)
+        self.ahead = {}
+        self.card, self.guess, self.stake = card or "", int(guess), int(stake)
         return {"purse": self.purse, "why": self.why}
 
-    def year(self, who):
+    def think(self, card):
+        """Your island with this card, one year on, before the card is played: a bet changes nothing on the island, so the
+        ten years can start while the player still thinks about it."""
+        if self.card is not None or card not in self.hand:
+            raise ValueError("this card is not in your hand")
+        if card not in self.ahead:
+            isle = self.now.twin()
+            apply(isle.w.cfg, CARDS[card][0], place(self.rules, card))
+            self.ahead[card] = isle
+        return self.ahead[card]
+
+    def year(self, who, card=None, n=None):
+        """One more year of an island. n: the year of this season the page asks for; if it is already lived, it is only told again."""
         if who == "now":
-            if self.card is None or len(self.now.season) >= YEARS:
+            if self.card is None and card is None:
                 raise ValueError("choose a card first")
-            isle = self.now
+            isle = self.think(card) if self.card is None else self.now
         elif who == "ghost":
             isle = self.ghost
-            if len(isle.season) >= YEARS:
-                raise ValueError("the twin has lived its ten years")
         else:
             isle = self.wild
             if isle is None or len(self.wild_years) >= SEASONS * YEARS:
-                raise ValueError("no years left to live")
-        out = isle.year()
-        if who == "ghost" and self.season == 1 and len(isle.season) == YEARS:     # nobody has touched it yet: the wild island goes on from here
-            self.wild = isle.twin()
-            self.wild_years = list(isle.season)
-        if who == "wild":
+                return {"left": 0}
+            isle.year()
             self.wild_years.append(isle.season[-1])
-        out["left"] = YEARS - len(isle.season)
+            isle.lived = []
+            return {"left": SEASONS * YEARS - len(self.wild_years)}
+        if n is not None and 0 <= n < len(isle.lived):
+            return isle.lived[n]
+        if len(isle.season) >= YEARS:
+            raise ValueError("the ten years are over")
+        out = isle.year()
+        out["goal"] = {m: self.progress(self.hist + [isle.sums()], m) for m in MISSIONS}       # where each mission stands after this year
+        if who == "ghost" and self.season == 1 and len(isle.season) == YEARS and self.wild is None:
+            self.free()
         return out
 
+    def wild_left(self):
+        return SEASONS * YEARS - (YEARS if self.wild is None else len(self.wild_years))
+
+    def free(self):
+        """Nobody has touched the first ghost yet: the wild island goes on from there."""
+        self.wild = self.ghost.twin()
+        self.wild_years, self.wild.lived = list(self.ghost.season), []
+
+    def resume(self):
+        """Everything a page needs to go on where it was."""
+        return {"table": {**self.tab, "purse": self.purse, "points": self.points, "mission": self.progress(), "wild_left": self.wild_left()}, "scene": self.scene, "graves": self.graves,
+                "card": self.card, "guess": self.guess, "stake": self.stake, "over": self.over,
+                "now": self.now.lived if self.card is not None else [], "ghost": self.ghost.lived}
+
     # ---- what came of it
-    def result(self, ghost=True):
-        """The season on your island against its twin: the bet, the chain, the mission; then the next hand."""
+    def result(self, twin=None):
+        """The season on your island against its twin: the bet, the chain, the mission; then the next hand.
+        twin: the numbers of a twin that already lived its years, when a saved game is played again."""
+        if self.card is None or self.over or len(self.now.season) < YEARS:
+            raise ValueError("the ten years are not over")
         mine = self.now.sums()
-        twin = self.ghost.sums() if ghost else mine
-        card, key = self.card, self.ask(self.card or None)
+        if twin is None and len(self.ghost.season) < YEARS:
+            raise ValueError("the twin has not lived its ten years")
+        if self.wild is None:
+            if self.ghost is self.now:
+                self.ghost = self.now.twin()
+            self.free()
+        twin = twin or self.ghost.sums()
+        card, key = self.card, self.key if self.card else self.ask(None)
         band = NUMBERS[key][4]
         delta = mine[key] - twin[key]
         truth = side(delta, band)
         right = bool(card) and truth == self.guess         # letting them be is no bet: the twin is the same island
-        won = GUESS_POINTS * right
+        won, back = GUESS_POINTS * right, 2 * self.stake * right
+        self.purse += back
         self.points, self.right = self.points + won, self.right + right
         chain = []
         for k, sign, why in (CARDS[card][7] if card else ()):
@@ -430,12 +479,16 @@ class Game:
                           "mine": mine[k], "twin": twin[k], "held": "yes" if s == sign else "small" if s == 0 else "no", "sign": s})
         self.hist.append(mine)
         self.played.append({"season": self.season, "card": card, "title": CARDS[card][3] if card else "Let them be", "right": bool(right),
-                            "key": key, "words": NUMBERS[key][0], "delta": delta, "hand": self.hand})
+                            "key": key, "words": NUMBERS[key][0], "delta": delta, "stake": self.stake, "hand": self.hand})
         out = {"ask": self.question_of(key), "mine": mine[key], "twin": twin[key], "delta": delta, "truth": truth, "guess": self.guess,
-               "right": bool(right), "won": won, "points": self.points, "chain": chain, "tests": TESTS.get(card, {}).get(key), "why": self.why,
+               "right": bool(right), "won": won, "stake": self.stake, "back": back, "purse": self.purse, "points": self.points, "chain": chain, "tests": TESTS.get(card, {}).get(key), "why": self.why,
+               "wish": wish(self.mission, mine, twin), "sums": twin,
                "all": {k: [mine[k], twin[k], side(mine[k] - twin[k], v[4]), v[0], v[1], v[2]] for k, v in NUMBERS.items()},
                "last": self.season >= SEASONS, "mission": self.progress()}
-        if not out["last"]:
+        self.scene = self.now.lived[-1]
+        if out["last"]:
+            self.over = True
+        else:
             self.deal()
             out["table"] = self.table()
         return out
@@ -444,23 +497,22 @@ class Game:
         words, dec, unit, flow, band = NUMBERS[key]
         return {"key": key, "words": words, "dec": dec, "unit": unit, "flow": flow, "band": band}
 
-    def value(self, hist):
-        """The mission's number: hunger deaths add up over all your years, the others are read in the last year."""
-        key = MISSIONS[self.mission][2]
-        if key == "starved":
-            return float(sum(h[key] for h in hist))
-        return float((hist[-1] if hist else self.start)[key])
-
-    def progress(self, hist=None):
-        name, text, key, way, lines, zero = MISSIONS[self.mission]
+    def progress(self, hist=None, mission=None):
+        """Points and stars. Hunger deaths add up over the last 40 years (before that, a rehearsal: an early disaster can be
+        made good), the others are read in the last year.
+        The page shows one decimal, so that is what counts."""
+        mission = mission or self.mission
+        name, text, key, way, lines, zero = MISSIONS[mission]
         hist = self.hist if hist is None else hist
-        v = self.value(hist)
+        last = hist[-1] if hist else self.start
+        counts = self.season > SEASONS // 2
+        v = float(sum(h[key] for h in hist[SEASONS // 2 if counts else 0:])) if key == "starved" else round(float(last[key]), 1)
         stars = sum(way * (v - line) >= 0 for line in lines)
-        happy = (hist[-1] if hist else self.start)["happy"]
-        kept = self.mission != "full" or happy >= WARM
+        happy = round(float(last["happy"]), 1)
+        kept = mission != "full" or happy >= WARM
         done = max(0.0, min(1.0, (v - zero) / (lines[2] - zero)))
-        return {"id": self.mission, "name": name, "text": text, "words": NUMBERS[key][0], "unit": NUMBERS[key][2], "value": v, "lines": lines, "way": way,
-                "stars": stars if kept else 0, "kept": kept, "points": round(MISSION_POINTS * done) if kept else 0, "zero": zero, "happy": happy, "warm": WARM}
+        return {"id": mission, "name": name, "text": text, "words": NUMBERS[key][0], "unit": NUMBERS[key][2], "value": v, "lines": lines, "way": way,
+                "stars": stars if kept else 0, "kept": kept, "counts": counts or key != "starved", "points": round(MISSION_POINTS * done) if kept else 0, "zero": zero, "happy": happy, "warm": WARM}
 
     def end(self):
         """Your island and the one no keeper ever touched, 80 years later."""
@@ -469,12 +521,24 @@ class Game:
                 for ys in (self.wild_years[i:i + YEARS] for i in range(0, len(self.wild_years), YEARS))]
         twin = self.progress(wild) if len(self.wild_years) >= SEASONS * YEARS else None
         keys = ("people", "happy", "top", "bread", "work")
-        return {"mission": m, "points": self.points, "right": self.right, "of": SEASONS, "total": m["points"] + self.points,
-                "best": MISSION_POINTS + SEASONS * GUESS_POINTS, "wild": twin and {"value": twin["value"], "stars": twin["stars"]},
+        return {"mission": m, "points": self.points, "right": self.right, "of": SEASONS, "left": self.purse, "total": m["points"] + self.points + self.purse,
+                "wild": twin and {"value": twin["value"], "stars": twin["stars"]},
                 "wild_left": SEASONS * YEARS - len(self.wild_years),
                 "both": twin and [[NUMBERS[k][0], NUMBERS[k][1], NUMBERS[k][2], self.hist[-1][k], wild[-1][k]] for k in keys],
                 "played": [{k: v for k, v in p.items() if k != "hand"} for p in self.played],
-                "scene": self.wild.look() if twin else None, "poor": self.now.poor}
+                "scene": self.wild.look() if twin else None, "graves": self.wild.graves if twin else []}
+
+
+def questions(card):
+    """The numbers a bet on this card can be about: its two best ones, then the other links of its chain."""
+    asks, chain = CARDS[card][6:8]
+    return list(dict.fromkeys([*asks, *(k for k, _, _ in chain if k in QUESTIONS)]))
+
+
+def wish(mission, mine, twin):
+    """What this season did for the mission: [number, yours, the twin's]."""
+    key = MISSIONS[mission][2]
+    return [key, round(mine[key], 1), round(twin[key], 1)]
 
 
 def side(delta, band):
@@ -597,7 +661,7 @@ def measure(seeds=range(1, 7), show=print):
             got = isle.sums()
             for k in NUMBERS:
                 diff.setdefault((card, k), []).append(got[k] - zero[k])
-    tests = {c: {k: [sum(side(d, NUMBERS[k][4]) == s for d in diff[c, k]) for s in (-1, 0, 1)] for k in CARDS[c][6]} for c in CARDS}
+    tests = {c: {k: [sum(side(d, NUMBERS[k][4]) == s for d in diff[c, k]) for s in (-1, 0, 1)] for k in questions(c)} for c in CARDS}
     show("| card | " + " | ".join(NUMBERS) + " |\n|---" * 1 + "|---" * len(NUMBERS) + "|")
     for c in CARDS:
         show(f"| {CARDS[c][3]} | " + " | ".join(f"{np.mean(diff[c, k]):+.{max(1, v[1])}f} ± {np.std(diff[c, k], ddof=1):.{max(1, v[1])}f}" for k, v in NUMBERS.items()) + " |")
@@ -607,23 +671,23 @@ def measure(seeds=range(1, 7), show=print):
 
 # printed by measure(): [lower, about the same, higher] on six test islands
 TESTS = {
-    "land": {"work": [6, 0, 0], "people": [0, 1, 5]},
-    "wood": {"starved": [0, 0, 6], "bread": [0, 0, 6]},
-    "wages": {"work": [6, 0, 0], "top": [3, 3, 0]},
-    "slump": {"work": [0, 3, 3], "starved": [0, 1, 5]},
-    "soup": {"top": [6, 0, 0], "work": [1, 5, 0]},
-    "thin": {"happy": [0, 0, 6], "bread": [6, 0, 0]},
-    "nursery": {"work": [0, 0, 6], "bread": [0, 1, 5]},
-    "healer": {"happy": [5, 1, 0], "bread": [0, 1, 5]},
-    "rest": {"top": [1, 2, 3], "happy": [0, 5, 1]},
-    "toil": {"top": [4, 2, 0], "happy": [0, 6, 0]},
+    "land": {"work": [6, 0, 0], "people": [0, 1, 5], "bread": [6, 0, 0], "births": [0, 1, 5]},
+    "wood": {"starved": [0, 0, 6], "bread": [0, 0, 6], "people": [6, 0, 0]},
+    "wages": {"work": [6, 0, 0], "top": [3, 3, 0], "births": [0, 1, 5], "bread": [0, 1, 5]},
+    "slump": {"work": [0, 3, 3], "starved": [0, 1, 5], "bread": [5, 1, 0]},
+    "soup": {"top": [6, 0, 0], "work": [1, 5, 0], "purse": [0, 2, 4]},
+    "thin": {"happy": [0, 0, 6], "bread": [6, 0, 0], "starved": [0, 0, 6], "old": [6, 0, 0]},
+    "nursery": {"work": [0, 0, 6], "bread": [0, 1, 5], "births": [0, 0, 6], "purse": [5, 0, 1]},
+    "healer": {"happy": [5, 1, 0], "bread": [0, 1, 5], "old": [0, 0, 6], "work": [1, 1, 4]},
+    "rest": {"top": [1, 2, 3], "happy": [0, 5, 1], "purse": [6, 0, 0]},
+    "toil": {"top": [4, 2, 0], "happy": [0, 6, 0], "purse": [0, 0, 6]},
     "craft": {"top": [3, 3, 0], "purse": [0, 0, 6]},
-    "same": {"top": [1, 4, 1], "starved": [0, 0, 6]},
-    "tools": {"births": [0, 0, 6], "bread": [0, 0, 6]},
-    "songs": {"births": [1, 5, 0], "work": [0, 0, 6]},
-    "letters": {"work": [6, 0, 0], "top": [0, 3, 3]},
-    "storks": {"happy": [2, 4, 0], "top": [0, 3, 3]},
-    "wait": {"bread": [6, 0, 0], "top": [6, 0, 0]},
+    "same": {"top": [1, 4, 1], "starved": [0, 0, 6], "work": [6, 0, 0], "people": [6, 0, 0]},
+    "tools": {"births": [0, 0, 6], "bread": [0, 0, 6], "work": [0, 0, 6], "happy": [0, 0, 6]},
+    "songs": {"births": [1, 5, 0], "work": [0, 0, 6], "happy": [0, 0, 6]},
+    "letters": {"work": [6, 0, 0], "top": [0, 3, 3], "scholars": [0, 0, 6]},
+    "storks": {"happy": [2, 4, 0], "top": [0, 3, 3], "births": [0, 0, 6], "bread": [0, 1, 5], "purse": [5, 1, 0]},
+    "wait": {"bread": [6, 0, 0], "top": [6, 0, 0], "births": [6, 0, 0], "purse": [0, 0, 6]},
 }
 
 
@@ -642,11 +706,13 @@ def call(method, args):
             raise ValueError("no such mission")
         g = Game(int(args["seed"]), mission)
         gid = str(args.get("id") or f"{g.seed}-{mission}-{len(GAMES)}")
-        while len(GAMES) >= 4:                         # a browser tab keeps one; the server keeps the last few
+        while len(GAMES) >= 8:                         # a browser tab keeps one; the server keeps the last few
             GAMES.pop(next(iter(GAMES)))
         GAMES[gid] = g
         return {"id": gid, "scene": g.first, "table": g.table(), "n0": N0}
     g = GAMES.get(str(args.get("id")))
+    if method == "resume":
+        return g and g.resume()
     if g is None:
         raise KeyError("this island is gone: start a new one")
     if method == "mission":                            # chosen on the cover, while the island already lives
@@ -657,11 +723,11 @@ def call(method, args):
     if method == "others":
         return g.others()
     if method == "play":
-        return g.play(args.get("card") or None, int(args["guess"]))
+        return g.play(args.get("card") or None, int(args["guess"]), int(args.get("stake") or 0))
     if method == "year":
-        return g.year(args["who"])
-    if method == "result":
-        return g.result()
+        return g.year(args["who"], args.get("card"), args.get("n"))
+    if method == "result":                             # twin: a saved game is played again, its twins need not live twice
+        return g.result(args.get("twin"))
     if method == "end":
         return g.end()
     raise ValueError(f"unknown method '{method}'")

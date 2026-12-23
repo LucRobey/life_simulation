@@ -29,7 +29,7 @@
     <span class="purse" title="Favours: what cards cost (a rule of this game, not of the model)"><i class="disc"></i><b id="purse"></b><small>favours</small></span>
     <span class="score"><b id="points">0</b><small>points</small></span>
   </section>
-  <nav id="tools"><button class="mini" id="sound" aria-pressed="false">Sound off</button><button class="mini" id="help">How to read</button></nav>
+  <nav id="tools"><button class="mini hide" id="leave">New island</button><button class="mini" id="sound" aria-pressed="false">Sound off</button><button class="mini" id="help">How to read</button></nav>
 
   <section id="deal" class="hide">
     <p class="say" id="dealsay"></p>
@@ -40,8 +40,10 @@
   <section id="bet" class="hide">
     <div id="betcard"></div>
     <div class="ask">
+      <p id="betname"></p>
       <h2 id="betq"></h2>
       <p id="betnow"></p>
+      <div id="stake" role="group" aria-label="Favours on your bet"></div>
       <div id="answers"></div>
       <button class="mini" id="back">Another card</button>
     </div>
@@ -49,11 +51,13 @@
 
   <section id="years" class="hide">
     <div id="paper" aria-live="polite"><small id="p-year"></small><b id="p-head"></b></div>
-    <div class="walk"><canvas id="steps"></canvas><button class="pill" id="fast" aria-pressed="false">Faster</button></div>
+    <div class="walk"><p id="raceline"></p><button class="pill" id="fast" aria-pressed="false">Faster</button></div>
+    <canvas id="race" role="img" aria-label="Your island and its twin, year by year"></canvas>
   </section>
 
   <section id="verdict" class="hide" aria-live="polite">
     <div class="top"><div><h2 id="v-title"></h2><p id="v-text"></p></div><span id="v-won"></span></div>
+    <p id="v-wish"></p>
     <p class="luck" id="v-luck"></p>
     <ol id="chain"></ol>
     <div class="foot"><button class="pill" id="why">Why? The maths</button><button class="pill on" id="next"></button></div>
