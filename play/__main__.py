@@ -1,4 +1,4 @@
-"""The games' local server: python -m play [--port 8770], then http://127.0.0.1:8770"""
+"""The games' local server: python -m play [--port 8770] [--film film.mp4], then http://127.0.0.1:8770"""
 import argparse
 import importlib
 import json
@@ -14,8 +14,12 @@ LOCK = threading.Lock()
 
 
 class Handler(SimpleHTTPRequestHandler):
+    film = None                             # --film: the video of the page film/ (play/FILM.md makes it)
+
     def translate_path(self, path):
         """/kit/... is the app's drawing kit, everything else is play/static."""
+        if path.split("?")[0] == "/film/film.mp4" and Handler.film:
+            return Handler.film
         root = HERE / "static"
         if path.startswith("/kit/"):
             root, path = KIT, path[4:]
@@ -51,7 +55,9 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser(prog="play")
     ap.add_argument("--port", type=int, default=8770)
-    port = ap.parse_args().port
+    ap.add_argument("--film", help="the film (mp4) to show on the page film/")
+    args = ap.parse_args()
+    port, Handler.film = args.port, args.film
     Handler.extensions_map = {**Handler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm"}
     print(f"games: http://127.0.0.1:{port}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
