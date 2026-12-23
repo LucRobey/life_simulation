@@ -4,7 +4,7 @@ import { tag } from './words.js';
 
 const { min, max, abs, floor, log, sqrt, sin, cos, PI, hypot } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = toy.lerp;
-const ROOM = 46;                                   // logical units kept right of the finish for the names
+const ROOM = 60;                                   // logical units kept right of the finish for the names
 
 /** The Statistician: an old peg with his board, where a rising line is drawn. */
 export function statistician(c, x, y, k, time = 0, busy = false) {
@@ -23,7 +23,7 @@ function crown(c, x, y, k) { toy.icon(c, 'crown', x, y, 0.2 * k); }
 
 export function world(canvas) {
   const T = toy.tokens();
-  let mode = 'title', R = null, ground = null, key = '', cam = 0, bits = [], tags = [], front = { you: [], stat: [] };
+  let mode = 'title', R = null, ground = null, key = '', cam = 0, bits = [], tags = [], inset = 0, front = { you: [], stat: [] };
   const s = toy.stage(canvas, { w: 320, h: 200,
     frame: st => { const w = canvas.clientWidth, h = canvas.clientHeight; return { x: 0, y: 0, k: w < 760 ? 2.3 : clamp(min(w / 420, h / 235), 1.75, 4.4) }; },
     onFrame: (st, dt) => draw(st, dt) });
@@ -44,7 +44,7 @@ export function world(canvas) {
 
   function layout() {
     const v = s.view, W = v.x1, H = v.y1, k = s.at.k, narrow = canvas.clientWidth < 760;
-    const top = (narrow ? 104 : 92) / k, bottom = H - (narrow ? 118 : 96) / k, left = narrow ? 8 : 20, right = W - (narrow ? 4 : 14);
+    const top = (narrow ? 104 : 92) / k, bottom = H - max(narrow ? 118 : 96, narrow ? 0 : inset) / k, left = narrow ? 8 : 20, right = W - (narrow ? 4 : 14);
     const span = narrow ? (right - left) * 2.3 : right - left;                                     // on a phone the island is longer than the screen
     return { W, H, narrow, x0: left, x1: left + span, y0: top, y1: bottom, px0: left + 24, px1: left + span - ROOM, py0: top + 22, py1: bottom - 24, wide: right - left };
   }
@@ -110,7 +110,7 @@ export function world(canvas) {
   /* ---------------- the frame ---------------- */
   function draw(st, dt) {
     const c = st.ctx, v = st.view; toy.sea(c, 0, 0, st.t, v);
-    const L = layout(), now = `${mode === 'race' ? 'r' : 'i'}|${v.x1.toFixed(1)}|${v.y1.toFixed(1)}|${s.scale.toFixed(2)}|${R && mode === 'race' ? R.key : ''}`;
+    const L = layout(), now = `${mode === 'race' ? 'r' : 'i'}|${v.x1.toFixed(1)}|${v.y1.toFixed(1)}|${s.scale.toFixed(2)}|${inset}|${R && mode === 'race' ? R.key : ''}`;
     if (mode === 'race' && R) {
       if (now !== key || !ground) { buildGround(L); key = now; }
       race(c, st, dt, L);
@@ -142,11 +142,11 @@ export function world(canvas) {
     P.t += st.reduced ? 9 : dtOf(st);
     const step = g.rx * 1.7 / 8;
     for (let p = 7; p >= 0; p--) {                                                                 // the last comes first, the winner at the end
-      const i = R.order[p], at = clamp((P.t - (7 - p) * 0.32) / 0.45), pts = R.points[p], h = (6 + pts * (tall ? 2.4 : 4)) * k * at, x = g.cx - g.rx * 0.85 + step * (p + 0.5), yy = g.cy + g.ry * 0.3;
+      const i = R.order[p], at = clamp((P.t - (7 - p) * 0.32) / 0.45), pts = R.points[R.place[i]], h = (6 + pts * (tall ? 2.4 : 4)) * k * at, x = g.cx - g.rx * 0.85 + step * (p + 0.5), yy = g.cy + g.ry * 0.3;
       if (at <= 0) continue;
       const side = front.you.includes(i) ? T.coral : front.stat.includes(i) ? T.sky : null;
       toy.post(c, x, yy, h, { w: min(13 * k, step * 0.86) });
-      const gone = R.deaths[i] <= R.end, hop = at < 1 ? 6 * sin(at * PI) : (p === 0 && !st.reduced ? toy.hop(st.t * 0.5, 0, 2) : 0);
+      const gone = R.deaths[i] <= R.end, hop = at < 1 ? 6 * sin(at * PI) : (R.place[i] === 0 && !st.reduced ? toy.hop(st.t * 0.5, 0, 2) : 0);
       if (gone) toy.grave(c, x, yy - h, 1.5 * k, { bloom: R.runners[i].ev.some(e => e[1] === 'child') ? 1 : 0 });
       else toy.peg(c, x, yy - h, { fam: i, sex: R.runners[i].girl ? 1 : 0, k: 1.75 * k, old: R.end > 60, lift: hop });
       if (side) toy.flag(c, x + 2.2 * k, yy - h - (gone ? 1 : 3) * k - hop, side, { k: 0.85 * k, t: st.t, phase: i });
@@ -203,8 +203,10 @@ export function world(canvas) {
     for (const h of live) { h.ly = max(h.ly, y0 + gap); y0 = h.ly; }
     const over = y0 - (L.py1 + 12); if (over > 0) for (let j = live.length - 1, lim = L.py1 + 12; j >= 0 && live[j].ly > lim; j--) { live[j].ly = lim; lim -= gap; }
     for (const h of live) {
-      const q = team(h.i), text = `${R.rank[h.i] < 0 ? '' : `${R.rank[h.i] + 1} `}${R.runners[h.i].n}${R.doubles[h.i] ? ' ×2' : ''}`; c.font = `600 ${size}px ${T.font}`; const w = c.measureText(text).width + 4, x = h.x + 7;
-      c.save(); c.globalAlpha = q ? 1 : 0.75; toy.card(c, x, h.ly - size + 0.4, w, size + 1.9, { r: 1.5, lipH: 0.8, lip: q === 2 ? T.coral : q ? T.sky : T.lip }); toy.label(c, text, x + 2, h.ly + 0.9, { size, weight: 600, color: q ? T.ink : T.inkSoft }); c.restore();
+      const q = team(h.i), text = `${R.rank[h.i] < 0 ? '' : `${R.rank[h.i] + 1} `}${R.runners[h.i].n}${R.doubles[h.i] ? ' ×2' : ''}`, pts = R.rank[h.i] < 0 ? 0 : (R.points[R.rank[h.i]] || 0) * (R.doubles[h.i] || 1); c.font = `600 ${size}px ${T.font}`; const w = c.measureText(text).width + 4, pay = pts ? `${pts} pt${pts > 1 ? 's' : ''}` : '', x = h.x + 7;
+      c.save(); c.globalAlpha = q ? 1 : 0.75; toy.card(c, x, h.ly - size + 0.4, w, size + 1.9, { r: 1.5, lipH: 0.8, lip: q === 2 ? T.coral : q ? T.sky : T.lip }); toy.label(c, text, x + 2, h.ly + 0.9, { size, weight: 600, color: q ? T.ink : T.inkSoft });
+      if (pay) { c.font = `600 ${size * 0.86}px ${T.font}`; const pw = c.measureText(pay).width + 3; toy.card(c, x + w + 0.8, h.ly - size + 0.7, pw, size + 1.2, { r: 1.5, lipH: 0.7, fill: T.woodLight, lip: T.wood }); toy.label(c, pay, x + w + 2.3, h.ly + 0.7, { size: size * 0.86, weight: 600, color: T.ink }); }      // what this rank pays
+      c.restore();
     }
     tags.forEach(g => { g.f += dt / 1.7; }); tags = tags.filter(g => g.f < 1);
     for (const g of tags) toy.wordTag(c, xOf(g.at, L), max(L.y0 + 16, yOf(value(g.i, g.at), L) - 9 - g.up), g.text, g.f, g.kind);
@@ -221,6 +223,10 @@ export function world(canvas) {
     get t() { return R.t; }, set t(v) { R.t = v; },
     reduced: s.reduced,
     pop(i, e) { const text = tag(e); if (tags.length > 2) tags.shift(); if (text || e[1] === 'child') tags.push({ i, at: min(e[0], R.end), text, f: 0, up: tags.length * 6.5, kind: { wed: 'heart', child: 'heart', grand: 'heart', inherit: 'coin' }[e[1]] }); },
+    /** A word over a runner's path at age `at`: a jump or a crash. */
+    note(i, at, text) { if (tags.length > 2) tags.shift(); tags.push({ i, at: min(at, R.end), text, f: 0, up: tags.length * 6.5, kind: 'coin' }); },
+    /** Pixels of the window covered from below: the island moves up into what is left. */
+    inset(px) { inset = Math.round(px); },
     podium(o) { R.podium = { t: 0, ...o }; mode = 'podium'; lastT = performance.now(); },
     podiumDone: () => R.podium.t > 2.8, hurry() { R.podium.t = 9; },
     cheer(i) { const L = layout(); burst(xOf(R.t, L) - cam, yOf(value(i, R.t), L), 70); },

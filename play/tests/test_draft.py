@@ -33,6 +33,33 @@ def test_the_finish_follows_from_the_recorded_lives():
         assert all(a >= b for a, b in zip(f, f[1:])), (r["goal"], r["world"], f)
 
 
+def test_equal_results_share_the_place_and_couples_are_marked():
+    shared = 0
+    for r in DATA["rounds"]:
+        place, X = r["place"], r["runners"]
+        assert [place[i] for i in r["order"]] == sorted(place) and all(p == sum(q < p for q in place) for p in place)      # 1, 2, 2, 4
+        for a, b in zip(r["order"], r["order"][1:]):
+            if place[a] == place[b]:
+                shared += 1
+                assert X[a]["m"][-1] == X[b]["m"][-1]
+                if r["goal"] == "gold":                                                    # equal to the coin: one home
+                    assert any(e[1] == "wed" and e[3:] == [b] for e in X[a]["ev"])
+        for i, x in enumerate(X):
+            for e in x["ev"]:
+                if e[1] == "wed" and len(e) > 3:
+                    assert X[e[3]]["n"].startswith(e[2]) and any(q[1] == "wed" and q[3:] == [i] for q in X[e[3]]["ev"])
+    assert shared
+
+
+def test_what_the_statistician_cites_agrees_with_the_card():
+    """A clear trait on the card (62 and over, 38 and under) is never cited the other way round."""
+    for r in DATA["rounds"]:
+        for x in r["runners"]:
+            for j, _, high in x["guess"][0]["why"]:
+                if 2 <= j < 8 and abs(x["traits"][j - 2] - 50) >= 12:
+                    assert (x["traits"][j - 2] > 50) == bool(high)
+
+
 def test_nobody_runs_twice_for_the_same_goal():
     for goal in D.GOALS:
         ids = [(r["world"], x["id"]) for r in DATA["rounds"] if r["goal"] == goal for x in r["runners"]]
@@ -46,6 +73,11 @@ def test_the_statistician_moves_by_the_rule():
     assert D.statistician_move([0, 1, 2], [3, 4], None, e, 30) == ("double", 0, None)     # last chance to double
     assert D.statistician_move([0, 1, 2], [3, 4], 2, e, 30) == ("swap", 1, 3)             # a doubled runner is never swapped
     assert D.statistician_move([0, 3, 1], [4, 5], 0, e, 30) == ("pass", None, None)
+    alive = [True, True, True, False, True, True, True, True]
+    assert D.statistician_move([0, 1, 2], [3, 4], None, e, 18, alive) == ("double", 0, None)      # the dead are never taken in
+    assert D.statistician_move([3, 1, 2], [4], None, e, 30, alive) == ("double", 1, None)         # nor doubled
+    assert D.statistician_move([0, 1, 2], [3], 0, e, 30, alive) == ("pass", None, None)
+    assert D.statistician_move([0, 1, 2], [4], 0, np.array([5, 4, 2, 0, 2.04, 0, 0, 0]), 30) == ("pass", None, None)       # 0.04 point is no reason
 
 
 def test_points_of_a_round():

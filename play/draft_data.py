@@ -225,11 +225,24 @@ def r2(worlds, stats, goal, k):
 # ---------------------------------------------------------------- crops
 def order_of(world, goal, ids):
     """The arrival order (indices into ids), best first. Equal grandchildren and children: who had the last one first."""
+    f, reach = result(world, goal, ids)
+    lived = np.minimum(world.death[ids] - world.day[ids], 10**7)
+    return np.lexsort((ids, -lived, reach, -f))
+
+
+def result(world, goal, ids):
+    """What the ranks compare: the final count, then (grandchildren only) the age at which it was reached."""
     f = world.final(goal)[ids]
     m = world.measure(goal)[ids]
     reach = np.array([np.argmax(np.nan_to_num(m[i], nan=-1e9) >= f[i] - 1e-9) if goal == "line" else 0 for i in range(len(ids))])
-    lived = np.minimum(world.death[ids] - world.day[ids], 10**7)
-    return np.lexsort((ids, -lived, reach, -np.round(f, 6)))
+    return np.round(f, 6), reach
+
+
+def shared_places(world, goal, ids):
+    """The place of each runner, 0 = first. The same result means the same place and the same points (1, 2, 2, 4...):
+    a couple born the same year has one purse, or the same children."""
+    f, reach = result(world, goal, ids)
+    return np.array([int(((f > f[i]) | ((f == f[i]) & (reach < reach[i]))).sum()) for i in range(len(ids))])
 
 
 def crops(world, goal, step=1):
@@ -262,14 +275,13 @@ ORDER = "ABBAAB"                                 # who picks when: a snake, so t
 
 
 def card_of(world, stats, goal, ids, rng):
-    """pred[stop][runner], expected points[stop][runner], points really won[runner]."""
+    """pred[stop][runner], expected points[stop][runner], points really won[runner] (cards() adds the home and who is alive)."""
     pred, exp = [], []
     for k in STOPS:
         s = stats[world.seed, goal, k]
         p, gone = s.of(world, goal, ids, k)
         pred.append(p); exp.append(s.expected(p, gone, rng))
-    won = np.zeros(CROP)
-    won[order_of(world, goal, ids)] = POINTS
+    won = POINTS[shared_places(world, goal, ids)].astype(float)
     return np.array(pred), np.array(exp), won
 
 
@@ -279,16 +291,19 @@ def best_swap(team, free, e):
     return e[inn] - e[out], out, inn
 
 
-def statistician_move(team, free, dbl, e, age):
+def statistician_move(team, free, dbl, e, age, alive=None):
     """The rival's rule, the same in draft.js: at 18 it swaps if that gains more than SWAP_18 points on average,
-    otherwise it doubles; at 30 it doubles if it still can, or swaps."""
-    gain, out, inn = best_swap([i for i in team if i != dbl], free, e)
-    if dbl is None and not (age == 18 and gain > SWAP_18):
-        return "double", max(team, key=lambda i: e[i]), None
-    return ("swap", out, inn) if gain > 0 else ("pass", None, None)
+    otherwise it doubles; at 30 it doubles if it still can, or swaps. Nobody takes in or doubles the dead."""
+    lives = lambda i: alive is None or alive[i]
+    free, can = [i for i in free if lives(i)], [i for i in team if lives(i)]
+    gain, out, inn = best_swap([i for i in team if i != dbl], free, e) if free else (0.0, None, None)
+    if dbl is None and can and not (age == 18 and gain > SWAP_18):
+        return "double", max(can, key=lambda i: e[i]), None
+    return ("swap", out, inn) if gain >= SWAP_MIN else ("pass", None, None)
 
 
 SWAP_18 = 1.0
+SWAP_MIN = 0.05                                  # less than this would be printed "0.0 points": not worth a move
 
 
 def play(first, picks, moves, card, rng):
@@ -315,8 +330,8 @@ def play(first, picks, moves, card, rng):
 def policies(rng):
     """The players compared: how they pick, how they move. 'random' and 'richest' double their first pick at 18."""
     stat_pick = lambda free, c: max(free, key=lambda i: c[0][0][i])
-    stat_move = lambda team, free, dbl, c, s, age: statistician_move(team, free, dbl, c[1][s], age)
-    first_dbl = lambda team, free, dbl, c, s, age: ("double", team[0], None) if dbl is None else ("pass", None, None)
+    stat_move = lambda team, free, dbl, c, s, age: statistician_move(team, free, dbl, c[1][s], age, c[4][s])
+    first_dbl = lambda team, free, dbl, c, s, age: next((("double", i, None) for i in team if c[4][s][i]), ("pass", None, None)) if dbl is None else ("pass", None, None)
     keep = lambda *a: ("pass", None, None)
     return {
         "statistician": (stat_pick, stat_move),
@@ -325,7 +340,7 @@ def policies(rng):
         "poorest": (lambda free, c: min(free, key=lambda i: c[3][i]), first_dbl),
         "random picks, statistician's moves": (lambda free, c: rng.choice(free), stat_move),
         "statistician's picks, no moves": (stat_pick, keep),
-        "perfect foresight": (lambda free, c: max(free, key=lambda i: c[2][i]), lambda team, free, dbl, c, s, age: statistician_move(team, free, dbl, c[2], age)),
+        "perfect foresight": (lambda free, c: max(free, key=lambda i: c[2][i]), lambda team, free, dbl, c, s, age: statistician_move(team, free, dbl, c[2], age, c[4][s])),
     }
 
 
@@ -358,7 +373,7 @@ def fit(worlds, ages=STOPS):
 
 
 def cards(world, stats, goal, groups, rng):
-    return [(*card_of(world, stats, goal, ids, rng), world.w[ids, 0]) for ids in groups]
+    return [(*card_of(world, stats, goal, ids, rng), world.w[ids, 0], world.alive[ids][:, STOPS].T) for ids in groups]
 
 
 def choose(worlds, rng, per_goal):
@@ -398,15 +413,15 @@ SCALE = {"gold": 1, "joy": 100, "line": 10, "climb": 10}      # the race measure
 CURVE = {"gold": range(0, 40, 2), "climb": range(0, 40, 2), "joy": range(0, 60, 3), "line": range(0, 75, 3)}
 
 
-def story(w, i, end):
-    """What happened to i, in order: [age, what, detail]. Ages count as the snapshots do (event of year k: between k-1 and k)."""
+def story(w, i, end, crop=()):
+    """What happened to i, in order: [age, what, detail]; a wedding with another runner also gives his place in the crop. Ages count as the snapshots do (event of year k: between k-1 and k)."""
     at = lambda day: round(max(0.0, (day - w.by[i] * 365) / 365 - 1), 2)
     out = []
     mine = w.ev[(w.ev.person == i) | ((w.ev.type == "pair") & (w.ev.other == i))]
     for e in mine.itertuples():
         if e.type == "pair":
             q = int(e.other if e.person == i else e.person)
-            out.append([at(e.day), "wed", w.first(q)])
+            out.append([at(e.day), "wed", w.first(q), *np.flatnonzero(np.asarray(crop) == q).tolist()])
             if w.death[q] < w.death[i]:
                 out.append([at(w.death[q]), "widow", w.first(q)])
         elif e.type == "school_done":
@@ -426,7 +441,7 @@ def story(w, i, end):
     return sorted((e for e in out if e[0] <= end), key=lambda e: e[0])
 
 
-def runner(w, goal, i, names):
+def runner(w, goal, i, names, crop):
     end = GOALS[goal]
     m, alive = w.measure(goal)[i, :end + 1], w.alive[i, :end + 1]
     stop = end + 1 if goal in ("joy", "line") or alive.all() else int(np.argmin(alive))
@@ -439,18 +454,22 @@ def runner(w, goal, i, names):
             "traits": [round(100 * float(t)) for t in w.traits[i]], "sibs": int(w.sibs0[i]), "paredu": int(w.par_edu[i]),
             "mo": w.first(w.mother[i]), "fa": w.first(w.father[i]), "cards": [card(k) for k in STOPS],
             "m": [int(round(v * SCALE[goal])) for v in m[:stop]], "home": "".join(str(min(4, int(v // 20))) for v in w.pct[i, :end + 1] if v == v),
-            "ev": story(w, i, end)}
+            "ev": story(w, i, end, crop)}
 
 
-def turning(w, goal, ids, order):
+def turning(w, goal, ids):
     """The age at which the winner took the lead for good (None: led from 18 on)."""
     lead = leaders(w, goal, ids)
-    if lead[-1] != order[0]:
+    first = set(np.flatnonzero(shared_places(world=w, goal=goal, ids=ids) == 0).tolist())      # one winner, or a couple
+    if lead[-1] not in first:
         return GOALS[goal]                       # equal at the line, separated by the tie rule
     k = len(lead) - 1
-    while k > 0 and lead[k - 1] == order[0]:
+    while k > 0 and lead[k - 1] in first:
         k -= 1
     return None if k == 0 else 19 + k
+
+
+WORD = 0.62                                      # from here a card says "clever", below 1 - WORD "slow learner" (words.js, character)
 
 
 def facts(worlds):
@@ -464,20 +483,21 @@ def facts(worlds):
     top = lambda t, ok: round(100 * float((t[ok, 0] >= 200 / 3).mean()))
     I, D, A, P, G, C, W0, P30 = 1, 2, 3, 4, 5, 6, 7, 8
     t = {g: pool(g) for g in GOALS}
-    hi, lo = lambda g, c: top(t[g], t[g][:, c] >= .65), lambda g, c: top(t[g], t[g][:, c] <= .35)
+    hi, lo = lambda g, c: top(t[g], t[g][:, c] >= WORD), lambda g, c: top(t[g], t[g][:, c] <= 1 - WORD)      # the people a card would call so
     poor, rich = t["gold"][:, W0] < 100 / 3, t["gold"][:, W0] > 200 / 3
     gone = [w.death[ids[order_of(w, "line", ids)[0]]] < w.day[ids[order_of(w, "line", ids)[0]]] + 75 * 365 for w in worlds for ids in crops(w, "line", CROP)]
     climb = t["climb"]
     return {
         "lives": int(len(t["gold"])),
-        "clever": [top(t["gold"], poor & (t["gold"][:, I] >= .65)), top(t["gold"], poor & (t["gold"][:, I] <= .35))],
+        "clever": {g: [top(v, (v[:, W0] < 100 / 3) & (v[:, I] >= WORD)), top(v, (v[:, W0] < 100 / 3) & (v[:, I] <= 1 - WORD))] for g, v in t.items()},
         "spoon": [top(t["gold"], rich), top(t["gold"], poor)],
-        "disciplined": [hi("gold", D), lo("gold", D)],
+        "disciplined": {g: [hi(g, D), lo(g, D)] for g in GOALS},
         "ambition": [hi("gold", A), lo("gold", A), hi("joy", A), lo("joy", A)],
         "worklove": [hi("joy", G), lo("joy", G)],
         "patient": [hi("gold", P), lo("gold", P)],
         "wants": [hi("line", C), lo("line", C), hi("gold", C), lo("gold", C)],
         "late": [top(t["gold"], t["gold"][:, P30] < 50), top(t["gold"], t["gold"][:, P30] >= 50)],
+        "ties": {g: round(100 * float(np.mean([len(set(shared_places(w, g, ids).tolist())) < CROP for w in worlds for ids in crops(w, g, CROP)]))) for g in GOALS},
         "fall": [top(climb, climb[:, W0] < 100 / 3), top(climb, climb[:, W0] > 200 / 3)],
         "grave": round(100 * float(np.mean(gone))),
     }
@@ -495,7 +515,7 @@ def pack(worlds):
             n = w.first(i)
             options = [n, f"{n} {w.surname(i)[0]}.", f"{n} II", f"{n} III"]
             names[i] = next(o for o in options if o not in names.values())
-        runs = [runner(w, goal, i, names) for i in ids]
+        runs = [runner(w, goal, i, names, ids) for i in ids]
         for s, k in enumerate(STOPS):
             X = w.features(ids, k, goal)
             terms, above = stats[w.seed, goal, k].terms(X), X > stats[w.seed, goal, k].mu
@@ -504,10 +524,10 @@ def pack(worlds):
                 r.setdefault("guess", []).append({"p": round(float(np.clip(p, 0, 100))), "e": round(float(e), 2), "mean": round(float(stats[w.seed, goal, k].y0)),
                                                   "why": [[int(j), round(float(t[j]), 1), int(hi[j])] for j in big if abs(t[j]) >= .5]})
         rounds.append({"goal": goal, "end": GOALS[goal], "world": w.seed, "bread": round(float(w.bread[w.by[ids[0]]]), 2), "order": order,
-                       "turn": turning(w, goal, ids, order), "changes": changes, "runners": runs})
+                       "place": shared_places(w, goal, ids).tolist(), "turn": turning(w, goal, ids), "changes": changes, "runners": runs})
     r2s = {g: [[k, round(float(r2(worlds, stats, g, k)), 3)] for k in sorted({*CURVE[g], *STOPS})] for g in GOALS}
     data = {"about": {"worlds": len(worlds), "founders": N0, "years": YEARS, "crops": {g: sum(len(crops(w, g, CROP)) for w in worlds) for g in GOALS}},
-            "points": POINTS.tolist(), "double": DOUBLE, "swap18": SWAP_18, "order": ORDER, "scale": SCALE, "features": [n for _, n in FEATURES],
+            "points": POINTS.tolist(), "double": DOUBLE, "swap18": SWAP_18, "swapmin": SWAP_MIN, "order": ORDER, "scale": SCALE, "features": [n for _, n in FEATURES],
             "r2": r2s, "facts": facts(worlds), "rounds": rounds}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False), encoding="utf-8")

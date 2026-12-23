@@ -3,7 +3,7 @@ import * as toy from '../kit/lib/toy.js';
 import { world, statistician } from './race.js';
 import { mini } from './mini.js';
 import * as sound from './sound.js';
-import { GOALS, FACTS, BADGES, LEVEL, TRAIT_NAMES, character, count, cry, nth, pick, said, share, turning } from './words.js';
+import { GOALS, FACTS, BADGES, LEVEL, TRAIT_NAMES, character, count, cry, nth, pick, said, share, swing, swingTag, together, turning } from './words.js';
 
 const $ = id => document.getElementById(id), { min, max, abs, floor, round, ceil } = Math;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -31,6 +31,7 @@ const taken = i => R.you.includes(i) || R.stat.includes(i);
 const free = () => R.runners.map((_, i) => i).filter(i => !taken(i));
 const guess = (i, s) => R.runners[i].guess[s];
 const X = i => R.runners[i];
+const alive = (i, s) => X(i).cards[s].alive;
 const family = s => s.replace(/ [IVX]+$/, '');
 const placeAt = (i, s) => [...R.runners.keys()].sort((a, b) => guess(b, s).p - guess(a, s).p).indexOf(i) + 1;      // the Statistician's forecast
 
@@ -67,7 +68,7 @@ function card(i, stop, o = {}) {
   const [first, ...rest] = stop ? factsNow(r, stop) : facts0(r);
   b.append(el('span', 'money', first));
   for (const f of rest) if (f) b.append(el('span', 'fact', f));
-  const chips = el('span', 'chips'); for (const w of character(r.traits, o.chips || 4)) chips.append(el('em', '', w)); b.append(chips);
+  const chips = el('span', 'chips'); for (const [w, mild] of character(r.traits, o.chips || 6, stop ? [] : r.guess[0].why)) chips.append(el('em', mild ? 'mild' : '', w)); b.append(chips);
   return b;
 }
 
@@ -77,10 +78,20 @@ mini($('rival'), 40, 34, (c, t, still) => statistician(c, 8, 32, 2, t, busy && !
 mini($('crierpeg'), 24, 26, (c, t, still) => toy.paperBoy(c, 10, 24, { k: 3.1, fam: 1, t, run: R && R.running && !still }));
 const say = (id, text) => { const p = $(id); if (p.textContent === text) return; p.textContent = text; p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); };
 let voice = { until: 0, weight: 0 };
-function shout(weight, text, tune, now = performance.now()) {
-  if (!text || (now < voice.until && weight <= voice.weight)) return;
-  voice = { until: now + (1300 + 350 * weight) / SPEED, weight }; say('cry', text); if (tune) sound.play(tune);
+/** The crier: a stronger line interrupts, a weaker one is lost; a death always interrupts, and two close deaths are read together. True if it was said. */
+function shout(weight, text, tune, now = performance.now(), kind = '', who = null) {
+  const die = kind === 'die', both = die && voice.kind === 'die' && now < voice.from + 1500 / SPEED;
+  if (!text || (!die && now < voice.until && weight <= voice.weight)) return false;
+  voice = { from: now, until: now + min(2600, 1300 + 350 * weight + (both ? 700 : 0)) / SPEED, weight, kind, who, text: both ? `${voice.text} ${text}` : text };
+  $('cry').classList.remove('quiet'); say('cry', voice.text); if (tune) sound.play(tune); return true;
 }
+/** Silence once a line is over; a lead line that is no longer true goes at once. */
+function hush(now) {
+  if (voice.kind === 'lead' && voice.who !== R.leader) voice.until = min(voice.until, voice.from + 500 / SPEED);
+  if (now > voice.until + (voice.kind === 'lead' && voice.who !== R.leader ? 0 : 1500 / SPEED)) $('cry').classList.add('quiet');
+}
+/** Let the news of a death be read before the page changes. */
+const mourn = () => voice.kind === 'die' ? wait(max(0, (voice.from + 1700 / SPEED - performance.now()) * SPEED)) : null;
 
 /* ---------------- the title ---------------- */
 function title() {
@@ -98,7 +109,7 @@ function nextRound() {
 }
 async function newRound() {
   const n = nextRound(), d = D.rounds[n];
-  R = { ...d, n, you: [], stat: [], dbl: { you: null, stat: null }, doubleAt: null, swaps: [], notes: [], order: d.order };
+  R = { ...d, n, you: [], stat: [], dbl: { you: null, stat: null }, doubleAt: null, swaps: [], moves: {}, order: d.order };
   R.hope = null;
   const G = GOALS[d.goal]; screen('draft'); W.show('title');
   $('goalname').textContent = G.name; $('goaltext').textContent = G.text;
@@ -128,29 +139,45 @@ function youPick() {
 async function statPick() {
   $('turn').textContent = 'The Statistician is thinking…'; busy = true; await wait(1000); busy = false;
   const i = free().sort((a, b) => guess(b, 0).p - guess(a, 0).p)[0]; R.stat.push(i); stamp(i, 'stat');
-  const why = guess(i, 0).why.filter(w => w[1] > 0).slice(0, 2).map(said);
+  const why = guess(i, 0).why.filter(w => w[1] > 0).slice(0, 2).map(w => said(w, X(i).traits));
   say('rivalsays', why.length ? `I take ${X(i).n}: ${why.join(', ')}.` : `I take ${X(i).n}. The least bad number left.`); $('turn').textContent = `The Statistician takes ${X(i).n}.`; await wait(900);
 }
 
 /* ---------------- the race ---------------- */
-/** Years of life per second: childhood goes fast, the choices of youth slowly, the last three years in suspense. */
-function pace(t) { const e = R.end, late = e === 40 ? 0.75 : e === 60 ? 1.6 : 2; return t < 18 ? (e === 75 ? 3 : 2.3) : t < 30 ? (e === 40 ? 0.95 : 1.15) : t < e - 3 ? late : 0.55; }
+/** Years of life per second: childhood takes three seconds, the choices of youth slowly, the last three years in suspense. */
+function pace(t) { const e = R.end, late = e === 40 ? 0.75 : e === 60 ? 1.6 : 2; return t < 18 ? 6 : t < 30 ? (e === 40 ? 0.95 : 1.15) : t < e - 3 ? late : 0.55; }
 let faster = false;
+/** Jumps and crashes: wealth doubled or halved (at least 60 coins), or 25 places moved, within one or two years; with the nearest event in time (15 months at most). */
+function swings(i) {
+  const r = X(i), g = R.goal, out = []; if (g !== 'gold' && g !== 'climb') return out;
+  for (let k = 17; k < min(r.m.length, R.end); k++) for (const d of [1, 2]) {
+    const a = r.m[k - d], b = r.m[k], by = round(abs(b - a) / D.scale[g]);
+    if (g === 'gold' ? by < 60 || (b < 2 * a && 2 * b > a) : by < 25) continue;
+    const mid = (d === 1 || abs(b - r.m[k - 1]) >= abs(r.m[k - 1] - a) ? k : k - 1) - 0.5, far = e => abs(e[0] - mid);
+    const near = r.ev.filter(e => turning[e[1]] && e[1] !== 'grand' && far(e) <= 1.25).sort((p, q) => far(p) - far(q))[0];
+    out.push({ i, goal: g, at: k, up: b > a, by, near }); k += 2; break;
+  }
+  return out;
+}
 function start() {
   R.key = `${R.n}`; W.start({ ...R, scale: D.scale[R.goal] }); W.teams(R.you, R.stat); W.show('race'); screen('race');
-  R.queue = R.runners.flatMap((r, i) => r.ev.map(e => ({ i, e }))).sort((a, b) => a.e[0] - b.e[0]); R.next = 0; R.leader = null; R.stopAt = 1;
-  W.set({ doubles: {}, rank: standing(0).rank, leader: null, points: D.points, unit: GOALS[R.goal].unit });
+  R.queue = R.runners.flatMap((r, i) => r.ev.map(e => ({ i, e }))).sort((a, b) => a.e[0] - b.e[0]); R.next = 0; R.leader = null; R.stopAt = 1; R.weds = new Set();
+  R.jumps = R.runners.flatMap((_, i) => swings(i)).sort((a, b) => a.at - b.at); R.jump = 0;
+  W.set({ doubles: {}, rank: standing(0).rank, leader: null, points: D.points, place: R.place, unit: GOALS[R.goal].unit });
   $('hudgoal').textContent = GOALS[R.goal].short; hud(0); voice = { until: 0, weight: 0 };
-  shout(3, `And they are off! ${GOALS[R.goal].name}: who will it be?`, 'stop'); run();
+  shout(1, `And they are off! ${GOALS[R.goal].name}: who will it be?`, 'stop'); run();
 }
-/** Who is where at age t: the higher count first; equal: who got there first; dead in a race to 40: last. */
+const mates = (i, j) => X(i).ev.some(e => e[1] === 'wed' && e[3] === j);
+/** Who is where at age t: the higher count first; equal: who got there first; dead in a race to 40: last.
+    Still equal (a couple with one purse, or the same grandchildren): the same place. rank[i] = that place, 0 = first. */
 function standing(t) {
   const sc = D.scale[R.goal], k = min(R.end, t), N = R.runners.length, keeps = R.goal === 'joy' || R.goal === 'line', dead = i => { const e = X(i).ev.find(q => q[1] === 'die'); return e ? e[0] : Infinity; };
-  if (t >= R.end) { const rank = []; R.order.forEach((i, p) => { rank[i] = p; }); return { order: R.order, rank }; }
+  if (t >= R.end) return { order: R.order, rank: R.place };
   const v = R.runners.map((r, i) => { const m = r.m, u = min(k, m.length - 1), f = min(floor(u), m.length - 1), g = min(m.length - 1, f + 1), gone = !keeps && k >= dead(i);
     const now = R.goal === 'line' ? m[f] : m[f] + (m[g] - m[f]) * (u - f); let since = f; if (R.goal === 'line') while (since > 0 && m[since - 1] >= m[f]) since--;
     return { i, now: gone ? -1e9 + dead(i) : now / sc, since }; });
-  const order = v.sort((p, q) => q.now - p.now || p.since - q.since || p.i - q.i).map(o => o.i), rank = Array(N); order.forEach((i, p) => { rank[i] = v[p].now === 0 && R.goal === 'line' ? -1 : p; });      // no child yet: nobody has a place
+  const order = v.sort((p, q) => q.now - p.now || p.since - q.since || p.i - q.i).map(o => o.i), rank = Array(N), even = (p, q) => p.now === q.now && p.since === q.since && (R.goal === 'line' || mates(p.i, q.i));
+  order.forEach((i, p) => { rank[i] = v[p].now === 0 && R.goal === 'line' ? -1 : p && even(v[p - 1], v[p]) ? rank[order[p - 1]] : p; });      // no child yet: nobody has a place
   return { order, rank };
 }
 const total = (side, rank) => R[side].reduce((s, i) => s + (D.points[rank[i]] || 0) * (R.dbl[side] === i ? D.double : 1), 0);
@@ -161,26 +188,37 @@ function hud(t) {
 }
 function bump(e, v) { e.textContent = v; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
 function run() {
-  R.running = true; W.set({ moving: true }); let last = performance.now(), told = 0;
+  R.running = true; W.set({ moving: true }); let last = performance.now(), calm = last, ranks = '', gear = 1;
   const loop = now => {
     if (!R.running) return; requestAnimationFrame(loop);
     const dt = min(0.05, (now - last) / 1000); last = now;
-    R.clock = (R.clock || 0) + dt * pace(W.t) * SPEED * (faster ? 2.2 : 1);
+    const quiet = now - calm > 3000 / SPEED && W.t < R.end - 3; gear += ((quiet ? 2.5 : 1) - gear) * min(1, 4 * dt * SPEED);      // nobody changes place: time runs faster
+    const grief = voice.kind === 'die' && now < voice.from + 1000 / SPEED ? 0.4 : 1;                                                   // a death slows the walk for a second
+    R.clock = (R.clock || 0) + dt * pace(W.t) * SPEED * (faster ? max(2.2, gear) : gear) * grief; $('hudage').classList.toggle('quick', quiet);
     const stopAge = [0, 18, 30][R.stopAt] ?? R.end, t = min(R.clock, stopAge); R.clock = t;
     W.t = W.reduced ? floor(t) : t;
     while (R.next < R.queue.length && R.queue[R.next].e[0] <= t) {
       const { i, e } = R.queue[R.next++], team = taken(i), [w, text, tune] = cry(X(i).n, e);
       const idle = e[1] === 'grand' && R.goal !== 'line';                                       // grandchildren are news only when they count
       if (e[1] === 'die' || (team && !idle && e[1] !== 'orphan')) W.pop(i, e);
-      shout(idle ? 0.2 : team ? w : w - 1.5, text, team && !idle ? tune : null, now);
+      if (e[1] === 'wed' && e[3] != null) { const pair = [i, e[3]].sort().join(); if (!R.weds.has(pair)) { R.weds.add(pair); shout(4, together(X(i).n, X(e[3]).n, R.goal), 'wed', now, 'pair'); } continue; }
+      if (e[1] === 'die') shout(w, text, team ? tune : null, now, 'die'); else shout(idle ? 0.2 : team ? w : w - 1.5, text, team && !idle ? tune : null, now);
     }
-    const st = standing(t); W.set({ rank: st.rank, leader: st.order[0] });
-    if (t > 2 && st.order[0] !== R.leader) {
-      if (R.leader != null && now - told > 900) { const n = X(st.order[0]).n, o = X(R.leader).n; told = now; shout(R.you.includes(st.order[0]) || R.stat.includes(st.order[0]) ? 2.6 : 2.2, pick([`${n} takes the lead!`, `${n} passes ${o}!`, `New leader: ${n}!`, `${o} slips, ${n} is in front!`]), 'lead', now); }
-      R.leader = st.order[0];
+    while (R.jump < R.jumps.length && R.jumps[R.jump].at <= t) {
+      const j = R.jumps[R.jump++]; if (!taken(j.i) && j.i !== R.leader) continue;
+      W.note(j.i, j.at, swingTag(j)); shout(2.1, swing(X(j.i).n, X(j.i).girl, j), null, now);
     }
+    const st = standing(t), top = st.rank[st.order[0]] < 0 ? null : st.rank[R.leader] === 0 ? R.leader : st.order[0]; W.set({ rank: st.rank, leader: top });
+    if (st.rank.join() !== ranks) { ranks = st.rank.join(); calm = now; }
+    if (t > 2 && top !== R.leader) { R.lead = R.leader == null && R.goal !== 'line' ? null : { since: now, from: R.leader }; R.leader = top; }
+    if (R.lead && now - R.lead.since > 2000 / SPEED) R.lead = null;                              // old news is no news
+    if (R.lead && top != null && now - R.lead.since > 200 / SPEED) {                             // said only of whoever leads right now
+      const n = X(top).n, o = R.lead.from, on = o != null && !X(o).ev.some(e => e[1] === 'die' && e[0] <= t);
+      if (shout(taken(top) ? 2.6 : 2.2, pick([`${n} takes the lead!`, `New leader: ${n}!`, ...(on ? [`${n} passes ${X(o).n}!`, `${X(o).n} slips, ${n} is in front!`] : [])]), 'lead', now, 'lead', top)) R.lead = null;
+    }
+    hush(now);
     hud(t);
-    if (t >= stopAge) { R.running = false; W.set({ moving: false }); if (stopAge === R.end) finish(); else stop(R.stopAt); }
+    if (t >= stopAge) { R.running = false; $('hudage').classList.remove('quick'); W.set({ moving: false }); if (stopAge === R.end) finish(); else stop(R.stopAt); }
   };
   requestAnimationFrame(loop);
 }
@@ -191,14 +229,31 @@ function bestSwap(team, open, s) {
   const out = team.reduce((a, i) => guess(i, s).e < guess(a, s).e ? i : a), inn = open.reduce((a, i) => guess(i, s).e > guess(a, s).e ? i : a);
   return { out, inn, gain: guess(inn, s).e - guess(out, s).e };
 }
+/** The Statistician's move: the rule of play/draft_data.py (statistician_move). */
+function rivalMove(team, open, dbl, s) {
+  const b = bestSwap(team.filter(i => i !== dbl), open, s), can = team.filter(i => alive(i, s));
+  if (dbl == null && can.length && !(s === 1 && b && b.gain > D.swap18)) return { what: 'double', i: can.reduce((a, q) => guess(q, s).e > guess(a, s).e ? q : a) };
+  return b && b.gain >= D.swapmin ? { what: 'swap', ...b } : { what: 'pass' };
+}
+/** The points [you, Statistician] if your two moves had been these ({1: move, 2: move}); he answers by his rule. Null if a move would not have been allowed. */
+function replay(moves) {
+  const you = [...R.drafted.you], stat = [...R.drafted.stat], dbl = { you: null, stat: null }, open = s => R.runners.map((_, i) => i).filter(i => !you.includes(i) && !stat.includes(i) && alive(i, s));
+  for (const s of [1, 2]) {
+    const m = moves[s];
+    if (m && m.what === 'double') { if (dbl.you != null || !you.includes(m.i) || !alive(m.i, s)) return null; dbl.you = m.i; }
+    if (m && m.what === 'swap' && m.out !== m.inn) { if (dbl.you === m.out || !you.includes(m.out) || !open(s).includes(m.inn)) return null; you[you.indexOf(m.out)] = m.inn; }
+    const q = rivalMove(stat, open(s), dbl.stat, s); if (q.what === 'double') dbl.stat = q.i; else if (q.what === 'swap') stat[stat.indexOf(q.out)] = q.inn;
+  }
+  const sum = (team, d) => team.reduce((a, i) => a + D.points[R.place[i]] * (d === i ? D.double : 1), 0); return [sum(you, dbl.you), sum(stat, dbl.stat), you];
+}
 async function stop(s) {
-  const age = [0, 18, 30][s], st = standing(age), box = $('stopbox'); R.at = R.at || {}; R.at[age] = st.rank; sound.play('stop');
-  R.here = st; await wait(450); screen('stop'); box.replaceChildren();
+  const age = [0, 18, 30][s], st = standing(age), box = $('stopbox'); R.at = R.at || {}; R.at[age] = st.rank; await mourn(); sound.play('stop');
+  await wait(450); screen('stop'); box.replaceChildren();
   const told = share(D.r2[R.goal], age), head = el('div', 'stophead');
   head.append(el('h2', '', `They turn ${age}. One move.`), el('p', '', `At ${age}, a card like these tells ${told} % of how this race ends${s === 1 ? ` (at birth: ${share(D.r2[R.goal], 0)} %)` : ''}. ${R.dbl.you == null ? 'Double someone now, or keep it?' : 'Your double is already given.'}`));
   const yours = el('div', 'group yours'), open = el('div', 'group open'), theirs = el('div', 'group theirs'), foot = el('div', 'stopfoot'), line = el('p', 'askline', 'Tap a button under one of your runners.');
   const byRank = (a, b) => (st.rank[a] < 0 ? 9 : st.rank[a]) - (st.rank[b] < 0 ? 9 : st.rank[b]);
-  const rankOf = i => el('span', 'rank', st.rank[i] < 0 ? 'no child yet' : nth(st.rank[i] + 1));
+  const rankOf = i => el('span', 'rank', st.rank[i] < 0 ? 'no child yet' : `${nth(st.rank[i] + 1)} · ${(D.points[st.rank[i]] || 0) * (R.dbl.you === i || R.dbl.stat === i ? D.double : 1)} pts`.replace(/ 1 pts$/, ' 1 pt')), living = () => free().filter(i => alive(i, s));
   await new Promise(done => {
     let leaving = null;
     const close = async (text, tune) => { yours.querySelectorAll('button').forEach(b => { b.disabled = true; }); keep.disabled = true; line.textContent = text; if (tune) sound.play(tune); draw(); await wait(700); done(); };
@@ -207,39 +262,40 @@ async function stop(s) {
       for (const i of [...R.you].sort(byRank)) {
         const c = card(i, s, { tag: 'div', cls: `you${leaving === i ? ' leaving' : ''}`, chips: 3 }); c.prepend(rankOf(i)); const act = el('div', 'acts');
         if (R.dbl.you === i) c.append(el('span', 'x2', '×2'));
-        const two = el('button', 'pill two', '×2 Double'), sw = el('button', 'pill', leaving === i ? 'Cancel' : 'Swap'); two.disabled = locked || R.dbl.you != null; sw.disabled = locked || R.dbl.you === i;
-        two.onclick = () => { R.dbl.you = i; R.doubleAt = age; close(`${X(i).n}'s points now count twice.`, 'pick'); };
+        const two = el('button', 'pill two', '×2 Double'), sw = el('button', 'pill', leaving === i ? 'Cancel' : 'Swap'); two.disabled = locked || R.dbl.you != null || !alive(i, s); sw.disabled = locked || R.dbl.you === i || !living().length;
+        two.onclick = () => { R.dbl.you = i; R.doubleAt = age; R.moves[s] = { what: 'double', i }; close(`${X(i).n}'s points now count twice.`, 'pick'); };
         sw.onclick = () => { leaving = leaving === i ? null : i; line.textContent = leaving == null ? 'Tap a button under one of your runners.' : `Who replaces ${X(i).n}? Tap a free runner.`; draw(); if (leaving != null) open.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
         act.append(two, sw); c.append(act); yours.append(c);
       }
-      for (const i of free()) { const c = card(i, s, { cls: leaving != null ? 'call' : '', chips: 3 }); c.prepend(rankOf(i)); c.disabled = locked || leaving == null;
-        c.onclick = () => { const o = leaving; R.you[R.you.indexOf(o)] = i; R.swaps.push([o, i]); leaving = null; W.teams(R.you, R.stat); close(`${X(i).n} joins you, ${X(o).n} goes free.`, 'pick'); }; open.append(c); }
+      for (const i of living()) { const c = card(i, s, { cls: leaving != null ? 'call' : '', chips: 3 }); c.prepend(rankOf(i)); c.disabled = locked || leaving == null;
+        c.onclick = () => { const o = leaving; R.you[R.you.indexOf(o)] = i; R.swaps.push([o, i]); R.moves[s] = { what: 'swap', out: o, inn: i }; leaving = null; W.teams(R.you, R.stat); close(`${X(i).n} joins you, ${X(o).n} goes free.`, 'pick'); }; open.append(c); }
+      const dead = free().filter(i => !alive(i, s)); if (dead.length || !living().length) open.append(el('p', 'fact gone', `${dead.length ? `Dead: ${dead.map(i => X(i).n).join(', ')}.` : ''}${living().length ? '' : ' Nobody is left to take in.'}`));
       for (const i of [...R.stat].sort(byRank)) { const c = card(i, s, { tag: 'div', cls: 'stat', chips: 3 }); c.prepend(rankOf(i)); if (R.dbl.stat === i) c.append(el('span', 'x2', '×2')); theirs.append(c); }
     };
     const keep = el('button', 'pill keep', 'No move, go on'); keep.onclick = () => close('You keep your team.', null);
-    foot.append(line, keep); box.append(head, yours, open, theirs, foot); draw(); box.scrollTop = 0; R.redraw = draw;
+    foot.append(line, keep); box.append(head, yours, open, theirs, foot); draw(); box.scrollTop = 0; R.redraw = draw; W.inset(box.offsetHeight + 26);
   });
-  /* the Statistician answers: the rule of play/draft_data.py (statistician_move) */
-  const b = bestSwap(R.stat.filter(i => i !== R.dbl.stat), free(), s), foot2 = $('stopbox').querySelector('.askline'); let text;
-  if (R.dbl.stat == null && !(s === 1 && b && b.gain > D.swap18)) { const i = R.stat.reduce((a, q) => guess(q, s).e > guess(a, s).e ? q : a); R.dbl.stat = i; text = `The Statistician doubles ${X(i).n}: ${guess(i, s).e.toFixed(1)} points expected, his best.`; }
-  else if (b && b.gain > 0) { R.stat[R.stat.indexOf(b.out)] = b.inn; text = `The Statistician swaps ${X(b.out).n} for ${X(b.inn).n}: ${b.gain.toFixed(1)} points more expected.`; }
+  /* the Statistician answers */
+  const b = rivalMove(R.stat, free().filter(i => alive(i, s)), R.dbl.stat, s), foot2 = $('stopbox').querySelector('.askline'); let text;
+  if (b.what === 'double') { const { i } = b; R.dbl.stat = i; text = `The Statistician doubles ${X(i).n}: ${guess(i, s).e.toFixed(1)} points expected, his best.`; }
+  else if (b.what === 'swap') { R.stat[R.stat.indexOf(b.out)] = b.inn; text = `The Statistician swaps ${X(b.out).n} for ${X(b.inn).n}: he expects ${b.gain.toFixed(1)} points more.`; }
   else text = 'The Statistician keeps his team.';
   foot2.textContent = text; foot2.classList.add('rivalmove'); sound.play('rival'); R.redraw(true); W.teams(R.you, R.stat); hud(age);
   const go = $('stopbox').querySelector('.keep'); go.disabled = false; go.textContent = age === 18 ? 'On to 30' : 'To the finish'; go.className = 'go keep'; go.focus({ preventScroll: true });
   await new Promise(done => { go.onclick = done; });
-  W.set({ doubles: { [R.dbl.you ?? -1]: 2, [R.dbl.stat ?? -1]: 2 } }); R.stopAt = s + 1; screen('race'); hud(age);
-  shout(3, age === 18 ? pick(['Off they go, into the world!', 'School is out. Life begins.']) : pick(['Now it counts.', 'Thirty! The serious years.']), null); run();
+  W.set({ doubles: { [R.dbl.you ?? -1]: 2, [R.dbl.stat ?? -1]: 2 } }); R.stopAt = s + 1; W.inset(0); screen('race'); hud(age);
+  voice = { until: 0, weight: 0 }; shout(0.5, age === 18 ? pick(['Off they go, into the world!', 'School is out. Life begins.']) : pick(['Now it counts.', 'Thirty! The serious years.']), null); run();
 }
 
 /* ---------------- the finish ---------------- */
 function teamsBeaten() {                                        // among the 55 other teams of three, before doubling: ties count half
-  const pts = i => D.points[R.order.indexOf(i)], mine = R.you.reduce((a, i) => a + pts(i), 0); let below = 0, same = -1;
+  const pts = i => D.points[R.place[i]], mine = R.you.reduce((a, i) => a + pts(i), 0); let below = 0, same = -1;
   for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) for (let c = b + 1; c < 8; c++) { const v = pts(a) + pts(b) + pts(c); if (v < mine) below++; else if (v === mine) same++; }
   return { below, share: 100 * (below + same / 2) / 55 };
 }
 async function finish() {
-  const { rank } = standing(R.end), a = total('you', rank), b = total('stat', rank), won = a > b, n = X(R.order[0]).n;
-  R.done = true; shout(9, `${n} wins the race!`, 'lead'); W.cheer(R.order[0]); await wait(1900);
+  const { rank } = standing(R.end), a = total('you', rank), b = total('stat', rank), won = a > b, n = X(R.order[0]).n, first = R.order.filter(i => R.place[i] === 0).map(i => X(i).n);
+  R.done = true; await mourn(); shout(9, first.length > 1 ? `${first.join(' and ')} win together!` : `${n} wins the race!`, 'lead'); W.cheer(R.order[0]); await wait(1900);
   const eye = teamsBeaten(); me.played++; me.eye += eye.share; me.won += won; me.streak = won ? me.streak + 1 : a === b ? me.streak : 0; me.best = max(me.best, me.streak); me.seen.push(R.n);
   const bonus = won ? 10 + min(10, 2 * (me.streak - 1)) : 0, record = a + bonus > me.top; me.top = max(me.top, a + bonus);
   const view = { goal: R.goal, team: R.you, won, streak: me.streak, double: R.dbl.you, doubleAt: R.doubleAt, swaps: R.swaps, hopeYou: R.hope[0], hopeStat: R.hope[1], at: i => rank[i] + 1, at30: i => R.at[30][i] < 0 ? 8 : R.at[30][i] + 1, x: X };
@@ -251,22 +307,62 @@ async function finish() {
   const duel = el('div', 'duel'); for (const [side, v, who] of [['you', a, 'You'], ['stat', b, 'Statistician']]) { const d = el('div', side); d.append(el('small', '', who), el('b', '', v), el('span', '', R[side].slice().sort((p, q) => rank[p] - rank[q]).map(i => `${X(i).n} ${D.points[rank[i]] * (R.dbl[side] === i ? D.double : 1)}${R.dbl[side] === i ? ' (×2)' : ''}`).join(' · '))); duel.append(d); } box.append(duel);
   box.append(el('p', 'score', `Score ${a + bonus}${bonus ? ` = ${a} + ${bonus} for the win${me.streak > 1 ? `, ${me.streak} in a row` : ''}` : ''}${record && me.played > 1 ? ' · your best' : ''}. Your three beat ${eye.below} of the 55 other possible teams.`));
   for (const q of fresh) { const d = el('div', 'badge new'); d.append(medal(q), el('p')); d.lastChild.append(el('b', '', `New badge: ${q.name}. `), document.createTextNode(q.fact(D.facts, D, R.goal))); box.append(d); }
-  box.append(decided()); const nav = el('div', 'nav'), again = el('button', 'go', 'One more race'), home = el('button', 'pill', 'Home'); again.onclick = newRound; home.onclick = title; nav.append(again, home); box.append(nav);
+  box.append(judged(a, b), decided()); const nav = el('div', 'nav'), again = el('button', 'go', 'One more race'), home = el('button', 'pill', 'Home'); again.onclick = newRound; home.onclick = title; nav.append(again, home); box.append(nav);
   await wait(2700); sound.play(won ? 'win' : 'lose'); if (fresh.length) { await wait(700); sound.play('badge'); }
+}
+
+/** Your moves, judged by the finish: each one is undone (or the double given to someone else), the Statistician answers by his rule, and the points are counted again. */
+function judged(a, b) {
+  const d = el('section', 'judged'), place = i => nth(R.place[i] + 1), rows = [], he = i => X(i).girl ? 'her' : 'him', age = [0, 18, 30], other = s => 3 - s;
+  const instead = alt => { const then = Math.sign(alt[0] - alt[1]), now = Math.sign(a - b); const same = alt[0] === a && then === now; return same ? 'nothing changes for you' : `${alt[0]} points instead of ${a}${then === now ? '' : then > 0 ? ', and the win' : then < 0 ? ', and a defeat' : ', and a draw'}`; };
+  for (const s of [1, 2]) {
+    const m = R.moves[s]; if (!m) continue;
+    if (m.what === 'swap') {
+      const { out, inn } = m, q = R.moves[other(s)], later = q && s === 1 ? { ...q, ...(q.i === inn ? { i: out } : {}), ...(q.out === inn ? { out } : {}) } : q;
+      const alt = replay({ [s]: null, [other(s)]: later }) || replay({ [s]: null, [other(s)]: null }); if (!alt) continue;
+      const won = R.place[out] === 0, e = i => guess(i, s).e.toFixed(1);
+      rows.push([a - alt[0], `At ${age[s]} you let ${X(out).n} go (${won ? 'who won' : place(out)}) for ${X(inn).n} (${place(inn)}). Keeping ${he(out)}: ${instead(alt)}.`, `The forecast at ${age[s]}: ${X(out).n} ${e(out)} points, ${X(inn).n} ${e(inn)}.`]);
+    } else {
+      const with2 = R.drafted.you.concat(R.swaps.map(q => q[1])).filter(i => i !== m.i).map(i => [i, replay({ ...R.moves, [s]: { what: 'double', i } })]).filter(q => q[1]).sort((p, q) => q[1][0] - p[1][0])[0], gain = D.points[R.place[m.i]];
+      const better = with2 && with2[1][0] > a;
+      rows.push([better ? a - with2[1][0] : gain, `At ${age[s]} you doubled ${X(m.i).n} (${place(m.i)}): ${gain ? `${count(gain, 'more point')}` : 'nothing gained'}. ${better ? `On ${X(with2[0]).n} (${place(with2[0])}): ${instead(with2[1])}.` : 'No other double would have paid more.'}`]);
+    }
+  }
+  if (R.dbl.you == null) {
+    const s = !R.moves[2] ? 2 : !R.moves[1] ? 1 : 0, best = s && R.you.map(i => [i, replay({ ...R.moves, [s]: { what: 'double', i } })]).filter(q => q[1]).sort((p, q) => q[1][0] - p[1][0])[0];
+    if (best && best[1][0] > a) rows.push([a - best[1][0], `You never gave your double. On ${X(best[0]).n} (${place(best[0])}) at ${age[s]}: ${instead(best[1])}.`]);
+    else rows.push([0, s ? 'You never gave your double. It would have brought nothing.' : 'Two swaps, no double: nobody of yours counted twice.']);
+  }
+  d.append(el('h3', '', 'Your moves, after the fact'));
+  for (const [v, text, note] of rows) { const r = el('div', 'move'), p = el('p', '', text); if (note) p.append(el('small', '', note)); r.append(el('b', v > 0 ? 'good' : v < 0 ? 'bad' : '', v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0'), p); d.append(r); }
+  return d;
+}
+/** Runners who share a place, and why. */
+function sharing() {
+  const out = [];
+  for (let p = 0; p < 8; p++) {
+    const who = R.order.filter(i => R.place[i] === p); if (who.length < 2 || !D.points[p]) continue;
+    const names = who.map(i => X(i).n).join(' and '), wed = who.length === 2 && mates(...who);
+    out.push(`${names} ${!wed ? 'have the same count, reached at the same age' : R.goal === 'line' ? 'married each other: same children, same grandchildren' : 'married each other: one home, one purse, the same wealth'}. So they share place ${p + 1}, and each brings ${count(D.points[p], 'point')}.`);
+  }
+  return out;
 }
 
 /** The one card after each race. */
 function decided() {
   const win = R.order[0], r = X(win), n = r.n, d = el('section', 'decided'), p = (...parts) => { const q = el('p'); q.append(...parts); d.append(q); return q; };
   d.append(el('h3', '', 'What actually decided it?'));
-  let how = `${n} was in front from 18 on.`;
-  if (R.turn != null) { const near = r.ev.filter(e => e[0] <= R.turn && e[0] > R.turn - 2 && turning[e[1]] && (R.goal === 'line' || !['grand', 'orphan'].includes(e[1]))).pop();
-    how = R.turn >= R.end ? `${n} won at the very line.` : `${n} took the lead for good at ${R.turn}${near ? `, around the time ${r.girl ? 'she' : 'he'} ${turning[near[1]]}` : ''}.`; }
+  const both = R.order.filter(i => R.place[i] === 0), lead = both.length > 1 ? both.map(i => X(i).n).join(' and ') : n;
+  let how = `${lead} ${both.length > 1 ? 'were' : 'was'} in front from 18 on.`;
+  if (R.turn != null) { const far = e => abs(e[0] - R.turn + 0.5), near = both.length > 1 ? null : r.ev.filter(e => turning[e[1]] && far(e) <= 1.5 && (R.goal === 'line' || e[1] !== 'grand')).sort((a, b) => far(a) - far(b))[0];
+    how = R.turn >= R.end ? `${lead} won at the very line.` : `${lead} took the lead for good at ${R.turn}.${near ? R.goal === 'line' && near[1] === 'grand' ? '' : ` The nearest event on record: ${r.girl ? 'she' : 'he'} ${turning[near[1]]} at ${floor(near[0])}. That is timing, not proof of a cause.` : ''}`; }
   const [a, b, c] = [0, 1, 2].map(s => placeAt(win, s)), path = `${nth(a)} of 8 at birth, ${nth(b)} at 18, ${nth(c)} at 30`;
   p(how, a + b + c <= 4 ? ` The Statistician saw it coming: ${path}.` : min(a, b, c) >= 5 ? ` The Statistician never saw it coming: ${path}.` : ` The Statistician's forecast for ${n}: ${path}.`);
+  for (const text of sharing()) p(text);
   const cv = el('canvas', 'curve'), curve = D.r2[R.goal]; d.append(cv); drawCurve(cv, curve);
   const [q0, q1, q2] = [0, 18, 30].map(k => share(curve, k));
   p(`Over ${D.about.worlds} recorded worlds, the cards told ${q0} % of the final places at birth, ${q1} % at 18, ${q2} % at 30. The rest: choices, meetings and dice that no card shows.`);
+  const [k9, v9] = curve[curve.length - 1]; p(`The curve stops at ${round(100 * v9)} %, not 100 %, because its last point is age ${k9}: places still change in the ${R.end - k9} years left, and a straight-line forecast misses part of the card.`);
   const f = FACTS[R.goal](D.facts); p(el('b', '', 'A true pattern. '), f[floor(me.played / 4) % f.length]);
   const why = el('button', 'mini', 'Why? The numbers'); why.onclick = () => numbers(win); d.append(why); return d;
 }
@@ -298,8 +394,8 @@ function numbers(i, s = 0) {
   else {
     parts.push(el('p', 'eq', 'forecast = average + Σ weight × (this card − the average card)'));
     const t = el('table', 'terms'); let sum = g.mean; const row = (a, v, b) => { const q = el('tr'), bar = el('i'); if (b != null) { bar.style.width = `${46 * abs(b) / top}%`; bar.className = b < 0 ? 'less' : 'more'; } const cell = el('td', 'bar'); cell.append(bar); q.append(el('td', '', a), cell, el('td', 'n', v)); t.append(q); };
-    row('The average life', g.mean.toFixed(1)); for (const w of g.why) { row(said(w), signed(w[1]), w[1]); sum += w[1]; } if (abs(g.p - sum) >= 0.5) row('everything else on the card', signed(g.p - sum), g.p - sum); row('Forecast: does better than', `${g.p} of 100`); parts.push(t);
-    parts.push(el('p', '', `That made ${r.n} his ${nth(placeAt(i, s))} choice of 8, worth ${g.e.toFixed(1)} points on average. Real finish: ${nth(R.order.indexOf(i) + 1)}.`));
+    row('The average life', g.mean.toFixed(1)); for (const w of g.why) { row(said(w, r.traits), signed(w[1]), w[1]); sum += w[1]; } if (abs(g.p - sum) >= 0.5) row('everything else on the card', signed(g.p - sum), g.p - sum); row('Forecast: does better than', `${g.p} of 100`); parts.push(t);
+    parts.push(el('p', '', `That made ${r.n} the Statistician's ${nth(placeAt(i, s))} choice of 8, worth ${g.e.toFixed(1)} points on average. Real finish: ${nth(R.place[i] + 1)}.`));
     if (s) parts.push(el('p', 'note', 'Weights are read together: skill, wage and diploma say nearly the same thing, so one can push up while another pulls back.'));
   }
   const tr = el('div', 'traits'); r.traits.forEach((v, j) => { const q = el('div'), m = el('meter'); m.min = 0; m.max = 100; m.value = v; q.append(el('span', '', TRAIT_NAMES[j]), m, el('small', '', v)); tr.append(q); }); parts.push(el('h3', '', `${r.n}'s character, from the genes`), tr); paper(...parts);
@@ -320,7 +416,8 @@ function album() {
 function about() {
   const A = D.about, ps = [
     `Nothing here is invented for the game. ${A.worlds} small worlds of ${A.founders} founders lived ${A.years} years each in the Life Sim engine, and every wage, wedding and death was written down. A race replays eight children born one after the other. Only the first and family names are made up.`,
-    `The race is counted once a year. Between two years the path is a straight line.`,
+    `The race is counted once a year. Between two years the path is a straight line. When a fortune doubles or halves within two years, the label names the nearest event in time. That is a date, not a cause: the record does not say why.`,
+    `Two runners with exactly the same result share the place and its points: mostly couples, who have one purse or the same children.`,
     `The rounds were chosen. Of all the crops of eight, we kept the quarter where the leader changes most often after 18, then drew ${D.rounds.length / 4} for each kind of race at random. The lives are untouched, but expect more overtakes here than in an ordinary crop. Every percentage quoted in the game is measured on every newborn whose life we could follow to the finish (up to ${D.facts.lives.toLocaleString('en')}), not on the chosen rounds.`,
     `The Statistician is a linear regression. For each race it was fitted on the other ${A.worlds - 1} worlds, never on the one you play. It reads the same cards as you, and it can be beaten: most of a life is not on the card.`,
     `Points: 10, 6, 4, 2, 1, then nothing. One runner per team counts double. A win adds 10 to your score, plus 2 for each win before it in the streak (10 at most). "Your eye" is the share of the other possible teams your three runners beat: guessing gives 50.`,
@@ -331,5 +428,5 @@ function about() {
 $('play').onclick = newRound; $('openalbum').onclick = album; $('openabout').onclick = about;
 $('sound').onclick = () => { const on = sound.toggle(); $('sound').textContent = `Sound: ${on ? 'on' : 'off'}`; $('sound').setAttribute('aria-pressed', on); $('sound').classList.toggle('on', on); };
 $('speed').onclick = () => { faster = !faster; $('speed').setAttribute('aria-pressed', faster); $('speed').textContent = faster ? 'Normal' : 'Faster'; };
-self.RACE = { get round() { return R; }, D };       // for the tests
+self.RACE = { get round() { return R; }, D, replay: m => replay(m || R.moves), get voice() { return voice; } };       // for the tests
 void ceil; title();

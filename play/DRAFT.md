@@ -12,13 +12,23 @@ worlds of 400 founders for 130 years, and `play/draft_data.py` packed what happe
    *rose furthest* (place among 100 villagers at 40 minus place at birth). Dead before 40 = last, in the two races to 40.
 2. **Draft**, in the order A B B A A B: the first pick is worth something, the double turn pays it back. You start every other round.
 3. **At 18 and at 30** the race stops and every card is updated. One move each time: **swap** one runner for a free one, or give your
-   only **double**, or nothing. You move first, then the Statistician.
-4. The finish, the points, and one card: what actually decided it.
+   only **double**, or nothing. You move first, then the Statistician. The dead are never offered in a swap, nor doubled.
+4. The finish, the points, and one card: your moves judged, then what actually decided it.
 
 ## Points
 The first of the eight brings 10, then 6, 4, 2, 1, 0, 0, 0; a doubled runner brings twice its points. **Why this shape:** the steps
 shrink (4, 2, 2, 1, 1), because places in the middle of a crowd are mostly noise while the top is what one bets on; and three
 modest runners (6 + 4 + 2) can beat one winner (10), so a team is worth building. More points than the Statistician = a win.
+
+**Equal results share the place, and its points** (1, 2, 2, 4...). Two runners of the same year who marry have one purse, so at 40
+they own the same to the coin; before, their number in the file decided who got 4 points and who got 2. With grandchildren, an equal
+count goes first to who reached it at the younger age; same age too (a couple with the same children) = same place. Why not the
+average of the two places' points? "Both 3rd, both 4" needs no explanation and no half points. It happens in 27 % of all crops for richest
+at 40, 46 % for grandchildren, never in the two other races.
+
+**Your moves, judged by the finish.** gain = your points − your points in the same round with that one move undone (the double: given
+to the best other runner). The rest is replayed: your other move stays, and the Statistician answers again by his rule, so the winner may change.
+The card also prints what the forecast said at that age, because a good bet can lose.
 
 **Why one double, at the same price at 18 and at 30?** Doubling early costs knowledge, doubling late costs the swap you would have
 made. Two players with the same regression, one doubling at 18 then swapping at 30, the other swapping at 18 then doubling at 30,
@@ -37,7 +47,8 @@ The x_j are what the cards show, nothing hidden: at birth bread price, sex, six 
 parents' diplomas; later also wealth, wage, skill, effort, diploma, school, partner, children, home, happiness, parents.
 - **Out of sample:** for a round of world w it is fitted on the *other* worlds only. It never saw the lives it bets on.
 - **It drafts** the highest ŷ left. **It moves** on expected points: 4000 draws of its own past errors added to each ŷ, ranked,
-  averaged. At 18 it swaps if that gains more than 1 point, otherwise it doubles; at 30 it doubles if it still can, or swaps.
+  averaged. At 18 it swaps if that gains more than 1 point, otherwise it doubles; at 30 it doubles if it still can, or swaps
+  (for 0.05 point at least). When it cites a trait, the trait is on the card, softly ("a bit clever") if near the middle.
 - **How predictable is a life?** R²(k) = 1 − Σ(y − ŷ)² / Σ(y − ȳ)², on the living at age k, always out of sample, over *all* eligible
   newborns (not only the packed rounds). What is left is not only dice: it is everything a straight line on the card cannot see.
 
@@ -49,6 +60,12 @@ after 18 the leader changes 7.6 times instead of 4.5 (richest), 2.5 instead of 1
 instead of 3.6 (rose furthest). The page's
 About says it too, and the table below compares both.
 
+## What the crier and the labels claim
+- A line about the lead is said only of whoever leads at that instant, and is dropped after 2 s. A death interrupts everything.
+- **Jumps and crashes**: wealth at least doubled or halved (and moved by 60 coins), or 25 places moved, within one or two years. The label names the
+  event of that life nearest in time (15 months at most). That is timing, not a cause: the record does not say why, and we do not guess.
+- **Pace**: childhood takes 3 seconds; when no place has changed for 3 seconds time runs 2.5 times faster (››), never in the last 3 years.
+
 ## Is it fair?
 Everybody plays against the Statistician, alternating who starts. 16 worlds, every separate crop (1197 for the races to 40, 909
 for the happiest life, 696 for the grandchildren); in each, the Statistician had been fitted on the 15 other worlds. Random,
@@ -56,9 +73,9 @@ richest and poorest double their first pick at 18. Share of rounds **won** (in b
 
 | player | richest at 40 | happiest life | grandchildren | rose furthest |
 |---|---|---|---|---|
-| random picks | 31 % (30) | 19 % (27) | 29 % (32) | 21 % (23) |
-| always the richest home | 33 % (27) | 24 % (37) | 28 % (27) | 7 % (7) |
-| always the poorest home | 28 % (43) | 17 % (17) | 26 % (30) | 43 % (53) |
+| random picks | 32 % (30) | 20 % (27) | 29 % (32) | 22 % (25) |
+| always the richest home | 34 % (27) | 24 % (37) | 29 % (27) | 7 % (7) |
+| always the poorest home | 29 % (43) | 17 % (17) | 27 % (37) | 45 % (53) |
 | random picks, then the Statistician's moves | 39 % (33) | 31 % (42) | 38 % (37) | 30 % (28) |
 | the Statistician's twin | 50 % | 50 % | 51 % | 50 % |
 | someone who knows the future | 90 % (83) | 81 % (80) | 89 % (97) | 83 % (83) |
