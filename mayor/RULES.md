@@ -41,11 +41,13 @@ V = Σ_{i in A} σ((H_i − H'_i) / s) / (|A| + |D|),   s = 0.01
 | A little land (8, 8, 0) | 20, 50, 80 | voted out twice, never on village 3 |
 | Land, help and a store (28 or 20, 10, 10) | 10, 10, 30 | voted out |
 | Gifts on credit before each vote | 19, 20, 19 | wins the first election with 62 to 69 %, then bankrupt |
-FORESIGHT
+| Foresight: tries 7 budgets each term, keeps the best | 70, 80, 80 | never voted out on villages 2 and 3 |
 
 \* played before land became dearer with each field; the first three and the bankruptcies hardly depend on it.
 
 What these games say:
+- **It can be won.** A mayor who sees the future lasts 70 to 80 years without borrowing. Allowed to borrow, the same mayor won twice
+  on village 2, then lost: with that debt no budget could win any more.
 - **No fixed budget wins everywhere**, and the same budget meets different luck: harvests differ from village to village.
 - **Land wins votes, help saves lives.** Land works at once for everybody; help is paid by the middle, who are many.
 - **Credit buys an election** and is paid in the next term.
