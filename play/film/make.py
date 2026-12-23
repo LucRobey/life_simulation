@@ -81,6 +81,8 @@ def main():
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--port", type=int, default=8790)
+    ap.add_argument("--crf", type=int, default=21, help="picture quality: lower = better and heavier")
+    ap.add_argument("--small", help="also write a 720p copy here, to share")
     ap.add_argument("--serve", action="store_true")
     a = ap.parse_args()
     work = Path(a.work)
@@ -102,8 +104,11 @@ def main():
         sound.main(work / "data", work / "sound.wav")
     if a.only in (None, "video"):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(a.fps), "-i", str(work / "frames" / "%05d.jpg"), "-i", str(work / "sound.wav"), "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-                        "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(a.out)], check=True, env=os.environ)
+                        "-c:v", "libx264", "-preset", "slow", "-crf", str(a.crf), "-tune", "animation", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(a.out)], check=True, env=os.environ)
         print("wrote", a.out)
+        if a.small:
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(a.out), "-vf", "scale=1280:720:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", str(a.crf + 1), "-tune", "animation", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", a.small], check=True)
+            print("wrote", a.small)
 
 
 if __name__ == "__main__":

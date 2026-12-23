@@ -89,6 +89,20 @@ def budget(w: World, t0: float, p: int, parent: int, others: list[int]) -> dict 
     return out
 
 
+def mate(w: World, p: int, year: int) -> dict | None:
+    """The partner who died in `year`, just before p became the richest: half of the jump in p's wealth is then an inheritance,
+    not work, and the film must say so. None when nobody did."""
+    r, y, ev = w.row(p, year - 1), w.y, w.ev
+    q = int(y["partner"][r]) if r is not None else -1
+    if q < 0 or q not in w.death or int(w.death[q][0]) != year:
+        return None
+    pairs = [(float(t), int(a), int(b)) for t, k, a, b in zip(ev["year"], ev["type"], ev["person"], ev["other"]) if k == "pair" and q in (a, b)]
+    since = max(t for t, a, b in pairs if p in (a, b))
+    past = [b if a == q else a for t, a, b in pairs if t < since]
+    return {"id": q, "name": w.first(q), "woman": int(w.names.sex[q]) == 0, "from": round(since, 2), "to": round(w.death[q][0], 2),
+            "widowed": any(x in w.death and w.death[x][0] < since for x in past)}
+
+
 def find(w: World, who: int | None = None, replay: bool = True) -> dict:
     c = candidates(w)
     if who is None:
@@ -137,6 +151,7 @@ def find(w: World, who: int | None = None, replay: bool = True) -> dict:
         "effort": float(E[by[y0] + 2: by[t_top]].mean()),
         "top": {"year": t_top, "years": len(top), "age": int(age[by[t_top]]), "pos": place(w, p, t_top), "wealth": float(we[by[t_top]]), "H": float(H[by[t_top]]), "K": float(K[by[t_top]]), "a": float(A[by[t_top]]),
                 "happier": float((y["H_mean"][adults] > H[by[t_top]]).mean()), "alone": int(y["n_hh"][rows[by[t_top]]]) == 1},
+        "mate": mate(w, p, t_top), "crowd": {"levels": [round(float(v), 3) for v in np.quantile(y["H_mean"][adults], (np.arange(100) + 0.5) / 100)], "n": int(adults.sum())},
         "lowestH": float(H.min()),
         "kids": [{"id": k, "name": w.first(k), "t": round(w.birth[k], 2), "girl": int(w.names.sex[k]) == 0} for k in later], "all_kids": len(kids),
         "before": {"year": t_kids - 1, "wealth": float(we[by[t_kids - 1]]), "H": float(H[by[t_kids - 1]])},
@@ -148,7 +163,8 @@ def find(w: World, who: int | None = None, replay: bool = True) -> dict:
         "price": {"start": float(ps[0]), "end": float(ps[-1]), "max": float(ps.max()), "born": float(price[int(w.birth[p])]), "died": float(price[int(w.death[p][0])]),
                   "error": float(np.abs(ps[1:] - w.d["pop"][:-1] / w.nref).max())},
         "pop": {"n0": w.n0, "start": int(w.d["pop"][0]), "end": int(w.d["pop"][-1]), "max": int(w.d["pop"].max()), "full": round(float(w.d["year"][full[0]]), 1) if len(full) else None},
-        "starved": {"all": len(starved), "half": w.years // 2, "first": int((starved < w.years / 2).sum()), "second": int((starved >= w.years / 2).sum())},
+        "starved": {"all": len(starved), "half": w.years // 2, "first": int((starved < w.years / 2).sum()), "second": int((starved >= w.years / 2).sum()),
+                    "rate": [round(float(1000 * ((starved >= a) & (starved < b)).sum() / (w.d["pop"][(w.d["year"] >= a) & (w.d["year"] < b)].sum() / 365)), 2) for a, b in ((0, w.years // 2), (w.years // 2, w.years))]},      # a year, per 1,000 people alive
         "ranks": {"hero": mid(p), "kids": [[mid(k), int(w.names.sex[k])] for k in kids if mid(k) is not None], "grand": [[mid(k), int(w.names.sex[k])] for k in gk if mid(k) is not None], "n_grand": len(gk),
                   "living": [[round(float(w.rank[w.row(q, end)]), 3), int(w.names.sex[q])] for q in living]},
         "living": living, "people_end": len(w.alive_end), "nref": w.nref, "eta": w.eta, "seed": w.seed, "years": w.years,
