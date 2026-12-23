@@ -22,6 +22,19 @@ html,body{height:100%;overflow:hidden}
 .goal span{font-size:var(--fs-sm);color:var(--ink-soft);line-height:1.35;margin-top:3px}
 .goal:hover,.goal:focus-visible,.play:not(:disabled):hover,.play:focus-visible{transform:translateY(-8px) rotate(-.7deg)}
 
+#shelf:empty{display:none}
+#shelf{flex-wrap:wrap;justify-content:center}
+.kept{padding:12px 0;border-top:2px solid var(--card-2)}
+.kept>b{display:flex;justify-content:space-between;align-items:center}
+.kept small{color:var(--ink-soft)}
+.kept .stars svg{width:18px;height:18px;fill:var(--stone)}
+.kept .stars svg.on{fill:var(--money)}
+.kept .foot{position:static;justify-content:flex-start;padding:0;flex-wrap:wrap;gap:var(--sp-2);margin-top:8px;align-items:center}
+.kept .foot .pill{padding:6px 14px;font-size:14px}
+.kept details{margin-top:6px;font-size:var(--fs-sm)}
+.kept summary{cursor:pointer}
+.kept ol{margin:4px 0 0 20px}
+
 /* top: the mission on the left, the year and the favours on the right */
 #mission,#stock{position:absolute;top:var(--sp-3);background:var(--card);border-radius:var(--r-card);box-shadow:var(--lip-md);padding:8px 14px}
 #mission{left:var(--sp-3);width:300px}

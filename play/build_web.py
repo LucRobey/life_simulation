@@ -22,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 KIT = ("theme", "fonts", "lib")
-PYTHON = ("src/lifesim/**/*.py", "play/__init__.py", "play/engine.py", "play/life.py", "play/keeper.py", "analysis/names.py")
+PYTHON = ("src/lifesim/**/*.py", "play/__init__.py", "play/life.py", "keeper/__init__.py", "keeper/engine.py", "keeper/game.py", "analysis/names.py")
 RUNTIME = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json")
 FILE_MAX, TOTAL_MAX, COUNT_MAX = 32 << 20, 64 << 20, 256         # what the host takes
 UNUSED = ("numpy/f2py/", "numpy/_pyinstaller/", "numpy/_core/include/", "numpy/_core/lib/", "numpy/random/lib/", "numpy/random/_examples/")
@@ -72,6 +72,7 @@ def build(out: Path, pyodide: Path, film: Path | None = None) -> dict:
         shutil.rmtree(out)
     skip = shutil.ignore_patterns("__pycache__", ".*")
     shutil.copytree(HERE / "static", out, dirs_exist_ok=True, ignore=skip)
+    shutil.copytree(ROOT / "keeper" / "static", out / "keeper", ignore=skip)
     for part in KIT:
         shutil.copytree(ROOT / "app" / "static" / part, out / "kit" / part, ignore=skip)
     web = out / "web"

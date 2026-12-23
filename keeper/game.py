@@ -1,4 +1,4 @@
-"""THE KEEPER: every ten years you play one card, a card moves one rule of the island (rules and score: play/KEEPER.md).
+"""THE KEEPER: every ten years you play one card, a card moves one rule of the island (rules and score: keeper/RULES.md).
 
 The engine decides everything. A card writes a few numbers of the island's own config (cfg), which the systems read
 every day; nothing else is touched. Three islands run on the same dice (MODEL A15):
@@ -34,7 +34,7 @@ PURSE, INCOME, PASS, OTHERS = 5, 1, 1, 2                        # favours: at th
 STAKE = 3                                            # a bet: up to three favours, paid back double when right
 GUESS_POINTS, MISSION_POINTS = 10, 100
 
-# key: (words, decimals, unit, flow over the season?, luck band: what counts as "about the same"; KEEPER.md)
+# key: (words, decimals, unit, flow over the season?, luck band: what counts as "about the same"; RULES.md)
 NUMBERS = {
     "people": ("people on the island", 0, "", False, 3),
     "births": ("babies born", 0, "", True, 2),
@@ -254,7 +254,7 @@ CARDS = {
         ("top", -1, "Smaller families split what they own less, so the gap between persons shrinks."))),
 }
 
-# goal: value(game) and the three stars' lines; zero = what an island without a keeper reaches (measured, KEEPER.md)
+# goal: value(game) and the three stars' lines; zero = what an island without a keeper reaches (measured, RULES.md)
 MISSIONS = {
     "full": ("Fill the island", "Have as many people as you can at the end, and keep their happiness at 72 or more.", "people", 1, (150, 190, 230), 108),
     "fed": ("No empty bowls", "In your last 40 years, let nobody die of hunger. The first 40 are for getting ready.", "starved", -1, (4, 2, 0), 7),
@@ -652,8 +652,8 @@ def maths(isle, old, card):
 
 
 def measure(seeds=range(1, 7), show=print):
-    """python -m play.keeper: every card alone on test islands (a settled island of year 10, then ten years with the card
-    and without). Prints the table of KEEPER.md, and TESTS: how often each number of a bet went down, stayed, went up."""
+    """python -m keeper.game: every card alone on test islands (a settled island of year 10, then ten years with the card
+    and without). Prints the table of RULES.md, and TESTS: how often each number of a bet went down, stayed, went up."""
     diff, seen = {}, {}
     for seed in seeds:
         base = Isle(seed)

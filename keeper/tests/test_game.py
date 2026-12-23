@@ -1,9 +1,9 @@
-"""The Keeper: a card changes its numbers and nothing else, the twin is a true twin, bets and missions count as KEEPER.md says."""
+"""The Keeper: a card changes its numbers and nothing else, the twin is a true twin, bets and missions count as RULES.md says."""
 import json
 
 import pytest
 
-from play import keeper as K
+from keeper import game as K
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from play import life                                     # first: it finds the engine (src/lifesim)
-from play.engine import config, world
+from keeper.engine import config, world
 from lifesim.systems import births, education, pairing, spending, work
 
 SEED, ME = 22, 14                                             # she leaves home at 18 and never studies

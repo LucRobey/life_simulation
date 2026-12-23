@@ -1,4 +1,4 @@
-// One way to call a game's Python, wherever it runs: the local server (python -m play), or, in the copy made by
+// One way to call a game's Python, wherever it runs: the local server (python -m keeper, python -m play), or, in the copy made by
 // play/build_web.py (it sets PLAY_WEB), the same Python inside a web worker (worker.js, Pyodide).
 //   const engine = await connect('life', note => ...);   const state = await engine('new', { seed: 42 });
 export async function connect(game, say = () => {}) {

@@ -42,7 +42,7 @@ async function boot(packed) {
 import sys, json, importlib
 sys.path.insert(0, "/game")
 def _call(game, method, args):
-    return json.dumps(importlib.import_module("play." + game).call(method, json.loads(args)), allow_nan=False)
+    return json.dumps(importlib.import_module({"keeper": "keeper.game"}.get(game, "play." + game)).call(method, json.loads(args)), allow_nan=False)
 `);
   python = lib.globals.get('_call');
 }

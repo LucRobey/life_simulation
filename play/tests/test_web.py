@@ -17,7 +17,8 @@ import json, sys
 sys.path.insert(0, sys.argv[1])
 if sys.argv[2] == "browser":                       # what Pyodide does not have
     sys.modules["yaml"] = sys.modules["pyarrow"] = None
-from play import life, keeper
+from play import life
+from keeper import game as keeper
 g = life.call("new", {"seed": 22, "me": 14})["game"]
 while not life.call("grow", {"game": g})["ready"]:
     pass

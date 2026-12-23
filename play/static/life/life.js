@@ -1,6 +1,6 @@
 // One life: the page. The engine (play/life.py) decides everything; this file shows it and asks you.
 import * as toy from '../kit/lib/toy.js';
-import { connect } from '../engine.js';
+import { connect } from '../keeper/engine.js';
 import { createIsland } from './island.js';
 
 const $ = id => document.getElementById(id), app = $('app');

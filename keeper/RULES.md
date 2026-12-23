@@ -5,7 +5,7 @@ let them be), bet on what it will do, and watch ten years go by.
 
 ## What you control
 **Only the island's rules.** A card moves one ladder of the config by one step, from now on: `LADDERS` in
-`keeper.py`. The systems read these numbers every day, so nothing is wrapped or scripted. No person is ever touched.
+`game.py`. The systems read these numbers every day, so nothing is wrapped or scripted. No person is ever touched.
 One number differs from the lab's island for the whole game: η = 2 instead of 1 (`malthus.eta`), so bread gets dearer
 faster with every mouth, and the island stays small enough to look at. Values used only at the founding (founders, first
 genes, first coins) are not cards.
@@ -62,7 +62,7 @@ sums differ, the page gives both.
 
 ## What each card really does (measured)
 Your island minus its twin after ten years, card played alone on six settled islands of about 110 people (seeds 1 to 6, year
-10 to 20): mean ± standard deviation. `python -m play.keeper` measures it again.
+10 to 20): mean ± standard deviation. `python -m keeper.game` measures it again.
 
 | Card (setting) | favours | people | hunger deaths | bread | days saved | effort | happiness | richest fifth, % |
 |---|---|---|---|---|---|---|---|---|
@@ -131,4 +131,4 @@ the share stays near 40 % whether nobody plays, someone plays at random, or some
 One year costs about 0.35 to 0.5 s natively, several times more in a browser alone. So only needed worlds live: the twin starts while
 you read the last result, your island as soon as you look at a card's bet, the untouched island in what time is left,
 and "let them be" needs no second island. If the engine is behind, the years take up to 3 s each instead of freezing. A reload asks the
-server for the game; if it is gone, the same choices are lived again from the seed.
+server for the game; if it is gone (the app was closed), the same choices are lived again from the seed: 18 s for three seasons (2026-12-23, cloud machine).

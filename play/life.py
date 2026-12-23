@@ -10,7 +10,7 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from .engine import config, world
+from keeper.engine import config, world
 from lifesim import genetics
 from lifesim import households as Hh
 from lifesim.ledger import Ledger

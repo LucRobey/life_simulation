@@ -6,7 +6,7 @@ and the app are untouched, and nothing here is part of the app until the owner c
 | | What you do | Rules and maths |
 |---|---|---|
 | One life | live one person's life; the same person on autopilot is your rival | [LIFE.md](LIFE.md) |
-| The Keeper | change one rule every ten years, bet on what it really does; a twin island tells | [KEEPER.md](KEEPER.md) |
+| The Keeper | change one rule every ten years, bet on what it really does; a twin island tells | its own app now: [keeper/](../keeper/README.md) |
 | The Dynasty Race | draft three recorded newborns against a statistician | [DRAFT.md](DRAFT.md) |
 | The film | watch: one true story found in a run | [FILM.md](FILM.md) |
 

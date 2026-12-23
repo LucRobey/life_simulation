@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent / "app" / "static"
-GAMES = ("life", "keeper")
+GAMES = {"life": "play.life", "keeper": "keeper.game"}
 LOCK = threading.Lock()
 
 
@@ -17,12 +17,14 @@ class Handler(SimpleHTTPRequestHandler):
     film = None                             # --film: the video of the page film/ (play/FILM.md makes it)
 
     def translate_path(self, path):
-        """/kit/... is the app's drawing kit, everything else is play/static."""
+        """/kit/... is the app's drawing kit, /keeper/... the Keeper's own app, everything else is play/static."""
         if path.split("?")[0] == "/film/film.mp4" and Handler.film:
             return Handler.film
         root = HERE / "static"
         if path.startswith("/kit/"):
             root, path = KIT, path[4:]
+        elif path.startswith("/keeper/"):
+            root, path = HERE.parent / "keeper" / "static", path[7:]
         self.directory = str(root)
         return super().translate_path(path)
 
@@ -37,7 +39,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             args = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             with LOCK:
-                out, code = importlib.import_module(f"play.{parts[1]}").call(parts[2], args), 200
+                out, code = importlib.import_module(GAMES[parts[1]]).call(parts[2], args), 200
         except Exception as exc:            # the page shows it; the terminal keeps the whole story
             traceback.print_exc()
             out, code = {"error": f"{type(exc).__name__}: {exc}"}, 500

@@ -1,6 +1,7 @@
-// The Keeper: one card every ten years, one bet, two islands. All numbers come from play/keeper.py (rules: play/KEEPER.md).
-import { connect } from '../engine.js';
+// The Keeper: one card every ten years, one bet, two islands. All numbers come from keeper/game.py (rules: keeper/RULES.md).
+import { connect } from './engine.js';
 import * as toy from '../kit/lib/toy.js';
+import { openSaves } from './saves.js';
 import { createStage, art } from './isle.js';
 
 const $ = id => document.getElementById(id);
@@ -46,11 +47,11 @@ let ready = { now: [], ghost: [] }, ahead = {}, playing = false, thinking = fals
 
 function trouble(e) { console.error(e); $('oops').textContent = `The island stopped: ${e.message}. Reload the page to go on.`; $('oops').classList.remove('hide'); }
 
-/* a reload keeps the game: the seed and the choices are enough to live it again */
-const KEY = 'keeper-game';
-let saved = null;
-function keep() { try { saved ? localStorage.setItem(KEY, JSON.stringify(saved)) : localStorage.removeItem(KEY); } catch { /* private window: the game is just not kept */ } }
-function kept() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 2 && s.seed && s.mission && Array.isArray(s.moves) ? s : null; } catch { return null; } }
+/* every game is kept (saves.js): the seed and the choices are enough to live it again. A reload goes on with the game of this tab. */
+const KEY = 'keeper-open';
+let saves, saved = null;
+function keep() { if (saved) saves.put(saved); try { saved ? sessionStorage.setItem(KEY, saved.key) : sessionStorage.removeItem(KEY); } catch { /* private window: a reload shows the cover */ } }
+function kept() { try { const k = sessionStorage.getItem(KEY); return saves.all.find(s => s.key === k) || null; } catch { return null; } }
 
 /** The next year the page will need. The twin first: it is needed whatever you play. A card is lived ahead once you look at its bet. */
 function job() {
@@ -90,7 +91,7 @@ async function land(seed) {
 }
 /** Go on where the page was closed. The local server still has the island; otherwise it lives its years again, with the same choices. */
 async function goOn() {
-  show('cover'); $('wait').textContent = 'Rowing back to your island…'; layout();
+  show('cover'); $('shelf').replaceChildren(); $('missions').replaceChildren(); $('leave').classList.add('hide'); $('wait').textContent = 'Rowing back to your island…'; layout(); keep();
   const g = await halt(); id = saved.id; seedNow = saved.seed;
   let s = await engine('resume', { id });
   if (!s) {
@@ -115,7 +116,7 @@ async function goOn() {
   await years(s.guess); await verdict();
 }
 async function cover(seed) {
-  show('cover'); $('leave').classList.add('hide'); saved = null; keep(); stage.compare(null); layout();
+  show('cover'); $('leave').classList.add('hide'); saved = null; keep(); stage.compare(null); shelf(); layout();
   await land(seed);
   const { missions } = await engine('missions');
   $('wait').textContent = 'Choose what you wish for them';
@@ -126,7 +127,7 @@ async function cover(seed) {
   layout();
 }
 async function begin(mission) {
-  sound('card'); table = await engine('mission', { id, mission }); saved = { v: 2, id, seed: seedNow, mission, moves: [] }; keep();
+  sound('card'); table = await engine('mission', { id, mission }); saved = { v: 3, key: newId(), id, seed: seedNow, mission, name: table.mission.name, season: 1, moves: [] }; keep();
   season();
 }
 
@@ -178,15 +179,15 @@ function bet(c) {
 }
 let wish = 1;                                              // the stake the player likes: proposed again next time
 $('back').onclick = () => { card = null; thinking = false; show('mission', 'stock', 'deal'); layout(); };
-$('others').onclick = async () => { $('others').classList.add('hide'); try { table = await engine('others', { id }); saved.others = true; keep(); top(); deal(); } catch (e) { trouble(e); } };
+$('others').onclick = async () => { $('others').classList.add('hide'); const g = game; try { const t = await engine('others', { id }); if (g !== game) return; table = t; saved.others = true; keep(); top(); deal(); } catch (e) { trouble(e); } };
 $('pass').onclick = () => { card = null; go(0); };
 
 async function go(guess) {
   if ($('app').dataset.busy) return; $('app').dataset.busy = 1;
   try {
     sound('card'); stage.dismiss();
-    const c = card; ready.now = c ? ahead[c.id] ||= [] : ready.ghost; stake = c ? stake : 0; thinking = false; playing = true;
-    const r = await engine('play', { id, card: c && c.id, guess, stake });
+    const g = game, c = card; ready.now = c ? ahead[c.id] ||= [] : ready.ghost; stake = c ? stake : 0; thinking = false; playing = true;
+    const r = await engine('play', { id, card: c && c.id, guess, stake }); if (g !== game) return;
     saved.moves.push({ card: c && c.id, guess, stake, others: saved.others }); delete saved.others; keep();
     table.purse = r.purse; top(); bump(); pump(); await years(guess); await verdict();
   } catch (e) { trouble(e); } finally { delete $('app').dataset.busy; }
@@ -292,8 +293,8 @@ function luck(t, key, truth) {
 }
 const WISH = { people: v => `${fmt(v)} ${v === 1 ? 'person' : 'people'}`, starved: v => `${fmt(v)} died of hunger`, top: v => `the richest fifth own ${fmt(v, 1)}%`, happy: v => `happiness ${fmt(v, 1)}` };
 async function verdict() {
-  const r = await engine('result', { id }), key = r.ask.key, A = ASK[key], g = game; if (g !== game) return;
-  Object.assign(saved.moves.at(-1), { twin: r.sums }); keep(); playing = false;
+  const g = game, r = await engine('result', { id }), key = r.ask.key, A = ASK[key]; if (g !== game) return;
+  Object.assign(saved.moves.at(-1), { twin: r.sums }); saved.season = saved.moves.length + !r.last; keep(); playing = false;
   for (const y of ready.ghost) for (const e of y.news) if (e.k === 'died') twin.bury(e.hungry);
   twin.set(ready.ghost.at(-1), false, village); stage.signs(null);
   ahead = {}; ready = r.last ? { now: Array(10), ghost: Array(10) } : { now: [], ghost: [] }; pump();        // the next twin starts to live while you read
@@ -358,7 +359,8 @@ async function finish() {
   wildLeft = 0; $('fast').onclick = speed; $('fast').textContent = 'Faster'; $('fast').classList.toggle('on', fast);
   if (g !== game) return;
   while (busy) await wait(30);
-  const e = await engine('end', { id }), m = e.mission; let wild = null;
+  const e = await engine('end', { id }), m = e.mission; let wild = null; if (g !== game) return;
+  saved.done = { stars: m.stars, value: m.value, unit: m.unit, words: m.words, total: e.total, right: e.right, best: e.marks.best, worst: e.marks.worst, played: e.played.map(({ title, card, right, wish }) => ({ title, card, right, wish })) }; keep();
   if (e.scene) { wild = village.copy(); wild.homes.clear(); wild.folk.clear(); wild.graves = []; e.graves.forEach(h => wild.bury(h)); wild.set(e.scene, false, village); }
   if (wild) stage.compare(wild, stage.tall() ? ['Yours', 'Untouched'] : ['Your island', 'The island no keeper touched']);
   show('mission', 'stock', 'end');
@@ -387,13 +389,38 @@ function marks(e, mission) {
   $('e-cards').classList.toggle('hide', idle);
   $('e-add').textContent = idle ? '' : 'Each mark: your island minus its twin, ten years after the card.' + (k.gap == null || k.gap === k.added ? '' : ` They do not add up exactly (${say(k.added)}, against ${say(k.gap)} from the untouched island): cards keep working, and mix.`);
 }
-let sure = 0;                                              // two taps to leave a game
-$('leave').onclick = () => {
-  if (sure) { clearTimeout(sure); sure = 0; $('leave').textContent = 'New island'; delete $('app').dataset.busy; closeSheet(); return cover(1 + Math.floor(Math.random() * 99999)).catch(trouble); }
-  $('leave').textContent = 'Leave this one?'; sure = setTimeout(() => { sure = 0; $('leave').textContent = 'New island'; }, 3000);
-};
-$('fresh').onclick = () => cover(1 + Math.floor(Math.random() * 99999)).catch(trouble);
+const anySeed = () => 1 + Math.floor(Math.random() * 99999);
+$('leave').onclick = () => { delete $('app').dataset.busy; closeSheet(); cover(anySeed()).catch(trouble); };
+$('fresh').onclick = () => cover(anySeed()).catch(trouble);
 $('again').onclick = () => cover(seedNow).catch(trouble);
+
+/* ---------------- your islands: every game kept, to go on or to play again ---------------- */
+const starRow = n => { const s = el('span', 'stars'); s.innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}" aria-hidden="true">${STAR}</svg>`).join(''); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} of 3 stars`); return s; };
+const on = s => { closeSheet(); saved = s; goOn().catch(trouble); };
+function shelf() {
+  const open = saves.all.find(s => !s.done), L = [];
+  if (open) { const b = el('button', 'pill on', `Go on: ${open.name}, season ${open.season} of 8`); b.onclick = () => on(open); L.push(b); }
+  if (saves.all.length) { const b = el('button', 'pill', `Your islands (${saves.all.length})`); b.onclick = islands; L.push(b); }
+  $('shelf').replaceChildren(...L);
+}
+function islands() {
+  const b = $('sheetbody'); b.replaceChildren(el('h2', '', 'Your islands'));
+  if (!saves.all.length) b.append(el('p', '', 'No game is kept yet.'));
+  for (const s of saves.all) {
+    const box = el('div', 'kept'), d = s.done, head = el('b', '', s.name), row = el('div', 'foot'), day = new Date(s.at).toLocaleDateString('en', { day: 'numeric', month: 'short' });
+    if (d) head.append(starRow(d.stars));
+    box.append(head, el('small', '', d ? `${d.total} points, ${d.right} of 8 bets right · island ${s.seed} · ${day}` : `season ${s.season} of 8 · island ${s.seed} · ${day}`));
+    if (d) {
+      const more = el('details'), L = el('ol'); more.append(el('summary', '', 'The cards you played'), L);
+      d.played.forEach((p, i) => L.append(el('li', '', p.title + (p.card ? `, bet ${p.right ? 'right' : 'wrong'}` : '') + (i + 1 === d.best ? '. It helped your wish most' : i + 1 === d.worst ? '. It hurt your wish most' : '')))); box.append(more);
+    } else { const go = el('button', 'pill on', 'Go on'); go.onclick = () => on(s); row.append(go); }
+    const again = el('button', 'pill', 'Same island, other choices'), out = el('button', 'mini', 'Remove'); let sure = 0;
+    again.onclick = () => { closeSheet(); cover(s.seed).catch(trouble); };
+    out.onclick = () => { if (!sure) { out.textContent = 'Remove for good?'; sure = setTimeout(() => { sure = 0; out.textContent = 'Remove'; }, 3000); return; } clearTimeout(sure); saves.drop(s.key); islands(); shelf(); layout(); };
+    row.append(again, out); box.append(row); b.append(box);
+  }
+  openSheet();
+}
 
 /* ---------------- the mission's path: a peg walks towards three stars ---------------- */
 function rail(m) {
@@ -442,7 +469,7 @@ for (const i of ['verdict', 'end']) { $(i).addEventListener('scroll', more, { pa
 new ResizeObserver(() => { layout(); if (table && !$('mission').classList.contains('hide')) rail(table.mission); }).observe($('app'));
 
 const asked = Number(new URLSearchParams(location.search).get('seed'));
-connect('keeper', note => { $('wait').textContent = note; }).then(e => {
-  engine = e; saved = kept();
-  return saved && (!(asked > 0) || asked === saved.seed) ? goOn() : cover(asked > 0 ? asked : 1 + Math.floor(Math.random() * 99999));
+connect('keeper', note => { $('wait').textContent = note; }).then(async e => {
+  engine = e; saves = await openSaves(); saved = kept();
+  return saved && (!(asked > 0) || asked === saved.seed) ? goOn() : cover(asked > 0 ? asked : anySeed());
 }).catch(trouble);

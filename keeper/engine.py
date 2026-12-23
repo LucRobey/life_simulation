@@ -1,7 +1,7 @@
-"""What every game shares: the real engine (src/lifesim), found and configured for a small island.
+"""The real engine (src/lifesim), found and configured for a small island. The prototypes in play/ use it too.
 
-A game is a module play/<name>.py with one function:  call(method, args) -> something JSON can hold.
-The same module answers the local server (python -m play) and the browser alone (static/worker.js runs
+A game is a module (keeper/game.py, play/life.py) with one function:  call(method, args) -> something JSON can hold.
+The same module answers the local server (python -m keeper) and the browser alone (static/worker.js runs
 this very Python with Pyodide), so it may use the standard library and NumPy only.
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ def config(n0: int, **sections) -> Cfg:
     sections: education={"c1": 0}, economy={...}: values changed on top."""
     global _DEFAULT
     if _DEFAULT is None:
-        packed = ROOT / "config" / "default.json"        # written by build_web.py for the browser
+        packed = ROOT / "config" / "default.json"        # written by play/build_web.py for the browser
         if packed.exists():
             _DEFAULT = json.loads(packed.read_text(encoding="utf-8"))
         else:
