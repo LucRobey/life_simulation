@@ -22,7 +22,8 @@ modest runners (6 + 4 + 2) can beat one winner (10), so a team is worth building
 
 **Equal results share the place, and its points** (1, 2, 2, 4...). Two runners of the same year who marry have one purse, so at 40
 they own the same to the coin; before, their number in the file decided who got 4 points and who got 2. With grandchildren, an equal
-count goes first to who reached it at the younger age; same age too (a couple with the same children) = same place. Why not the
+count goes first to who reached it at the younger age; same age too (a couple with the same children) = same place. The page says so on the
+goal, at each stop (the cards give the age at the last child) and in the final card. Why not the
 average of the two places' points? "Both 3rd, both 4" needs no explanation and no half points. It happens in 27 % of all crops for richest
 at 40, 46 % for grandchildren, never in the two other races.
 
@@ -62,6 +63,10 @@ About says it too, and the table below compares both.
 
 ## What the crier and the labels claim
 - A line about the lead is said only of whoever leads at that instant, and is dropped after 2 s. A death interrupts everything.
+- **The last change of leader** comes before all other news and waits up to 6 s for a death to be read. Its words are those of any other
+  lead change, so they do not give the end away. A second wedding always names the partner who was lost.
+- **At the stops** a card has room for two or three traits: those with the largest term in the Statistician's forecast at birth; in the
+  grandchildren race the wish for children comes first.
 - **Jumps and crashes**: wealth at least doubled or halved (and moved by 60 coins), or 25 places moved, within one or two years. The label names the
   event of that life nearest in time (15 months at most). That is timing, not a cause: the record does not say why, and we do not guess.
 - **Pace**: childhood takes 3 seconds; when no place has changed for 3 seconds time runs 2.5 times faster (››), never in the last 3 years.

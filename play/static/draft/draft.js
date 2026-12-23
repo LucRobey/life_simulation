@@ -47,17 +47,24 @@ function picture(i, stop) {
   });
   return cv;
 }
-const poorer = p => p >= 50 ? `Richer than ${p} of 100` : `Poorer than ${100 - p} of 100`;
+/** The place is rounded: at the two ends 0 and 100 would claim to beat everyone, oneself included. */
+const poorer = p => p >= 50 ? `Richer than ${min(p, 99)} of 100` : `Poorer than ${100 - max(p, 1)} of 100`;
 function facts0(r) {
   const c = r.cards[0], out = [r.sibs ? count(r.sibs, 'older sibling') : 'First child'];
   out.push(r.paredu ? `parents: ${count(r.paredu, 'diploma')}` : 'parents: no diploma'); return [`Home: ${poorer(c.pct).toLowerCase()}`, out.join(' · ')];
+}
+/** The children; in the grandchildren race also the age at the last one, because at equal counts the first there is ahead. */
+function childrenOf(r, c, s) {
+  const last = R.goal === 'line' && r.ev.filter(e => e[1] === 'child' && e[0] <= [0, 18, 30][s]).pop();
+  return last ? `${nth(c.kids)} child at\u00a0${floor(last[0])}` : count(c.kids, 'child', 'children');
 }
 function factsNow(r, s) {
   const c = r.cards[s]; if (!c.alive) return ['Dead'];
   const school = c.school ? `studying (${LEVEL[c.school]})` : c.edu ? `${LEVEL[c.edu]} done` : 'no diploma';
   const gone = c.par < 2 ? (c.par ? 'one parent left' : 'no parents left') : '';
-  if (s === 1) return [poorer(c.pct), [school, gone].filter(Boolean).join(' · ')];
-  return [poorer(c.pct), `${c.couple ? 'married' : 'single'}, ${count(c.kids, 'child', 'children')}`, c.wage ? `earns ${c.wage} a day · ${school}` : school];
+  const couple = c.couple ? 'married' : 'single';
+  if (s === 1) return [poorer(c.pct), [c.kids ? `${couple}, ${childrenOf(r, c, s)}` : couple, school, gone].filter(Boolean).join(' · ')];
+  return [poorer(c.pct), `${couple}, ${childrenOf(r, c, s)}`, c.wage ? `earns ${c.wage} a day · ${school}` : school];
 }
 
 /** A card of a runner. stop 0 = at birth, 1 = at 18, 2 = at 30. */
@@ -68,7 +75,7 @@ function card(i, stop, o = {}) {
   const [first, ...rest] = stop ? factsNow(r, stop) : facts0(r);
   b.append(el('span', 'money', first));
   for (const f of rest) if (f) b.append(el('span', 'fact', f));
-  const chips = el('span', 'chips'); for (const [w, mild] of character(r.traits, o.chips || 6, stop ? [] : r.guess[0].why)) chips.append(el('em', mild ? 'mild' : '', w)); b.append(chips);
+  const chips = el('span', 'chips'); for (const [w, mild] of character(r.traits, o.chips || 6, r.guess[0].why, stop > 0, GOALS[R.goal].trait)) chips.append(el('em', mild ? 'mild' : '', w)); b.append(chips);
   return b;
 }
 
@@ -81,7 +88,8 @@ let voice = { until: 0, weight: 0 };
 /** The crier: a stronger line interrupts, a weaker one is lost; a death always interrupts, and two close deaths are read together. True if it was said. */
 function shout(weight, text, tune, now = performance.now(), kind = '', who = null) {
   const die = kind === 'die', both = die && voice.kind === 'die' && now < voice.from + 1500 / SPEED;
-  if (!text || (!die && now < voice.until && weight <= voice.weight)) return false;
+  const waits = voice.kind === 'die' && weight >= 5 ? voice.from + 1500 / SPEED : voice.until;      // the decisive lead waits for a death only as long as it takes to read
+  if (!text || (!die && now < waits && weight <= voice.weight)) return false;
   voice = { from: now, until: now + min(2600, 1300 + 350 * weight + (both ? 700 : 0)) / SPEED, weight, kind, who, text: both ? `${voice.text} ${text}` : text };
   $('cry').classList.remove('quiet'); say('cry', voice.text); if (tune) sound.play(tune); return true;
 }
@@ -162,11 +170,14 @@ function swings(i) {
 function start() {
   R.key = `${R.n}`; W.start({ ...R, scale: D.scale[R.goal] }); W.teams(R.you, R.stat); W.show('race'); screen('race');
   R.queue = R.runners.flatMap((r, i) => r.ev.map(e => ({ i, e }))).sort((a, b) => a.e[0] - b.e[0]); R.next = 0; R.leader = null; R.stopAt = 1; R.weds = new Set();
+  R.lead = null; R.lastLead = lastLead();
   R.jumps = R.runners.flatMap((_, i) => swings(i)).sort((a, b) => a.at - b.at); R.jump = 0;
   W.set({ doubles: {}, rank: standing(0).rank, leader: null, points: D.points, place: R.place, unit: GOALS[R.goal].unit });
   $('hudgoal').textContent = GOALS[R.goal].short; hud(0); voice = { until: 0, weight: 0 };
   shout(1, `And they are off! ${GOALS[R.goal].name}: who will it be?`, 'stop'); run();
 }
+/** Whom i had lost before event e, if his last news of love was a death: then a wedding is a second one. */
+const lost = (i, e) => { const p = X(i).ev.filter(q => q[0] < e[0] && (q[1] === 'wed' || q[1] === 'widow')).pop(); return p && p[1] === 'widow' ? p[2] : null; };
 const mates = (i, j) => X(i).ev.some(e => e[1] === 'wed' && e[3] === j);
 /** Who is where at age t: the higher count first; equal: who got there first; dead in a race to 40: last.
     Still equal (a couple with one purse, or the same grandchildren): the same place. rank[i] = that place, 0 = first. */
@@ -180,6 +191,9 @@ function standing(t) {
   order.forEach((i, p) => { rank[i] = v[p].now === 0 && R.goal === 'line' ? -1 : p && even(v[p - 1], v[p]) ? rank[order[p - 1]] : p; });      // no child yet: nobody has a place
   return { order, rank };
 }
+const leaderAt = (st, was) => st.rank[st.order[0]] < 0 ? null : st.rank[was] === 0 ? was : st.order[0];      // a leader stays until someone does strictly better
+/** The age of the last change of leader: the one line of the race the crier must not lose. */
+function lastLead() { let who = null, at = 0; for (let t = 0; t < R.end; t += 0.05) { const top = leaderAt(standing(t), who); if (top !== who) { who = top; at = t; } } return at; }
 const total = (side, rank) => R[side].reduce((s, i) => s + (D.points[rank[i]] || 0) * (R.dbl[side] === i ? D.double : 1), 0);
 function hud(t) {
   const { rank } = standing(t), a = total('you', rank), b = total('stat', rank);
@@ -188,7 +202,8 @@ function hud(t) {
 }
 function bump(e, v) { e.textContent = v; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
 function run() {
-  R.running = true; W.set({ moving: true }); let last = performance.now(), calm = last, ranks = '', gear = 1;
+  R.running = true; W.set({ moving: true }); if (R.lead) R.lead.since = performance.now();      // a lead taken just before a stop is told after it
+  let last = performance.now(), calm = last, ranks = '', gear = 1;
   const loop = now => {
     if (!R.running) return; requestAnimationFrame(loop);
     const dt = min(0.05, (now - last) / 1000); last = now;
@@ -198,23 +213,23 @@ function run() {
     const stopAge = [0, 18, 30][R.stopAt] ?? R.end, t = min(R.clock, stopAge); R.clock = t;
     W.t = W.reduced ? floor(t) : t;
     while (R.next < R.queue.length && R.queue[R.next].e[0] <= t) {
-      const { i, e } = R.queue[R.next++], team = taken(i), [w, text, tune] = cry(X(i).n, e);
+      const { i, e } = R.queue[R.next++], team = taken(i), [w, text, tune] = cry(X(i).n, e, lost(i, e));
       const idle = e[1] === 'grand' && R.goal !== 'line';                                       // grandchildren are news only when they count
       if (e[1] === 'die' || (team && !idle && e[1] !== 'orphan')) W.pop(i, e);
-      if (e[1] === 'wed' && e[3] != null) { const pair = [i, e[3]].sort().join(); if (!R.weds.has(pair)) { R.weds.add(pair); shout(4, together(X(i).n, X(e[3]).n, R.goal), 'wed', now, 'pair'); } continue; }
+      if (e[1] === 'wed' && e[3] != null) { const pair = [i, e[3]].sort().join(); if (!R.weds.has(pair)) { R.weds.add(pair); shout(4, together(...[i, e[3]].map(q => X(q).n + (lost(q, e) ? ' (widowed)' : '')), R.goal), 'wed', now, 'pair'); } continue; }
       if (e[1] === 'die') shout(w, text, team ? tune : null, now, 'die'); else shout(idle ? 0.2 : team ? w : w - 1.5, text, team && !idle ? tune : null, now);
     }
     while (R.jump < R.jumps.length && R.jumps[R.jump].at <= t) {
       const j = R.jumps[R.jump++]; if (!taken(j.i) && j.i !== R.leader) continue;
       W.note(j.i, j.at, swingTag(j)); shout(2.1, swing(X(j.i).n, X(j.i).girl, j), null, now);
     }
-    const st = standing(t), top = st.rank[st.order[0]] < 0 ? null : st.rank[R.leader] === 0 ? R.leader : st.order[0]; W.set({ rank: st.rank, leader: top });
+    const st = standing(t), top = leaderAt(st, R.leader); W.set({ rank: st.rank, leader: top });
     if (st.rank.join() !== ranks) { ranks = st.rank.join(); calm = now; }
-    if (t > 2 && top !== R.leader) { R.lead = R.leader == null && R.goal !== 'line' ? null : { since: now, from: R.leader }; R.leader = top; }
-    if (R.lead && now - R.lead.since > 2000 / SPEED) R.lead = null;                              // old news is no news
+    if (t > 2 && top !== R.leader) { R.lead = R.leader == null && R.goal !== 'line' ? null : { since: now, from: R.leader, last: t > R.lastLead - 0.06 }; R.leader = top; }
+    if (R.lead && now - R.lead.since > (R.lead.last ? 6000 : 2000) / SPEED) R.lead = null;                              // old news is no news
     if (R.lead && top != null && now - R.lead.since > 200 / SPEED) {                             // said only of whoever leads right now
       const n = X(top).n, o = R.lead.from, on = o != null && !X(o).ev.some(e => e[1] === 'die' && e[0] <= t);
-      if (shout(taken(top) ? 2.6 : 2.2, pick([`${n} takes the lead!`, `New leader: ${n}!`, ...(on ? [`${n} passes ${X(o).n}!`, `${X(o).n} slips, ${n} is in front!`] : [])]), 'lead', now, 'lead', top)) R.lead = null;
+      if (shout(R.lead.last ? 5 : taken(top) ? 2.6 : 2.2, pick([`${n} takes the lead!`, `New leader: ${n}!`, ...(on ? [`${n} passes ${X(o).n}!`, `${X(o).n} slips, ${n} is in front!`] : [])]), 'lead', now, 'lead', top)) R.lead = null;
     }
     hush(now);
     hud(t);
@@ -247,16 +262,17 @@ function replay(moves) {
   const sum = (team, d) => team.reduce((a, i) => a + D.points[R.place[i]] * (d === i ? D.double : 1), 0); return [sum(you, dbl.you), sum(stat, dbl.stat), you];
 }
 async function stop(s) {
-  const age = [0, 18, 30][s], st = standing(age), box = $('stopbox'); R.at = R.at || {}; R.at[age] = st.rank; await mourn(); sound.play('stop');
-  await wait(450); screen('stop'); box.replaceChildren();
+  const age = [0, 18, 30][s], st = standing(age), box = $('stopbox'), marks = () => { W.set({ doubles: { [R.dbl.you ?? -1]: 2, [R.dbl.stat ?? -1]: 2 } }); hud(age); };      // the island and the score follow every move at once
+  R.at = R.at || {}; R.at[age] = st.rank; await mourn(); sound.play('stop');
+  await wait(450); W.clearTags(); screen('stop'); box.replaceChildren();
   const told = share(D.r2[R.goal], age), head = el('div', 'stophead');
-  head.append(el('h2', '', `They turn ${age}. One move.`), el('p', '', `At ${age}, a card like these tells ${told} % of how this race ends${s === 1 ? ` (at birth: ${share(D.r2[R.goal], 0)} %)` : ''}. ${R.dbl.you == null ? 'Double someone now, or keep it?' : 'Your double is already given.'}`));
+  head.append(el('h2', '', `They turn ${age}. One move.`), el('p', '', `At ${age}, a card like these tells ${told} % of how this race ends${s === 1 ? ` (at birth: ${share(D.r2[R.goal], 0)} %)` : ''}. ${R.dbl.you == null ? 'Double someone now, or keep it?' : 'Your double is already given.'}${R.goal === 'line' ? ' Same count? Whoever got there first is ahead.' : ''}`));
   const yours = el('div', 'group yours'), open = el('div', 'group open'), theirs = el('div', 'group theirs'), foot = el('div', 'stopfoot'), line = el('p', 'askline', 'Tap a button under one of your runners.');
   const byRank = (a, b) => (st.rank[a] < 0 ? 9 : st.rank[a]) - (st.rank[b] < 0 ? 9 : st.rank[b]);
   const rankOf = i => el('span', 'rank', st.rank[i] < 0 ? 'no child yet' : `${nth(st.rank[i] + 1)} · ${(D.points[st.rank[i]] || 0) * (R.dbl.you === i || R.dbl.stat === i ? D.double : 1)} pts`.replace(/ 1 pts$/, ' 1 pt')), living = () => free().filter(i => alive(i, s));
   await new Promise(done => {
     let leaving = null;
-    const close = async (text, tune) => { yours.querySelectorAll('button').forEach(b => { b.disabled = true; }); keep.disabled = true; line.textContent = text; if (tune) sound.play(tune); draw(); await wait(700); done(); };
+    const close = async (text, tune) => { yours.querySelectorAll('button').forEach(b => { b.disabled = true; }); keep.disabled = true; line.textContent = text; if (tune) sound.play(tune); draw(); marks(); await wait(700); done(); };
     const draw = (locked = keep.disabled) => {
       yours.replaceChildren(el('h3', '', 'Yours')); open.replaceChildren(el('h3', '', 'Free')); theirs.replaceChildren(el('h3', '', 'Statistician'));
       for (const i of [...R.you].sort(byRank)) {
@@ -268,7 +284,7 @@ async function stop(s) {
         act.append(two, sw); c.append(act); yours.append(c);
       }
       for (const i of living()) { const c = card(i, s, { cls: leaving != null ? 'call' : '', chips: 3 }); c.prepend(rankOf(i)); c.disabled = locked || leaving == null;
-        c.onclick = () => { const o = leaving; R.you[R.you.indexOf(o)] = i; R.swaps.push([o, i]); R.moves[s] = { what: 'swap', out: o, inn: i }; leaving = null; W.teams(R.you, R.stat); close(`${X(i).n} joins you, ${X(o).n} goes free.`, 'pick'); }; open.append(c); }
+        c.onclick = () => { const o = leaving; R.you[R.you.indexOf(o)] = i; R.swaps.push([o, i, alive(o, s)]); R.moves[s] = { what: 'swap', out: o, inn: i }; leaving = null; W.teams(R.you, R.stat); close(`${X(i).n} joins you, ${X(o).n} goes free.`, 'pick'); }; open.append(c); }
       const dead = free().filter(i => !alive(i, s)); if (dead.length || !living().length) open.append(el('p', 'fact gone', `${dead.length ? `Dead: ${dead.map(i => X(i).n).join(', ')}.` : ''}${living().length ? '' : ' Nobody is left to take in.'}`));
       for (const i of [...R.stat].sort(byRank)) { const c = card(i, s, { tag: 'div', cls: 'stat', chips: 3 }); c.prepend(rankOf(i)); if (R.dbl.stat === i) c.append(el('span', 'x2', '×2')); theirs.append(c); }
     };
@@ -280,11 +296,11 @@ async function stop(s) {
   if (b.what === 'double') { const { i } = b; R.dbl.stat = i; text = `The Statistician doubles ${X(i).n}: ${guess(i, s).e.toFixed(1)} points expected, his best.`; }
   else if (b.what === 'swap') { R.stat[R.stat.indexOf(b.out)] = b.inn; text = `The Statistician swaps ${X(b.out).n} for ${X(b.inn).n}: he expects ${b.gain.toFixed(1)} points more.`; }
   else text = 'The Statistician keeps his team.';
-  foot2.textContent = text; foot2.classList.add('rivalmove'); sound.play('rival'); R.redraw(true); W.teams(R.you, R.stat); hud(age);
+  foot2.textContent = text; foot2.classList.add('rivalmove'); sound.play('rival'); R.redraw(true); W.teams(R.you, R.stat); marks();
   const go = $('stopbox').querySelector('.keep'); go.disabled = false; go.textContent = age === 18 ? 'On to 30' : 'To the finish'; go.className = 'go keep'; go.focus({ preventScroll: true });
   await new Promise(done => { go.onclick = done; });
-  W.set({ doubles: { [R.dbl.you ?? -1]: 2, [R.dbl.stat ?? -1]: 2 } }); R.stopAt = s + 1; W.inset(0); screen('race'); hud(age);
-  voice = { until: 0, weight: 0 }; shout(0.5, age === 18 ? pick(['Off they go, into the world!', 'School is out. Life begins.']) : pick(['Now it counts.', 'Thirty! The serious years.']), null); run();
+  R.stopAt = s + 1; W.inset(0); screen('race'); hud(age);
+  voice = { until: 0, weight: 0 }; if (!R.lead) shout(0.5, age === 18 ? pick(['Off they go, into the world!', 'School is out. Life begins.']) : pick(['Now it counts.', 'Thirty! The serious years.']), null); run();
 }
 
 /* ---------------- the finish ---------------- */
@@ -347,6 +363,16 @@ function sharing() {
   }
   return out;
 }
+/** Grandchildren: equal counts set apart by the age at which they were reached (the best placed pair that brings points). */
+function firstThere() {
+  if (R.goal !== 'line') return null;
+  const last = i => X(i).m[X(i).m.length - 1], reach = i => X(i).m.findIndex(v => v >= last(i)) - 1;
+  for (let k = 1; k < 8; k++) {
+    const [a, b] = [R.order[k - 1], R.order[k]], n = last(a); if (!n || n !== last(b) || R.place[a] === R.place[b] || !D.points[R.place[a]]) continue;
+    return `${X(a).n} and ${X(b).n} both count ${count(floor(n / 10), 'grandchild', 'grandchildren')} and ${count(n % 10, 'child', 'children')}. ${X(a).n} got there first, at ${reach(a)} against ${reach(b)}, so ${X(a).n} is ahead.`;
+  }
+  return null;
+}
 
 /** The one card after each race. */
 function decided() {
@@ -358,7 +384,7 @@ function decided() {
     how = R.turn >= R.end ? `${lead} won at the very line.` : `${lead} took the lead for good at ${R.turn}.${near ? R.goal === 'line' && near[1] === 'grand' ? '' : ` The nearest event on record: ${r.girl ? 'she' : 'he'} ${turning[near[1]]} at ${floor(near[0])}. That is timing, not proof of a cause.` : ''}`; }
   const [a, b, c] = [0, 1, 2].map(s => placeAt(win, s)), path = `${nth(a)} of 8 at birth, ${nth(b)} at 18, ${nth(c)} at 30`;
   p(how, a + b + c <= 4 ? ` The Statistician saw it coming: ${path}.` : min(a, b, c) >= 5 ? ` The Statistician never saw it coming: ${path}.` : ` The Statistician's forecast for ${n}: ${path}.`);
-  for (const text of sharing()) p(text);
+  for (const text of [...sharing(), firstThere()]) if (text) p(text);
   const cv = el('canvas', 'curve'), curve = D.r2[R.goal]; d.append(cv); drawCurve(cv, curve);
   const [q0, q1, q2] = [0, 18, 30].map(k => share(curve, k));
   p(`Over ${D.about.worlds} recorded worlds, the cards told ${q0} % of the final places at birth, ${q1} % at 18, ${q2} % at 30. The rest: choices, meetings and dice that no card shows.`);

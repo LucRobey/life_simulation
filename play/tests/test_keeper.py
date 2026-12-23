@@ -60,7 +60,8 @@ def test_a_stake_comes_back_double_or_not_at_all(short):
         with pytest.raises(ValueError):
             g.play(card, 0, K.STAKE + 1)
         g.year("ghost"), g.year("now", card)
-        truth = K.side(g.ahead[card].sums()[g.ask(card)] - g.ghost.sums()[g.ask(card)], K.NUMBERS[g.ask(card)][4])
+        k = g.ask(card)
+        truth = K.side(K.gap(K.shown(g.ahead[card].sums()), K.shown(g.ghost.sums()), k), K.NUMBERS[k][4])
         g.play(card, truth if right else (truth + 2) % 3 - 1, 2)
         assert g.purse == purse - 2
         assert g.result()["purse"] == purse + (2 if right else -2)
@@ -135,6 +136,40 @@ def test_a_game_from_the_first_card_to_the_stars(short):
     K.call("year", {"id": "t", "who": "wild"})
     e = strict(K.call("end", {"id": "t"}))
     assert e["wild"] is not None and e["total"] == e["mission"]["points"] + e["points"] + e["left"]
+
+
+def test_a_difference_is_the_one_between_the_numbers_on_the_page():
+    """0.774 against 0.726 reads 0.77 against 0.73: 0.04 dearer, never 0.05."""
+    zero = {k: 0.0 for k in K.NUMBERS}
+    a, b = K.shown({**zero, "bread": .774, "purse": 7.04}), K.shown({**zero, "bread": .726, "purse": 7.01})
+    assert K.gap(a, b, "bread") == .04 and K.gap(a, b, "purse") == 0
+
+
+def test_the_end_says_what_each_card_did_to_the_wish(short):
+    g = K.Game(5, "full")
+    results = []
+    for card in (next(c for c in g.hand if K.CARDS[c][2] <= g.purse), None):
+        g.play(card, 0)
+        g.year("ghost")
+        if card:
+            g.year("now")
+        results.append(g.result())
+    g.year("wild")
+    e = strict(g.end())
+    assert [p["wish"] for p in e["played"]] == [r["all"]["people"][0] - r["all"]["people"][1] for r in results]
+    assert e["played"][1]["wish"] == 0 and e["marks"]["added"] == sum(p["wish"] for p in e["played"])
+    assert e["marks"]["gap"] == e["mission"]["value"] - e["wild"]["value"]
+
+
+def test_never_playing_ends_as_the_untouched_island(short):
+    g = K.Game(5, "glad")
+    for _ in range(2):
+        g.play(None, 0)
+        g.year("ghost")
+        g.result()
+    g.year("wild")
+    e = g.end()
+    assert e["mission"]["value"] == e["wild"]["value"] and e["marks"]["gap"] == e["marks"]["added"] == 0 and e["marks"]["best"] is None
 
 
 def test_three_other_cards_once_a_season_for_two_favours():

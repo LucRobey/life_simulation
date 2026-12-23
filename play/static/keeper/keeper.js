@@ -194,7 +194,8 @@ async function go(guess) {
 function bump() { const p = $('purse').parentElement; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 
 /* ---------------- ten years ---------------- */
-$('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', fast); $('fast').classList.toggle('on', fast); };
+$('fast').onclick = () => { fast = !fast; $('fast').setAttribute('aria-pressed', fast); $('fast').classList.toggle('on', fast); if (!fast) $('fast').textContent = 'Faster'; else if (slow) $('fast').textContent = BUSY; };
+let slow = false; const BUSY = 'Working it out…';           // the engine, not the page, sets the pace
 async function years(guess) {
   const g = game, start = last, mission = table.mission.id, q = card && card.ask;
   show('mission', 'stock', 'years'); $('leave').classList.remove('hide'); starvedNow = 0; news = null;
@@ -205,9 +206,11 @@ async function years(guess) {
   layout(); const run = card && race(q, start);
   await wait(card ? 700 : 350);
   for (let i = 0; i < 10; i++) {
+    if (fast && !(ready.now.length > i && ready.ghost.length > i)) $('fast').textContent = BUSY;
     await until(() => ready.now.length > i && ready.ghost.length > i); if (g !== game) return;
     /* where the engine is slow (in a browser alone) the years take a little longer instead of stopping in the middle */
     const left = 10 - ready.now.length + (card ? 10 - ready.ghost.length : 0), least = !card ? .25 : fast ? .4 : .9, sec = Math.max(least, Math.min(3, left * rate / 1000 / (10 - i)));
+    slow = left > 0 && sec > .5; $('fast').textContent = fast && slow ? BUSY : 'Faster'; $('fast').title = fast && slow ? 'The island is being worked out: this is as fast as it can go' : '';
     const y = ready.now[i], before = i ? ready.now[i - 1] : start; starvedNow += y.numbers.starved;
     village.live(y, sec); stage.year(sec); last = y; places(y); $('yearno').textContent = 'Year ' + y.year; rail(y.goal[mission]); paper(y, before, start, i === 9);
     if (run) run(y.numbers[q.key], ready.ghost[i].numbers[q.key], sec);
@@ -292,17 +295,17 @@ async function verdict() {
   const r = await engine('result', { id }), key = r.ask.key, A = ASK[key], g = game; if (g !== game) return;
   Object.assign(saved.moves.at(-1), { twin: r.sums }); keep(); playing = false;
   for (const y of ready.ghost) for (const e of y.news) if (e.k === 'died') twin.bury(e.hungry);
-  twin.set(ready.ghost.at(-1)); stage.signs(null);
+  twin.set(ready.ghost.at(-1), false, village); stage.signs(null);
   ahead = {}; ready = r.last ? { now: Array(10), ghost: Array(10) } : { now: [], ghost: [] }; pump();        // the next twin starts to live while you read
   const small = (v, u) => `${fmt(v, r.ask.dec)}${u === '%' ? '%' : ''}`, NAME = { people: 'people', births: 'babies born', starved: 'died of hunger', purse: 'days of bread saved', bread: 'coins for bread', old: 'people over 65', scholars: 'diplomas', work: 'effort', happy: 'happiness', top: 'owned by the richest fifth' }[key];
   const lab = v => key === 'top' ? `richest fifth: ${small(v, '%')}` : key === 'work' || key === 'happy' ? `${NAME} ${small(v)}` : `${small(v)} ${NAME}`;
   stage.compare(twin, stage.tall() ? [`You: ${small(r.mine, r.ask.unit)}`, `Twin: ${small(r.twin, r.ask.unit)}`] : [`Your island: ${lab(r.mine)}`, `Its twin: ${lab(r.twin)}`]);
   show('mission', 'stock', 'verdict'); $('verdict').scrollTop = 0;
-  const size = Math.abs(r.delta), near = size < r.ask.band && size > r.ask.band * .85 && r.ask.dec, amount = fmt(size, r.ask.unit === '%' ? 1 : key === 'work' ? 1 : r.ask.dec + (near ? 1 : 0)), word = A[4][r.delta > 0 ? 1 : 0], zero = Math.abs(r.delta) < 1e-9;
+  const size = Math.abs(r.delta), same = Object.values(r.all).every(v => v[0] === v[1]), amount = fmt(size, r.ask.dec), word = A[4][r.delta > 0 ? 1 : 0], zero = Math.abs(r.delta) < 1e-9;
   if (card) {
     $('v-title').textContent = r.right ? 'You saw it coming.' : r.truth === 0 ? 'It hardly mattered.' : 'Not what you expected.';
     const t = A[5] ? A[3](`${amount}`) + ` ${word}` : `${amount} ${word} ${A[3](amount).replace(/^\S+ /, '')}`;
-    $('v-text').textContent = zero ? `“${card.title}” changed nothing here: both islands end the same.` : `Because of “${card.title}”: ${t} than on the twin.${r.truth === 0 ? ' That counts as about the same.' : ''}`;
+    $('v-text').textContent = zero ? same ? `“${card.title}” changed nothing here: every number is the same on both islands.` : `“${card.title}” did not move this number: it is the same on both islands.` : `Because of “${card.title}”: ${t} than on the twin.${r.truth === 0 ? ' That counts as about the same.' : ''}`;
     $('v-luck').textContent = luck(r.tests, key, r.truth); $('v-won').textContent = r.right ? '+10 points' : '+0 points'; $('v-won').className = r.right ? 'yes' : '';
     if (r.stake) $('v-won').append(el('small', '', r.right ? `${r.back} favours back` : `${r.stake} ${r.stake === 1 ? 'favour' : 'favours'} lost`)); sound(r.right ? 'right' : 'wrong');
   } else {
@@ -319,11 +322,25 @@ async function verdict() {
   table.points = r.points; table.mission = r.mission; table.purse = r.purse; top(); if (r.back) bump(); layout();
   $('next').onclick = () => { if (g !== game) return; closeSheet(); stage.compare(null); if (r.last) finish().catch(trouble); else { table = r.table; season(); } };
 }
+/** Letters after _ go below the line, what follows ^ goes above it. */
+function formula(box, s) {
+  s = s.replace(/κ([SE])/g, 'κ_$1');
+  for (let i = 0, m; i < s.length;) {
+    const rest = s.slice(i + 1);
+    if (s[i] === '_' && (m = /^[A-Za-z]+/.exec(rest))) { box.append(el('sub', '', m[0])); i += 1 + m[0].length; }
+    else if (s[i] === '^') {
+      let n = 0, deep = 0;
+      if (rest[0] === '(') do { deep += rest[n] === '(' ? 1 : rest[n] === ')' ? -1 : 0; n++; } while (deep && n < rest.length); else n = /^[^\s()]*/.exec(rest)[0].length;
+      box.append(formula(el('sup'), rest[0] === '(' ? rest.slice(1, n - 1) : rest.slice(0, n))); i += 1 + n;
+    } else { box.append(s[i]); i++; }
+  }
+  box.normalize(); return box;
+}
 function maths(r) {
   const b = $('sheetbody'); b.replaceChildren(el('h2', '', 'What the card changed'));
   b.append(el('p', '', 'Only a rule changed. The engine worked it out twice on the day you chose, with real people of your island.'));
-  if (r.why.person) b.append(el('p', '', r.why.person));
-  for (const l of r.why.lines) { const d = el('div', 'rule'), v = el('div', 'ba'); d.append(el('b', '', l.name), el('code', '', l.rule)); v.append(el('small', '', 'before '), l.before, el('small', '', '  after '), l.after); d.append(v); b.append(d); }
+  if (r.why.person) b.append(formula(el('p'), r.why.person));
+  for (const l of r.why.lines) { const d = el('div', 'rule'), v = el('div', 'ba'); d.append(el('b', '', l.name), formula(el('code'), l.rule)); v.append(el('small', '', 'before '), l.before, el('small', '', '  after '), l.after); d.append(v); b.append(d); }
   b.append(el('h3', '', 'Card or luck?'), el('p', '', 'Effect of the card = your island − its twin. Everyone has the same dice on both islands, so a card that touches nobody gives exactly zero. But a small change can decide whether one baby is born, and that baby changes the next years. With about 110 people, the size of the difference is partly that kind of luck.'));
   b.append(el('h3', '', 'Everything, side by side'));
   const T = el('table', 'plain'); T.innerHTML = '<tr><th></th><th>you</th><th>twin</th></tr>';
@@ -342,18 +359,33 @@ async function finish() {
   if (g !== game) return;
   while (busy) await wait(30);
   const e = await engine('end', { id }), m = e.mission; let wild = null;
-  if (e.scene) { wild = village.copy(); wild.homes.clear(); wild.folk.clear(); wild.graves = []; e.graves.forEach(h => wild.bury(h)); wild.set(e.scene); }
+  if (e.scene) { wild = village.copy(); wild.homes.clear(); wild.folk.clear(); wild.graves = []; e.graves.forEach(h => wild.bury(h)); wild.set(e.scene, false, village); }
   if (wild) stage.compare(wild, stage.tall() ? ['Yours', 'Untouched'] : ['Your island', 'The island no keeper touched']);
   show('mission', 'stock', 'end');
   $('stars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < m.stars ? 'on' : ''}" aria-hidden="true">${STAR}</svg>`).join(''); $('stars').setAttribute('aria-label', `${m.stars} of 3 stars`);
   for (let i = 0; i < m.stars; i++) setTimeout(() => sound('star'), i * 260);
-  $('e-title').textContent = !m.kept ? 'Full, but not happy enough' : ['They managed, in spite of you', 'A decent keeper', 'A wise keeper', 'They will sing about you'][m.stars];
+  const idle = e.played.every(p => !p.card), better = e.wild ? m.way * (m.value - e.wild.value) : null;
+  $('e-title').textContent = idle ? 'You never touched a rule' : !m.kept ? m.value >= m.lines[0] ? 'Full, but not happy enough' : 'Not enough people, not enough joy' : [better == null ? 'No star this time' : better > 0 ? 'Better than no keeper, but no star' : better < 0 ? 'They managed, in spite of you' : 'No better, no worse than without you', 'A decent keeper', 'A wise keeper', 'They will sing about you'][m.stars];
   const u = m.unit === '%' ? '%' : '', dec = m.id === 'glad' || m.id === 'equal' ? 1 : 0, w = { full: 'people live here', fed: `${m.value === 1 ? 'person' : 'people'} died of hunger in your last 40 years`, equal: 'of everything belongs to the richest fifth', glad: 'is the average happiness' }[m.id];
-  $('e-text').textContent = `${fmt(m.value, dec)}${u} ${w}.` + (e.wild ? ` On the island no keeper ever touched: ${fmt(e.wild.value, dec)}${u}.` : '') + (m.kept ? '' : ` But happiness is ${fmt(m.happy, 1)}, below ${m.warm}.`);
+  $('e-text').textContent = `${fmt(m.value, dec)}${u} ${w}.` + (e.wild ? ` On the island no keeper ever touched: ${fmt(e.wild.value, dec)}${u}.${idle ? ' The same, because you played no card.' : ''}` : '') + (m.kept ? '' : ` But happiness is ${fmt(m.happy, 1)}, below ${m.warm}.`);
   $('e-sum').innerHTML = `Mission <b>${m.points}</b> of 100, bets <b>${e.points}</b> of 80 (${e.right} right), favours left <b>${e.left}</b>: <b>${e.total} points</b>`;
-  $('e-both').replaceChildren(...(e.both || []).map(([words, d, unit, a, b]) => { const s = el('span', '', words), x = unit === '%' ? '%' : ''; s.append(el('b', '', `${fmt(a, d)}${x}, untouched ${fmt(b, d)}${x}`)); return s; }));
-  $('e-cards').replaceChildren(...e.played.map(p => { const s = el('span', p.right ? '' : 'no', p.title); s.title = p.card ? (p.right ? 'right bet' : 'wrong bet') : 'no card'; if (p.right) s.append(' ✓'); return s; }));
+  $('e-both').replaceChildren(...(e.both || []).map(([words, d, unit, a, b]) => { const s = el('span', '', words.replace('share of everything owned', 'owned').replace(', out of 100', '')), x = unit === '%' ? '%' : ''; s.append(el('b', '', `${fmt(a, d)}${x}, untouched ${fmt(b, d)}${x}`)); return s; }));
+  marks(e, m.id);
   layout();
+}
+/** What each card did to the wish: its ten years on your island against its twin. */
+const SIGNED = { full: [0, 'people', 'person'], fed: [0, 'hunger deaths', 'hunger death'], equal: [1, 'points', 'points'], glad: [1, 'happiness', 'happiness'] };
+function marks(e, mission) {
+  const k = e.marks, [dec, many, one] = SIGNED[mission], say = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), dec)} ${Math.abs(v) === 1 ? one : many}`, name = s => `“${e.played[s - 1].title}”`;
+  const idle = e.played.every(p => !p.card), told = [];
+  if (k.best) told.push(`${name(k.best)} helped your wish most (${say(e.played[k.best - 1].wish)})`);
+  if (k.worst) told.push(`${name(k.worst)} hurt it most (${say(e.played[k.worst - 1].wish)})`);
+  $('e-mark').textContent = idle ? '' : told.length ? told.join(', ') + '.' : 'No card moved your wish while it counted.';
+  $('e-cards').replaceChildren(...e.played.map(p => {
+    const good = Math.sign(p.wish * k.way), li = el('li', !p.counts || !good ? '' : good > 0 ? 'good' : 'bad'), n = el('b', '', !p.card ? 'no card' : p.wish ? say(p.wish) : 'no change');
+    li.append(el('span', '', `${p.season}. ${p.title}`), n); const bits = [!p.counts && p.card && 'getting ready', p.card && (p.right ? 'bet right' : 'bet wrong')].filter(Boolean); n.append(el('small', '', bits.length ? ' ' + bits.join(', ') : '')); return li; }));
+  $('e-cards').classList.toggle('hide', idle);
+  $('e-add').textContent = idle ? '' : 'Each mark: your island minus its twin, ten years after the card.' + (k.gap == null || k.gap === k.added ? '' : ` They do not add up exactly (${say(k.added)}, against ${say(k.gap)} from the untouched island): cards keep working, and mix.`);
 }
 let sure = 0;                                              // two taps to leave a game
 $('leave').onclick = () => {
@@ -399,10 +431,14 @@ function layout() {
   requestAnimationFrame(() => {
     const phone = innerWidth <= 820, at = ['deal', 'bet', 'years', 'verdict', 'end'].find(i => !$(i).classList.contains('hide'));
     if (!at) return stage.box({ t: phone ? 56 : 84, b: Math.min(innerHeight - document.querySelector('.lead').getBoundingClientRect().top, innerHeight * .68), l: 0, r: 0 });
-    const h = innerHeight - $(at).getBoundingClientRect().top, cap = innerHeight * (phone ? .68 : at === 'verdict' ? .62 : .56);
-    stage.box({ t: phone ? 142 : at === 'end' ? 84 : at === 'verdict' ? 34 : 16, b: Math.min(at === 'deal' && !phone ? h * .82 : h, cap), l: 0, r: 0 });
+    const h = innerHeight - $(at).offsetTop, cap = innerHeight * (phone ? .68 : at === 'verdict' ? .62 : .56);
+    const clear = Math.max($('mission').offsetTop + $('mission').offsetHeight, $('tools').offsetTop + $('tools').offsetHeight);
+    more(); stage.box({ clear, panel: h, t: phone ? 142 : at === 'end' || at === 'verdict' ? 84 : 16, b: Math.min(at === 'deal' && !phone ? h * .82 : h, cap), l: 0, r: 0 });
   });
 }
+/* a small arrow while a panel has more to read below */
+function more() { for (const i of ['verdict', 'end']) { const p = $(i); p.querySelector('.more').classList.toggle('hide', p.scrollHeight - p.scrollTop - p.clientHeight < 30); } }
+for (const i of ['verdict', 'end']) { $(i).addEventListener('scroll', more, { passive: true }); $(i).querySelector('.more').onclick = () => $(i).scrollBy({ top: $(i).clientHeight * .6, behavior: stage.reduced ? 'auto' : 'smooth' }); }
 new ResizeObserver(() => { layout(); if (table && !$('mission').classList.contains('hide')) rail(table.mission); }).observe($('app'));
 
 const asked = Number(new URLSearchParams(location.search).get('seed'));

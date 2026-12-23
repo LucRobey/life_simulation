@@ -198,6 +198,7 @@ function fill(q) { if (!jarEls) return; for (const [k] of NEEDS) jarEls[k].i.sty
 /** What the coins mean: how long they alone would feed this home. */
 const span_ = d => d >= 700 ? `${Math.round(d / 365)} years` : d >= 60 ? `${Math.round(d / 30.4)} months` : `${Math.floor(d)} day${Math.floor(d) === 1 ? '' : 's'}`;
 const coins_ = m => `${Math.round(m)} coin${Math.round(m) === 1 ? '' : 's'}`;
+const years_ = v => { const n = Math.max(0, Math.round(v)); return n < 1 ? 'less than a year' : `${n} year${n > 1 ? 's' : ''}`; }, more_ = v => { const t = years_(v); return Math.round(v) < 1 ? t + ' more' : t.replace(' ', ' more '); };
 const worth = t => t.money < 1 ? 'no coins put aside' : `${coins_(t.money)} = ${span_(t.lasts)} of food`;
 function status(m) {
   const kids = m.kids.filter(k => k.alive), home = kids.filter(k => k.home).length, bits = [];
@@ -263,7 +264,7 @@ function path(q) {
   S.want = false; $('change').textContent = 'Change how I live';
   const m = S.me, B = q.board || {}; if (!B.purse) return Promise.resolve({});
   return new Promise(done => open(p => {
-    title(p, q.title, q.why); let live = null, timer = 0; const about = p.lastElementChild; if (q.about === 'twin') { const say = el('p', 'twinsay', 'Looking at your twin…'); p.append(say); news(say).catch(() => say.remove()); }
+    title(p, q.title, q.why); let live = null, timer = 0, redraw = () => {}, careLine = null; const about = p.lastElementChild; if (q.about === 'twin') { const say = el('p', 'twinsay', 'Looking at your twin…'); p.append(say); news(say).catch(() => say.remove()); }
     const chosen = () => { clearTimeout(timer); timer = setTimeout(() => guess({ crossroads: true }), 500); };      // the year after this choice is computed while you still look
     if (B.effort) {
       const top = Math.max(...B.effort.filter(r => r.ok).map(r => r.e)); if (S.hand.effort == null) S.hand.effort = Math.max(5, B.least ?? top); S.hand.effort = Math.min(S.hand.effort, top);
@@ -272,21 +273,31 @@ function path(q) {
       const mark = el('u'), baby = el('u', 'soft'), max = Math.max(B.meals * 1.4, ...B.effort.map(x => x.feeds)); mark.style.left = B.meals / max * 100 + '%'; mark.title = 'what this home needs'; pay.b.append(mark); rest.b.append(baby); baby.title = 'with one more baby';
       const feeds = el('div', 'feeds', B.least == null ? `No level feeds everyone here: ${B.effort.reduce((a, r) => r.ok && r.feeds > a.feeds ? r : a).e} comes closest` : B.least === 0 ? 'Every level feeds everyone' : B.meals < 1.01 ? 'feeds you' : 'feeds everyone'); if (B.least) { feeds.classList.add('at'); feeds.dataset.e = B.least; feeds.style.left = `calc(12px + ${B.least / 10} * (100% - 24px))`; if (B.least > 7) feeds.classList.add('end'); }
       const show = () => { let v = +r.value; if (v > top) { v = top; r.value = v; hint.textContent = `Your body cannot hold more than ${top}${m.care ? ' while small children need you' : ''}.`; } else hint.textContent = ''; S.hand.effort = v; const x = B.effort[v]; n.textContent = v;
-        pay.set(x.feeds / max, `${f1(x.feeds)} meals`); rest.set(x.rest, pc(x.rest) + ' %'); const mx = B.effort[top].pay5 * 1.05; five.set(x.pay5 / mx, `${f1(x.pay5)} coins`); joy.set(x.joy / 0.2, `+${pc(x.joy)} %`);
+        pay.set(x.feeds / max, `${f1(x.feeds)} meals`); rest.set(x.rest, pc(x.rest) + ' %'); redraw(v); const mx = B.effort[top].pay5 * 1.05; five.set(x.pay5 / mx, `${f1(x.pay5)} coins`); joy.set(x.joy / 0.2, `+${pc(x.joy)} %`);
         baby.classList.toggle('hide', !(B.child && S.hand.child)); baby.style.left = x.babyrest * 100 + '%'; pay.g.classList.toggle('bad', x.left != null);
-        const t = m.table; if (x.left != null) hint.textContent += ` You need ${f1(B.meals)} meals a day${f1(x.feeds) === f1(B.meals) ? ', a little more than this' : ''}. ${x.left < 1 ? 'There are no coins to cover the rest.' : `${Math.round(t.money) === 1 ? 'Your last coin covers' : `Your ${coins_(t.money)} cover`} the rest for ${span_(x.left)}. Then hunger.`}`; else if (B.least != null && x.e < B.least) hint.textContent += ` ${f1(B.meals)} meals a day is just what this home needs, with nothing for a bad day.`; else if (!hint.textContent) hint.textContent = `${f1(x.pay)} coins a day for you now. A meal costs ${f1(m.food)}. You have ${worth(t)}.`;
-        hint.classList.toggle('warn', x.left != null && x.left < 90 || B.least != null && x.e < B.least && t.lasts < 30); live && (live.textContent = x.left != null && x.left < 90 ? x.left < 1 ? 'Live on, hungry' : `Live on, with food for ${span_(x.left)}` : 'Live on'); if (B.child && S.hand.child && !hint.classList.contains('warn')) hint.textContent += ` With one more baby, rest falls to ${pc(x.babyrest)} %.`; };
+        if (x.work < v - 0.2) hint.textContent += ` On days when the children fall to you, your body stops you sooner: about ${f1(x.work)} on average.`;
+        const t = m.table; if (x.left != null) hint.textContent += ` You need ${f1(B.meals)} meals a day${f1(x.feeds) === f1(B.meals) ? ', a little more than this' : ''}. ${x.left < 1 ? 'There are no coins to cover the rest.' : `${Math.round(t.money) === 1 ? 'Your last coin covers' : `Your ${coins_(t.money)} cover`} the rest for ${span_(x.left)}. Then hunger.`}`; else if (B.least != null && x.e < B.least) hint.textContent += ` ${f1(B.meals)} meals a day is just what this home needs, with nothing for a bad day.`; else if (!hint.textContent) hint.textContent += `${f1(x.pay)} coins a day for you now. A meal costs ${f1(m.food)}. You have ${worth(t)}.`;
+        hint.classList.toggle('warn', x.left != null && x.left < 90 || B.least != null && x.e < B.least && t.lasts < 30); live && (live.textContent = x.left != null && x.left < 90 ? x.left < 1 ? 'Live on, hungry' : `Live on, with food for ${span_(x.left)}` : 'Live on'); if (B.child && S.hand.child && !hint.classList.contains('warn')) hint.textContent += ` With one more baby, ${pc(x.babyrest) < pc(x.rest) ? `rest falls to ${pc(x.babyrest)} %` : `your rest stays at ${pc(x.babyrest)} %`}.`; };
       r.addEventListener('input', () => { show(); chosen(); note(+r.value, 0.15, 0.03); }); S.show = show; add(b, h, r, feeds, pay.g, rest.g, five.g, joy.g, hint); p.append(b); toy.rider(r, 0);
     }
     const pb = el('div', 'block'), row = el('div', 'choices'); add(pb, el('h3', '', 'And the money?'), row);
-    for (const [k, name] of [['save', 'Save'], ['model', 'A bit of both'], ['enjoy', 'Enjoy']]) { const x = B.purse[k], twinOf = k === 'model' && ['enjoy', 'save'].find(o => Math.abs(B.purse[o].comfort - x.comfort) < 0.05), c = el('button', 'opt' + (S.hand.purse === k ? ' on' : ''), name); if (k === 'model' && twinOf) add(c, el('small', '', Math.abs(B.purse.enjoy.comfort - B.purse.save.comfort) < 0.05 ? 'today all three are the same: food comes first' : `today the same as ${twinOf === 'enjoy' ? 'Enjoy' : 'Save'}`), el('small', '', 'later, in between')); else add(c, el('small', '', `today: ${f1(x.comfort)} on comfort`), el('small', '', x.saved >= 0.05 ? `${f1(x.saved)} put aside` : x.saved <= -0.05 ? `${f1(-x.saved)} from savings` : 'nothing put aside'));
+    const money = new Map();
+    for (const [k, name] of [['save', 'Save'], ['model', 'A bit of both'], ['enjoy', 'Enjoy']]) { const c = el('button', 'opt' + (S.hand.purse === k ? ' on' : ''), name), one = el('small'), two = el('small'); add(c, one, two); money.set(k, [one, two]);
       c.setAttribute('aria-pressed', S.hand.purse === k); c.addEventListener('click', () => { S.hand.purse = k; chosen(); for (const o of row.children) { o.classList.toggle('on', o === c); o.setAttribute('aria-pressed', o === c); } }); row.append(c); }
+    redraw = v => {                                                  // one day of this home's money, at the effort on the slider
+      const P = B.purse[Math.min(v, B.purse.length - 1)], close = (a, b) => Math.abs(P[a].comfort - P[b].comfort) < 0.05;
+      for (const [k, [one, two]] of money) { const x = P[k], as = k === 'model' && ['enjoy', 'save'].find(o => close(o, k));
+        one.textContent = as ? (close('enjoy', 'save') ? 'today all three are the same: food comes first' : `today the same as ${as === 'enjoy' ? 'Enjoy' : 'Save'}`) : `today: ${f1(x.comfort)} on comfort`;
+        two.textContent = as ? 'later, in between' : x.saved >= 0.05 ? `${f1(x.saved)} put aside` : x.saved <= -0.05 ? `${f1(-x.saved)} from savings` : 'nothing put aside'; }
+      if (careLine) { const x = B.effort[v]; careLine.textContent = `Care for ${B.child.care_years} years. You two share it by who loses least: at this effort ${pc(x.babyshare) >= 98 ? 'all' : pc(x.babyshare) < 1 ? 'none' : `about ${pc(x.babyshare)} %`} of the home's care is yours, and your rest ${pc(x.babyrest) === pc(x.rest) ? 'stays at' : `goes from ${pc(x.rest)} to`} ${pc(x.babyrest)} %`; } };
+    redraw(B.effort ? S.hand.effort : 0);
     p.append(pb);
     const two = (head, key, yes, no, facts) => { const b = el('div', 'block'), ro = el('div', 'choices'), ul = el('ul', 'facts');
       for (const [v, t] of [[true, yes], [false, no]]) { const c = el('button', 'opt' + (S.hand[key] === v ? ' on' : ''), t); c.setAttribute('aria-pressed', S.hand[key] === v); c.addEventListener('click', () => { S.hand[key] = v; chosen(); if (S.show && B.effort) S.show(); [...ro.children].forEach(o => { o.classList.toggle('on', o === c); o.setAttribute('aria-pressed', o === c); }); }); ro.append(c); }
       for (const [t, col] of facts) { const li = el('li', '', t); li.style.setProperty('--c', `var(--${col})`); ul.append(li); } p.append(add(b, el('h3', '', head), ro, ul)); };
-    if (B.child) { const c = B.child; two(c.n ? 'Another child?' : 'A child?', 'child', 'We try', 'Not now', [[`Family jar: from ${pc(c.s0)} to ${pc(c.s1)} % full, for life`, 'love'], [`Half the care of a baby is yours, for ${c.care_years} years: the soft mark on your rest shows it`, 'sea-deep'], [`One more mouth: ${f1(c.food)} coins a day for ${c.years} years`, 'food'], ...(B.effort && B.effort[c.top].feeds < 1.2 * (B.meals + 1) ? [[`With a baby you can work up to ${c.top}: ${f1(B.effort[c.top].feeds)} meals a day, for a home that needs ${f1(B.meals + 1)}. ${B.effort[c.top].feeds < B.meals + 1 ? 'Somebody goes hungry' : 'Little to spare'}`, 'coral']] : []), [`Possible for ${Math.max(0, Math.round(c.until))} more years`, 'lip']]); }
-    else if (!m.mate) two('And love?', 'love', 'Open to it', 'Leave me alone', [['About once a year you go looking. Others may come to you.', 'love']]);
+    if (B.child) { const c = B.child; two(c.n ? 'Another child?' : 'A child?', 'child', 'We try', 'Not now', [[`Family jar: from ${pc(c.s0)} to ${pc(c.s1)} % full, for life`, 'love'], [`Care for ${c.care_years} years, shared between you two`, 'sea-deep'], [`One more mouth: ${f1(c.food)} coins a day for ${c.years} years`, 'food'], ...(B.effort && c.feeds < 1.2 * (B.meals + 1) ? [[`With a baby you can work up to ${f1(c.top)}: ${f1(c.feeds)} meals a day, for a home that needs ${f1(B.meals + 1)}. ${c.feeds < B.meals + 1 ? 'Somebody goes hungry' : 'Little to spare'}`, 'coral']] : []), [`Possible for ${more_(c.until)}`, 'lip']]); }
+    if (B.child && B.effort) { careLine = [...p.querySelectorAll('.facts li')].find(x => x.textContent.startsWith('Care for')); redraw(S.hand.effort); }
+    if (!B.child && !m.mate) two('And love?', 'love', 'Open to it', 'Leave me alone', [['You go looking about once a year. The others go looking too, so somebody may ask you at any time. Whoever you turn down stays away for some years.', 'love']]);
     if (q.about === 'table' || q.about === 'child') p.append(pb);         // with an empty table, one more mouth is the question; food comes first anyway
     const go = live = el('button', 'pill on big', 'Live on'); if (B.effort) S.show(); guess({ crossroads: true }); go.addEventListener('click', () => { clearTimeout(timer); shut(); done({ crossroads: true }); }); p.append(add(el('div', 'foot'), go));
   }));
@@ -296,7 +307,7 @@ function path(q) {
 function love(q) {
   return new Promise(done => open(p => {
     const asked = q.kind === 'asked', c0 = q.cands[0]; q.cands.forEach(c => folkNames.set(c.id, c.name));
-    title(p, asked ? `${c0.name} asks you` : 'A dance at the square', asked ? `A yes means one home and one purse${c0.fertile > 1 ? ', and perhaps a family' : ''}.` : q.cands.length > 1 ? 'Ask somebody. They have their own taste, and may say no.' : 'Only one person is free tonight.');
+    title(p, asked ? `${c0.name} asks you` : 'A dance at the square', asked ? `A yes means one home and one purse${c0.fertile > 1 ? ', and perhaps a family' : ''}.` : q.cands.length > 1 ? 'Ask somebody. They have their own taste, and may say no.' : 'One person to ask tonight.');
     const rows = new Map(), finish = v => { setTimeout(() => { shut(); done({ answers: { [q.key]: v } }); }, v == null || v === false ? 250 : 1300); };
     let busy = false;
     const pick = id => {
@@ -307,7 +318,7 @@ function love(q) {
     };
     for (const c of q.cands) {
       const b = el(asked ? 'div' : 'button', 'cand'), like = c.similar > 0.7 ? 'Very much like you' : c.similar > -0.2 ? 'A bit like you' : c.similar > -1 ? 'Not much like you' : 'Your opposite';
-      add(b, el('b', '', `${c.name}, ${Math.floor(c.age)}`), el('em', '', asked ? '' : 'Ask'), el('small', '', `Happiness ${pc(c.H)} · earns ${f1(c.wage)} a day · owns ${Math.round(c.wealth)}${c.kids ? ` · ${c.kids} ${c.kids > 1 ? 'children' : 'child'} at home` : ''}. ${like}. ${c.fertile > 1 ? `Children possible for ${Math.round(c.fertile)} years.` : 'Too late for children together.'}`));
+      add(b, el('b', '', `${c.name}, ${Math.floor(c.age)}`), el('em', '', asked ? '' : 'Ask'), el('small', '', `Happiness ${pc(c.H)} · earns ${f1(c.wage)} a day · brings ${coins_(c.coins)}${c.things >= 1 ? ` and things worth ${Math.round(c.things)}` : ''}${c.kids ? ` · ${c.kids} ${c.kids > 1 ? 'children' : 'child'} at home, who would come too` : ''}. ${like}. ${c.fertile > 1 ? `Children possible for ${years_(c.fertile)}.` : 'Too late for children together.'}`));
       b.addEventListener('click', () => pick(c.id)); b.addEventListener('pointerenter', () => island.hot(c.id)); b.addEventListener('pointerleave', () => island.hot(null)); rows.set(c.id, b); p.append(b);
     }
     const foot = el('div', 'foot'), leave = el('button', 'pill', asked ? 'No, thank you' : 'Go home alone'); leave.addEventListener('click', () => { if (busy) return; busy = true; if (asked) island.no(c0.id); finish(asked ? false : null); });
@@ -351,7 +362,7 @@ function entry(j) {
   if (j.kind === 'path') { head += [j.you != null && `you work ${j.you}`, j.child != null && (j.child ? 'you try for a child' : 'no child for now'), { save: 'you save', enjoy: 'you enjoy', model: j.you == null ? 'a bit of both' : null }[j.purse]].filter(Boolean).join(', ');
     sub = [j.model != null && (j.model === j.you ? 'The mathematics: the same effort' : `The mathematics: work ${j.model}`), j.why && `a child: ${pc(j.why.p)} % willing`].filter(Boolean).join(' · ') || 'The mathematics: a bit of both'; }
   else if (j.kind === 'love' || j.kind === 'asked') { head += j.you === 'nobody' ? 'you go home alone' : `you choose ${j.you}`; sub = j.model === j.you ? 'The mathematics: the same' : `The mathematics: ${j.model}`; }
-  else { head += j.kind === 'study' ? (j.you === 'yes' ? 'you study' : 'you start working') : `${j.name}, ${j.level === 1 ? 'school' : 'university'}: ${j.you}`; sub = `The mathematics: ${j.model}, ${pc(j.why.p)} % sure`; }
+  else { head += j.kind === 'study' ? (j.you === 'yes' ? 'you study' : 'you start working') : `${j.name}, ${j.level === 1 ? 'school' : 'university'}: ${j.you}`; sub = `The mathematics: ${j.model}, ${pc(j.model === 'yes' ? j.why.p : 1 - j.why.p)} % sure`; }
   add(s, document.createTextNode(head), el('small', '', sub)); d.append(s);
   const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
   if (j.kind === 'path') {
@@ -387,11 +398,11 @@ async function ending(run) {
   again.addEventListener('click', () => { closeSheet(); begin(S.card).catch(fail); }); other.addEventListener('click', () => { closeSheet(); S.run++; dealt++; cover().catch(fail); }); w.addEventListener('click', () => why(true).catch(fail));
   line.textContent = 'The island goes on…'; add(p, head, sub, vs, cv, el('p', 'hint', 'Happiness at every age, 0 to 100. Coral: you. Dashed: your twin.'), line, mine, add(foot, again, other, w)); box.append(p); verdict(); addEventListener('resize', plot);
   if (!E.over) {                                                      // the rest of the twin's life, as short headlines, while you read
-    const said_ = []; S.beat = r => { for (const [a, t] of r.news) said_.push(`At ${Math.floor(a)}: ${t.replace(/^You /, 'your twin ').replace(/^you /, 'your twin ').replace(/\byour (?!twin)/gi, 'its ').replace(/ to you\b/, ' to your twin').replace(/^your twin (\w+)/, (_, v) => `your twin ${({ die: 'dies', stop: 'stops', inherit: 'inherits', leave: 'leaves', start: 'starts', finish: 'finishes', fail: 'fails', and: 'and' })[v] || v}`)}`);
+    const said_ = []; S.beat = r => { for (const [a, t] of r.news) said_.push(`At ${Math.floor(a)}: ${ofTwin(t).replace(/^(Your|Its|An?) /, m => m.toLowerCase())}`);
       line.textContent = said_.slice(-2).join('. ') || `Your twin is ${Math.floor(r.age)}.`; engine('end', { game: S.game }, 1).then(e => { if (S.run === run) { E = e; verdict(); } }).catch(() => {}); };
     pump(200); while (S.run === run && !S.twinDead) { await pump(200); await wait(30); } S.beat = null; if (S.run !== run) return removeEventListener('resize', plot); E = await engine('end', { game: S.game });
   }
-  chord(verdict() ? [5, 7, 9, 10, 12] : [7, 5, 4]); mine.after(story('The story of your twin', E.twin.story, false)); const same = Math.abs(E.you.age - E.twin.age) < 0.1;
+  chord(verdict() ? [5, 7, 9, 10, 12] : [7, 5, 4]); mine.after(story('The story of your twin', E.twin.story.map(e => ({ ...e, text: ofTwin(e.text) })), false)); const same = Math.abs(E.you.age - E.twin.age) < 0.1;
   for (let i = 0; i < 25 && S.run === run; i++) {
     const a = await engine('after', { game: S.game }, 2); if (S.run !== run) break; learn(a.scene); island.set(a.scene); island.pass(a.scene.day, 900); island.bloom(a.you.alive ? Math.min(1, (i + 1) / 6) : 0);
     const n = a.you.alive, names = a.you.names.slice(0, 6).join(', ');
@@ -400,6 +411,9 @@ async function ending(run) {
   }
   removeEventListener('resize', plot);
 }
+/* your twin's news, told of your twin: 'You and Ada say yes' -> 'Your twin and Ada say yes' */
+const DOES = { die: 'dies', stop: 'stops', inherit: 'inherits', leave: 'leaves', start: 'starts', finish: 'finishes', fail: 'fails', are: 'is' };
+const ofTwin = t => { const s = t.replace(/^you /i, 'your twin ').replace(/^your twin (\w+)/, (_, v) => `your twin ${DOES[v] || v}`).replace(/\band (live|leave)\b/, 'and $1s').replace(/\btakes you in\b/, 'takes your twin in').replace(/\b(to|with|give) you\b/, '$1 your twin').replace(/\byour (?!twin)/gi, 'its '); return s[0].toUpperCase() + s.slice(1); };
 /* the story: your own events, one line an age */
 function tale(story) {
   const by = new Map(); for (const e of story) { if (e.kind !== 'death' && (e.age < 17.9 || (e.kind === 'retire' && e.rel !== 'you'))) continue; const k = Math.floor(e.age); by.set(k, [...(by.get(k) || []), e.text]); }
@@ -411,7 +425,7 @@ const HOW = [['You are the peg with the coral flag.', 'A peg\'s colour is its ha
   ['The five jars', 'Width: how much a need matters to you. Level: how well it is met. The one that moves costs you the most.'],
   ['Your twin', 'The same island, the same luck, the same rules, and nobody\'s hand on it. You are apart from your 18th birthday on.'],
   ['The score', 'Happy years: your happiness of every adult day, added up. One year at 100 counts for one.'],
-  ['Rules this game adds to the model', 'Close kin (parent, child, brother, sister, half ones too) never meet at the dance: for everyone, on your island and on your twin\'s. You may send coins to a hungry relative; your twin cannot. Somebody you said no to does not ask again for a year.'],
+  ['Rules this game adds to the model', 'Close kin (parent, child, brother, sister, half ones too) never meet at the dance: for everyone, on your island and on your twin\'s. You may send coins to a hungry relative; your twin cannot. A no holds: somebody who asked you stays away for 5 years, those you left at a dance for 3, unless you have shared a home with somebody since.'],
   ['Only for the picture', 'Names, places of the homes, walks, seasons and the dance itself. Everything else is the simulation.']];
 function how() { const p = $('sheet'); p.textContent = ''; const x = el('button', 'mini x', 'Close'); x.addEventListener('click', closeSheet); add(p, x, el('h2', '', 'How to read')); for (const [t, d] of HOW) add(p, el('h3', '', t), el('p', '', d)); p.scrollTop = 0; p.classList.add('open'); }
 for (const id of ['how', 'how2']) $(id).addEventListener('click', how);

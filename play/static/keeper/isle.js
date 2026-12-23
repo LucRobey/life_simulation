@@ -3,7 +3,7 @@
 import * as toy from '../kit/lib/toy.js';
 import { village, route, ISLAND } from '../kit/lib/streets.js';
 
-const { sin, cos, min, max, hypot, floor, PI } = Math;
+const { sin, cos, min, max, hypot, floor, abs, PI } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = toy.lerp;
 const rnd = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 const back = f => { f = clamp(f); return 1 + 2.5 * (f - 1) ** 3 + 1.5 * (f - 1) ** 2; };
@@ -36,7 +36,9 @@ export class Village {
   }
   tag(x, y, text, kind) { if (!this.quiet && this.tags.length < 9) this.tags.push({ x, y, text, kind, t: 0 }); }
 
-  set(scene, live = false) {
+  /** like = the other island of a comparison: a home that stands on both is drawn on the same spot. */
+  set(scene, live = false, like = null) {
+    if (like) this.settle(scene, like);
     const here = new Set(scene.homes.map(h => h[0])), seen = new Set(), n = new Map();
     for (const [id, cond] of scene.homes) this.home(id, cond, live).hungry = false;
     for (const h of this.homes.values()) if (!here.has(h.id)) live ? h.gone = true : this.homes.delete(h.id);
@@ -50,6 +52,15 @@ export class Village {
       Object.assign(p, { hh: hid, k, sex, age, H, need, school });
     }
     for (const [id, p] of this.folk) if (!seen.has(id) && !p.soul) this.folk.delete(id);
+  }
+  settle(scene, like) {
+    const here = scene.homes.map(h => h[0]), taken = new Set(), at = new Map();
+    const take = (id, slot) => { at.set(id, slot); taken.add(slot); };
+    for (const id of here) { const h = like.homes.get(id); if (h && !h.gone) take(id, h.slot); }
+    for (const id of here) { const h = this.homes.get(id); if (!at.has(id) && h && !taken.has(h.slot)) take(id, h.slot); }
+    let i = 0; for (const id of here) if (!at.has(id)) { while (taken.has(i)) i++; take(id, i); }
+    this.homes.clear();
+    for (const [id, cond] of scene.homes) { const slot = at.get(id), s = V.spots[slot % V.spots.length]; this.homes.set(id, { id, slot, x: s.x, y: s.y, g: 1, sq: 0, cond }); }
   }
   person(id, x, y) { return { id, x, y, g: 1, path: [], ph: rnd('p' + id) * 7, wait: 1 + rnd(id) * 12, hop: 0, H: 0.7, age: 30, sex: 0 }; }
   walk(p, x, y) { p.path = route(V, p.x, p.y, x, y); p.out = false; }
@@ -134,20 +145,42 @@ export class Village {
     V.trees.forEach(r => add(r.y, () => toy.tree(c, r.x, r.y, r.k * 0.95, toy.bob(t, r.ph, 0.35, 5), { fall: o.fall, bloom: o.bloom })));
     if (this.extra) add(this.extra.y, () => this.extra.draw(c, t));
     items.sort((a, b) => a[0] - b[0]); for (const i of items) i[1]();
-    if (o.signs) { const z = o.size; for (const [id, text, dy] of o.signs) { const p = id === 'field' ? V.field : P[id]; toy.nameTag(c, text, p.x, p.y + dy, z); } }
+    /* signs stay readable: always inside the screen (an arrow when their place is outside), and names keep off them */
+    const z = o.size, signs = (o.signs || []).map(([id, words, dy]) => {
+      const p = id === 'field' ? V.field : P[id], wide = s => { c.font = `600 ${z}px ${T.font}`; return c.measureText(s).width / 2 + 2; };
+      let text = words, w = wide(text), x = p.x; const [l, r] = o.see || [-1e9, 1e9];
+      if (p.x < l) { text = '‹ ' + words; w = wide(text); } else if (p.x > r) { text = words + ' ›'; w = wide(text); }
+      x = max(l + w, min(r - w, x)); return { text, x, y: p.y + dy, x0: x - w, x1: x + w, y0: p.y + dy - z, y1: p.y + dy + 2.2 };
+    });
     for (const g of this.tags) {
+      if (!g.box) this.park(c, g, signs, o.tag || 1, o.see);
       c.save(); c.translate(g.x, g.y); c.scale(o.tag || 1, o.tag || 1);              // readable on a phone too
       toy.wordTag(c, 0, 0, g.text, g.t, g.kind === 'heart' ? 'heart' : '');
       if (g.kind === 'hunger') { c.globalAlpha = clamp((1 - g.t) * 2.5); toy.icon(c, 'loaf', 0, -9 - g.t * 8, 0.24); }
       c.restore();
     }
+    for (const s of signs) toy.nameTag(c, s.text, s.x, s.y, z);
+  }
+  /** Where a name rises: the nearest spot whose way up crosses no sign and no other name. */
+  park(c, g, signs, k, see) {
+    c.font = `600 3.4px ${toy.tokens().font}`; const w = (c.measureText(g.text).width / 2 + 2) * k, high = (g.kind ? 21 : 17) * k, x = g.x, y = g.y, [l, r] = see || [-1e9, 1e9];
+    const boxAt = (dx, dy) => { const X = max(l + w, min(r - w, x + dx)); return { x: X, x0: X - w, x1: X + w, y0: y + dy - high, y1: y + dy }; };
+    const over = (a, b) => max(0, min(a.x1, b.x1) - max(a.x0, b.x0)) * max(0, min(a.y1, b.y1) - max(a.y0, b.y0));
+    let best = null, least = Infinity;
+    for (const dy of [0, -9, 9, -18, 18, -30]) for (const dx of [0, -14, 14, -28, 28]) {
+      const b = boxAt(dx, dy); let cost = abs(dx) * 1.5 + abs(dy);
+      for (const s of signs) cost += 4 * over(b, s);
+      for (const t of this.tags) if (t !== g && t.box) cost += over(b, t.box);
+      if (cost < least) { least = cost; best = b; }
+    }
+    g.box = best; g.x = best.x; g.y = best.y1;
   }
 }
 
 /** The stage: your island, and beside it the twin while they are compared. */
 export function createStage(canvas) {
   const T = toy.tokens(), cam = { z: 0 };
-  let main = new Village(), twin = null, both = 0, bothGoal = 0, year = null, box = { t: 0, b: 0, l: 0, r: 0 }, signs = null, names = null, still = null;
+  let main = new Village(), twin = null, both = 0, bothGoal = 0, year = null, box = { t: 0, b: 0, l: 0, r: 0, clear: 0, panel: 0 }, signs = null, names = null, still = null;
   const tall = () => canvas.clientWidth < canvas.clientHeight * 0.9;
   const off = () => [336, 0];                                            // where the twin floats
   function frame(s, dt) {
@@ -165,6 +198,8 @@ export function createStage(canvas) {
     const mx = box.l + w / 2, my = box.t + h / 2; cam.ox = lerp(cam.ox ?? mx, mx, e); cam.oy = lerp(cam.oy ?? my, my, e);
     return { x: cam.ox - cam.x * cam.z, y: cam.oy - cam.y * cam.z, k: cam.z };
   }
+  /* the two names of a comparison: above the islands, but never under the papers at the top or the panel at the bottom */
+  const nameY = at => min(max(ISLAND.y - 59, (box.clear + 20 - at.y) / at.k), (canvas.clientHeight - box.panel - 10 - at.y) / at.k);
   /* The twin hardly moves: it is painted once, and floats like a memory */
   function paint(k) {
     const c = document.createElement('canvas'), q = min(3, k); c.width = 340 * q; c.height = 212 * q;
@@ -173,7 +208,7 @@ export function createStage(canvas) {
   const st = toy.stage(canvas, { w: 320, h: 200, frame, onFrame(s, dt) {
     const c = s.ctx; toy.sea(c, 320, 200, s.t, s.view);
     main.move(dt, s.reduced);
-    const o = { t: s.t, size: max(3.3, 12.5 / s.at.k), tag: max(1, 11 / (3.4 * s.at.k)), signs };
+    const o = { t: s.t, size: max(3.3, 12.5 / s.at.k), tag: max(1, 11 / (3.4 * s.at.k)), signs, see: [(4 - s.at.x) / s.at.k, (canvas.clientWidth - 4 - s.at.x) / s.at.k] };
     if (year) {
       year.t = min(1, year.t + dt / year.s); const f = year.t, fall = clamp(1 - Math.abs(f - 0.7) / 0.18), snow = clamp(1 - Math.abs(f - 0.95) / 0.12) + (f < 0.05 ? 1 - f / 0.05 : 0);
       if (!s.reduced) Object.assign(o, { fall: fall * 0.8, snow: clamp(snow) * 0.8, bloom: clamp(1 - Math.abs(f - 0.22) / 0.16), grow: clamp(f / 0.55), ripe: clamp((f - 0.3) / 0.3) });
@@ -181,10 +216,10 @@ export function createStage(canvas) {
     if (twin && both > 0.01) {
       const [ox, oy] = off(); still = still || paint(st.scale);
       c.save(); c.globalAlpha = both * 0.78; c.drawImage(still, ox - 8, oy - 6 + toy.bob(s.t, 0, 0.8, 5) + (1 - both) * 14, 340, 212); c.restore();
-      if (names && both > 0.6) { c.save(); c.globalAlpha = (both - 0.6) / 0.4; const z = 15 / s.at.k; toy.nameTag(c, names[1], ISLAND.x + ox, ISLAND.y + oy - 59, z); c.restore(); }
+      if (names && both > 0.6) { c.save(); c.globalAlpha = (both - 0.6) / 0.4; const z = 15 / s.at.k; toy.nameTag(c, names[1], ISLAND.x + ox, nameY(s.at), z); c.restore(); }
     }
     main.draw(c, o);
-    if (names && both > 0.6) toy.nameTag(c, names[0], ISLAND.x, ISLAND.y - 59, 15 / s.at.k);
+    if (names && both > 0.6) toy.nameTag(c, names[0], ISLAND.x, nameY(s.at), 15 / s.at.k);
   } });
   return {
     get main() { return main; }, reduced: st.reduced, tall,

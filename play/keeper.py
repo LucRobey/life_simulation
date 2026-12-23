@@ -465,8 +465,9 @@ class Game:
             self.free()
         twin = twin or self.ghost.sums()
         card, key = self.card, self.key if self.card else self.ask(None)
+        sums, a, b = twin, shown(mine), shown(twin)        # the bet and the texts use the decimals the page shows
         band = NUMBERS[key][4]
-        delta = mine[key] - twin[key]
+        delta = gap(a, b, key)
         truth = side(delta, band)
         right = bool(card) and truth == self.guess         # letting them be is no bet: the twin is the same island
         won, back = GUESS_POINTS * right, 2 * self.stake * right
@@ -474,16 +475,17 @@ class Game:
         self.points, self.right = self.points + won, self.right + right
         chain = []
         for k, sign, why in (CARDS[card][7] if card else ()):
-            s = side(mine[k] - twin[k], NUMBERS[k][4])
+            s = side(gap(a, b, k), NUMBERS[k][4])
             chain.append({"key": k, "words": NUMBERS[k][0], "dec": NUMBERS[k][1], "unit": NUMBERS[k][2], "flow": NUMBERS[k][3], "why": why,
-                          "mine": mine[k], "twin": twin[k], "held": "yes" if s == sign else "small" if s == 0 else "no", "sign": s})
+                          "mine": a[k], "twin": b[k], "held": "yes" if s == sign else "small" if s == 0 else "no", "sign": s})
         self.hist.append(mine)
         self.played.append({"season": self.season, "card": card, "title": CARDS[card][3] if card else "Let them be", "right": bool(right),
-                            "key": key, "words": NUMBERS[key][0], "delta": delta, "stake": self.stake, "hand": self.hand})
-        out = {"ask": self.question_of(key), "mine": mine[key], "twin": twin[key], "delta": delta, "truth": truth, "guess": self.guess,
+                            "key": key, "words": NUMBERS[key][0], "delta": delta, "stake": self.stake, "hand": self.hand,
+                            "wish": gap(a, b, MISSIONS[self.mission][2]), "counts": self.season > SEASONS // 2 or MISSIONS[self.mission][2] != "starved"})
+        out = {"ask": self.question_of(key), "mine": a[key], "twin": b[key], "delta": delta, "truth": truth, "guess": self.guess,
                "right": bool(right), "won": won, "stake": self.stake, "back": back, "purse": self.purse, "points": self.points, "chain": chain, "tests": TESTS.get(card, {}).get(key), "why": self.why,
-               "wish": wish(self.mission, mine, twin), "sums": twin,
-               "all": {k: [mine[k], twin[k], side(mine[k] - twin[k], v[4]), v[0], v[1], v[2]] for k, v in NUMBERS.items()},
+               "wish": [MISSIONS[self.mission][2], a[MISSIONS[self.mission][2]], b[MISSIONS[self.mission][2]]], "sums": sums,
+               "all": {k: [a[k], b[k], side(gap(a, b, k), v[4]), v[0], v[1], v[2]] for k, v in NUMBERS.items()},
                "last": self.season >= SEASONS, "mission": self.progress()}
         self.scene = self.now.lived[-1]
         if out["last"]:
@@ -521,8 +523,13 @@ class Game:
                 for ys in (self.wild_years[i:i + YEARS] for i in range(0, len(self.wild_years), YEARS))]
         twin = self.progress(wild) if len(self.wild_years) >= SEASONS * YEARS else None
         keys = ("people", "happy", "top", "bread", "work")
+        key, way = MISSIONS[self.mission][2:4]
+        moved = [p for p in self.played if p["counts"] and p["wish"]]
+        marks = {"way": way, "added": round(sum(p["wish"] for p in moved), 1), "gap": twin and round(m["value"] - twin["value"], 1),
+                 "best": max((p for p in moved if way * p["wish"] > 0), key=lambda p: way * p["wish"], default={}).get("season"),
+                 "worst": min((p for p in moved if way * p["wish"] < 0), key=lambda p: way * p["wish"], default={}).get("season")}
         return {"mission": m, "points": self.points, "right": self.right, "of": SEASONS, "left": self.purse, "total": m["points"] + self.points + self.purse,
-                "wild": twin and {"value": twin["value"], "stars": twin["stars"]},
+                "wild": twin and {"value": twin["value"], "stars": twin["stars"]}, "marks": marks,
                 "wild_left": SEASONS * YEARS - len(self.wild_years),
                 "both": twin and [[NUMBERS[k][0], NUMBERS[k][1], NUMBERS[k][2], self.hist[-1][k], wild[-1][k]] for k in keys],
                 "played": [{k: v for k, v in p.items() if k != "hand"} for p in self.played],
@@ -535,10 +542,13 @@ def questions(card):
     return list(dict.fromkeys([*asks, *(k for k, _, _ in chain if k in QUESTIONS)]))
 
 
-def wish(mission, mine, twin):
-    """What this season did for the mission: [number, yours, the twin's]."""
-    key = MISSIONS[mission][2]
-    return [key, round(mine[key], 1), round(twin[key], 1)]
+def shown(sums):
+    """The numbers of a season with the decimals the page shows: differences are taken between these, so a player can check them."""
+    return {k: round(float(sums[k]), v[1]) for k, v in NUMBERS.items()}
+
+
+def gap(mine, twin, key):
+    return round(mine[key] - twin[key], NUMBERS[key][1])
 
 
 def side(delta, band):
@@ -626,6 +636,7 @@ def maths(isle, old, card):
         from lifesim.systems.spending import death_within_year
         for a in (60, 75, 90):
             add(f"risk of dying this year at {a}", "1 − exp(−(a_G / b_G) e^(b_G·age) (e^b_G − 1))", 100 * death_within_year(old, a), 100 * death_within_year(new, a), 1, "%")
+        person = "a_G is the risk of old age a person starts life with: the card makes it smaller. b_G is how fast that risk grows with age: the card leaves it alone."
     if ladder in ("care", "storks", "tools"):
         c = child()
         if c:
@@ -643,7 +654,7 @@ def maths(isle, old, card):
 def measure(seeds=range(1, 7), show=print):
     """python -m play.keeper: every card alone on test islands (a settled island of year 10, then ten years with the card
     and without). Prints the table of KEEPER.md, and TESTS: how often each number of a bet went down, stayed, went up."""
-    diff = {}
+    diff, seen = {}, {}
     for seed in seeds:
         base = Isle(seed)
         for _ in range(YEARS):
@@ -661,7 +672,8 @@ def measure(seeds=range(1, 7), show=print):
             got = isle.sums()
             for k in NUMBERS:
                 diff.setdefault((card, k), []).append(got[k] - zero[k])
-    tests = {c: {k: [sum(side(d, NUMBERS[k][4]) == s for d in diff[c, k]) for s in (-1, 0, 1)] for k in questions(c)} for c in CARDS}
+                seen.setdefault((card, k), []).append(gap(shown(got), shown(zero), k))
+    tests = {c: {k: [sum(side(d, NUMBERS[k][4]) == s for d in seen[c, k]) for s in (-1, 0, 1)] for k in questions(c)} for c in CARDS}
     show("| card | " + " | ".join(NUMBERS) + " |\n|---" * 1 + "|---" * len(NUMBERS) + "|")
     for c in CARDS:
         show(f"| {CARDS[c][3]} | " + " | ".join(f"{np.mean(diff[c, k]):+.{max(1, v[1])}f} ± {np.std(diff[c, k], ddof=1):.{max(1, v[1])}f}" for k, v in NUMBERS.items()) + " |")
@@ -675,18 +687,18 @@ TESTS = {
     "wood": {"starved": [0, 0, 6], "bread": [0, 0, 6], "people": [6, 0, 0]},
     "wages": {"work": [6, 0, 0], "top": [3, 3, 0], "births": [0, 1, 5], "bread": [0, 1, 5]},
     "slump": {"work": [0, 3, 3], "starved": [0, 1, 5], "bread": [5, 1, 0]},
-    "soup": {"top": [6, 0, 0], "work": [1, 5, 0], "purse": [0, 2, 4]},
+    "soup": {"top": [6, 0, 0], "work": [1, 5, 0], "purse": [0, 1, 5]},
     "thin": {"happy": [0, 0, 6], "bread": [6, 0, 0], "starved": [0, 0, 6], "old": [6, 0, 0]},
     "nursery": {"work": [0, 0, 6], "bread": [0, 1, 5], "births": [0, 0, 6], "purse": [5, 0, 1]},
     "healer": {"happy": [5, 1, 0], "bread": [0, 1, 5], "old": [0, 0, 6], "work": [1, 1, 4]},
-    "rest": {"top": [1, 2, 3], "happy": [0, 5, 1], "purse": [6, 0, 0]},
+    "rest": {"top": [1, 2, 3], "happy": [0, 4, 2], "purse": [6, 0, 0]},
     "toil": {"top": [4, 2, 0], "happy": [0, 6, 0], "purse": [0, 0, 6]},
     "craft": {"top": [3, 3, 0], "purse": [0, 0, 6]},
     "same": {"top": [1, 4, 1], "starved": [0, 0, 6], "work": [6, 0, 0], "people": [6, 0, 0]},
     "tools": {"births": [0, 0, 6], "bread": [0, 0, 6], "work": [0, 0, 6], "happy": [0, 0, 6]},
     "songs": {"births": [1, 5, 0], "work": [0, 0, 6], "happy": [0, 0, 6]},
     "letters": {"work": [6, 0, 0], "top": [0, 3, 3], "scholars": [0, 0, 6]},
-    "storks": {"happy": [2, 4, 0], "top": [0, 3, 3], "births": [0, 0, 6], "bread": [0, 1, 5], "purse": [5, 1, 0]},
+    "storks": {"happy": [3, 3, 0], "top": [0, 3, 3], "births": [0, 0, 6], "bread": [0, 1, 5], "purse": [6, 0, 0]},
     "wait": {"bread": [6, 0, 0], "top": [6, 0, 0], "births": [6, 0, 0], "purse": [0, 0, 6]},
 }
 

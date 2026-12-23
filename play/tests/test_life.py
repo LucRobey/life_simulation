@@ -144,3 +144,74 @@ def test_a_game_from_the_cards_to_a_wedding_or_forty():
             break
     assert "path" in kinds
     assert life.call("journal", {"game": g})["journal"]
+
+
+def couple(seed=6, me=17):
+    """A player who works at 5 and tries for children, lived until a home for two has a child under 13."""
+    L = life.Life(life.to_eighteen(life.found(seed), me), me, life.Hand(me))
+    L.names, L.story, L.exes, L.journal, L.years, L.flags, L.track = life.Names(seed), [], (), [], [], {}, {}
+    L.hand.effort, L.hand.child = 5, True
+    p = L.w.st.p
+    for _ in range(15 * 365):
+        L.step()
+        if p.partner[me] >= 0 and life.Hh.living_children(L.w.st)[me] == 1:
+            return L
+    raise AssertionError("no child came")
+
+
+def test_the_rest_said_on_the_card_is_the_rest_that_comes():
+    L = couple()
+    before = L.w.st.p.F.copy()
+    B = life.boards(L)
+    assert np.array_equal(before, L.w.st.p.F)                 # the rehearsal touches nothing of the world
+    row = B["effort"][5]
+    assert row["babyrest"] <= row["rest"] + 0.05 and len(B["purse"]) == 11
+    L.hand.child = False
+    size = life.Hh.members(L.w.st, int(L.w.st.p.hh[L.me])).size
+    for _ in range(365):
+        L.step()
+    assert life.Hh.members(L.w.st, int(L.w.st.p.hh[L.me])).size == size
+    assert row["rest"] == pytest.approx(1 - np.mean(L.recent), abs=0.08)
+
+
+def test_an_orphan_is_announced_and_does_not_empty_a_full_table():
+    L = couple()
+    w, p, me = L.w, L.w.st.p, L.me
+    life.read_news(L)
+    kid = next(i for i in w.st.alive_ids() if w.age(np.array([i]))[0] < 13 and p.hh[i] != p.hh[me] and life.relation(p, me, i) is None)
+    p.hh[kid], p.h[kid], w.st.hh.m[p.hh[me]] = p.hh[me], 0.6, 40.0        # as mortality.settle_household moves a child, with coins at home
+    w.event("orphan_moved", kid, -1, float(p.hh[me]), "")
+    news = life.read_news(L)
+    assert news[0]["text"].startswith("An orphan, ") and news[0]["mine"]
+    why = life.reason(L, news)
+    assert why["now"] and "coins a day" in life.arrival(L, why)
+    assert life.table_of(w, me)["hunger"] >= 0.5 and life.hungry(L) is None
+    w.st.hh.m[p.hh[me]], p.h[kid] = 0.0, 1.0
+    assert "without a meal" in life.hungry(L)["text"]
+
+
+def test_a_no_stands_for_years():
+    L = life.Life(life.to_eighteen(life.found(3), 1), 1, life.Hand(1))
+    L.names, L.story, L.exes, L.journal, L.years, L.flags, L.track = life.Names(3), [], (), [], [], {}, {}
+    L.hand.effort, L.hand.love, L.hand.child, met = 5, True, False, {}
+    for _ in range(6 * 365):
+        q = L.foresee()
+        if q:
+            life.open_question(L, q)
+            for c in q["cands"]:
+                assert L.w.day >= met.get(c["id"], 0), "back too soon"
+                met[c["id"]] = L.w.day + life.NO_HOLDS[q["kind"]] * 365
+            no = None if q["kind"] == "love" else False
+            L.hand.answers[q["key"]] = no
+            life.note_answer(L, q["key"], no)
+        L.step()
+    assert met and L.w.st.p.partner[1] < 0
+
+
+def test_nobody_is_named_after_a_close_elder():
+    w = life.found(5)
+    for _ in range(40 * 365):
+        w.step()
+    p, N = w.st.p, life.Names(5)
+    born = [i for i in range(p.n) if p.mother[i] >= 0]
+    assert born and all(N.first(p, i) not in {N.first(p, j) for j in life.elders(p, i)} for i in born)

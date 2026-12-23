@@ -14,7 +14,9 @@ your children included, still follows the model. Code: `play/life.py`; page: `pl
 | **Save or enjoy** | A5: the home's money is split where one more coin is worth the same everywhere | the home's comfort weight is multiplied by f and its savings weight divided by f, f = 4 (enjoy), 1 (the model's way), ¼ (save). The split is still solved exactly, food keeps its weight, and the budget still closes |
 | **School** | A14: a child enrols at 15 and 18 with odds sigmoid(ΔU/s_e) | yes = 1, no = 0. At 18, if you finished school, you answer for yourself (in the model your parents do) |
 
-Two small rules go with these choices. Somebody you refused does not ask you again for a year. And when a close relative
+Two small rules go with these choices. **A no stands**: somebody who asked you and got a no is told no again, quietly, for 5 years; those you
+left at a dance, for 3 (they are not shown to you either). A life shared with somebody since wipes the slate. You look about once a year, but
+the others look too, so without this rule one stubborn suitor fills your twenties. And when a close relative
 in another home goes two days without food while you hold more than 30 days of your own needs, you may **send coins**: a plain transfer
 between two homes, booked as the model books the gift to a child who leaves (A9.1, A13). Nothing is created.
 
@@ -58,12 +60,25 @@ always best for a life. The measured scores of simple strategies are at the end 
 - The mark **feeds everyone** under the effort slider: the lowest level whose pay, added to what the others of the home earn, covers
   105 % of its meals and fees today. Tomorrow's prices, and the others' work, move: it is a floor, not a promise.
 - Warnings. With need n and income y (coins a day), money M lasts M/(n − y) days. Life stops when this falls under 90 days, and again
-  under 15; when somebody of the home has gone two days unfed; and again 30, 60, then 120 days later if hunger lasts.
-- A newborn's care counts at once in "Rest left", and the soft mark shows the rest left with one more baby.
+  under 15; when somebody of the home has gone two days unfed and there are not even coins for one day (somebody who comes in
+  hungry to a home that can feed them is no alarm); and again 30, 60, then 120 days later if hunger lasts.
+- **Rest left**, and the share of the care that is yours. A12 gives a couple's care to whoever loses least, so nearly all of it goes to one of the
+  two, and it may swing from day to day with the price of money λ. No single day tells the truth. So before each choice a copy of your home alone
+  (each level of work, with and without one more baby) lives a year by the engine's own systems, and the card shows the mean once fatigue has
+  settled. It cannot know a birth, a death or somebody coming or leaving. Measured against what your rest was one year later, home unchanged:
+  0.04 off on average over 18 cases (3 islands; it was 0.18 with one day's care), 0.04 over 11 births for the rest said "with one more baby";
+  the worst case, a home without a coin that fell apart and recovered, was 0.26 off.
+  "Rest" compared with your twin's is the mean of the last two months.
+- On days when the children fall to you, your body may stop you below the level you chose: pay and rest count the effort really done.
+- A suitor "brings" the coins and the things of the home they run: exactly what the merged home gets. What the model's people see is the wealth
+  per head of that home (A11), shown under "Why?".
+- An orphan may be sent to live with you (A8): you are told, with the mouths, care and rest it changes.
 - Invented: names, the places of the homes, walks, seasons, the dance at the square. All the rest is the run.
 - After your death the island goes on for 25 years; your grave has flowers while a descendant of yours is alive.
 
 ## How hard is it? Measured
+*(Measured before a no stood for years and before the rehearsed care: the order should hold, the decimals may not.)*
+
 Thirteen lives from the deck, on 10 islands, each lived to the grave by simple robots. Twins: 41.2 happy
 years on average. A win is more than half a happy year above the twin, a draw is within half a year.
 

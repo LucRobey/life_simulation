@@ -1,5 +1,8 @@
 """The Dynasty Race: the packed races are sound, the rules are the ones of DRAFT.md, the Statistician never saw his world."""
+import base64
 import json
+import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -78,6 +81,19 @@ def test_the_statistician_moves_by_the_rule():
     assert D.statistician_move([3, 1, 2], [4], None, e, 30, alive) == ("double", 1, None)         # nor doubled
     assert D.statistician_move([0, 1, 2], [3], 0, e, 30, alive) == ("pass", None, None)
     assert D.statistician_move([0, 1, 2], [4], 0, np.array([5, 4, 2, 0, 2.04, 0, 0, 0]), 30) == ("pass", None, None)       # 0.04 point is no reason
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_words_keep_what_matters():
+    """At a stop the traits that weigh in this race come first; a second wedding names the one who was lost; swapping out the dead is no good eye."""
+    js = """const w = await import(process.argv[1]);
+      const eye = w.BADGES.find(b => b.id === 'swap'), at = i => [8, 1][i];
+      console.log(JSON.stringify([w.character([52, 69, 35, 27, 66, 62], 3, [[3, 4.9, 1], [7, 1.8, 1], [4, 1.3, 0]], true, w.GOALS.line.trait).map(t => t[0]),
+        w.cry('Leo', [50, 'wed', 'Mei'], 'Ida')[1], eye.test({ swaps: [[0, 1, false]], at }), eye.test({ swaps: [[0, 1, true]], at })]));"""
+    words = (D.OUT.parents[1] / "words.js").read_text(encoding="utf-8")
+    url = "data:text/javascript;base64," + base64.b64encode(words.encode()).decode()
+    out = subprocess.run(["node", "--input-type=module", "-e", js, url], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == [["wants children", "disciplined", "easily satisfied"], "After losing Ida, Leo marries Mei.", False, True]
 
 
 def test_points_of_a_round():

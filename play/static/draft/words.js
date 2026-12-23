@@ -2,7 +2,7 @@
 export const GOALS = {
   gold: { name: 'Richest at 40', text: 'Who owns the most at 40? Money and goods, per person at home.', short: 'Richest at 40', unit: 'coins of goods and money per person' },
   joy: { name: 'Happiest life', text: 'Add up the happiness of every year until 60. Dying early costs years.', short: 'Happiest life', unit: 'happy years, against the average of those still walking' },
-  line: { name: 'Most grandchildren', text: 'Count the grandchildren born before the 75th year. Children only break ties.', short: 'Most grandchildren', unit: 'grandchildren (a child counts a tenth)' },
+  line: { name: 'Most grandchildren', text: 'Count the grandchildren born before the 75th year. Same count? More children wins, then whoever got there first.', short: 'Most grandchildren', unit: 'grandchildren (a child counts a tenth; equal: first there leads)', trait: 5 },
   climb: { name: 'Rose furthest', text: 'Place among 100 villagers at 40, minus the place at birth. Started low? More room to rise.', short: 'Rose furthest', unit: 'places gained among 100 villagers' },
 };
 export const nth = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -13,11 +13,14 @@ export const TRAIT_NAMES = ['Intelligence', 'Discipline', 'Ambition', 'Patience'
 const MILD = [['a bit clever', 'a bit slow to learn'], ['a bit disciplined', 'a bit undisciplined'], ['a bit ambitious', 'rather content'], ['a bit patient', 'a bit impatient'], ['rather likes work', 'would rather rest'], ['would like children', 'in no hurry for children']];
 export const FAR = 12;                             // from 62 on a card says "clever", from 38 down "slow learner" (draft_data.py, WORD)
 /** The character in plain words: the traits away from the middle, the strongest first; then, softly, what the Statistician reads nearer the middle.
-    why = the terms of his forecast: whatever he may cite is on the card. */
-export function character(traits, most = 6, why = []) {
-  const strong = traits.map((v, i) => ({ word: TRAITS[i][v > 50 ? 0 : 1], far: Math.abs(v - 50) })).filter(t => t.far >= FAR).sort((a, b) => b.far - a.far).slice(0, most)
-    .map(t => [(t.far >= 28 && /^(clever|disc|undisc|amb|pat|imp)/.test(t.word) ? 'very ' : '') + t.word, false]);
-  return [...strong, ...why.filter(w => w[0] >= 2 && w[0] < 8 && Math.abs(traits[w[0] - 2] - 50) < FAR).map(w => [said(w, traits), true])];
+    why = the terms of his forecast: whatever he may cite is on the card.
+    byRace: only `most` fit, so those that weigh most in this race come first (key = the trait the race is about, before all others). */
+export function character(traits, most = 6, why = [], byRace = false, key = -1) {
+  const strong = traits.map((v, i) => ({ i, word: TRAITS[i][v > 50 ? 0 : 1], far: Math.abs(v - 50) })).filter(t => t.far >= FAR).sort((a, b) => b.far - a.far).slice(0, byRace ? 6 : most)
+    .map(t => [(t.far >= 28 && /^(clever|disc|undisc|amb|pat|imp)/.test(t.word) ? 'very ' : '') + t.word, false, t.i]);
+  const all = [...strong, ...why.filter(w => w[0] >= 2 && w[0] < 8 && Math.abs(traits[w[0] - 2] - 50) < FAR).map(w => [said(w, traits), true, w[0] - 2])];
+  const weight = i => i === key ? Infinity : Math.abs((why.find(w => w[0] === i + 2) || [0, 0])[1]);
+  return byRace ? all.map(t => [...t, weight(t[2])]).sort((a, b) => a[3] === b[3] ? 0 : b[3] - a[3]).slice(0, most) : all;
 }
 /** What a column of the regression says of someone: [above the average, below it]. */
 export const SAYS = [['bread was dear', 'bread was cheap'], ['a girl', 'a boy'], ...TRAITS, ['a well-off home', 'a modest home'], ['older siblings', 'no big family'], ['educated parents', 'parents without diplomas'],
@@ -28,12 +31,12 @@ export const said = (w, traits) => (w[0] >= 2 && w[0] < 8 && Math.abs(traits[w[0
 export const LEVEL = ['no school', 'secondary school', 'higher school'];
 
 export const pick = a => a[Math.floor(Math.random() * a.length)];
-/** What the crier shouts about an event of someone's life: [importance 1-3, sentence, sound]. */
-export function cry(n, e, age) {
+/** What the crier shouts about an event of someone's life: [importance 1-3, sentence, sound]. lost = the partner who died before a new wedding. */
+export function cry(n, e, lost) {
   const [, what, d] = e;
   switch (what) {
-    case 'wed': return [2, pick([`${n} marries ${d}!`, `Wedding bells: ${n} and ${d}.`, `${n} says yes to ${d}.`]), 'wed'];
-    case 'widow': return [2, `${n} loses ${d}.`, 'die'];
+    case 'wed': return lost ? [2.5, `After losing ${lost}, ${n} marries ${d}.`, 'wed'] : [2, pick([`${n} marries ${d}!`, `Wedding bells: ${n} and ${d}.`, `${n} says yes to ${d}.`]), 'wed'];
+    case 'widow': return [3, `${n} loses ${d}.`, 'die'];
     case 'pass': return [2, d === 2 ? `${n} earns the higher diploma!` : `${n} finishes secondary school.`, 'child'];
     case 'fail': return [2, `${n} fails the exam. School is over.`, 'rival'];
     case 'drop': return [2, `No money left for school: ${n} drops out.`, 'rival'];
@@ -94,7 +97,7 @@ export const BADGES = [
   { id: 'grave', icon: 'grave', name: 'The line goes on', how: 'Win the grandchildren race with someone who died on the way.', fact: f => `${f.grave} % of all winners of this race died before 75.`,
     test: r => r.goal === 'line' && r.team.some(i => r.at(i) === 1 && r.x(i).ev.some(e => e[1] === 'die')) },
   { id: 'early', icon: 'star', name: 'Early believer', how: 'Double at 18 the runner who comes first.', fact: (f, d, g) => `At 18 the cards told only ${share(d.r2[g], 18)} % of this story.`, test: r => r.doubleAt === 18 && r.at(r.double) === 1 },
-  { id: 'swap', icon: 'swap', name: 'Good eye', how: 'Swap someone in, and they beat the one you let go by 3 places or more.', fact: (f, d, g) => `At 30 the cards told ${share(d.r2[g], 30)} % of this story.`, test: r => r.swaps.some(([o, n]) => r.at(o) - r.at(n) >= 3) },
+  { id: 'swap', icon: 'swap', name: 'Good eye', how: 'Swap out a living runner for one who beats them by 3 places or more.', fact: (f, d, g) => `At 30 the cards told ${share(d.r2[g], 30)} % of this story.`, test: r => r.swaps.some(([o, n, lived]) => lived && r.at(o) - r.at(n) >= 3) },
   { id: 'upset', icon: 'dice', name: 'Against the numbers', how: 'Win when the Statistician\'s own numbers at birth said your draft was the weaker one.', fact: () => 'A forecast is an average. You played one life, not the average.', test: r => r.won && r.hopeYou < r.hopeStat },
   { id: 'hat', icon: 'crown', name: 'Hat trick', how: 'Your three runners take the first three places.', fact: () => 'One team of 56 does it. Pure guessing gets it once in 56 races.', test: r => r.team.every(i => r.at(i) <= 3) },
   { id: 'streak', icon: 'star', name: 'Three in a row', how: 'Beat the Statistician three times running.', fact: () => 'Random picks would do it about once in 60 tries.', test: r => r.streak >= 3 },

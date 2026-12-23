@@ -25,6 +25,8 @@ Before the ten years, one tap: will this number be **lower, about the same or hi
 card? "About the same" means a difference smaller than the number's **luck band** (`NUMBERS`), about one standard
 deviation of the same card's effect from one test island to the next. A right bet gives **10 points**, always: with
 three answers, blind guessing earns 3.3 on average, so 8 bets measure understanding.
+- **Rounded first.** The difference is taken between the two numbers as the page shows them (0.77 against 0.73 is 0.04), so
+  anyone can check a bet by eye.
 - **Which number?** Any link of the card's chain that is not obvious (`questions`): the one asked least so far, then the
   longest ago. A question comes back only when the card has nothing else to ask.
 - **The race.** During the ten years two pegs hike the number: you and the twin. The twin's path is as wide as the luck
@@ -52,6 +54,11 @@ sensible play ended with favours to spare and betting well changed no star; with
 good (measured below).
 A straight line, because each person fed or each point of equality should count as much as the next one. Stars are the
 three lines of `MISSIONS`. "Fill the island" counts only if happiness is 72 or more (about what an untouched island reaches): otherwise crowding alone would win.
+
+**What each card did to the wish** (end page): `mark = your island − its twin` on the mission's number, after that card's own
+ten years; hunger deaths count from season 5 on. These marks are already computed for the seasons. They do not add up exactly to
+`your island − the untouched island`: a card goes on working after its ten years, and mixes with later cards. When the two
+sums differ, the page gives both.
 
 ## What each card really does (measured)
 Your island minus its twin after ten years, card played alone on six settled islands of about 110 people (seeds 1 to 6, year
@@ -84,6 +91,7 @@ cheap comfort goods, harvest balls (more meetings), faster learning. School is p
 ## Can you win? (whole games)
 "Sensible" picks the affordable card that helps the mission most. Each cell: average value; stars island by island;
 average mission points.
+These two tables were made before bets were judged on rounded numbers; that changes a rare borderline bet, and they were not run again.
 
 **Six islands the star lines were drawn on (seeds 103 to 108)**
 

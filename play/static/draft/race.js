@@ -60,7 +60,7 @@ export function world(canvas) {
       const x = lerp(L.x0, L.x1, seeded(i)), y = lerp(L.y0, L.y1, seeded(i + 300)); c.strokeStyle = toy.alpha(T.highlightRgb, 0.35); c.lineWidth = 0.4; c.beginPath(); c.moveTo(x - 1, y - 1.2); c.lineTo(x, y); c.lineTo(x + 1.1, y - 1.4); c.stroke();
     }
     if (R) {
-      for (const [v, text] of R.ticks) {                                                           // contour lines: the scale of what is counted
+      for (const [v] of marks(L)) {                                                           // contour lines: the scale of what is counted
         const y = yOf(v, L); c.strokeStyle = toy.mix(T.grass, T.grass3, R.zero === v ? 1 : 0.55); c.lineWidth = R.zero === v ? 1.5 : 0.6; c.setLineDash(R.zero === v ? [] : [2.4, 2.4]);
         c.beginPath(); c.moveTo(L.px0 - 4, y); c.lineTo(L.px1 + 3, y); c.stroke(); c.setLineDash([]);
       }
@@ -74,6 +74,12 @@ export function world(canvas) {
     }
     const span = L.x1 - L.x0;
     ground = { cv, w, h, trees: Array.from({ length: Math.round(span / 24) }, (_, i) => ({ x: L.x0 + 18 + (span - 36) * (i + 0.5 * seeded(i)) / Math.round(span / 24), y: L.y0 + 9 + 3 * seeded(i + 40), k: 0.95 + 0.5 * seeded(i + 9), shake: 0 })) };
+  }
+
+  /** The marks of the scale that fit: on a low island (the stops) some are left out rather than printed over each other. Zero first. */
+  function marks(L) {
+    const kept = []; for (const q of [...R.ticks].sort((a, b) => abs(a[0]) - abs(b[0]))) if (kept.every(k => abs(yOf(k[0], L) - yOf(q[0], L)) >= 6.8)) kept.push(q);
+    return kept;
   }
 
   /* ---------------- where a life is ---------------- */
@@ -179,7 +185,7 @@ export function world(canvas) {
     const line = p => { c.beginPath(); p.forEach((q, j) => c[j ? 'lineTo' : 'moveTo'](q[0], q[1])); c.stroke(); };
     c.strokeStyle = toy.mix(T.grass, T.sand, 0.8); c.lineWidth = 4.2; for (const i of byTeam) line(pts[i]);                // the paths worn into the grass
     for (const i of byTeam) { c.save(); const q = team(i); c.globalAlpha = q ? 1 : 0.55; c.strokeStyle = toy.shade(T.fam[i], 0.88); c.lineWidth = q === 2 ? 2 : q ? 1.4 : 0.9; if (q < 2) c.setLineDash(q ? [3, 2] : [1, 2]); line(pts[i]); c.restore(); }
-    for (const [v, text] of R.ticks) { const y = yOf(v, L), x = L.narrow ? cam + 13 : L.px0 - 10; c.font = `600 3.8px ${T.font}`; const w = c.measureText(text).width + 4; toy.card(c, x - w / 2, y - 3, w, 5.6, { r: 1.2, lipH: 0.6, fill: T.woodLight, lip: T.wood }); toy.label(c, text, x, y + 1.2, { size: 3.8, weight: 600, color: T.ink, align: 'center' }); }
+    for (const [v, text] of marks(L)) { const y = yOf(v, L), x = L.narrow ? cam + 13 : L.px0 - 10; c.font = `600 3.8px ${T.font}`; const w = c.measureText(text).width + 4; toy.card(c, x - w / 2, y - 3, w, 5.6, { r: 1.2, lipH: 0.6, fill: T.woodLight, lip: T.wood }); toy.label(c, text, x, y + 1.2, { size: 3.8, weight: 600, color: T.ink, align: 'center' }); }
 
     { const x = L.narrow ? cam + 7 : L.px0 - 15, y = L.py0 - 8; c.font = `500 3.7px ${T.font}`; const w = c.measureText(R.unit).width + 4; toy.card(c, x, y - 4, w, 5.8, { r: 1.2, lipH: 0.6, fill: T.woodLight, lip: T.wood }); toy.label(c, R.unit, x + 2, y + 0.1, { size: 3.7, color: T.ink }); }
 
@@ -197,11 +203,11 @@ export function world(canvas) {
       if (i === lead && t > 1) crown(c, h.x, h.y - 9.6 * k * (dead ? 0.7 : 1) - lift, 1.1);
     }
     /* names, pushed apart so that all can be read */
-    let y0 = -1e9; const size = L.narrow ? 4.4 : 4, gap = size + 2.6;
+    let y0 = -1e9; const size = L.narrow ? 4.4 : 4, floorY = L.y1 - 18, gap = clamp((floorY - L.y0 - 14) / 7, size + 2.1, size + 2.6);      // above the posts of the ages
     const live = heads.filter(h => !(t >= outAt(h.i))).map(h => ({ ...h, ly: h.y - 1 }));
     if (R.goal === 'line') live.sort((a, b) => (R.rank[a.i] < 0) - (R.rank[b.i] < 0) || R.rank[a.i] - R.rank[b.i]);
     for (const h of live) { h.ly = max(h.ly, y0 + gap); y0 = h.ly; }
-    const over = y0 - (L.py1 + 12); if (over > 0) for (let j = live.length - 1, lim = L.py1 + 12; j >= 0 && live[j].ly > lim; j--) { live[j].ly = lim; lim -= gap; }
+    if (y0 > floorY) for (let j = live.length - 1, lim = floorY; j >= 0 && live[j].ly > lim; j--) { live[j].ly = lim; lim -= gap; }
     for (const h of live) {
       const q = team(h.i), text = `${R.rank[h.i] < 0 ? '' : `${R.rank[h.i] + 1} `}${R.runners[h.i].n}${R.doubles[h.i] ? ' ×2' : ''}`, pts = R.rank[h.i] < 0 ? 0 : (R.points[R.rank[h.i]] || 0) * (R.doubles[h.i] || 1); c.font = `600 ${size}px ${T.font}`; const w = c.measureText(text).width + 4, pay = pts ? `${pts} pt${pts > 1 ? 's' : ''}` : '', x = h.x + 7;
       c.save(); c.globalAlpha = q ? 1 : 0.75; toy.card(c, x, h.ly - size + 0.4, w, size + 1.9, { r: 1.5, lipH: 0.8, lip: q === 2 ? T.coral : q ? T.sky : T.lip }); toy.label(c, text, x + 2, h.ly + 0.9, { size, weight: 600, color: q ? T.ink : T.inkSoft });
@@ -209,7 +215,13 @@ export function world(canvas) {
       c.restore();
     }
     tags.forEach(g => { g.f += dt / 1.7; }); tags = tags.filter(g => g.f < 1);
-    for (const g of tags) toy.wordTag(c, xOf(g.at, L), max(L.y0 + 16, yOf(value(g.i, g.at), L) - 9 - g.up), g.text, g.f, g.kind);
+    const put = [];                                                                                // left of the names, right of the scale, never two on each other
+    for (const g of tags) {
+      c.font = `600 3.4px ${T.font}`; const w = (g.text ? c.measureText(g.text).width : 0) + 4, x = max((L.narrow ? cam + 20 : L.px0 - 2) + w / 2, min(xOf(g.at, L), xOf(t, L) + 5 - w / 2));
+      let y = max(L.y0 + 24, yOf(value(g.i, g.at), L) - 9);
+      for (let n = 0; n < 4; n++) { const hit = put.find(q => abs(q.x - x) < (q.w + w) / 2 && abs(q.y - y) < 10); if (!hit) break; y = hit.y - 10 >= L.y0 + 14 ? hit.y - 10 : hit.y + 10; }
+      put.push({ x, y, w }); toy.wordTag(c, x, y, g.text, g.f, g.kind);
+    }
     c.restore();
   }
 
@@ -219,12 +231,14 @@ export function world(canvas) {
     show(m) { mode = m; key = ''; lastT = performance.now(); },
     start(round) { prepare(round); },
     set(o) { Object.assign(R, o); },
+    /** At a stop the words over the path go: the cards say it all. */
+    clearTags() { tags = []; },
     teams(you, stat) { front = { you, stat }; },
     get t() { return R.t; }, set t(v) { R.t = v; },
     reduced: s.reduced,
-    pop(i, e) { const text = tag(e); if (tags.length > 2) tags.shift(); if (text || e[1] === 'child') tags.push({ i, at: min(e[0], R.end), text, f: 0, up: tags.length * 6.5, kind: { wed: 'heart', child: 'heart', grand: 'heart', inherit: 'coin' }[e[1]] }); },
+    pop(i, e) { const text = tag(e); if (tags.length > 2) tags.shift(); if (text || e[1] === 'child') tags.push({ i, at: min(e[0], R.end), text, f: 0, kind: { wed: 'heart', child: 'heart', grand: 'heart', inherit: 'coin' }[e[1]] }); },
     /** A word over a runner's path at age `at`: a jump or a crash. */
-    note(i, at, text) { if (tags.length > 2) tags.shift(); tags.push({ i, at: min(at, R.end), text, f: 0, up: tags.length * 6.5, kind: 'coin' }); },
+    note(i, at, text) { if (tags.length > 2) tags.shift(); tags.push({ i, at: min(at, R.end), text, f: 0, kind: 'coin' }); },
     /** Pixels of the window covered from below: the island moves up into what is left. */
     inset(px) { inset = Math.round(px); },
     podium(o) { R.podium = { t: 0, ...o }; mode = 'podium'; lastT = performance.now(); },
