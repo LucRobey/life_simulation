@@ -126,6 +126,17 @@ care:                   # MODEL.md A12: child care fatigue
   c0: 0.3               # effort units of care per child under a_care, per day
   a_care: 13            # age until which a child needs care
 
+village:                # MODEL.md A16 (D-027): a village hall that taxes, spends, stores and borrows (the game The Mayor)
+  enabled: false
+  tau: 0.0              # share of every wage taken as tax
+  land: 0.0             # share of all wages spent on clearing land
+  help: 0.0             # share of all wages given to the poorest homes
+  c_land: 5000          # coins to feed one more person at the base price
+  interest: 0.05        # /yr on the hall's debt
+  debt_max: 1.0         # debt at which nobody lends any more, in years of wages
+  p_bad: 0.2            # probability that a year's harvest is bad
+  q_bad: 0.85           # quality of a bad harvest (1 = normal)
+
 love:                   # MODEL.md A11: the love market
   mode: market          # market = preference genes + mutual acceptance; random = old placeholder
   p_search: 1.0         # /yr: how often a single adult goes looking

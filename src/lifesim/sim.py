@@ -7,24 +7,28 @@ import numpy as np
 
 from . import founders
 from . import genetics
+from .hall import Hall
 from . import households as H
 from . import invariants
 from . import luck
 from .ledger import Ledger
 from .logger import Logger
 from .state import State
-from .systems import (aspiration, births, care, education, happiness, lifecycle, market,
-                      mortality, needs, pairing, pension, spending, work)
+from .systems import (aspiration, births, care, education, happiness, harvest, lifecycle, market,
+                      mortality, needs, pairing, pension, spending, store, village, work)
 
 VERSION = "v1.8-birth-gap"
 
 # The daily order (docs/ARCHITECTURE.md). Each entry: (name, system module).
 SYSTEMS = [
+    ("harvest", harvest),       # a bad year now and then, only with a village hall (A16)
     ("market", market),         # today's food price from the population (Malthusian limit)
+    ("store", store),           # the hall keeps bread cheap in a bad year (A16)
     ("needs", needs),
     ("care", care),             # child-care load and its split between partners (A12)
     ("work", work),
     ("pension", pension),
+    ("village", village),       # tax, help, land, debt (A16)
     ("education", education),   # school years, enrolment decisions, tuition (A14)
     ("spending", spending),
     ("aspiration", aspiration),
@@ -50,6 +54,7 @@ class World:
         self.disabled: set[str] = set()   # systems can be switched off (tests, experiments)
         self.p_food = float(cfg.prices.p_food)   # today's food price (set by the market system)
         self.luck = luck.make(self)          # the dice of everything after the founding (MODEL A15)
+        self.hall = Hall()                   # the village hall's books (A16), empty unless village.enabled
         self._found()
         self.st.hh.m_start[: self.st.hh.n] = self.st.hh.m[: self.st.hh.n]   # year 0 starts with the endowment (A9.1)
 

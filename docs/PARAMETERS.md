@@ -25,6 +25,11 @@ Rates are per day unless marked /yr. Section numbers refer to `MODEL.md`.
 | education | I_th, s_pass, s_e, ē | 0.2, 0.1, 0.5, 0.75 | pass probability σ((I − I_th)/s_pass); decision scale; effort factor used to value a diploma |
 | genetics | g_α0 | 0 | founders' mean altruism gene (α = σ(gene)) |
 | genetics | g_δ0 | 0 | founders' mean desire gene (δ = σ(gene)) |
+| village | enabled | false | the village hall (A16), used by the game The Mayor; off, no history changes |
+| village | tau, land, help | 0, 0, 0 | share of wages taxed; shares of all wages spent on land and on the poorest homes |
+| village | c_land | 5000 coins | land to feed one more person at the base price (at 2500 land wins every election, at 10000 one in two: prototype, 2026-12-23) |
+| village | interest, debt_max | 0.05 /yr, 1 year of wages | cost of the debt, and where nobody lends any more |
+| village | p_bad, q_bad | 0.2, 0.85 | how often the harvest is bad, and how bad (bread × 1.18 with η = 1, × 1.38 with η = 2) |
 | love | mode, p_search, n_meet | market, 1.0 /yr, 5 | love market (A11) or `random` placeholder; searches per year; candidates per search |
 | love | age_min, age_max | 18, 200 | who is in the market: adults, **no upper age limit** (age preference must emerge) |
 | needs | r_h, h_starve, h_max | 0.25, 0.9, 5 | hunger rise per day = one food unit; starvation threshold; hunger cap (h > 1 = food deficit) |
