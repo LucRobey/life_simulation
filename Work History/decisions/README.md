@@ -29,6 +29,7 @@
 | [D-024](D-024-experiment-room.md) | 2026-12-22 | The experiment room: one number chosen before the runs, pairs of twin worlds, four possible answers | Accepted |
 | [D-025](D-025-pattern-search.md) | 2026-12-22 | The pattern search: every pair of life facts, luck measured between worlds, confirmed in three, four labels | Accepted |
 | [D-026](D-026-keeper-separate-app.md) | 2026-12-23 | The Keeper becomes a small app of its own (`keeper/`), not a room of the main app | Accepted |
+| [D-027](D-027-the-mayor.md) | 2026-12-23 | The Mayor: a village hall in the model (off by default), and a game of its own in `mayor/` | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.

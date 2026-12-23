@@ -6,6 +6,7 @@ care system (split the care load between partners), so each formula lives in one
 """
 import numpy as np
 
+from .. import hall
 from ..state import T
 from .weights import need_weights
 
@@ -65,7 +66,7 @@ def effort_utilities(cfg, lam, S, traits, age, e_grid, care=None, omega_F=None, 
 
     E = e_grid.reshape((1,) * (extra + 1) + (-1,))
     t = care[..., None]
-    S_, lam_ = col(S), col(lam)
+    S_, lam_ = col(S), col(lam) * hall.keep(cfg)          # a taxed coin is worth (1 - tau) lam (A16)
     k = col(cfg.needs.k0 * (1.5 - traits[:, T["D"]]))
     j = col(ec.j0 * traits[:, T["G"]])
     I = col(traits[:, T["I"]])

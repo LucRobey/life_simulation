@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Mayor</title>
+<link rel="stylesheet" href="../kit/theme/tokens.css">
+<link rel="stylesheet" href="../kit/theme/base.css">
+<link rel="stylesheet" href="mayor.css">
+</head>
+<body>
+<main id="app" data-at="cover">
+  <canvas id="world" role="img" aria-label="The village, its homes and its people"></canvas>
+  <div id="dusk"></div>
+
+  <section id="cover">
+    <h1>The Mayor</h1>
+    <p class="lead">You run the village's money. Tax work, clear land, help the poor, or borrow. Every ten years people vote by comparing their life with <b>the life they would have had without you</b>.</p>
+    <p class="wait" id="wait" aria-live="polite">The settlers are landing…</p>
+    <div class="acts" id="coverbar"><button class="pill on hide" id="begin">Take office</button><button class="pill hide" id="goon"></button><button class="pill hide" id="mine"></button></div>
+  </section>
+
+  <section id="hall" class="hide" aria-label="The village hall">
+    <div class="line"><b id="h-name"></b><span id="h-coins"></span></div>
+    <div id="gauge" role="img"><i id="g-fill"></i><i id="g-zero"></i></div>
+    <p id="h-text"></p>
+  </section>
+
+  <section id="date" class="hide">
+    <span><b id="yearno"></b><small id="termno"></small></span>
+    <ol id="terms" aria-label="Elections"></ol>
+  </section>
+  <nav id="tools"><button class="mini hide" id="leave" title="This game is kept: go on whenever you like">Leave</button><button class="mini" id="help">How to play</button></nav>
+
+  <section id="budget" class="hide" aria-label="The budget">
+    <h2>Out of every 100 coins earned</h2>
+    <div id="dials"></div>
+    <p id="b-sum" aria-live="polite"></p>
+    <div class="acts"><button class="pill" id="one">Live one year</button><button class="pill on" id="many"></button></div>
+  </section>
+
+  <section id="years" class="hide">
+    <div id="paper" aria-live="polite"><small id="p-year"></small><b id="p-head"></b></div>
+    <div id="polls"><canvas id="poll" role="img"></canvas><p id="pollsay"></p></div>
+    <div class="acts"><button class="pill" id="stop">Stop and change the budget</button><button class="pill" id="fast" aria-pressed="false">Faster</button></div>
+  </section>
+
+  <section id="vote" class="hide" aria-live="polite">
+    <h2 id="v-title"></h2>
+    <div id="count"><i id="c-fill"></i><b id="c-share"></b><span class="half"></span></div>
+    <p id="v-text"></p>
+    <ul id="voices"></ul>
+    <div id="v-both"></div>
+    <div class="acts foot"><button class="pill" id="maths">The maths</button><button class="pill on" id="next"></button></div>
+  </section>
+
+  <section id="end" class="hide">
+    <h2 id="e-title"></h2>
+    <p id="e-text"></p>
+    <div id="e-sum"></div>
+    <canvas id="e-shares" role="img"></canvas>
+    <p id="e-tip"></p>
+    <div class="acts foot"><button class="pill" id="again">Same village, other choices</button><button class="pill on" id="fresh">A new village</button></div>
+  </section>
+
+  <aside id="sheet" class="hide" role="dialog" aria-modal="true" aria-label="More"><button class="mini" id="shut">Close</button><div id="sheetbody"></div></aside>
+  <p id="oops" class="hide" role="alert"></p>
+</main>
+<script type="module" src="mayor.js"></script>
+</body>
+</html>

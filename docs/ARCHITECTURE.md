@@ -12,6 +12,7 @@ src/lifesim/
   sim.py                   World: owns state + RNG, runs systems in a fixed order each day
   luck.py                  who draws what: one sequence (default) or each person's own dice (MODEL A15)
   genetics.py              genes: founders, Mendelian copy + mutation, trait = sigmoid(gene)
+  hall.py                  the village hall's books: coins, land, harvest (MODEL A16, off by default)
   ledger.py                money accounting (all money flows in/out of the world)
   invariants.py            checks run every day (or every K days)
   logger.py                events, yearly person snapshots, daily aggregates -> parquet
@@ -57,6 +58,7 @@ its DLLs). Code uses NumPy + pyarrow + matplotlib only.
 retire at R) → 10. pairing → then ledger check, invariants, logging.
 Leaving home runs before pairing so a new adult never pairs from their parents' home
 (bug found by the invariant "partners in different households").
+With a village hall (A16): harvest before the market, the grain store after it, tax and spending after the pension.
 
 ## Output format (`runs/<run>/`)
 All tables are parquet files (read with `pyarrow.parquet.read_table(path).to_pydict()` or
