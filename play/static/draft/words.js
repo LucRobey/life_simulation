@@ -1,0 +1,88 @@
+// Every sentence of the game. Numbers in them come from data/races.json (worlds that really ran).
+export const GOALS = {
+  gold: { name: 'Richest at 40', text: 'Who owns the most at 40? Money and goods, per person at home.', short: 'Richest at 40', unit: 'coins of goods and money per person' },
+  joy: { name: 'Happiest life', text: 'Add up the happiness of every year until 60. Dying early costs years.', short: 'Happiest life', unit: 'happy years, against the average of those still walking' },
+  line: { name: 'Most grandchildren', text: 'Count the grandchildren born before the 75th year. Children only break ties.', short: 'Most grandchildren', unit: 'grandchildren (a child counts a tenth)' },
+  climb: { name: 'Rose furthest', text: 'Place among 100 villagers at 40, minus the place at birth. Started low? More room to rise.', short: 'Rose furthest', unit: 'places gained among 100 villagers' },
+};
+export const nth = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+export const count = (n, one, many) => `${n === 0 ? 'no' : n} ${n === 1 ? one : many || one + 's'}`;
+const TRAITS = [['clever', 'slow learner'], ['disciplined', 'undisciplined'], ['ambitious', 'easily satisfied'], ['patient', 'impatient'], ['loves work', 'dislikes work'], ['wants children', 'not keen on children']];
+export const TRAIT_NAMES = ['Intelligence', 'Discipline', 'Ambition', 'Patience', 'Love of work', 'Wish for children'];
+/** The character in plain words: the traits away from the middle, the strongest first. */
+export function character(traits, most = 4) {
+  return traits.map((v, i) => ({ word: TRAITS[i][v > 50 ? 0 : 1], far: Math.abs(v - 50) })).filter(t => t.far >= 12).sort((a, b) => b.far - a.far).slice(0, most)
+    .map(t => (t.far >= 28 && /^(clever|disc|undisc|amb|pat|imp)/.test(t.word) ? 'very ' : '') + t.word);
+}
+/** What a column of the regression says of someone: [above the average, below it]. */
+export const SAYS = [['bread was dear', 'bread was cheap'], ['a girl', 'a boy'], ...TRAITS, ['a rich home', 'a poor home'], ['older siblings', 'no big family'], ['educated parents', 'parents without diplomas'],
+  ['wealthy now', 'little wealth now'], ['a high place in the village', 'a low place in the village'], ['a good wage', 'a low wage'], ['skilled', 'little skill'], ['works hard', 'takes it easy'],
+  ['has a diploma', 'has no diploma'], ['still studying', 'not studying'], ['in a couple', 'single'], ['has children', 'no children yet'], ['a full house', 'few mouths at home'],
+  ['happy', 'not so happy'], ['a head start', 'far behind'], ['parents alive', 'lost a parent'], ['rich parents', 'poor parents']];
+export const said = w => SAYS[w[0]][w[2] ? 0 : 1];
+export const LEVEL = ['no school', 'secondary school', 'higher school'];
+
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+/** What the crier shouts about an event of someone's life: [importance 1-3, sentence, sound]. */
+export function cry(n, e, age) {
+  const [, what, d] = e;
+  switch (what) {
+    case 'wed': return [2, pick([`${n} marries ${d}!`, `Wedding bells: ${n} and ${d}.`, `${n} says yes to ${d}.`]), 'wed'];
+    case 'widow': return [2, `${n} loses ${d}.`, 'die'];
+    case 'pass': return [2, d === 2 ? `${n} earns the higher diploma!` : `${n} finishes secondary school.`, 'child'];
+    case 'fail': return [2, `${n} fails the exam. School is over.`, 'rival'];
+    case 'drop': return [2, `No money left for school: ${n} drops out.`, 'rival'];
+    case 'inherit': return [d >= 60 ? 3 : 1, `${n} inherits ${d} coins.`, 'child'];
+    case 'orphan': return [1, `${n} loses a ${d}.`, null];
+    case 'child': return [1, pick([`A baby for ${n}: ${d}!`, `${n} has a child, ${d}.`, `Welcome, ${d}! ${n} is up all night.`]), 'child'];
+    case 'grand': return [2, pick([`A grandchild for ${n}: ${d}!`, `${d} is born. ${n}'s line grows.`]), 'child'];
+    case 'die': return [3, `${n} dies at ${d[0]}${d[1] === 'starvation' ? ', of hunger' : ''}.`, 'die'];
+  }
+  return [0, '', null];
+}
+export const tag = e => ({ wed: 'married', widow: 'widowed', pass: e[2] === 2 ? 'higher diploma' : 'school done', fail: 'exam failed', drop: 'no money for school', inherit: `+${e[2]} coins`,
+  orphan: `lost ${e[2] === 'mother' ? 'mum' : 'dad'}`, child: e[2], grand: `${e[2]}`, die: '' })[e[1]];
+export const turning = { wed: 'married', widow: 'lost a partner', pass: 'finished school', fail: 'left school', drop: 'left school', inherit: 'inherited', child: 'had a child', grand: 'got a grandchild', orphan: 'lost a parent' };
+
+/** True patterns, by goal: the number under each is measured on every newborn we recorded. */
+export const FACTS = {
+  gold: f => [
+    `Discipline pays: ${f.disciplined[0]} % of disciplined children end in the richest third, ${f.disciplined[1]} % of undisciplined ones.`,
+    `A clever poor child ends in the richest third ${f.clever[0]} % of the time. A slow learner from the same homes: ${f.clever[1]} %. Cleverness barely counts here.`,
+    `Born rich helps a little: ${f.spoon[0]} % reach the richest third, ${f.spoon[1]} % of those born poor.`,
+    `Children are expensive: ${f.wants[2]} % of those who want them reach the richest third, ${f.wants[3]} % of those who do not.`,
+    `Below the middle at 30? ${f.late[0]} % still reach the richest third at 40.`],
+  joy: f => [
+    `Ambition makes people richer but not happier: ${f.ambition[2]} % of the ambitious are in the happiest third, ${f.ambition[3]} % of the easily satisfied.`,
+    `Loving work is a gift: ${f.worklove[0]} % end in the happiest third, ${f.worklove[1]} % of those who dislike it.`],
+  line: f => [
+    `Wanting children works: ${f.wants[0]} % of those who do end with the most grandchildren (top third), ${f.wants[1]} % of those who do not.`,
+    `${f.grave} % of the winners of this race never saw the finish: they died before 75, and their children ran on.`],
+  climb: f => [
+    `Start low, rise high: ${f.fall[0]} % of the children born poor are among the best climbers, ${f.fall[1]} % of those born rich. From the bottom, luck mostly points up.`],
+};
+
+/** Badges. test(r) looks at a finished round: r = {goal, team, rows (by runner), won, places, move18, move30, streak, ...}. */
+export const BADGES = [
+  { id: 'clever', icon: 'book', name: 'The poor clever child', how: 'A clever child from a poor home ends on your podium.', fact: f => `It paid, but it was mostly luck: clever poor children reach the richest third ${f.clever[0]} % of the time, slow learners from the same homes ${f.clever[1]} %.`,
+    test: r => r.team.some(i => r.at(i) <= 3 && r.x(i).traits[0] >= 62 && r.x(i).cards[0].pct <= 34) },
+  { id: 'grit', icon: 'loaf', name: 'Quiet discipline', how: 'Win with a disciplined child nobody would call clever.', fact: f => `A real pattern: ${f.disciplined[0]} % of disciplined children end in the richest third, ${f.disciplined[1]} % of undisciplined ones.`,
+    test: r => r.won && r.team.some(i => r.at(i) <= 3 && r.x(i).traits[1] >= 62 && r.x(i).traits[0] < 55) },
+  { id: 'spoon', icon: 'crown', name: 'Silver spoon', how: 'In a race to be richest, your child of a rich home comes first.', fact: f => `A small push: ${f.spoon[0]} % of children born rich reach the richest third, ${f.spoon[1]} % of those born poor.`,
+    test: r => r.goal === 'gold' && r.team.some(i => r.at(i) === 1 && r.x(i).cards[0].pct >= 66) },
+  { id: 'content', icon: 'heart', name: 'Enough is plenty', how: 'Take the happiest life with an easily satisfied child.', fact: f => `The strongest pattern of all: ${f.ambition[3]} % of the easily satisfied end in the happiest third, ${f.ambition[2]} % of the ambitious.`,
+    test: r => r.goal === 'joy' && r.team.some(i => r.at(i) === 1 && r.x(i).traits[2] <= 40) },
+  { id: 'rags', icon: 'coin', name: 'From the bottom', how: 'Win "Rose furthest" with a child born among the poorest.', fact: f => `Regression to the mean: ${f.fall[0]} % of the poor-born are top climbers, ${f.fall[1]} % of the rich-born.`,
+    test: r => r.goal === 'climb' && r.team.some(i => r.at(i) === 1 && r.x(i).cards[0].pct <= 25) },
+  { id: 'late', icon: 'loaf', name: 'Late bloomer', how: 'Your runner is in the last four at 30 and still makes the podium.', fact: f => `Not so rare: ${f.late[0]} % of those below the middle at 30 are in the richest third at 40.`,
+    test: r => r.team.some(i => r.at(i) <= 3 && r.at30(i) >= 5) },
+  { id: 'grave', icon: 'grave', name: 'The line goes on', how: 'Win the grandchildren race with someone who died on the way.', fact: f => `${f.grave} % of all winners of this race died before 75.`,
+    test: r => r.goal === 'line' && r.team.some(i => r.at(i) === 1 && r.x(i).ev.some(e => e[1] === 'die')) },
+  { id: 'early', icon: 'star', name: 'Early believer', how: 'Double at 18 the runner who comes first.', fact: (f, d, g) => `At 18 the cards told only ${share(d.r2[g], 18)} % of this story.`, test: r => r.doubleAt === 18 && r.at(r.double) === 1 },
+  { id: 'swap', icon: 'swap', name: 'Good eye', how: 'Swap someone in, and they beat the one you let go by 3 places or more.', fact: (f, d, g) => `At 30 the cards told ${share(d.r2[g], 30)} % of this story.`, test: r => r.swaps.some(([o, n]) => r.at(o) - r.at(n) >= 3) },
+  { id: 'upset', icon: 'dice', name: 'Against the numbers', how: 'Win when the Statistician\'s own numbers at birth said your draft was the weaker one.', fact: () => 'A forecast is an average. You played one life, not the average.', test: r => r.won && r.hopeYou < r.hopeStat },
+  { id: 'hat', icon: 'crown', name: 'Hat trick', how: 'Your three runners take the first three places.', fact: () => 'One team of 56 does it. Pure guessing gets it once in 56 races.', test: r => r.team.every(i => r.at(i) <= 3) },
+  { id: 'streak', icon: 'star', name: 'Three in a row', how: 'Beat the Statistician three times running.', fact: () => 'Random picks would do it about once in 60 tries.', test: r => r.streak >= 3 },
+];
+/** R2 as a share in %, at the age nearest to k. */
+export const share = (curve, k) => Math.max(0, Math.round(100 * curve.reduce((b, p) => Math.abs(p[0] - k) < Math.abs(b[0] - k) ? p : b)[1]));

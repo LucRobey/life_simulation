@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One life</title>
+<link rel="stylesheet" href="../kit/theme/tokens.css">
+<link rel="stylesheet" href="../kit/theme/base.css">
+<link rel="stylesheet" href="life.css">
+</head>
+<body>
+<main id="app" class="at-cover">
+  <canvas id="world" aria-label="The island"></canvas>
+
+  <section id="cover" aria-label="Choose a life">
+    <h1>One life</h1>
+    <p class="lead">Live it your way. Somewhere, your <b>twin</b> has the same body, the same island and the same luck, and lets the mathematics decide. Who will be happier?</p>
+    <div id="cards" aria-live="polite"></div>
+    <div class="coverfoot"><button class="pill" id="others">Three other people</button><span id="wait" class="hide">The islands are being built…</span></div>
+  </section>
+
+  <section id="me" class="hide" aria-live="off">
+    <div class="who"><b id="name"></b><span id="age"></span></div>
+    <p id="status"></p>
+  </section>
+
+  <section id="race" class="hide" aria-label="You and your twin">
+    <div class="legendrow"><span><i class="you"></i>you <b id="r-you">0</b></span><span><i class="twin"></i>your twin <b id="r-twin">0</b></span><em id="r-edge"></em></div>
+    <canvas id="hills"></canvas>
+    <small>Happy years so far. Your twin starts today, like you.</small>
+  </section>
+
+  <p id="said" role="status" aria-live="polite"></p>
+
+  <section id="dock" class="hide">
+    <div id="jars" role="img" aria-label="Your happiness and the five needs it is made of"></div>
+    <div class="buttons">
+      <button class="pill" id="pause">Pause</button>
+      <button class="pill" id="speed" aria-pressed="false">Faster</button>
+      <button class="pill" id="change">Change how I live</button>
+      <button class="pill" id="why">Why?</button>
+      <button class="pill" id="sound" aria-pressed="false">Sound: off</button>
+    </div>
+  </section>
+
+  <aside id="panel" role="dialog" aria-labelledby="ptitle"></aside>
+  <aside id="sheet" role="dialog" aria-label="Why"></aside>
+  <section id="ending" class="hide" aria-label="The end of the story"></section>
+</main>
+<script type="module" src="life.js"></script>
+</body>
+</html>

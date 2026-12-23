@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Keeper</title>
+<link rel="stylesheet" href="../kit/theme/tokens.css">
+<link rel="stylesheet" href="../kit/theme/base.css">
+<link rel="stylesheet" href="keeper.css">
+</head>
+<body>
+<main id="app" data-at="cover">
+  <canvas id="world" role="img" aria-label="The island, its homes and its people"></canvas>
+
+  <section id="cover">
+    <h1>The Keeper</h1>
+    <p class="lead">Be the gentle god of 110 people. Every ten years you play <b>one card</b>, then bet on what it will really do. A <b>twin island</b> without your card shows whether you were right.</p>
+    <p class="pick" id="wait">The settlers are landing…</p>
+    <div id="missions"></div>
+  </section>
+
+  <section id="mission" class="hide" aria-label="Your mission">
+    <b id="m-name"></b><span id="m-now"></span>
+    <canvas id="rail"></canvas>
+  </section>
+
+  <section id="stock" class="hide">
+    <span class="year"><b id="yearno"></b><small id="seasonno"></small></span>
+    <span class="purse" title="Favours: what cards cost (a rule of this game, not of the model)"><i class="disc"></i><b id="purse"></b><small>favours</small></span>
+    <span class="score"><b id="points">0</b><small>points</small></span>
+  </section>
+  <nav id="tools"><button class="mini" id="sound" aria-pressed="false">Sound off</button><button class="mini" id="help">How to read</button></nav>
+
+  <section id="deal" class="hide">
+    <p class="say" id="dealsay"></p>
+    <div id="hand"></div>
+    <div class="also"><button class="pill" id="others"></button><button class="pill" id="pass"></button></div>
+  </section>
+
+  <section id="bet" class="hide">
+    <div id="betcard"></div>
+    <div class="ask">
+      <h2 id="betq"></h2>
+      <p id="betnow"></p>
+      <div id="answers"></div>
+      <button class="mini" id="back">Another card</button>
+    </div>
+  </section>
+
+  <section id="years" class="hide">
+    <div id="paper" aria-live="polite"><small id="p-year"></small><b id="p-head"></b></div>
+    <div class="walk"><canvas id="steps"></canvas><button class="pill" id="fast" aria-pressed="false">Faster</button></div>
+  </section>
+
+  <section id="verdict" class="hide" aria-live="polite">
+    <div class="top"><div><h2 id="v-title"></h2><p id="v-text"></p></div><span id="v-won"></span></div>
+    <p class="luck" id="v-luck"></p>
+    <ol id="chain"></ol>
+    <div class="foot"><button class="pill" id="why">Why? The maths</button><button class="pill on" id="next"></button></div>
+  </section>
+
+  <section id="end" class="hide">
+    <div id="stars"></div>
+    <h2 id="e-title"></h2>
+    <p id="e-text"></p>
+    <div id="e-sum"></div>
+    <div id="e-both"></div>
+    <div id="e-cards"></div>
+    <div class="foot"><button class="pill" id="again">Same island, other choices</button><button class="pill on" id="fresh">A new island</button></div>
+  </section>
+
+  <aside id="sheet" class="hide" role="dialog" aria-modal="true" aria-label="More"><button class="mini" id="shut">Close</button><div id="sheetbody"></div></aside>
+  <p id="oops" class="hide" role="alert"></p>
+</main>
+<script type="module" src="keeper.js"></script>
+</body>
+</html>
