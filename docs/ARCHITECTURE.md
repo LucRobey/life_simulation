@@ -18,6 +18,7 @@ src/lifesim/
   systems/                 one file per mechanism; each declares READS / WRITES
   __main__.py              CLI: python -m lifesim run ...
 tests/                     unit tests, analytic prediction tests, determinism
+check.py                   is the project healthy? also called by the Git locks in .githooks/
 analysis/                  biography.py, stories.py, compare.py (runs side by side), leslie.py (demography),
                            twins.py (twin worlds: who is who, when two lives part),
                            atlas.py (one number along one knob, or over two: the twist),
