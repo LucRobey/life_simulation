@@ -28,8 +28,12 @@ The project lives in Git, remote `origin` = https://github.com/LucRobey/life_sim
   probably just finished a logical step: put the log entry *in the same commit* as the work
   it describes, with the same title. A long task may have several commits but each log entry
   must match at least one commit.
-- **Before committing code:** run `python -m pytest -q -n auto` (parallel, pytest-xdist); never commit with failing tests
-  (unless the commit is explicitly a work-in-progress the owner asked for — say so in the message).
+- **Every change goes through a branch and a pull request**, even a small one
+  ([D-028](Work%20History/decisions/D-028-locks.md)). Start from an up-to-date `main`. The pull request
+  says in simple words what changed, why, how it was checked, what could go wrong, and whether you
+  advise merging. The owner is learning Git: explain.
+- **Tests:** `python check.py` runs the quick checks and all the tests. The push lock runs the tests
+  again when more than notes changed: allow 10 minutes for `git push`.
 - **Before reporting a task as done:** prove it with the `verify-lifesim` skill
   (`python .claude/skills/verify-lifesim/scripts/verify_lifesim.py all`, plus `findings` after a change
   to the model's rules) and give the owner its verdict line and evidence folder. Never record a new
@@ -40,10 +44,22 @@ The project lives in Git, remote `origin` = https://github.com/LucRobey/life_sim
   End with the `Co-Authored-By` line the harness gives you.
 - **Stage files explicitly** (`git add <paths>`), check `git status` / `git diff --staged`
   first. Never commit `runs/`, caches, secrets or `.claude/settings.local.json`.
-- **Push** to `origin` at the end of each task (`git push`). Never force-push, rewrite or amend
+- **Push** your branch to `origin` at the end of each task. Never force-push, rewrite or amend
   already-pushed commits, or skip hooks.
-- Working in a separate worktree/branch: commit on that branch; merging into `main` is the
-  owner's call.
+- **Stop at the pull request: only the owner merges**, with the "Create a merge commit" button.
+  After that: `git switch main`, `git pull --ff-only`, `git branch -d <branch>`.
+
+| Rule | What holds it |
+|---|---|
+| No commit or push on `main`; a Work History entry in each commit; no broken links | lock: `.githooks/` and `check.py` |
+| Tests pass before a push | lock: `.githooks/pre-push` |
+| Golden rules (`docs/golden/`, not written yet) change only with the owner's yes | lock: `.githooks/pre-commit` and `guard.py` |
+| Only the owner merges, no destructive Git, no skipping hooks | lock: `.claude/hooks/guard.py` (Claude Code only) |
+| Plan first, clear messages, accurate docs, `verify-lifesim` before "done" | written only: nothing fails if you skip them, so don't |
+
+If a lock refuses something, do not look for a way around it: tell the owner. In a fresh copy, turn
+the locks on first: `git config core.hooksPath .githooks`. After the owner says yes to a golden rule
+change, commit it with `git -c luc.goldenok=true commit …`; the owner is asked to confirm.
 
 ## Work History (mandatory for every agent)
 - Each time you finish a logical step that adds or changes something, append a **short**
