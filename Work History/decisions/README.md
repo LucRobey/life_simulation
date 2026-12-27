@@ -13,6 +13,7 @@
 | [D-009](D-009-v2-evolution-design.md) | 2026-11-30 | v2 design: evolving preferences for love and children, "perception not opinion", care fatigue | Accepted |
 | [D-010](D-010-malthusian-limit.md) | 2026-12-01 | Malthusian limit: food price ∝ (N/N_ref)^η, wages anchored to base price | Accepted |
 | [D-011](D-011-git-workflow.md) | 2026-12-01 | Work through Git: small logical commits, one log entry ≈ one commit, push each task | Accepted |
+| [D-028](D-028-locks.md) | 2026-12-27 | Every change through a branch and a pull request, only the owner merges, locks hold the rules (completes D-011) | Accepted |
 | [D-008](D-008-run-representation.md) | 2026-11-30 | Represent a run as inputs → observables → verdicts against pre-registered hypotheses (docs/REPORTING.md) | Proposed |
 | [D-012](D-012-love-market.md) | 2026-12-01 | Love market: 7 preference genes, relative perception, two-sided acceptance, no age limit | Accepted |
 | [D-013](D-013-indexed-pension.md) | 2026-12-01 | Pension indexed on the food price (1.2 days of food), so old-age starvation does not set the population | Accepted |
@@ -28,7 +29,6 @@
 | [D-023](D-023-living-island.md) | 2026-12-22 | The living island: the island fills the window, a village with streets, lived years, chapters that change on the same island | Accepted |
 | [D-024](D-024-experiment-room.md) | 2026-12-22 | The experiment room: one number chosen before the runs, pairs of twin worlds, four possible answers | Accepted |
 | [D-025](D-025-pattern-search.md) | 2026-12-22 | The pattern search: every pair of life facts, luck measured between worlds, confirmed in three, four labels | Accepted |
-| [D-028](D-028-locks.md) | 2026-12-27 | Every change through a branch and a pull request, only the owner merges, locks hold the rules (completes D-011) | Accepted |
 
 ## Open questions (not decided yet)
 - ~~Urgency vs. happiness~~ → decided in D-005.
