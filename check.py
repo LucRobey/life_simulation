@@ -14,7 +14,7 @@ from project_checks import PROJECT_CHECKS
 ROOT = Path(__file__).resolve().parent
 MAIN = "main"
 HISTORY = "Work History"
-REQUIRED = ["CLAUDE.md", "docs/CONTEXT.md", "docs/MODEL.md",
+REQUIRED = ["CLAUDE.md", "docs/golden/RULES.md", "docs/CONTEXT.md", "docs/MODEL.md",
             f"{HISTORY}/README.md"]
 SKIP = {".git", ".venv", "node_modules", "worktrees", "__pycache__", "runs", ".verify"}
 

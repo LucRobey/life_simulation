@@ -4,7 +4,10 @@ This folder contains an agent-based simulation of human lives: people are born i
 eat, love, study, work, earn and spend money, age, die and pass on wealth. The goal is to
 **watch social patterns emerge from simple mathematical rules, then analyze them**.
 
+@docs/golden/RULES.md
+
 ## Read first
+- `docs/golden/RULES.md` — the golden rules. They win over everything else; only the owner changes them
 - `docs/CONTEXT.md` — vision, scope, research questions, design principles
 - `docs/MODEL.md` — the full mathematical specification (source of truth for every rule)
 - `docs/PARAMETERS.md` — every parameter with a starting value
@@ -54,7 +57,7 @@ The project lives in Git, remote `origin` = https://github.com/LucRobey/life_sim
 | No commit or push on `main`; a Work History entry in each commit; no broken links | lock: `.githooks/` and `check.py` |
 | Systems never call each other; a system's functions gain no new number; one decision per D-number | lock: `project_checks.py`, called by `check.py` |
 | Tests pass before a push | lock: `.githooks/pre-push` |
-| Golden rules (`docs/golden/`, not written yet) change only with the owner's yes | lock: `.githooks/pre-commit` and `guard.py` |
+| Golden rules (`docs/golden/`) change only with the owner's yes | lock: `.githooks/pre-commit` and `guard.py` |
 | Only the owner merges, no destructive Git, no skipping hooks | lock: `.claude/hooks/guard.py` (Claude Code only) |
 | Plan first, clear messages, accurate docs, `verify-lifesim` before "done" | written only: nothing fails if you skip them, so don't |
 
@@ -72,16 +75,6 @@ change, commit it with `git -c luc.goldenok=true commit …`; the owner is asked
   the docs, the code or git.
 
 ## How to work on this project
-- **The math comes first.** The owner is interested in the mathematics above all. Before
-  writing or changing code for a rule, write or update the equation in `docs/MODEL.md`, and
-  explain it (what each term means, why that shape). Code follows the spec, not the reverse.
-- **Nothing is hardcoded as an outcome.** Never write rules like "20% of people are farmers"
-  or "rich people are unhappy". Outcomes must emerge from needs, prices, choices and luck.
-- **One rule, one place.** Each mechanism lives in its own module (system) that declares
-  which state it reads and writes. Modules never call each other directly.
-- **Every number is a parameter** in a config file, mirrored in `docs/PARAMETERS.md`.
-- **Reproducible:** all randomness goes through one seeded RNG. Same seed = same history.
-- **Invariants are checked every run** (see `docs/MODEL.md` §13). A broken invariant is a bug.
 - **Log everything** needed for later analysis (events + periodic snapshots). Analysis runs on
   logs, not inside the simulation.
 - Keep it simple. Add complexity only when asked, one mechanism at a time, and keep the
