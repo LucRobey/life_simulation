@@ -19,6 +19,7 @@ src/lifesim/
   __main__.py              CLI: python -m lifesim run ...
 tests/                     unit tests, analytic prediction tests, determinism
 check.py                   is the project healthy? also called by the Git locks in .githooks/
+project_checks.py          the rules of this project a script can judge (systems apart, no new numbers)
 analysis/                  biography.py, stories.py, compare.py (runs side by side), leslie.py (demography),
                            twins.py (twin worlds: who is who, when two lives part),
                            atlas.py (one number along one knob, or over two: the twist),
