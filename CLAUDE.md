@@ -52,6 +52,7 @@ The project lives in Git, remote `origin` = https://github.com/LucRobey/life_sim
 | Rule | What holds it |
 |---|---|
 | No commit or push on `main`; a Work History entry in each commit; no broken links | lock: `.githooks/` and `check.py` |
+| Systems never call each other; a system's functions gain no new number; one decision per D-number | lock: `project_checks.py`, called by `check.py` |
 | Tests pass before a push | lock: `.githooks/pre-push` |
 | Golden rules (`docs/golden/`, not written yet) change only with the owner's yes | lock: `.githooks/pre-commit` and `guard.py` |
 | Only the owner merges, no destructive Git, no skipping hooks | lock: `.claude/hooks/guard.py` (Claude Code only) |

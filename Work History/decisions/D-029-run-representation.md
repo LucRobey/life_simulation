@@ -1,5 +1,5 @@
-# D-008 — How a run is represented, judged and reported
-**Date:** 2026-11-30 · **Status:** Proposed
+# D-029 — How a run is represented, judged and reported
+**Date:** 2026-11-30 · **Status:** Proposed · Numbered D-008 until 2026-12-27, a number it shared with the genome
 
 ## Context
 The owner wants to read runs like research on human behavior: outputs as a function of

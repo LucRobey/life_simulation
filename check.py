@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from project_checks import PROJECT_CHECKS
+
 ROOT = Path(__file__).resolve().parent
 MAIN = "main"
 HISTORY = "Work History"
@@ -48,7 +50,7 @@ def check_tests():
     return [] if run.returncode == 0 else ["tests failed:\n" + (run.stdout + run.stderr)[-3000:]]
 
 
-QUICK = [check_files, check_links]
+QUICK = [check_files, check_links, *PROJECT_CHECKS]
 
 
 def git(*args):
