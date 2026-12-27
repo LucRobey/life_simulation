@@ -1,6 +1,6 @@
 # Life Sim — how a run is represented, judged and reported
 
-Status: **proposal** (D-008). `ANALYSIS.md` lists *what* we measure; this file says *how a run
+Status: **proposal** (D-029). `ANALYSIS.md` lists *what* we measure; this file says *how a run
 is turned into evidence*: what goes in, what comes out, and how the report reads it like a
 research paper (prediction → measurement → verdict), not like a dashboard.
 
