@@ -1,0 +1,2 @@
+html, body { margin: 0; background: var(--ink); height: 100%; }
+#film { display: block; width: 100%; max-height: 100vh; object-fit: contain; }

@@ -26,6 +26,7 @@ def check(w):
         v = getattr(p, name)[ids]
         bad(((v < -1e-12) | (v > 1 + 1e-12)).any(), f"{name} outside [0,1]")
     bad(((p.traits[ids] < 0) | (p.traits[ids] > 1)).any(), "trait outside [0,1]")
+    bad(abs(w.hall.coins - w.hall.balance()) > 1e-6 * max(1.0, w.hall.taxes, abs(w.hall.coins)), "the village hall's books do not balance")
     # households
     bad((~hh.alive[p.hh[ids]]).any(), "living person in a dissolved household")
     counts = np.bincount(p.hh[ids], minlength=hh.n)

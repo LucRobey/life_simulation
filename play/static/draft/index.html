@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Dynasty Race</title>
+<link rel="stylesheet" href="../kit/theme/tokens.css">
+<link rel="stylesheet" href="../kit/theme/base.css">
+<link rel="stylesheet" href="draft.css">
+</head>
+<body>
+<main class="game" data-screen="title">
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <header class="hud" id="hud" hidden>
+    <div class="goal wood"><small id="hudgoal"></small><b id="hudage"></b></div>
+    <div class="tug wood" title="Points if the race ended now">
+      <span class="side you"><small>You</small><b id="ptsyou">0</b></span>
+      <span class="rope"><i id="rope"></i><em>if it ended now</em></span>
+      <span class="side stat"><b id="ptsstat">0</b><small>Statistician</small></span>
+    </div>
+    <div class="tools"><button class="mini" id="speed" aria-pressed="false">Faster</button></div>
+  </header>
+
+  <section class="screen title" id="title">
+    <h1>The Dynasty <span>Race</span></h1>
+    <p class="lead">Eight real newborns. Draft three.<br>Then watch their whole lives race.</p>
+    <button class="go" id="play">Play</button>
+    <p class="small" id="record"></p>
+    <nav><button class="pill" id="openalbum">Badges</button><button class="pill" id="openabout">About</button><button class="pill" id="sound" aria-pressed="false">Sound: off</button></nav>
+  </section>
+
+  <section class="screen draft" id="draft" hidden>
+    <div class="drafthead">
+      <div class="goalcard card"><small>This race</small><h2 id="goalname"></h2><p id="goaltext"></p></div>
+      <div class="rival"><canvas id="rival" aria-hidden="true"></canvas><p class="bubble" id="rivalsays" aria-live="polite"></p></div>
+    </div>
+    <p class="turn" id="turn" aria-live="polite"></p>
+    <div class="crop" id="crop"></div>
+  </section>
+
+  <section class="screen stop" id="stop" hidden><div class="stopbox panel" id="stopbox"></div></section>
+
+  <footer class="crier" id="crier" hidden><canvas id="crierpeg" aria-hidden="true"></canvas><p class="bubble" id="cry" aria-live="off"></p></footer>
+
+  <section class="screen result" id="result" hidden><div class="resultbox panel" id="resultbox"></div></section>
+
+  <dialog id="paper"><button class="mini x" id="closepaper">Close</button><div id="paperbody"></div></dialog>
+</main>
+<script type="module" src="draft.js"></script>
+</body>
+</html>
