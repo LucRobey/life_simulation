@@ -13,7 +13,7 @@ WRITES: p.school, p.school_day, p.edu, hh.m, hh.acc_tuition, ledger(tuition), ev
 """
 import numpy as np
 
-from .. import genetics
+from .. import genetics, hall
 from ..state import T
 from .labor import wage
 
@@ -41,7 +41,8 @@ def enrol_utility(cfg, level, lam, lam_bar, alpha_bar, gamma_bar):
     if level == 2:
         w_child = wage(cfg, cfg.skill.S0 + ed.s_E, 1, 1.0) * ed.e_bar   # full-effort wage x mean effort factor
         forgone = alpha_bar * lam_bar * w_child * annuity(gamma_bar, ed.T2)
-    return gain - tuition - forgone
+    keep = hall.keep(cfg)                                          # wages are taxed (A16), tuition is not
+    return keep * gain - tuition - keep * forgone
 
 
 def _parents_terms(w, kids):

@@ -142,7 +142,7 @@ export class Village {
       toy.peg(c, p.x + (s ? sin(s * 9) * 1.3 : 0), p.y, { color: s ? T.card : toy.happyColor(p.H), sex: p.sex, child: p.age < 16, old: p.age >= 65, k: 1.12 * g, lift, slump: clamp((0.6 - p.H) * 3), need: p.need ? 2 : 0, t: t + p.ph });
       c.restore();
     });
-    V.trees.forEach(r => add(r.y, () => toy.tree(c, r.x, r.y, r.k * 0.95, toy.bob(t, r.ph, 0.35, 5), { fall: o.fall, bloom: o.bloom })));
+    V.trees.forEach((r, i) => add(r.y, () => (i * 7 % V.trees.length) / V.trees.length < (this.cleared || 0) ? toy.ellipse(c, r.x, r.y, 1.5, 0.8, T.trunk) : toy.tree(c, r.x, r.y, r.k * 0.95, toy.bob(t, r.ph, 0.35, 5), { fall: o.fall, bloom: o.bloom })));
     if (this.extra) add(this.extra.y, () => this.extra.draw(c, t));
     items.sort((a, b) => a[0] - b[0]); for (const i of items) i[1]();
     /* signs stay readable: always inside the screen (an arrow when their place is outside), and names keep off them */

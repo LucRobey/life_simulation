@@ -640,9 +640,61 @@ identical; (3) a person added, removed or changed moves nobody else's u; (4) ove
 population, happiness and wealth inequality agree between the two lucks (`analysis/luck_check.py`,
 paired |t| < 3 for each).
 
+## A16. The village hall (option, D-027)
+**Why:** the game The Mayor (`mayor/`) needs money to spend, so somebody must tax. `village.enabled: false`
+is the default: no rule below exists and every history stays the same, number for number.
+
+**Tax.** Every day the hall takes a share τ of each wage; pensions are not taxed:
+  take-home pay = (1 − τ) w,   R = τ Σ_i w_i.
+Workers know it. Wherever a decision values a *worker's* wage, a coin earned is worth (1 − τ) λ: the two money terms of U(e) in
+A6 (so also the split of care and the cost of a child, A12), and the wages a diploma brings or delays (A14).
+With C9.3's notation the best effort solves
+  (1 − τ) λ g(e*) + j / (1 + j e*) = ω_F k / (1 − k e* + ε).
+**Two forces.** 1 − τ pulls effort down; but the home is poorer, so λ rises and pushes it up. When the money
+leaves the village the two nearly cancel. When it comes back as help, λ stays low and only the first is left: people ease off.
+
+**Spending.** The mayor sets two shares of all wages W = Σ_i w_i: b_land and b_help. Then each day, with T the hall's coins:
+  T ← T + (τ − b_land − b_help) W − (r / 365) max(0, −T).
+What is not spent stays in the hall: T > 0 is the **grain store**. What is overspent is borrowed: T < 0 is **debt**, at interest r per year.
+- **Land:** with ℓ the people the cleared land already feeds, ℓ ← ℓ + b_land W / c(ℓ), c(ℓ) = c_land (1 + s_land ℓ / N_ref), and
+  N_ref + ℓ takes the place of N_ref in the price of food. The best fields are cleared first (Ricardo), so each person more costs more:
+  X coins in all feed ℓ = (N_ref / s_land)(√(1 + 2 s_land X / (c_land N_ref)) − 1) people, a square root in the long run.
+- **Help:** B = b_help W raises the poorest homes to one level L, like water filling a valley:
+    g_h = n_h max(0, L − m_h / n_h),   Σ_h g_h = B.
+  Since every home under L ends at L, no other way of sharing B lifts the poorest home higher.
+
+**Harvest.** Each year has a quality q: q = q_bad with probability p_bad, else 1. The price of A10 becomes
+  p = p₀ (N / (q (N_ref + ℓ)))^η.
+q is drawn from hash(seed, dice, year), so twin worlds have the same weather.
+**Grain store.** In a bad year the hall pays the difference with the price of a normal year, p_n = q^η p, for one ration
+per person, while it has coins:
+  p_food = p − min(max(T, 0), N (p − p_n)) / N.
+
+**Bankruptcy.** Let Y be a year of wages (a moving average of W over a year, times 365). When T < −D Y nobody lends any more:
+the event `bankrupt` is logged once. The engine goes on; the game stops there. In years of wages, the debt d = −T / Y follows
+  d′ = r d + (b_land + b_help − τ),   so   d(t) = ((b − τ) / r)(e^{r t} − 1) from d = 0,
+if wages stay the same: a gap of 10 % of wages reaches D = 1 after ln(1.5) / 0.05 = 8.1 years. A debt stops growing only when τ ≥ b + r d.
+
+**Books.** The hall's coins are outside the homes' ledger (A9), which gains two flows: `tax` (out) and `help` (in). The hall
+has its own balance, checked with the other invariants: T = taxes − land − help − bread − interest. In a household's year
+(A9.1), Y is net of tax and includes help.
+
+**Terms (village):** the symbols of the rule, one sentence each (the app's teacher says these).
+- `τ` — the share of every wage the hall takes.
+- `T` — the hall's coins: above 0 a grain store, below 0 a debt.
+- `r` — the interest on the debt, per year.
+- `b_land` — the share of all wages spent on clearing land.
+- `b_help` — the share of all wages given to the poorest homes.
+- `c_land` — the coins it takes to feed the first person more at the base price.
+- `ℓ` — the people the cleared land feeds, on top of N_ref.
+- `s_land` — how fast land gets dearer as the good fields run out.
+- `L` — the level the poorest homes are raised to.
+- `q` — the year's harvest, 1 in a normal year.
+- `D` — the debt, in years of wages, at which nobody lends any more.
+
 ## A9. Accounting and invariants
 Money is not conserved (open economy, D-002). Instead an exact **ledger** must hold every day:
-  Δ(total money) = wages + pensions − food − comfort − tuition − estates lost
+  Δ(total money) = wages + pensions − food − comfort − tuition − estates lost (− tax + help, with a village hall: A16)
 (inheritance and tax are transfers inside the world). Checked every day, along with:
 money ≥ 0, h ∈ [0, h_max], F, S, traits ∈ [0,1], couples symmetric, every living person in a living
 household, every living household non-empty, dead people in no household, children's parents

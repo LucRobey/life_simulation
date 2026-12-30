@@ -6,3 +6,4 @@ __pycache__/
 .claude/worktrees/
 .verify/
 keeper/saves/
+mayor/saves/

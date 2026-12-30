@@ -58,12 +58,15 @@ class Server(ThreadingHTTPServer):
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
     saves = Saves(HERE / "saves")
+    game, api, root, shared = game, "/api/keeper/", HERE / "static", {"/kit/": KIT}      # what mayor/ changes
 
     def translate_path(self, path):
-        """/kit/... is the app's drawing kit (read only), everything else is keeper/static."""
-        root = HERE / "static"
-        if path.startswith("/kit/"):
-            root, path = KIT, path[4:]
+        """/kit/... is the app's drawing kit (read only), everything else is this game's static folder."""
+        root = self.root
+        for prefix, folder in self.shared.items():
+            if path.startswith(prefix):
+                root, path = folder, path[len(prefix) - 1:]
+                break
         self.directory = str(root)
         return super().translate_path(path)
 
@@ -98,10 +101,10 @@ class Handler(SimpleHTTPRequestHandler):
                 with FILES:
                     self.saves.put(args) if self.path == "/saves/put" else self.saves.drop(args["key"])
                 return self.answer({"ok": True})
-            if not self.path.startswith("/api/keeper/"):
+            if not self.path.startswith(self.api):
                 return self.send_error(404)
             with LOCK:
-                out = game.call(self.path.rsplit("/", 1)[1], args)
+                out = self.game.call(self.path.rsplit("/", 1)[1], args)
         except Exception as exc:            # the page shows it; the terminal keeps the whole story
             traceback.print_exc()
             return self.answer({"error": f"{type(exc).__name__}: {exc}"}, 500)
@@ -111,19 +114,20 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
-def main():
-    ap = argparse.ArgumentParser(prog="keeper")
-    ap.add_argument("--port", type=int, default=8780)
-    ap.add_argument("--saves", type=Path, default=HERE / "saves", help="where the games are kept")
+def serve(handler, prog, name, port, here):
+    """Start a game's server and open its page (The Mayor does the same: mayor/__main__.py)."""
+    ap = argparse.ArgumentParser(prog=prog)
+    ap.add_argument("--port", type=int, default=port)
+    ap.add_argument("--saves", type=Path, default=here / "saves", help="where the games are kept")
     ap.add_argument("--no-browser", action="store_true", help="do not open the page")
     args = ap.parse_args()
-    Handler.saves = Saves(args.saves)
+    handler.saves = Saves(args.saves)
     url = f"http://127.0.0.1:{args.port}"
     try:
-        server = Server(("127.0.0.1", args.port), Handler)
+        server = Server(("127.0.0.1", args.port), handler)
     except OSError as exc:
-        raise SystemExit(f"Port {args.port} is taken ({exc.strerror}). If The Keeper is already running, open {url}; otherwise add --port 8781.")
-    print(f"The Keeper: {url}  (close this window to stop it)", flush=True)
+        raise SystemExit(f"Port {args.port} is taken ({exc.strerror}). If {name} is already running, open {url}; otherwise add --port {port + 5}.")
+    print(f"{name}: {url}  (close this window to stop it)", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:
@@ -133,4 +137,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    serve(Handler, "keeper", "The Keeper", 8780, HERE)
